@@ -1,10 +1,9 @@
 import { useRequest } from '@/composables/useRequest'
+import { useUserAuthStore } from '@/stores/user-auth'
 import { apiReplaceParams } from '@/utils/api-replace-params'
 
 import { PlayerApiRoutes } from './enums'
 import { type PlaybackTrack, PlaybackTrackSchema } from './types'
-
-import { useUserAuthStore } from '@/stores/user-auth'
 
 function buildStreamUrl(path: string) {
   const origin = getApiOrigin()

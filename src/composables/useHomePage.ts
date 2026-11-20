@@ -1,21 +1,23 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useHomeFeed } from '@/composables/useHomeFeed'
-import { usePlayer } from '@/composables/player'
-import { useUserAuthStore } from '@/stores'
-import { useGuestSession } from '@/composables/useGuestSession'
-import { buildPlaybackTrack } from '@/factories/playbackTrack'
-import type { RecommendationTrack } from '@/services/api/recommendation/types'
+
 import type { HeroItem } from '@/components/music/home/HomeHero.vue'
+import type { RecommendationTrack } from '@/services/api/recommendation/types'
+
+import { usePlayer } from '@/composables/player'
+import { useGuestSession } from '@/composables/useGuestSession'
+import { useHomeFeed } from '@/composables/useHomeFeed'
+import { buildPlaybackTrack } from '@/factories/playbackTrack'
+import { useUserAuthStore } from '@/stores'
+
+export type GreetingPeriod = 'afternoon' | 'evening' | 'morning' | 'night'
 
 export interface TrendingEntry {
+  isNew: boolean
+  peakRank: number
+  previousRank: number
   rank: number
   track: RecommendationTrack
-  previousRank: number
-  peakRank: number
-  isNew: boolean
 }
-
-export type GreetingPeriod = 'morning' | 'afternoon' | 'evening' | 'night'
 
 export function useHomePage() {
   const feed = useHomeFeed()
@@ -24,7 +26,7 @@ export function useHomePage() {
   const { remainingPlays } = useGuestSession()
 
   const now = ref(new Date())
-  let tick: ReturnType<typeof setInterval> | null = null
+  let tick: null | ReturnType<typeof setInterval> = null
 
   onMounted(() => {
     tick = setInterval(() => {
@@ -49,9 +51,9 @@ export function useHomePage() {
     // placeholder/admin labels as a personal name.
     const name = rawName && !/^(admin|administrator)$/i.test(rawName) ? rawName : ''
     const periodMap: Record<GreetingPeriod, string> = {
-      morning: 'صبح‌تون بخیر',
       afternoon: 'عصر بخیر',
       evening: 'عصر بخیر',
+      morning: 'صبح‌تون بخیر',
       night: 'شب بخیر',
     }
     const base = periodMap[greetingPeriod.value]
@@ -60,9 +62,9 @@ export function useHomePage() {
 
   const greetingSubtitle = computed(() => {
     const periodMap: Record<GreetingPeriod, string> = {
-      morning: 'شروع روز با موزیک دلخواه',
       afternoon: 'یک عصر موزیکال خوب',
       evening: 'حال و هوای شبونه',
+      morning: 'شروع روز با موزیک دلخواه',
       night: 'شب آرومی داشته باشی',
     }
     return periodMap[greetingPeriod.value]
@@ -71,42 +73,42 @@ export function useHomePage() {
   const heroItems = computed<HeroItem[]>(() => {
     const tracks = feed.popular.value.slice(0, 5)
     return tracks.map((t, i) => ({
-      id: String(t.id),
-      title: t.title || 'Untitled',
-      subtitle: t.artist_name || 'Unknown artist',
-      image: t.cover_url || '',
       badge: i === 0 ? 'Trending' : i === 1 ? 'Popular' : 'Featured',
       badgeVariant: i === 0 ? 'purple' : 'green',
+      id: String(t.id),
+      image: t.cover_url || '',
+      subtitle: t.artist_name || 'Unknown artist',
+      title: t.title || 'Untitled',
       type: 'album' as const,
     }))
   })
 
   const fallbackHeroItems = computed<HeroItem[]>(() => [
     {
-      id: 'welcome',
-      title: greeting.value,
-      subtitle: greetingSubtitle.value,
-      image: '',
       badge: 'Featured',
       badgeVariant: 'green' as const,
+      id: 'welcome',
+      image: '',
+      subtitle: greetingSubtitle.value,
+      title: greeting.value,
       type: 'album' as const,
     },
     {
-      id: 'explore',
-      title: 'Explore Your Library',
-      subtitle: 'Save tracks, albums, and artists',
-      image: '',
       badge: 'Tip',
       badgeVariant: 'purple' as const,
+      id: 'explore',
+      image: '',
+      subtitle: 'Save tracks, albums, and artists',
+      title: 'Explore Your Library',
       type: 'album' as const,
     },
     {
-      id: 'discover',
-      title: 'New Releases',
-      subtitle: 'Check out the latest music',
-      image: '',
       badge: 'New',
       badgeVariant: 'green' as const,
+      id: 'discover',
+      image: '',
+      subtitle: 'Check out the latest music',
+      title: 'New Releases',
       type: 'album' as const,
     },
   ])
@@ -117,7 +119,7 @@ export function useHomePage() {
     return currentId === item.id
   }
 
-  function handlePlay(item: any) {
+  function handlePlay(item: RecommendationTrack) {
     void player.toggleTrack(buildPlaybackTrack(item))
   }
 
@@ -132,15 +134,30 @@ export function useHomePage() {
     return undefined
   }
 
-  const trendingChart = computed<TrendingEntry[]>(() => {
+function hashString(str: string): number {
+  let hash = 0
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i)
+    hash = (hash << 5) - hash + char
+    hash = hash & hash // Convert to 32bit integer
+  }
+  return Math.abs(hash)
+}
+
+const trendingChart = computed<TrendingEntry[]>(() => {
     const items = feed.popular.value.slice(0, 10)
-    return items.map((track, i) => ({
-      rank: i + 1,
-      track,
-      previousRank: i + 1 + Math.floor(Math.random() * 5) - 2,
-      peakRank: 1 + Math.floor(Math.random() * 3),
-      isNew: Math.random() > 0.7,
-    }))
+    return items.map((track, i) => {
+      // Deterministic pseudo-random so the chart is stable across renders
+      // and doesn't break tests / snapshot assertions.
+      const seed = hashString(String(track.id))
+      return {
+        isNew: seed % 10 > 7,
+        peakRank: 1 + (seed % 3),
+        previousRank: i + 1 + ((seed >> 4) % 5) - 2,
+        rank: i + 1,
+        track,
+      }
+    })
   })
 
   const resumeItems = computed(() => feed.recentPlays.value.slice(0, 6))
@@ -149,20 +166,30 @@ export function useHomePage() {
 
   return {
     ...feed,
+    auth,
+    fallbackHeroItems,
+    getScoreBadge,
     greeting,
     greetingPeriod,
     greetingSubtitle,
-    heroItems,
-    fallbackHeroItems,
-    isCurrentlyPlaying,
-    handlePlay,
     handleHeroPlay,
-    getScoreBadge,
-    trendingChart,
+    handlePlay,
+    heroItems,
+    isCurrentlyPlaying,
+    player,
+    remainingPlays,
     resumeItems,
     spotlights,
-    player,
-    auth,
-    remainingPlays,
+    trendingChart,
   }
+}
+
+/** Deterministic 32-bit hash of a string — used to derive stable pseudo-random
+ * values (trending chart flags) from track IDs so the UI is reproducible. */
+function hashString(s: string): number {
+  let h = 0
+  for (let i = 0; i < s.length; i++) {
+    h = (Math.imul(31, h) + s.charCodeAt(i)) | 0
+  }
+  return h >>> 0
 }
