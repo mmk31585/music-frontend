@@ -1,17 +1,25 @@
 <template>
-  <div class="flex flex-col w-full items-center gap-1 px-4 pb-2" role="group" aria-label="Playback controls">
+  <div
+    class="flex w-full flex-col items-center gap-1 px-4 pb-2"
+    role="group"
+    aria-label="Playback controls"
+  >
     <!-- Playback Controls Row -->
-    <div class="flex items-center justify-center gap-1.5" role="group" aria-label="Playback controls">
+    <div
+      class="flex items-center justify-center gap-1.5"
+      role="group"
+      aria-label="Playback controls"
+    >
       <!-- Shuffle -->
       <div class="relative">
         <button
           ref="shuffleBtnRef"
           type="button"
-          class="relative flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spotify/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base"
+          class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base relative flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
           :class="[
             props.shuffleMode !== 'off'
               ? 'text-aurora-purple hover:bg-aurora-purple/15 active:scale-95'
-              : 'text-white/40 hover:text-white hover:bg-white/10 active:scale-95'
+              : 'text-white/40 hover:bg-white/10 hover:text-white active:scale-95',
           ]"
           :disabled="!props.currentTrack"
           :aria-label="shuffleAriaLabel"
@@ -21,7 +29,7 @@
           <Shuffle class="h-4 w-4" aria-hidden="true" />
           <span
             v-if="props.shuffleMode !== 'off'"
-            class="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-aurora-purple text-[8px] font-bold text-white"
+            class="bg-aurora-purple absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold text-white"
           >
             {{ shuffleIndicator }}
           </span>
@@ -33,24 +41,36 @@
             v-if="showShuffleMenu"
             ref="shuffleMenuRef"
             role="menu"
+            tabindex="0"
             aria-label="Select shuffle mode"
-            class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-60 min-w-[150px] rounded-xl border border-white/10 bg-surface-raised p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
+            class="bg-surface-raised pointer-events-auto absolute bottom-full left-1/2 z-50 mb-2 min-w-37.5 -translate-x-1/2 rounded-xl border border-white/10 p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
             @keydown="onMenuKeydown($event, 'shuffle')"
           >
             <button
               v-for="(mode, idx) in shuffleModes"
               :key="mode.value"
-              :ref="(el) => { if (el) shuffleItemRefs[idx] = el as HTMLElement }"
+              :ref="
+                (el) => {
+                  if (el) shuffleItemRefs[idx] = el as HTMLElement
+                }
+              "
               type="button"
               role="menuitem"
               :tabindex="idx === 0 ? 0 : -1"
-              class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold transition hover:bg-white/8 focus-visible:outline-none focus-visible:bg-white/10"
-              :class="props.shuffleMode === mode.value ? 'text-aurora-purple bg-white/6' : 'text-slate-400 hover:text-white'"
-              @click="setShuffleMode(mode.value)"
+              class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold transition hover:bg-white/8 focus-visible:bg-white/10 focus-visible:outline-none"
+              :class="
+                props.shuffleMode === mode.value
+                  ? 'text-aurora-purple bg-white/6'
+                  : 'text-slate-400 hover:text-white'
+              "
+              @click="handleShuffleMode(mode.value)"
             >
               <component :is="mode.icon" class="h-4 w-4" aria-hidden="true" />
               <span class="flex-1 text-left">{{ mode.label }}</span>
-              <span v-if="props.shuffleMode === mode.value" class="h-2 w-2 rounded-full bg-aurora-purple" />
+              <span
+                v-if="props.shuffleMode === mode.value"
+                class="bg-aurora-purple h-2 w-2 rounded-full"
+              ></span>
             </button>
           </div>
         </Transition>
@@ -59,7 +79,7 @@
       <!-- Previous -->
       <button
         type="button"
-        class="flex h-9 w-9 items-center justify-center rounded-full text-white/50 hover:text-white disabled:opacity-25 hover:bg-white/10 active:scale-95 transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spotify/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base"
+        class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base flex h-9 w-9 items-center justify-center rounded-full text-white/50 transition-transform duration-200 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:opacity-25"
         :disabled="!props.hasPrevious"
         aria-label="Previous track"
         @click="props.playPrevious"
@@ -71,16 +91,23 @@
       <GuestPlayGate action="play" #default="{ proceed }">
         <button
           type="button"
-          class="relative flex h-11 w-11 items-center justify-center rounded-full shadow-xl disabled:opacity-40 transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spotify/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base"
+          class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base relative flex h-11 w-11 items-center justify-center rounded-full shadow-xl transition-transform duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-40"
           :style="{ background: props.progressColor }"
           :disabled="!props.currentTrack || props.isLoadingTrack"
           :aria-label="playAriaLabel"
           @click="props.isPlaying ? props.togglePlayPause() : proceed()"
         >
-          <span v-if="props.isLoadingTrack || props.isBuffering" class="absolute inset-0 flex items-center justify-center animate-spin-slow">
+          <span
+            v-if="props.isLoadingTrack || props.isBuffering"
+            class="animate-spin-slow absolute inset-0 flex items-center justify-center"
+          >
             <Loader class="h-5 w-5 text-white" aria-hidden="true" />
           </span>
-          <span v-else-if="props.isPlaying" class="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+          <span
+            v-else-if="props.isPlaying"
+            class="absolute inset-0 flex items-center justify-center"
+            aria-hidden="true"
+          >
             <Pause class="h-5 w-5 text-white" />
           </span>
           <span v-else class="absolute inset-0 flex items-center justify-center" aria-hidden="true">
@@ -92,7 +119,7 @@
       <!-- Next -->
       <button
         type="button"
-        class="flex h-9 w-9 items-center justify-center rounded-full text-white/50 hover:text-white disabled:opacity-25 hover:bg-white/10 active:scale-95 transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spotify/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base"
+        class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base flex h-9 w-9 items-center justify-center rounded-full text-white/50 transition-transform duration-200 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:opacity-25"
         :disabled="!props.hasNext"
         aria-label="Next track"
         @click="props.playNext"
@@ -105,11 +132,11 @@
         <button
           ref="repeatBtnRef"
           type="button"
-          class="relative flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spotify/60 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-base"
+          class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base relative flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
           :class="[
             props.repeatMode !== 'off'
               ? 'text-aurora-pink hover:bg-aurora-pink/15 active:scale-95'
-              : 'text-white/40 hover:text-white hover:bg-white/10 active:scale-95'
+              : 'text-white/40 hover:bg-white/10 hover:text-white active:scale-95',
           ]"
           :disabled="!props.currentTrack"
           :aria-label="repeatAriaLabel"
@@ -119,7 +146,7 @@
           <Repeat class="h-4 w-4" aria-hidden="true" />
           <span
             v-if="props.repeatMode === 'one'"
-            class="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-aurora-pink text-[8px] font-bold text-black"
+            class="bg-aurora-pink absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full text-[8px] font-bold text-black"
           >
             1
           </span>
@@ -131,42 +158,59 @@
             v-if="showRepeatMenu"
             ref="repeatMenuRef"
             role="menu"
+            tabindex="0"
             aria-label="Select repeat mode"
-            class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-60 min-w-[130px] rounded-xl border border-white/10 bg-surface-raised p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
+            class="bg-surface-raised absolute bottom-full left-1/2 z-60 mb-2 min-w-32.5 -translate-x-1/2 rounded-xl border border-white/10 p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
             @keydown="onMenuKeydown($event, 'repeat')"
           >
             <button
               v-for="(mode, idx) in repeatModes"
               :key="mode.value"
-              :ref="(el) => { if (el) repeatItemRefs[idx] = el as HTMLElement }"
+              :ref="
+                (el) => {
+                  if (el) repeatItemRefs[idx] = el as HTMLElement
+                }
+              "
               type="button"
               role="menuitem"
               :tabindex="idx === 0 ? 0 : -1"
-              class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold transition hover:bg-white/8 focus-visible:outline-none focus-visible:bg-white/10"
-              :class="props.repeatMode === mode.value ? 'text-aurora-pink bg-white/6' : 'text-slate-400 hover:text-white'"
+              class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold transition hover:bg-white/8 focus-visible:bg-white/10 focus-visible:outline-none"
+              :class="
+                props.repeatMode === mode.value
+                  ? 'text-aurora-pink bg-white/6'
+                  : 'text-slate-400 hover:text-white'
+              "
               @click="setRepeatMode(mode.value)"
             >
-            <component :is="mode.icon" class="h-4 w-4" aria-hidden="true" />
-            <span class="flex-1 text-left">{{ mode.label }}</span>
-            <span v-if="props.repeatMode === mode.value" class="h-2 w-2 rounded-full bg-aurora-pink" />
-          </button>
-        </div>
-      </Transition>
+              <component :is="mode.icon" class="h-4 w-4" aria-hidden="true" />
+              <span class="flex-1 text-left">{{ mode.label }}</span>
+              <span
+                v-if="props.repeatMode === mode.value"
+                class="bg-aurora-pink h-2 w-2 rounded-full"
+              ></span>
+            </button>
+          </div>
+        </Transition>
+      </div>
     </div>
-  </div>
-  
-  <!-- Progress Bar / Timeline -->
-  <div class="w-full flex justify-center items-center gap-3">
-      <span class="text-[11px] text-white/50 font-mono tabular-nums">{{ formatTime(props.currentTime) }}</span>
+
+    <!-- Progress Bar / Timeline -->
+    <div class="flex w-full items-center gap-3 px-2">
+      <span class="font-mono text-[10px] text-white/60 tabular-nums select-none">{{
+        formatTime(props.currentTime)
+      }}</span>
       <div
         role="slider"
         tabindex="0"
         :aria-valuemin="0"
-        :aria-valuemax="props.duration"
+        :aria-valuemax="props.duration || 0"
         :aria-valuenow="props.currentTime"
         aria-label="Seek"
-        class="group relative h-1.5 flex-1 cursor-pointer rounded-full transition-transform duration-150"
-        :class="props.isPlaying ? 'bg-white/15' : 'bg-white/10'"
+        class="group focus-visible:ring-offset-surface-base relative h-2 flex-1 cursor-pointer rounded-full transition-transform duration-150 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none"
+        :class="[
+          props.isPlaying ? 'bg-white/20' : 'bg-white/8',
+          props.isPlaying && props.progressColor ? 'track-playing' : '',
+        ]"
         dir="ltr"
         @click="onSeekClick"
         @keydown.enter="onSeekClick"
@@ -176,65 +220,78 @@
         @keydown.home.prevent="seekPercent(0)"
         @keydown.end.prevent="seekPercent(100)"
       >
-      <!-- Base track glow when playing -->
-      <div
-      v-if="props.isPlaying && props.progressColor"
-      class="absolute inset-0 rounded-full opacity-20 transition-opacity duration-500"
-      :style="{ background: props.progressColor }"
-      />
-      
-      <!-- Progress fill -->
-      <div
-      class="relative h-full rounded-full"
-        :class="props.isPlaying ? 'progress-bar-fill' : ''"
-        :style="progressStyle"
-        />
-        
-        <!-- Thumb dot - only visible on hover/focus/drag -->
+        <!-- Base track glow when playing -->
         <div
-        class="absolute top-1/2 -translate-y-1/2 size-4 rounded-full shadow-xl opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 scale-0 group-hover:scale-100 group-focus-visible:scale-100 transition-transform duration-300 ease-spring"
-        :style="{
-          left: `calc(${props.progressPercent}% - 8px)`,
-          background: props.progressColor || 'var(--p-500)',
-          boxShadow: props.progressColor ? `0 0 0 3px ${props.progressColor}22, 0 4px 12px rgba(0,0,0,0.5)` : '0 0 0 3px rgba(29,185,84,0.2), 0 4px 12px rgba(0,0,0,0.5)',
-        }"
-        />
+          v-if="props.isPlaying && props.progressColor"
+          class="absolute inset-0 rounded-full opacity-30 transition-opacity duration-500"
+          :style="{ background: props.progressColor }"
+        ></div>
+
+        <!-- Progress fill -->
+        <div class="progress-bar-fill relative h-full rounded-full" :style="progressStyle"></div>
+
+        <!-- Thumb dot -->
+        <div
+          class="absolute top-1/2 size-5 -translate-y-1/2 scale-0 rounded-full border border-white opacity-0 shadow-lg transition-transform duration-200 group-hover:scale-110 group-hover:opacity-100 group-focus-visible:scale-110 group-focus-visible:opacity-100"
+          :style="{
+            left: `calc(${props.progressPercent}% - 8px)`,
+            background: props.progressColor || '#fff',
+            boxShadow: props.progressColor
+              ? `0 0 0 4px ${props.progressColor}22, 0 4px 12px rgba(0,0,0,0.45)`
+              : '0 0 0 4px rgba(255,255,255,0.9), 0 4px 12px rgba(0,0,0,0.45)',
+          }"
+        ></div>
       </div>
-      <span class="text-[11px] text-white/50 font-mono tabular-nums">{{ formatTime(props.duration) }}</span>
+      <span class="font-mono text-[10px] text-white/60 tabular-nums select-none">{{
+        formatTime(props.duration)
+      }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import {
+  Ban,
+  Globe,
+  Loader,
+  Pause,
+  Play,
+  Repeat,
+  RotateCcw,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Star,
+} from 'lucide-vue-next'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Ban, Globe, Loader, Pause, Play, Repeat, RotateCcw, Shuffle, SkipBack, SkipForward, Star } from 'lucide-vue-next'
+
 import GuestPlayGate from '@/components/common/GuestPlayGate.vue'
 
 const props = defineProps<{
-  currentTrack: any
-  isPlaying: boolean
-  isBuffering: boolean
-  isLoadingTrack: boolean
+  currentTime: number
+  currentTrack: Record<string, unknown>
+  duration: number
   hasNext: boolean
   hasPrevious: boolean
-  shuffleMode: 'off' | 'queue' | 'catalog' | 'similar'
-  repeatMode: 'off' | 'all' | 'one'
-  progressColor: string
-  currentTime: number
-  duration: number
-  progressPercent: number
-  togglePlayPause: () => void
+  isBuffering: boolean
+  isLoadingTrack: boolean
+  isPlaying: boolean
   playNext: () => void
   playPrevious: () => void
-  setShuffleMode: (mode: 'off' | 'queue' | 'catalog' | 'similar') => void
-  setRepeatMode: (mode: 'off' | 'all' | 'one') => void
+  progressColor: string
+  progressPercent: number
+  repeatMode: 'all' | 'off' | 'one'
+  setRepeatMode: (mode: 'all' | 'off' | 'one') => void
+  setShuffleMode: (mode: 'catalog' | 'off' | 'queue' | 'similar') => void
+  shuffleMode: 'catalog' | 'off' | 'queue' | 'similar'
+  togglePlayPause: () => void
 }>()
 
 const emit = defineEmits<{
-  'toggle-fullscreen': []
-  'toggle-lyrics': []
   seek: [percent: number]
   'seek-relative': [seconds: number]
+  'toggle-fullscreen': []
+  'toggle-lyrics': []
 }>()
 
 const showShuffleMenu = ref(false)
@@ -247,13 +304,19 @@ const repeatMenuRef = ref<HTMLElement | null>(null)
 const repeatItemRefs = ref<HTMLElement[]>([])
 
 watch(showShuffleMenu, async (v) => {
-  if (v) { await nextTick(); shuffleItemRefs.value[0]?.focus() }
+  if (v) {
+    await nextTick()
+    shuffleItemRefs.value[0]?.focus()
+  }
 })
 watch(showRepeatMenu, async (v) => {
-  if (v) { await nextTick(); repeatItemRefs.value[0]?.focus() }
+  if (v) {
+    await nextTick()
+    repeatItemRefs.value[0]?.focus()
+  }
 })
 
-function onMenuKeydown(e: KeyboardEvent, type: 'shuffle' | 'repeat') {
+function onMenuKeydown(e: KeyboardEvent, type: 'repeat' | 'shuffle') {
   const items = type === 'shuffle' ? shuffleItemRefs.value : repeatItemRefs.value
   const currentIdx = items.findIndex((el) => el === document.activeElement)
 
@@ -270,11 +333,6 @@ function onMenuKeydown(e: KeyboardEvent, type: 'shuffle' | 'repeat') {
       items[prev]?.focus()
       break
     }
-    case 'Home': {
-      e.preventDefault()
-      items[0]?.focus()
-      break
-    }
     case 'End': {
       e.preventDefault()
       items[items.length - 1]?.focus()
@@ -288,23 +346,28 @@ function onMenuKeydown(e: KeyboardEvent, type: 'shuffle' | 'repeat') {
       trigger?.focus()
       break
     }
+    case 'Home': {
+      e.preventDefault()
+      items[0]?.focus()
+      break
+    }
   }
 }
 
 const shuffleModes = [
-  { value: 'off' as const, label: 'Off', icon: Ban },
-  { value: 'queue' as const, label: 'Shuffle Queue', icon: Shuffle },
-  { value: 'catalog' as const, label: 'Random Catalog', icon: Globe },
-  { value: 'similar' as const, label: 'Similar Tracks', icon: Star },
+  { icon: Ban, label: 'Off', value: 'off' as const },
+  { icon: Shuffle, label: 'Shuffle Queue', value: 'queue' as const },
+  { icon: Globe, label: 'Random Catalog', value: 'catalog' as const },
+  { icon: Star, label: 'Similar Tracks', value: 'similar' as const },
 ]
 
 const repeatModes = [
-  { value: 'off' as const, label: 'No Repeat', icon: RotateCcw },
-  { value: 'all' as const, label: 'Repeat All', icon: Repeat },
-  { value: 'one' as const, label: 'Repeat One', icon: RotateCcw },
+  { icon: RotateCcw, label: 'No Repeat', value: 'off' as const },
+  { icon: Repeat, label: 'Repeat All', value: 'all' as const },
+  { icon: RotateCcw, label: 'Repeat One', value: 'one' as const },
 ]
 
-function setShuffleMode(mode: 'off' | 'queue' | 'catalog' | 'similar') {
+function handleShuffleMode(mode: 'catalog' | 'off' | 'queue' | 'similar') {
   props.setShuffleMode(mode)
   showShuffleMenu.value = false
 }
@@ -316,37 +379,48 @@ const playAriaLabel = computed(() => {
 
 const shuffleAriaLabel = computed(() => {
   switch (props.shuffleMode) {
-    case 'queue': return 'Shuffle queue'
-    case 'catalog': return 'Random catalog tracks'
-    case 'similar': return 'Similar tracks'
-    default: return 'Shuffle off'
+    case 'catalog':
+      return 'Random catalog tracks'
+    case 'queue':
+      return 'Shuffle queue'
+    case 'similar':
+      return 'Similar tracks'
+    default:
+      return 'Shuffle off'
   }
 })
 
 const repeatAriaLabel = computed(() => {
   switch (props.repeatMode) {
-    case 'all': return 'Repeat all'
-    case 'one': return 'Repeat one'
-    default: return 'Repeat off'
+    case 'all':
+      return 'Repeat all'
+    case 'one':
+      return 'Repeat one'
+    default:
+      return 'Repeat off'
   }
 })
 
 const shuffleIndicator = computed(() => {
   switch (props.shuffleMode) {
-    case 'queue': return 'Q'
-    case 'catalog': return 'R'
-    case 'similar': return 'S'
-    default: return ''
+    case 'catalog':
+      return 'R'
+    case 'queue':
+      return 'Q'
+    case 'similar':
+      return 'S'
+    default:
+      return ''
   }
 })
 
 const progressStyle = computed(() => {
   if (!props.progressColor) return { width: `${props.progressPercent}%` }
   return {
-    width: `${props.progressPercent}%`,
     background: props.progressColor,
     boxShadow: `0 0 8px ${props.progressColor}66, 0 0 20px ${props.progressColor}33`,
     transition: 'width 100ms linear, background 0.5s ease, box-shadow 0.3s ease',
+    width: `${props.progressPercent}%`,
   }
 })
 
@@ -357,19 +431,19 @@ function formatTime(s: number) {
   return `${m}:${sec.toString().padStart(2, '0')}`
 }
 
-function onSeekClick(e: MouseEvent | KeyboardEvent) {
+function onSeekClick(e: KeyboardEvent | MouseEvent) {
   const bar = e.currentTarget as HTMLElement
   const rect = bar.getBoundingClientRect()
   const pct = (((e as MouseEvent).clientX - rect.left) / rect.width) * 100
   emit('seek', pct)
 }
 
-function seekRelative(seconds: number) {
-  emit('seek-relative', seconds)
-}
-
 function seekPercent(pct: number) {
   emit('seek', pct)
+}
+
+function seekRelative(seconds: number) {
+  emit('seek-relative', seconds)
 }
 
 // Close popup menus on outside click
@@ -392,7 +466,9 @@ function handleOutsideClick(e: MouseEvent) {
 
 <style scoped>
 @keyframes spin-slow {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .animate-spin-slow {
@@ -401,7 +477,9 @@ function handleOutsideClick(e: MouseEvent) {
 
 .fade-scale-enter-active,
 .fade-scale-leave-active {
-  transition: opacity 200ms cubic-bezier(0.34, 1.56, 0.64, 1), transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition:
+    opacity 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .fade-scale-enter-from {
   opacity: 0;
@@ -413,10 +491,22 @@ function handleOutsideClick(e: MouseEvent) {
 }
 
 @keyframes progress-glow {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
+.progress-bar-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 120ms linear;
+  position: relative;
+}
 .progress-bar-fill::after {
   content: '';
   position: absolute;
@@ -424,9 +514,13 @@ function handleOutsideClick(e: MouseEvent) {
   border-radius: inherit;
   background: inherit;
   filter: blur(6px);
-  opacity: 0.35;
+  opacity: 0.45;
   animation: progress-glow 2s ease-in-out infinite;
   z-index: -1;
+}
+
+.track-playing {
+  overflow: hidden;
 }
 
 .ease-spring {
