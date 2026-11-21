@@ -1,30 +1,31 @@
-import { ref, computed } from 'vue'
-import { useTracksApi, type Track } from '@/services/api/catalog/tracks'
-import { useRecommendationsApi, type RecommendationTrack } from '@/services/api/recommendation'
-import { useLibraryApi } from '@/services/api/library'
-import { useLyricsApi, type Lyrics } from '@/services/api/lyrics'
+import { computed, ref } from 'vue'
 
-export function useTrack(id: string | number) {
+import { type Track, useTracksApi } from '@/services/api/catalog/tracks'
+import { useLibraryApi } from '@/services/api/library'
+import { type Lyrics, useLyricsApi } from '@/services/api/lyrics'
+import { type RecommendationTrack, useRecommendationsApi } from '@/services/api/recommendation'
+
+export function useTrack(id: number | string) {
   const tracksApi = useTracksApi()
   const recsApi = useRecommendationsApi()
   const libraryApi = useLibraryApi()
   const lyricsApi = useLyricsApi()
 
-  const track = ref<Track | null>(null)
+  const track = ref<null | Track>(null)
   const similarTracks = ref<RecommendationTrack[]>([])
   const lyrics = ref<Lyrics | null>(null)
   interface TrackArtist {
-    id: string | number
-    role?: string
+    artistId?: number | string
+    id: number | string
     name: string
-    artistId?: string | number
+    role?: string
   }
   interface TrackCredit {
-    id: string | number
-    role?: string
-    name?: string
     artistName?: string
     creditType?: string
+    id: number | string
+    name?: string
+    role?: string
   }
   const trackArtists = ref<TrackArtist[]>([])
   const trackCredits = ref<TrackCredit[]>([])
@@ -71,8 +72,8 @@ export function useTrack(id: string | number) {
         : false
 
       trackArtists.value = (trackData.artists || []).map((a: any) => ({
-        id: a.artist_id,
         artistId: a.artist_id ?? undefined,
+        id: a.artist_id,
         name: a.name,
         role: a.role,
       }))
@@ -91,8 +92,8 @@ export function useTrack(id: string | number) {
           lyrics.value = l
         })
         .catch(() => {})
-    } catch (err) {
-      error.value = err
+    } catch {
+      // silent
     } finally {
       loading.value = false
     }
@@ -113,18 +114,18 @@ export function useTrack(id: string | number) {
   }
 
   return {
-    track,
-    similarTracks,
-    lyrics,
-    trackArtists,
-    trackCredits,
-    mainArtist,
+    error,
     featuredArtists,
+    fetchTrack,
     genreList,
     isLiked,
     loading,
-    error,
-    fetchTrack,
+    lyrics,
+    mainArtist,
+    similarTracks,
     toggleLike,
+    track,
+    trackArtists,
+    trackCredits,
   }
 }
