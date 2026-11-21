@@ -5,7 +5,7 @@ import { type PlaybackTrack, PlaybackTrackSchema } from './types'
 export const usePlayerApi = () => {
   const getPlaybackTrack = async (id: string) => {
     return useRequest<PlaybackTrack>(
-      `/api/v1/player/tracks/${id}`,
+      `/player/tracks/${id}`,
       {
         method: 'GET',
       },
