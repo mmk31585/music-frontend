@@ -131,8 +131,10 @@ For LRC format: [00:00.00]Line 1&#10;[00:05.00]Line 2"
 <script setup lang="ts">
 import { ArrowLeft, Loader2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
-import { useContributionApi } from '@/services/api/contribution'
+
 import type { ContributionType, TargetType } from '@/services/api/contribution'
+
+import { useContributionApi } from '@/services/api/contribution'
 
 const emit = defineEmits<{ submitted: [] }>()
 
@@ -140,37 +142,37 @@ const api = useContributionApi()
 
 const contributionTypes = [
   {
-    value: 'lyrics' as ContributionType,
-    label: 'Lyrics',
-    icon: 'pi pi-align-left',
     color: '#1db954',
+    icon: 'pi pi-align-left',
+    label: 'Lyrics',
+    value: 'lyrics' as ContributionType,
   },
   {
-    value: 'translation' as ContributionType,
-    label: 'Translation',
-    icon: 'pi pi-language',
     color: '#60a5fa',
+    icon: 'pi pi-language',
+    label: 'Translation',
+    value: 'translation' as ContributionType,
   },
-  { value: 'credits' as ContributionType, label: 'Credits', icon: 'pi pi-users', color: '#a855f7' },
-  { value: 'metadata' as ContributionType, label: 'Metadata', icon: 'pi pi-tag', color: '#f59e0b' },
+  { color: '#a855f7', icon: 'pi pi-users', label: 'Credits', value: 'credits' as ContributionType },
+  { color: '#f59e0b', icon: 'pi pi-tag', label: 'Metadata', value: 'metadata' as ContributionType },
   {
-    value: 'album_art' as ContributionType,
-    label: 'Album Art',
-    icon: 'pi pi-image',
     color: '#f472b6',
+    icon: 'pi pi-image',
+    label: 'Album Art',
+    value: 'album_art' as ContributionType,
   },
   {
-    value: 'bio' as ContributionType,
-    label: 'Artist Bio',
-    icon: 'pi pi-info-circle',
     color: '#34d399',
+    icon: 'pi pi-info-circle',
+    label: 'Artist Bio',
+    value: 'bio' as ContributionType,
   },
 ]
 
 const targetOptions = [
-  { value: 'track' as TargetType, label: 'Track' },
-  { value: 'album' as TargetType, label: 'Album' },
-  { value: 'artist' as TargetType, label: 'Artist' },
+  { label: 'Track', value: 'track' as TargetType },
+  { label: 'Album', value: 'album' as TargetType },
+  { label: 'Artist', value: 'artist' as TargetType },
 ]
 
 const step = ref(1)
@@ -182,11 +184,11 @@ const success = ref(false)
 const successStatus = ref('')
 
 const form = ref({
-  target_type: 'track' as TargetType,
-  target_id: '',
+  is_minor: false,
   locale: '',
   summary: '',
-  is_minor: false,
+  target_id: '',
+  target_type: 'track' as TargetType,
 })
 
 const typeLabel = computed(
@@ -202,7 +204,7 @@ function reset() {
   error.value = ''
   success.value = false
   successStatus.value = ''
-  form.value = { target_type: 'track', target_id: '', locale: '', summary: '', is_minor: false }
+  form.value = { is_minor: false, locale: '', summary: '', target_id: '', target_type: 'track' }
 }
 
 async function submit() {
@@ -217,10 +219,10 @@ async function submit() {
       const lines = rawData.value.trim().split('\n')
       const hasTimestamps = lines.some((l) => /^\[\d{2}:\d{2}(\.\d+)?\]/.test(l.trim()))
       data = hasTimestamps
-        ? { format: 'lrc', content: rawData.value.trim() }
-        : { format: 'plain', content: rawData.value.trim() }
+        ? { content: rawData.value.trim(), format: 'lrc' }
+        : { content: rawData.value.trim(), format: 'plain' }
     } else if (selectedType.value === 'translation') {
-      data = { language: form.value.locale || 'en', content: rawData.value.trim() }
+      data = { content: rawData.value.trim(), language: form.value.locale || 'en' }
     } else {
       try {
         data = JSON.parse(rawData.value)
@@ -231,12 +233,12 @@ async function submit() {
 
     const res = await api.create({
       contribution_type: selectedType.value,
-      target_type: form.value.target_type,
-      target_id: form.value.target_id,
-      locale: form.value.locale || undefined,
       data,
-      summary: form.value.summary || undefined,
       is_minor: form.value.is_minor,
+      locale: form.value.locale || undefined,
+      summary: form.value.summary || undefined,
+      target_id: form.value.target_id,
+      target_type: form.value.target_type,
     })
 
     success.value = true
@@ -250,7 +252,6 @@ async function submit() {
     submitting.value = false
   }
 }
-
 </script>
 
 <style scoped>
