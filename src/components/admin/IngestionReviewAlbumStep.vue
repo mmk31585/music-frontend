@@ -17,7 +17,7 @@
               ? 'ring-green-500'
               : 'ring-transparent hover:ring-white/20'
           "
-          @click="ctx.finalMetadata.album.coverUrl = ctx.embeddedCover.value!"
+          @click="ctx.finalMetadata.album.coverUrl = ctx.embeddedCover.value"
         />
       </div>
       <div v-if="ctx.suggestedAlbumCover.value">
@@ -33,7 +33,7 @@
               ? 'ring-green-500'
               : 'ring-transparent hover:ring-white/20'
           "
-          @click="ctx.finalMetadata.album.coverUrl = ctx.suggestedAlbumCover.value!"
+          @click="ctx.finalMetadata.album.coverUrl = ctx.suggestedAlbumCover.value"
         />
       </div>
       <div v-if="ctx.suggestedLastfmAlbumCover.value" class="shrink-0">
@@ -49,7 +49,7 @@
               ? 'ring-green-500'
               : 'ring-transparent hover:ring-white/20'
           "
-          @click="ctx.finalMetadata.album.coverUrl = ctx.suggestedLastfmAlbumCover.value!"
+          @click="ctx.finalMetadata.album.coverUrl = ctx.suggestedLastfmAlbumCover.value"
         />
       </div>
       <div v-if="ctx.enrichment.value?.ml?.albumCoverUrl" class="shrink-0">
@@ -65,7 +65,7 @@
               ? 'ring-green-500'
               : 'ring-transparent hover:ring-white/20'
           "
-          @click="ctx.finalMetadata.album.coverUrl = ctx.enrichment.value!.ml!.albumCoverUrl"
+          @click="ctx.finalMetadata.album.coverUrl = ctx.enrichment.value.ml.albumCoverUrl"
         />
       </div>
       <div
@@ -117,7 +117,8 @@
         size="small"
         outlined
         @click="ctx.fetchSection('album')"
-       aria-label="Fetch Album Data" />
+        aria-label="Fetch Album Data"
+      />
       <p class="mt-1.5 text-[11px] text-slate-500">
         Load album data from the track's embedded metadata (ID3 tags).
       </p>
@@ -279,8 +280,9 @@
             icon="pi pi-check"
             size="small"
             severity="success"
-            @click="ctx.finalMetadata.album.musicbrainzReleaseId = ctx.enrichment.value!.musicbrainz!.albumMbid; ctx.hasUnsavedChanges.value = true"
-           aria-label="Apply" />
+            @click="ctx.finalMetadata.album.musicbrainzReleaseId = ctx.enrichment.value.musicbrainz.albumMbid; ctx.hasUnsavedChanges.value = true"
+            aria-label="Apply"
+          />
           <CheckCircle aria-hidden="true" v-else class="text-green-400" />
         </div>
       </div>
@@ -290,6 +292,7 @@
 
 <script setup lang="ts">
 import { Bot, CheckCircle, Image, Link, Music2, Plus, Search, Star, Upload } from 'lucide-vue-next'
+
 import { useIngestionReviewContext } from '@/composables/useIngestionReviewContext'
 
 const ctx = useIngestionReviewContext()
