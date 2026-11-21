@@ -37,7 +37,7 @@
               ? 'ring-green-500'
               : 'ring-transparent hover:ring-white/20'
           "
-          @click="ctx.finalMetadata.track.coverUrl = ctx.embeddedCover.value!"
+          @click="ctx.finalMetadata.track.coverUrl = ctx.embeddedCover.value"
         />
       </div>
       <div v-if="ctx.suggestedAlbumCover.value">
@@ -53,7 +53,7 @@
               ? 'ring-green-500'
               : 'ring-transparent hover:ring-white/20'
           "
-          @click="ctx.finalMetadata.track.coverUrl = ctx.suggestedAlbumCover.value!"
+          @click="ctx.finalMetadata.track.coverUrl = ctx.suggestedAlbumCover.value"
         />
       </div>
       <div v-if="ctx.suggestedLastfmAlbumCover.value">
@@ -69,7 +69,7 @@
               ? 'ring-green-500'
               : 'ring-transparent hover:ring-white/20'
           "
-          @click="ctx.finalMetadata.track.coverUrl = ctx.suggestedLastfmAlbumCover.value!"
+          @click="ctx.finalMetadata.track.coverUrl = ctx.suggestedLastfmAlbumCover.value"
         />
       </div>
       <div v-if="ctx.enrichment.value?.ml?.albumCoverUrl">
@@ -85,7 +85,7 @@
               ? 'ring-green-500'
               : 'ring-transparent hover:ring-white/20'
           "
-          @click="ctx.finalMetadata.track.coverUrl = ctx.enrichment.value!.ml!.albumCoverUrl"
+          @click="ctx.finalMetadata.track.coverUrl = ctx.enrichment.value.ml.albumCoverUrl"
         />
       </div>
       <div
@@ -119,7 +119,8 @@
         size="small"
         outlined
         @click="ctx.fetchSection('track')"
-       aria-label="Fetch Lyrics &amp; Cover" />
+        aria-label="Fetch Lyrics &amp; Cover"
+      />
       <p class="mt-1.5 text-[11px] text-slate-500">
         Load track data from the track's embedded metadata (ID3 tags).
       </p>
@@ -224,7 +225,8 @@
               severity="help"
               size="small"
               @click="ctx.showSyncedLyrics.value = !ctx.showSyncedLyrics.value"
-             :aria-label="ctx.showSyncedLyrics.value ? 'Hide' : 'Karaoke'" />
+              :aria-label="ctx.showSyncedLyrics.value ? 'Hide' : 'Karaoke'"
+            />
             <Button
               icon="pi pi-arrows-alt"
               severity="secondary"
@@ -297,18 +299,20 @@
 
 <script setup lang="ts">
 import { Bot, Info, Music2, Star, User } from 'lucide-vue-next'
-import { ref, computed, watch, onUnmounted } from 'vue'
-import { useIngestionReviewContext } from '@/composables/useIngestionReviewContext'
+import { computed, onUnmounted, ref, watch } from 'vue'
+
+import type { ParsedLine } from '@/composables/lyrics'
+
 import AdminAudioPreview from '@/components/admin/AdminAudioPreview.vue'
 import { parseLRCLines, parsePlainLines } from '@/composables/lyrics'
-import type { ParsedLine } from '@/composables/lyrics'
+import { useIngestionReviewContext } from '@/composables/useIngestionReviewContext'
 
 const ctx = useIngestionReviewContext()
 
 let parsedLyrics: ParsedLine[] = []
 const syncedLyricsContainer = ref<HTMLElement | null>(null)
 const syncedLyricLineRefs = ref<HTMLElement[]>([])
-let lyricsScrollTimer: ReturnType<typeof setTimeout> | null = null
+let lyricsScrollTimer: null | ReturnType<typeof setTimeout> = null
 
 function rebuildParsedLyrics() {
   const text = ctx.finalMetadata.track.lyrics
@@ -340,7 +344,7 @@ watch(activeLyricLine, (idx) => {
   lyricsScrollTimer = setTimeout(() => {
     if (idx < 0 || !syncedLyricsContainer.value) return
     const target = syncedLyricLineRefs.value[idx]
-    target?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, 80)
 })
 
