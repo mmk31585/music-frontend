@@ -126,7 +126,7 @@
               <button
                 v-if="musicStatus?.playing && musicStatus?.currentTrack"
                 class="bg-surface-active/80 border-border-default text-secondary hover:bg-surface-active rounded-full border px-4 py-2 text-sm transition"
-                @click="$emit('listen-along', musicStatus.currentTrack!.id)"
+                @click="$emit('listen-along', musicStatus.currentTrack.id)"
               >
                 گوش بده
               </button>
@@ -146,39 +146,41 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+
 import { onImgError } from '@/utils/helpers'
+
 import NowPlayingBadge from './NowPlayingBadge.vue'
 
 const props = defineProps<{
+  avatarUrl?: null | string
+  bio?: null | string
   displayName: string
-  handle?: string | null
-  bio?: string | null
-  avatarUrl?: string | null
   followerCount: number
   followingCount: number
-  isOwnProfile: boolean
-  isFollowing: boolean
+  handle?: null | string
   isCreator?: boolean
-  joinDate?: string | null
-  musicStatus?: {
-    playing: boolean
-    currentTrack?: {
-      id: string
-      title: string
+  isFollowing: boolean
+  isOwnProfile: boolean
+  joinDate?: null | string
+  musicStatus?: null | {
+    current_track_id?: null | string
+    currentTrack?: null | {
       artist: string
       coverUrl: string
-    } | null
-    current_track_id?: string | null
-  } | null
+      id: string
+      title: string
+    }
+    playing: boolean
+  }
 }>()
 
 defineEmits<{
-  'toggle-follow': []
-  'show-followers': []
-  'show-following': []
-  share: []
   'edit-profile': []
   'listen-along': [trackId: string]
+  share: []
+  'show-followers': []
+  'show-following': []
+  'toggle-follow': []
 }>()
 
 const auroraStyle = computed(() => ({
@@ -195,7 +197,7 @@ const formatJoinDate = computed(() => {
   if (!props.joinDate) return ''
   const d = new Date(props.joinDate)
   try {
-    return d.toLocaleDateString('fa-IR', { year: 'numeric', month: 'long' })
+    return d.toLocaleDateString('fa-IR', { month: 'long', year: 'numeric' })
   } catch {
     return d.toLocaleDateString()
   }
