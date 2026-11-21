@@ -15,11 +15,11 @@
         <button
           ref="shuffleBtnRef"
           type="button"
-          class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base relative flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+          class="relative flex h-9 w-9 items-center justify-center rounded-full text-white/45 transition-colors duration-150 hover:bg-white/6 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:pointer-events-none disabled:opacity-25"
           :class="[
             props.shuffleMode !== 'off'
-              ? 'text-aurora-purple hover:bg-aurora-purple/15 active:scale-95'
-              : 'text-white/40 hover:bg-white/10 hover:text-white active:scale-95',
+              ? 'text-aurora-purple hover:bg-aurora-purple/15'
+              : '',
           ]"
           :disabled="!props.currentTrack"
           :aria-label="shuffleAriaLabel"
@@ -57,11 +57,11 @@
               type="button"
               role="menuitem"
               :tabindex="idx === 0 ? 0 : -1"
-              class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold transition hover:bg-white/8 focus-visible:bg-white/10 focus-visible:outline-none"
+              class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-white/65 transition-colors hover:bg-white/6 hover:text-white focus-visible:bg-white/8 focus-visible:outline-none"
               :class="
                 props.shuffleMode === mode.value
-                  ? 'text-aurora-purple bg-white/6'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-white/8 text-aurora-purple'
+                  : ''
               "
               @click="handleShuffleMode(mode.value)"
             >
@@ -79,7 +79,7 @@
       <!-- Previous -->
       <button
         type="button"
-        class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base flex h-9 w-9 items-center justify-center rounded-full text-white/50 transition-transform duration-200 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:opacity-25"
+        class="relative flex h-9 w-9 items-center justify-center rounded-full text-white/65 transition-colors duration-150 hover:bg-white/6 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:pointer-events-none disabled:opacity-25"
         :disabled="!props.hasPrevious"
         aria-label="Previous track"
         @click="props.playPrevious"
@@ -91,8 +91,8 @@
       <GuestPlayGate action="play" #default="{ proceed }">
         <button
           type="button"
-          class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base relative flex h-11 w-11 items-center justify-center rounded-full shadow-xl transition-transform duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:opacity-40"
-          :style="{ background: props.progressColor }"
+          class="relative flex size-11 items-center justify-center rounded-full text-white shadow-lg transition-transform duration-150 hover:scale-105 hover:shadow-xl active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-40"
+          :style="{ '--accent-color': props.progressColor || 'var(--accent)', background: 'var(--accent-color)' }"
           :disabled="!props.currentTrack || props.isLoadingTrack"
           :aria-label="playAriaLabel"
           @click="props.isPlaying ? props.togglePlayPause() : proceed()"
@@ -119,7 +119,7 @@
       <!-- Next -->
       <button
         type="button"
-        class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base flex h-9 w-9 items-center justify-center rounded-full text-white/50 transition-transform duration-200 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:opacity-25"
+        class="relative flex h-9 w-9 items-center justify-center rounded-full text-white/65 transition-colors duration-150 hover:bg-white/6 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:pointer-events-none disabled:opacity-25"
         :disabled="!props.hasNext"
         aria-label="Next track"
         @click="props.playNext"
@@ -132,11 +132,11 @@
         <button
           ref="repeatBtnRef"
           type="button"
-          class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base relative flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
+          class="relative flex h-9 w-9 items-center justify-center rounded-full text-white/45 transition-colors duration-150 hover:bg-white/6 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:pointer-events-none disabled:opacity-25"
           :class="[
             props.repeatMode !== 'off'
-              ? 'text-aurora-pink hover:bg-aurora-pink/15 active:scale-95'
-              : 'text-white/40 hover:bg-white/10 hover:text-white active:scale-95',
+              ? 'text-aurora-pink hover:bg-aurora-pink/15'
+              : '',
           ]"
           :disabled="!props.currentTrack"
           :aria-label="repeatAriaLabel"
@@ -174,13 +174,13 @@
               type="button"
               role="menuitem"
               :tabindex="idx === 0 ? 0 : -1"
-              class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold transition hover:bg-white/8 focus-visible:bg-white/10 focus-visible:outline-none"
+              class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-white/65 transition-colors hover:bg-white/6 hover:text-white focus-visible:bg-white/8 focus-visible:outline-none"
               :class="
                 props.repeatMode === mode.value
-                  ? 'text-aurora-pink bg-white/6'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-white/8 text-aurora-pink'
+                  : ''
               "
-              @click="setRepeatMode(mode.value)"
+              @click="selectRepeatMode(mode.value)"
             >
               <component :is="mode.icon" class="h-4 w-4" aria-hidden="true" />
               <span class="flex-1 text-left">{{ mode.label }}</span>
@@ -195,56 +195,26 @@
     </div>
 
     <!-- Progress Bar / Timeline -->
-    <div class="flex w-full items-center gap-3 px-2">
-      <span class="font-mono text-[10px] text-white/60 tabular-nums select-none">{{
-        formatTime(props.currentTime)
-      }}</span>
-      <div
-        role="slider"
-        tabindex="0"
-        :aria-valuemin="0"
-        :aria-valuemax="props.duration || 0"
-        :aria-valuenow="props.currentTime"
-        aria-label="Seek"
-        class="group focus-visible:ring-offset-surface-base relative h-2 flex-1 cursor-pointer rounded-full transition-transform duration-150 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none"
-        :class="[
-          props.isPlaying ? 'bg-white/20' : 'bg-white/8',
-          props.isPlaying && props.progressColor ? 'track-playing' : '',
-        ]"
+    <div class="flex w-full items-center gap-2 px-2">
+      <span class="font-mono text-[10px] tabular-nums text-white/60 select-none">
+        {{ formatTime(props.currentTime) }}
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="1"
         dir="ltr"
-        @click="onSeekClick"
-        @keydown.enter="onSeekClick"
-        @keydown.space.prevent="onSeekClick"
-        @keydown.arrow-left.prevent="seekRelative(-5)"
-        @keydown.arrow-right.prevent="seekRelative(5)"
-        @keydown.home.prevent="seekPercent(0)"
-        @keydown.end.prevent="seekPercent(100)"
-      >
-        <!-- Base track glow when playing -->
-        <div
-          v-if="props.isPlaying && props.progressColor"
-          class="absolute inset-0 rounded-full opacity-30 transition-opacity duration-500"
-          :style="{ background: props.progressColor }"
-        ></div>
-
-        <!-- Progress fill -->
-        <div class="progress-bar-fill relative h-full rounded-full" :style="progressStyle"></div>
-
-        <!-- Thumb dot -->
-        <div
-          class="absolute top-1/2 size-5 -translate-y-1/2 scale-0 rounded-full border border-white opacity-0 shadow-lg transition-transform duration-200 group-hover:scale-110 group-hover:opacity-100 group-focus-visible:scale-110 group-focus-visible:opacity-100"
-          :style="{
-            left: `calc(${props.progressPercent}% - 8px)`,
-            background: props.progressColor || '#fff',
-            boxShadow: props.progressColor
-              ? `0 0 0 4px ${props.progressColor}22, 0 4px 12px rgba(0,0,0,0.45)`
-              : '0 0 0 4px rgba(255,255,255,0.9), 0 4px 12px rgba(0,0,0,0.45)',
-          }"
-        ></div>
-      </div>
-      <span class="font-mono text-[10px] text-white/60 tabular-nums select-none">{{
-        formatTime(props.duration)
-      }}</span>
+        :value="clampedProgress"
+        :disabled="!props.currentTrack || !props.duration"
+        aria-label="Seek playback progress"
+        class="player-progress min-w-0 flex-1"
+        :style="progressTrackStyle"
+        @input="onSeekInput"
+      />
+      <span class="font-mono text-[10px] tabular-nums text-white/60 select-none">
+        {{ formatTime(props.duration) }}
+      </span>
     </div>
   </div>
 </template>
@@ -289,9 +259,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   seek: [percent: number]
-  'seek-relative': [seconds: number]
-  'toggle-fullscreen': []
-  'toggle-lyrics': []
 }>()
 
 const showShuffleMenu = ref(false)
@@ -372,6 +339,32 @@ function handleShuffleMode(mode: 'catalog' | 'off' | 'queue' | 'similar') {
   showShuffleMenu.value = false
 }
 
+function selectRepeatMode(mode: 'all' | 'off' | 'one') {
+  props.setRepeatMode(mode)
+  showRepeatMenu.value = false
+}
+
+const clampedProgress = computed(() =>
+  Math.min(100, Math.max(0, props.progressPercent || 0)),
+)
+
+const progressTrackStyle = computed(() => ({
+  '--progress': `${clampedProgress.value}%`,
+  '--progress-color': props.progressColor || '#84cc16',
+}))
+
+function formatTime(s: number) {
+  if (!isFinite(s) || s < 0) return '0:00'
+  const m = Math.floor(s / 60)
+  const sec = Math.floor(s % 60)
+  return `${m}:${sec.toString().padStart(2, '0')}`
+}
+
+function onSeekInput(e: Event) {
+  const target = e.target as HTMLInputElement
+  emit('seek', Number(target.value))
+}
+
 const playAriaLabel = computed(() => {
   if (props.isLoadingTrack || props.isBuffering) return 'Loading'
   return props.isPlaying ? 'Pause' : 'Play'
@@ -413,38 +406,6 @@ const shuffleIndicator = computed(() => {
       return ''
   }
 })
-
-const progressStyle = computed(() => {
-  if (!props.progressColor) return { width: `${props.progressPercent}%` }
-  return {
-    background: props.progressColor,
-    boxShadow: `0 0 8px ${props.progressColor}66, 0 0 20px ${props.progressColor}33`,
-    transition: 'width 100ms linear, background 0.5s ease, box-shadow 0.3s ease',
-    width: `${props.progressPercent}%`,
-  }
-})
-
-function formatTime(s: number) {
-  if (!isFinite(s)) return '0:00'
-  const m = Math.floor(s / 60)
-  const sec = Math.floor(s % 60)
-  return `${m}:${sec.toString().padStart(2, '0')}`
-}
-
-function onSeekClick(e: KeyboardEvent | MouseEvent) {
-  const bar = e.currentTarget as HTMLElement
-  const rect = bar.getBoundingClientRect()
-  const pct = (((e as MouseEvent).clientX - rect.left) / rect.width) * 100
-  emit('seek', pct)
-}
-
-function seekPercent(pct: number) {
-  emit('seek', pct)
-}
-
-function seekRelative(seconds: number) {
-  emit('seek-relative', seconds)
-}
 
 // Close popup menus on outside click
 onMounted(() => {
@@ -490,43 +451,6 @@ function handleOutsideClick(e: MouseEvent) {
   transform: scale(0.95);
 }
 
-@keyframes progress-glow {
-  0%,
-  100% {
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-.progress-bar-fill {
-  width: 0%;
-  height: 100%;
-  border-radius: inherit;
-  transition: width 120ms linear;
-  position: relative;
-}
-.progress-bar-fill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: inherit;
-  filter: blur(6px);
-  opacity: 0.45;
-  animation: progress-glow 2s ease-in-out infinite;
-  z-index: -1;
-}
-
-.track-playing {
-  overflow: hidden;
-}
-
-.ease-spring {
-  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .fade-scale-enter-active,
   .fade-scale-leave-active {
@@ -537,12 +461,57 @@ function handleOutsideClick(e: MouseEvent) {
     opacity: 1;
     transform: none;
   }
-  .progress-bar-fill::after {
-    animation: none;
-    opacity: 0;
-  }
   .animate-spin-slow {
     animation: none;
   }
+}
+.player-progress {
+  appearance: none;
+  min-height: 6px !important;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--accent-color) 0%,
+    var(--accent-color) var(--progress),
+    rgba(255 255 255 / 15%) var(--progress),
+    rgba(255 255 255 / 15%) 100%
+  );
+  cursor: pointer;
+  outline: none;
+}
+.player-progress::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--progress-color);
+  box-shadow: 0 1px 4px rgba(0 0 0 / 30%);
+  opacity: 0;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.player-progress:hover::-webkit-slider-thumb,
+.player-progress:focus-visible::-webkit-slider-thumb {
+  opacity: 1;
+}
+.player-progress::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--progress-color);
+  box-shadow: 0 1px 4px rgba(0 0 0 / 30%);
+  opacity: 0;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.player-progress:hover::-moz-range-thumb,
+.player-progress:focus-visible::-moz-range-thumb {
+  opacity: 1;
+}
+.player-progress:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(255 255 255 / 20%);
+}
+.player-progress:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
 }
 </style>

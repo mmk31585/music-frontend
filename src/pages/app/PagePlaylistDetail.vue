@@ -1,7 +1,7 @@
 <template>
   <div class="relative mx-auto min-h-screen w-full pb-36">
     <!-- ── Ambient Aurora ── -->
-    <div class="relative overflow-none pointer-events-none fixed inset-0" aria-hidden="true">
+    <div class="overflow-none pointer-events-none fixed relative inset-0" aria-hidden="true">
       <div class="absolute rounded-full" />
       <div class="absolute rounded-full" />
     </div>
@@ -26,10 +26,10 @@
         <!-- Error -->
         <div v-else-if="error" class="flex flex-col items-center gap-4 py-24 text-center">
           <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/4">
-            <AlertCircle aria-hidden="true" class="text-3xl text-white/20"  />
+            <AlertCircle aria-hidden="true" class="text-3xl text-white/20" />
           </div>
           <h2 class="text-xl font-bold text-white">Playlist not found</h2>
-          <RouterLink to="/library" class="text-sm font-medium text-spotify hover:underline">
+          <RouterLink to="/library" class="text-spotify text-sm font-medium hover:underline">
             Back to library
           </RouterLink>
         </div>
@@ -38,57 +38,63 @@
         <template v-else-if="playlist">
           <div class="flex flex-col gap-8 md:flex-row md:items-end">
             <!-- Cover -->
-          <div class="group relative h-56 w-56 shrink-0 overflow-hidden rounded-2xl shadow-2xl ring-1 ring-white/6">
-            <!-- Custom cover image -->
-            <img
-              v-if="playlist.cover_url"
-              :src="playlist.cover_url"
-              :alt="playlist.name"
-              loading="lazy"
-              class="h-full w-full object-cover"
-              @error="onImgError"
-            />
-            <!-- Default: 4-track grid collage -->
-            <PlaylistCoverGrid
-              v-else
-              :covers="trackCoverUrls"
-              :track-count="tracks.length"
-              class="h-full w-full"
-            />
-
-            <!-- Edit cover overlay (owner only) -->
             <div
-              v-if="isOwner"
-              class="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/50 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-              @click="triggerCoverUpload"
+              class="group relative h-56 w-56 shrink-0 overflow-hidden rounded-2xl shadow-2xl ring-1 ring-white/6"
             >
-              <div class="flex flex-col items-center gap-1.5 text-white">
-                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-white/20">
-                  <Camera aria-hidden="true" class="text-lg"  />
-                </div>
-                <span class="text-xs font-bold">{{ playlist.cover_url ? 'Change cover' : 'Add cover' }}</span>
-              </div>
-            </div>
+              <!-- Custom cover image -->
+              <img
+                v-if="playlist.cover_url"
+                :src="playlist.cover_url"
+                :alt="playlist.name"
+                loading="lazy"
+                class="h-full w-full object-cover"
+                @error="onImgError"
+              />
+              <!-- Default: 4-track grid collage -->
+              <PlaylistCoverGrid
+                v-else
+                :covers="trackCoverUrls"
+                :track-count="tracks.length"
+                class="h-full w-full"
+              />
 
-            <!-- Hidden file input -->
-            <input
-              ref="coverFileInput"
-              type="file"
-              accept="image/*"
-              class="hidden"
-              @change="onCoverFileSelected"
-            />
-          </div>
+              <!-- Edit cover overlay (owner only) -->
+              <div
+                v-if="isOwner"
+                class="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/50 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                @click="triggerCoverUpload"
+              >
+                <div class="flex flex-col items-center gap-1.5 text-white">
+                  <div class="flex h-10 w-10 items-center justify-center rounded-full bg-white/20">
+                    <Camera aria-hidden="true" class="text-lg" />
+                  </div>
+                  <span class="text-xs font-bold">{{
+                    playlist.cover_url ? 'Change cover' : 'Add cover'
+                  }}</span>
+                </div>
+              </div>
+
+              <!-- Hidden file input -->
+              <input
+                ref="coverFileInput"
+                type="file"
+                accept="image/*"
+                class="hidden"
+                @change="onCoverFileSelected"
+              />
+            </div>
 
             <!-- Info -->
             <div class="flex-1">
               <div class="flex items-center gap-2">
-                <p class="text-[10px] font-bold tracking-[0.25em] text-spotify uppercase">Playlist</p>
+                <p class="text-spotify text-[10px] font-bold tracking-[0.25em] uppercase">
+                  Playlist
+                </p>
                 <span
                   v-if="playlist.is_collaborative"
                   class="rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-400"
                 >
-                  <Users class="mr-1 text-[8px]"<i aria-hidden="true"  /> />Collaborative
+                  <Users class="mr-1 text-[8px]" aria-hidden="true" />Collaborative
                 </span>
               </div>
               <h1 class="mt-2 text-3xl font-black text-white md:text-5xl">{{ playlist.name }}</h1>
@@ -102,7 +108,10 @@
                 </span>
               </div>
 
-              <p v-if="playlist.description" class="mt-2 max-w-lg text-sm leading-relaxed text-white/40">
+              <p
+                v-if="playlist.description"
+                class="mt-2 max-w-lg text-sm leading-relaxed text-white/40"
+              >
                 {{ playlist.description }}
               </p>
 
@@ -110,10 +119,10 @@
                 <button
                   type="button"
                   :disabled="!tracks.length"
-                  class="inline-flex items-center gap-2 rounded-full bg-spotify px-8 py-3 text-sm font-bold text-black transition hover:scale-105 hover:bg-spotify-hover disabled:opacity-40 disabled:hover:scale-100"
+                  class="bg-spotify hover:bg-spotify-hover inline-flex items-center gap-2 rounded-full px-8 py-3 text-sm font-bold text-black transition hover:scale-105 disabled:opacity-40 disabled:hover:scale-100"
                   @click="playAll"
                 >
-                  <Play aria-hidden="true" class=""  /> Play
+                  <Play aria-hidden="true" class="" /> Play
                 </button>
 
                 <button
@@ -127,7 +136,7 @@
                   "
                   @click="toggleCollaborative"
                 >
-                  <Users aria-hidden="true" class="text-xs"  />
+                  <Users aria-hidden="true" class="text-xs" />
                   {{ playlist.is_collaborative ? 'Collaborative' : 'Make Collaborative' }}
                 </button>
 
@@ -137,7 +146,7 @@
                   class="inline-flex items-center gap-2 rounded-full border border-red-500/20 px-6 py-3 text-sm font-bold text-red-400 transition hover:bg-red-500/10"
                   @click="deletePlaylist"
                 >
-                  <Trash2 aria-hidden="true" class="text-xs"  />
+                  <Trash2 aria-hidden="true" class="text-xs" />
                   Delete
                 </button>
               </div>
@@ -149,7 +158,7 @@
                   :key="String(c.user_id)"
                   class="flex items-center gap-2 rounded-full bg-white/4 px-3 py-1.5 text-xs text-white/50"
                 >
-                  <User aria-hidden="true" class="text-[10px]"  />
+                  <User aria-hidden="true" class="text-[10px]" />
                   <span>{{ c.is_creator ? 'You' : `User #${String(c.user_id)}` }}</span>
                 </div>
               </div>
@@ -167,7 +176,7 @@
                   class="inline-flex items-center gap-1.5 rounded-full border border-white/6 bg-white/4 px-4 py-1.5 text-xs font-medium text-white/60 transition hover:bg-white/8 hover:text-white"
                   @click="showAddTrack = true"
                 >
-                  <Plus aria-hidden="true" class="text-[10px]"  />
+                  <Plus aria-hidden="true" class="text-[10px]" />
                   Add Track
                 </button>
               </div>
@@ -186,7 +195,7 @@
                 :class="{
                   'hover:bg-white/4': true,
                   'opacity-50': dragIndex === index,
-                  'border-t-2 border-spotify': dropTargetIndex === index,
+                  'border-spotify border-t-2': dropTargetIndex === index,
                 }"
                 @dragstart="onDragStart(index)"
                 @dragover="onDragOver(index)"
@@ -205,12 +214,16 @@
 
                 <!-- Number / Play -->
                 <span class="flex w-6 items-center justify-center">
-                  <span class="text-xs font-bold text-white/20 group-hover:hidden">{{ index + 1 }}</span>
-                  <Play aria-hidden="true" class="hidden text-xs text-white group-hover:block"  />
+                  <span class="text-xs font-bold text-white/20 group-hover:hidden">{{
+                    index + 1
+                  }}</span>
+                  <Play aria-hidden="true" class="hidden text-xs text-white group-hover:block" />
                 </span>
 
                 <!-- Cover -->
-                <div class="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/5 ring-1 ring-white/6">
+                <div
+                  class="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/5 ring-1 ring-white/6"
+                >
                   <img
                     v-if="item.cover_url"
                     :src="item.cover_url"
@@ -220,7 +233,7 @@
                     @error="onImgError"
                   />
                   <div v-else class="flex h-full items-center justify-center">
-                    <Music aria-hidden="true" class="text-xs text-white/20"  />
+                    <Music aria-hidden="true" class="text-xs text-white/20" />
                   </div>
                   <button
                     type="button"
@@ -228,7 +241,7 @@
                     class="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-hover:opacity-100"
                     @click="playTrack(index)"
                   >
-                    <Play aria-hidden="true" class="text-xs text-white"  />
+                    <Play aria-hidden="true" class="text-xs text-white" />
                   </button>
                 </div>
 
@@ -251,7 +264,7 @@
                   class="shrink-0 rounded-full p-1.5 text-white/20 opacity-0 transition group-hover:opacity-100 hover:bg-white/6 hover:text-red-400"
                   @click="removeTrack(item.track_id)"
                 >
-                  <X aria-hidden="true" class="text-xs"  />
+                  <X aria-hidden="true" class="text-xs" />
                 </button>
               </div>
             </div>
@@ -261,17 +274,17 @@
               class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-white/6 bg-white/2 px-6 py-16 text-center"
             >
               <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/4">
-                <List aria-hidden="true" class="text-xl text-white/20"  />
+                <List aria-hidden="true" class="text-xl text-white/20" />
               </div>
               <h3 class="text-base font-bold text-white">Empty playlist</h3>
               <p class="text-sm text-white/40">Add tracks from search or your library</p>
               <button
                 v-if="isOwner || isCollaborator"
                 type="button"
-                class="rounded-full bg-spotify px-6 py-2.5 text-sm font-bold text-black transition hover:bg-spotify-hover"
+                class="bg-spotify hover:bg-spotify-hover rounded-full px-6 py-2.5 text-sm font-bold text-black transition"
                 @click="showAddTrack = true"
               >
-                <Plus aria-hidden="true" class="mr-1 text-xs"  />
+                <Plus aria-hidden="true" class="mr-1 text-xs" />
                 Add Track
               </button>
             </div>
@@ -299,21 +312,24 @@
     >
       <template #header>
         <div class="flex items-center gap-2 px-1">
-          <Search aria-hidden="true" class="text-sm text-spotify"  />
+          <Search aria-hidden="true" class="text-spotify text-sm" />
           <span>Add Track</span>
         </div>
       </template>
 
-      <div class="flex flex-col max-h-[70vh]">
+      <div class="flex max-h-[70vh] flex-col">
         <div class="shrink-0 p-3">
           <div class="relative">
-            <Search aria-hidden="true" class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-white/20"  />
+            <Search
+              aria-hidden="true"
+              class="absolute top-1/2 left-3 -translate-y-1/2 text-xs text-white/20"
+            />
             <input
               v-model="addTrackQuery"
               type="text"
               placeholder="Search tracks..."
               aria-label="Search tracks to add"
-              class="w-full rounded-xl border border-white/6 bg-white/3 py-2.5 pl-9 pr-3 text-sm text-white outline-hidden transition placeholder:text-white/20 focus:border-spotify/30 focus:bg-white/6"
+              class="focus:border-spotify/30 w-full rounded-xl border border-white/6 bg-white/3 py-2.5 pr-3 pl-9 text-sm text-white outline-hidden transition placeholder:text-white/20 focus:bg-white/6"
               @input="onAddTrackSearch"
             />
           </div>
@@ -321,19 +337,22 @@
 
         <div class="flex-1 overflow-y-auto px-1">
           <div v-if="addTrackLoading" class="flex items-center justify-center py-12">
-            <Loader2 aria-hidden="true" class="text-lg text-white/20 animate-spin"  />
+            <Loader2 aria-hidden="true" class="animate-spin text-lg text-white/20" />
           </div>
 
           <div
             v-else-if="addTrackResults.length === 0 && addTrackQuery"
             class="flex flex-col items-center gap-2 py-12 text-center"
           >
-            <Search aria-hidden="true" class="text-2xl text-white/20"  />
+            <Search aria-hidden="true" class="text-2xl text-white/20" />
             <p class="text-sm text-white/40">No tracks found</p>
           </div>
 
-          <div v-else-if="!addTrackQuery" class="flex flex-col items-center gap-2 py-12 text-center">
-            <Music aria-hidden="true" class="text-2xl text-white/20"  />
+          <div
+            v-else-if="!addTrackQuery"
+            class="flex flex-col items-center gap-2 py-12 text-center"
+          >
+            <Music aria-hidden="true" class="text-2xl text-white/20" />
             <p class="text-sm text-white/40">Type to search tracks</p>
           </div>
 
@@ -345,24 +364,32 @@
             class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-white/4 disabled:opacity-50"
             @click="addSelectedTrack(String(t.id))"
           >
-            <div class="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/5 ring-1 ring-white/6">
+            <div
+              class="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/5 ring-1 ring-white/6"
+            >
               <img
                 v-if="t.cover_url"
-                :src="t.cover_url as string | undefined"
+                :src="t.cover_url as string"
                 :alt="String(t.title ?? '')"
                 class="h-full w-full object-cover"
               />
               <div v-else class="flex h-full items-center justify-center">
-                <Music aria-hidden="true" class="text-xs text-white/20"  />
+                <Music aria-hidden="true" class="text-xs text-white/20" />
               </div>
             </div>
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-medium text-white">{{ t.title }}</p>
               <p class="truncate text-xs text-white/40">{{ t.artist_name }}</p>
             </div>
-            <span class="text-xs text-white/30">{{ formatDuration(t.duration_seconds as number) }}</span>
-            <Loader2 v-if="addingTrackId === t.id" aria-hidden="true" class="text-xs text-spotify animate-spin"  />
-            <Plus v-else aria-hidden="true" class="text-xs text-white/30"  />
+            <span class="text-xs text-white/30">{{
+              formatDuration(t.duration_seconds as number)
+            }}</span>
+            <Loader2
+              v-if="addingTrackId === t.id"
+              aria-hidden="true"
+              class="text-spotify animate-spin text-xs"
+            />
+            <Plus v-else aria-hidden="true" class="text-xs text-white/30" />
           </button>
         </div>
       </div>
@@ -378,25 +405,41 @@
 </template>
 
 <script setup lang="ts">
-import { AlertCircle, Camera, GripVertical, List, Loader2, Music, Play, Plus, Search, Trash2, User, Users, X } from 'lucide-vue-next'
+import {
+  AlertCircle,
+  Camera,
+  GripVertical,
+  List,
+  Loader2,
+  Music,
+  Play,
+  Plus,
+  Search,
+  Trash2,
+  User,
+  Users,
+  X,
+} from 'lucide-vue-next'
+import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useToast } from 'primevue/usetoast'
+
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
-import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
+
 import ContextMenu from '@/components/common/ContextMenu.vue'
-import { useUserAuthStore } from '@/stores'
 import { PlaylistCoverGrid } from '@/components/music'
 import { usePlaylistDetail } from '@/composables/catalog/usePlaylistDetail'
-import { usePlaylistsApi } from '@/services/api/playlist'
-import { useMediaApi } from '@/services/api/media'
 import { usePlayer } from '@/composables/player'
-import { useSearchApi } from '@/services/api/catalog/search'
-import { mapToPlaybackTracks } from '@/factories/playbackTrack'
-import { onImgError } from '@/utils/helpers'
 import { useCollaborativePlaylist } from '@/composables/useCollaborativePlaylist'
+import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
+import { mapToPlaybackTracks } from '@/factories/playbackTrack'
+import { useSearchApi } from '@/services/api/catalog/search'
+import { useMediaApi } from '@/services/api/media'
+import { usePlaylistsApi } from '@/services/api/playlist'
 import { wsClient } from '@/services/socket'
+import { useUserAuthStore } from '@/stores'
 import { formatDuration } from '@/utils/format'
+import { onImgError } from '@/utils/helpers'
 
 const route = useRoute()
 const router = useRouter()
@@ -404,13 +447,13 @@ const toast = useToast()
 const playlistId = String(route.params.id)
 
 const {
-  playlist,
-  tracks,
-  loading,
+  deletePlaylist: remove,
   error,
   fetchPlaylist,
+  loading,
+  playlist,
   removeTrack,
-  deletePlaylist: remove,
+  tracks,
 } = usePlaylistDetail(playlistId)
 const player = usePlayer()
 const auth = useUserAuthStore()
@@ -421,8 +464,13 @@ const isCollaborator = ref(false)
 const dragIndex = ref(-1)
 const dropTargetIndex = ref(-1)
 
-function onDragStart(index: number) {
-  dragIndex.value = index
+function onDragEnd() {
+  dragIndex.value = -1
+  dropTargetIndex.value = -1
+}
+
+function onDragLeave(index: number) {
+  if (dropTargetIndex.value === index) dropTargetIndex.value = -1
 }
 
 function onDragOver(index: number) {
@@ -430,8 +478,8 @@ function onDragOver(index: number) {
   dropTargetIndex.value = index
 }
 
-function onDragLeave(index: number) {
-  if (dropTargetIndex.value === index) dropTargetIndex.value = -1
+function onDragStart(index: number) {
+  dragIndex.value = index
 }
 
 async function onDrop(targetIndex: number) {
@@ -451,14 +499,9 @@ async function onDrop(targetIndex: number) {
     await playlistsApi.reorderTracks(playlistId, moved!.track_id, targetIndex + 1)
   } catch {
     await fetchPlaylist()
-    toast.add({ severity: 'error', summary: 'Failed to reorder', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to reorder' })
   }
   onDragEnd()
-}
-
-function onDragEnd() {
-  dragIndex.value = -1
-  dropTargetIndex.value = -1
 }
 
 const mediaApi = useMediaApi()
@@ -469,10 +512,6 @@ const trackCoverUrls = computed(() => {
   return tracks.value.map((t) => t.cover_url)
 })
 
-function triggerCoverUpload() {
-  coverFileInput.value?.click()
-}
-
 async function onCoverFileSelected(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
@@ -481,7 +520,7 @@ async function onCoverFileSelected(e: Event) {
   uploadingCover.value = true
   try {
     const uploaded = await mediaApi.uploadAdminMedia('playlistCover', file, undefined, {
-      onUploadProgress(progressEvent) {
+      onUploadProgress() {
         // Could add progress bar here
       },
     })
@@ -490,13 +529,17 @@ async function onCoverFileSelected(e: Event) {
 
     await playlistsApi.updatePlaylist(playlistId, { cover_url: url })
     playlist.value.cover_url = url
-    toast.add({ severity: 'success', summary: 'Cover updated', life: 2000 })
+    toast.add({ life: 2000, severity: 'success', summary: 'Cover updated' })
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to upload cover', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to upload cover' })
   } finally {
     uploadingCover.value = false
     input.value = '' // Reset file input
   }
+}
+
+function triggerCoverUpload() {
+  coverFileInput.value?.click()
 }
 
 const isOwner = computed(() => {
@@ -518,10 +561,18 @@ const timeAgo = computed(() => {
 
 const collabHelper = useCollaborativePlaylist(
   playlistId,
-  () => { fetchPlaylist() },
-  () => { fetchPlaylist() },
-  () => { fetchPlaylist() },
-  () => { fetchPlaylist() },
+  () => {
+    fetchPlaylist()
+  },
+  () => {
+    fetchPlaylist()
+  },
+  () => {
+    fetchPlaylist()
+  },
+  () => {
+    fetchPlaylist()
+  },
 )
 
 async function toggleCollaborative() {
@@ -530,9 +581,13 @@ async function toggleCollaborative() {
     const newVal = !playlist.value.is_collaborative
     await playlistsApi.setCollaborative(playlistId, newVal)
     playlist.value.is_collaborative = newVal
-    toast.add({ severity: 'success', summary: newVal ? 'Collaborative mode on' : 'Collaborative mode off', life: 2000 })
+    toast.add({
+      life: 2000,
+      severity: 'success',
+      summary: newVal ? 'Collaborative mode on' : 'Collaborative mode off',
+    })
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to update', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to update' })
   }
 }
 
@@ -556,7 +611,7 @@ onMounted(async () => {
   if (collabData) {
     collaborators.value = Array.isArray(collabData) ? collabData : []
     isCollaborator.value = collaborators.value.some(
-      (c: Record<string, unknown>) => String(c.user_id) === String(auth.user?.id) &&       c.is_creator,
+      (c: Record<string, unknown>) => String(c.user_id) === String(auth.user?.id) && c.is_creator,
     )
   }
 })
@@ -570,9 +625,40 @@ const showAddTrack = ref(false)
 const addTrackQuery = ref('')
 const addTrackLoading = ref(false)
 const addTrackResults = ref<Record<string, unknown>[]>([])
-const addingTrackId = ref<string | null>(null)
-let addTrackDebounce: ReturnType<typeof setTimeout> | null = null
+const addingTrackId = ref<null | string>(null)
+let addTrackDebounce: null | ReturnType<typeof setTimeout> = null
 const searchApi = useSearchApi()
+
+async function addSelectedTrack(trackId: string) {
+  addingTrackId.value = trackId
+  try {
+    await playlistsApi.addTrack(playlistId, { track_id: trackId })
+    toast.add({ life: 2500, severity: 'success', summary: 'Track added to playlist' })
+    showAddTrack.value = false
+    addTrackQuery.value = ''
+    addTrackResults.value = []
+    await fetchPlaylist()
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to add track' })
+  } finally {
+    addingTrackId.value = null
+  }
+}
+
+async function deletePlaylist() {
+  const deleted = await remove()
+  if (deleted) {
+    toast.add({ life: 2000, severity: 'success', summary: 'Playlist deleted' })
+    router.push('/library')
+  }
+}
+
+function formatTime(seconds?: null | number) {
+  if (!seconds) return '0:00'
+  const m = Math.floor(seconds / 60)
+  const s = Math.floor(seconds % 60)
+  return `${m}:${String(s).padStart(2, '0')}`
+}
 
 function onAddTrackSearch() {
   if (addTrackDebounce) clearTimeout(addTrackDebounce)
@@ -584,7 +670,7 @@ function onAddTrackSearch() {
   addTrackDebounce = setTimeout(async () => {
     addTrackLoading.value = true
     try {
-      const res = await searchApi.searchCatalog({ query: q, type: 'tracks', limit: 10 })
+      const res = await searchApi.searchCatalog({ limit: 10, query: q, type: 'tracks' })
       addTrackResults.value = res?.tracks || []
     } catch {
       addTrackResults.value = []
@@ -594,51 +680,20 @@ function onAddTrackSearch() {
   }, 300)
 }
 
-async function addSelectedTrack(trackId: string) {
-  addingTrackId.value = trackId
-  try {
-    await playlistsApi.addTrack(playlistId, { track_id: trackId })
-    toast.add({ severity: 'success', summary: 'Track added to playlist', life: 2500 })
-    showAddTrack.value = false
-    addTrackQuery.value = ''
-    addTrackResults.value = []
-    await fetchPlaylist()
-  } catch {
-    toast.add({ severity: 'error', summary: 'Failed to add track', life: 3000 })
-  } finally {
-    addingTrackId.value = null
-  }
-}
-
 function playAll() {
   if (tracks.value.length) playTrack(0)
 }
 
 function playTrack(index: number) {
-  const queue = mapToPlaybackTracks(tracks.value.map(t => ({ ...t, id: t.track_id })))
+  const queue = mapToPlaybackTracks(tracks.value.map((t) => ({ ...t, id: t.track_id })))
   player.setQueueAndPlay(queue, index)
-}
-
-async function deletePlaylist() {
-  const deleted = await remove()
-  if (deleted) {
-    toast.add({ severity: 'success', summary: 'Playlist deleted', life: 2000 })
-    router.push('/library')
-  }
-}
-
-function formatTime(seconds?: number | null) {
-  if (!seconds) return '0:00'
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
 }
 
 // ── Context menu ──────────────────────────────────────────────────
 const menuVisible = ref(false)
 const menuX = ref(0)
 const menuY = ref(0)
-const contextTrack = ref<TrackContextItem | null>(null)
+const contextTrack = ref<null | TrackContextItem>(null)
 
 function openContextMenu(e: MouseEvent, item: Record<string, unknown>) {
   menuX.value = e.clientX
@@ -647,7 +702,5 @@ function openContextMenu(e: MouseEvent, item: Record<string, unknown>) {
   menuVisible.value = true
 }
 
-const { sections, header, accentColor } = useTrackContextMenu(
-  computed(() => contextTrack.value),
-)
+const { accentColor, header, sections } = useTrackContextMenu(computed(() => contextTrack.value))
 </script>

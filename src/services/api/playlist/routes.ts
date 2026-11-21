@@ -1,15 +1,17 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
 import { PlaylistApiRoutes } from './enums'
 import {
-  PlaylistListItemSchema,
-  PlaylistDetailSchema,
-  CollaboratorResponseSchema,
-  type PlaylistListItem,
-  type PlaylistDetail,
-  type CollaboratorResponse,
-  type CreatePlaylistPayload,
   type AddTrackPayload,
+  type CollaboratorResponse,
+  CollaboratorResponseSchema,
+  type CreatePlaylistPayload,
+  type PlaylistDetail,
+  PlaylistDetailSchema,
+  type PlaylistListItem,
+  PlaylistListItemSchema,
 } from './types'
 
 export const usePlaylistsApi = () => {
@@ -43,7 +45,7 @@ export const usePlaylistsApi = () => {
   ) => {
     return useRequest<PlaylistDetail>(
       PlaylistApiRoutes.CREATE,
-      { method: 'POST', data: payload },
+      { data: payload, method: 'POST' },
       { schema: PlaylistDetailSchema, silent: false, ...config },
     )
   }
@@ -59,8 +61,8 @@ export const usePlaylistsApi = () => {
     config?: UseRequestConfig<PlaylistDetail>,
   ) => {
     return useRequest<PlaylistDetail>(
-      PlaylistApiRoutes.UPDATE.replace(':playlistId', id),
-      { method: 'PUT', data: payload },
+      PlaylistApiRoutes.GET.replace(':playlistId', id),
+      { data: payload, method: 'PUT' },
       { schema: PlaylistDetailSchema, silent: false, ...config },
     )
   }
@@ -80,7 +82,7 @@ export const usePlaylistsApi = () => {
   ) => {
     return useRequest<void>(
       PlaylistApiRoutes.ADD_TRACK.replace(':playlistId', playlistId),
-      { method: 'POST', data: payload },
+      { data: payload, method: 'POST' },
       { silent: false, ...config },
     )
   }
@@ -112,7 +114,7 @@ export const usePlaylistsApi = () => {
   ) => {
     return useRequest<void>(
       PlaylistApiRoutes.REORDER_TRACKS.replace(':playlistId', playlistId),
-      { method: 'PUT', data: { track_id: trackId, new_position: newPosition } },
+      { data: { new_position: newPosition, track_id: trackId }, method: 'PUT' },
       { silent: false, ...config },
     )
   }
@@ -128,7 +130,7 @@ export const usePlaylistsApi = () => {
   ) => {
     return useRequest<void>(
       PlaylistApiRoutes.SET_COLLABORATIVE.replace(':playlistId', playlistId),
-      { method: 'PUT', data: { collaborative } },
+      { data: { collaborative }, method: 'PUT' },
       { silent: false, ...config },
     )
   }
@@ -149,16 +151,16 @@ export const usePlaylistsApi = () => {
   }
 
   return {
-    listPublicPlaylists,
+    addTrack,
+    createPlaylist,
+    deletePlaylist,
     getMyPlaylists,
     getPlaylist,
-    createPlaylist,
-    updatePlaylist,
-    deletePlaylist,
-    addTrack,
+    listCollaborators,
+    listPublicPlaylists,
     removeTrack,
     reorderTracks,
     setCollaborative,
-    listCollaborators,
+    updatePlaylist,
   }
 }

@@ -3,7 +3,7 @@
     <Transition name="track-picker-fade">
       <div
         v-if="visible"
-        class="fixed inset-0 z-[100] flex items-start justify-center bg-black/60 surface-card pt-16 md:pt-24"
+        class="surface-card fixed inset-0 z-[100] flex items-start justify-center bg-black/60 pt-16 md:pt-24"
         @click.self="close"
       >
         <div
@@ -79,10 +79,13 @@
                 :key="track.id"
                 role="option"
                 :aria-selected="focusedIdx === i"
-                class="group flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-transform"
+                tabindex="0"
+                class="group flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-transform outline-none focus-visible:ring-2 focus-visible:ring-white/30"
                 :class="focusedIdx === i ? 'bg-white/12 ring-1 ring-white/20' : 'hover:bg-white/8'"
                 @click="selectTrack(track)"
                 @mouseenter="focusedIdx = i"
+                @keydown.enter="selectTrack(track)"
+                @keydown.space.prevent="selectTrack(track)"
               >
                 <div
                   class="bg-surface-active relative h-10 w-10 shrink-0 overflow-hidden rounded-lg"
@@ -126,13 +129,15 @@
 
 <script setup lang="ts">
 import { Headphones, Info, Loader2, Plus, Search, X } from 'lucide-vue-next'
-import { ref, watch, nextTick, onUnmounted } from 'vue'
-import { useSearchApi } from '@/services/api/catalog/search'
+import { nextTick, onUnmounted, ref, watch } from 'vue'
+
 import type { Track } from '@/services/api/catalog/tracks'
 
+import { useSearchApi } from '@/services/api/catalog/search'
+
 const props = defineProps<{
-  visible: boolean
   title?: string
+  visible: boolean
 }>()
 
 const emit = defineEmits<{
@@ -145,7 +150,7 @@ const searchApi = useSearchApi()
 const query = ref('')
 const results = ref<Track[]>([])
 const searching = ref(false)
-let debounceTimer: ReturnType<typeof setTimeout> | null = null
+let debounceTimer: null | ReturnType<typeof setTimeout> = null
 let abortController: AbortController | null = null
 const inputRef = ref<HTMLInputElement | null>(null)
 const focusedIdx = ref(-1)
@@ -166,12 +171,6 @@ watch(
   },
 )
 
-function onInput() {
-  if (debounceTimer) clearTimeout(debounceTimer)
-  debounceTimer = setTimeout(doSearch, 250)
-  focusedIdx.value = -1
-}
-
 async function doSearch() {
   const term = query.value.trim()
   if (!term) {
@@ -185,7 +184,7 @@ async function doSearch() {
 
   searching.value = true
   try {
-    const res = await searchApi.searchCatalog({ query: term, type: 'tracks', limit: 10 }, {
+    const res = await searchApi.searchCatalog({ limit: 10, query: term, type: 'tracks' }, {
       signal: abortController.signal,
     } as Record<string, unknown>)
     results.value = (res.tracks ?? []) as unknown as Track[]
@@ -199,6 +198,12 @@ async function doSearch() {
   } finally {
     searching.value = false
   }
+}
+
+function onInput() {
+  if (debounceTimer) clearTimeout(debounceTimer)
+  debounceTimer = setTimeout(doSearch, 250)
+  focusedIdx.value = -1
 }
 
 function onKeydown(e: KeyboardEvent) {

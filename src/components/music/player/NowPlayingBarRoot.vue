@@ -30,7 +30,8 @@
         </div>
 
         <!-- ── MINI COLLAPSED BAR ── -->
-        <div class="relative z-10 h-0.5 bg-white/5">
+        <div class="relative z-10 h-0.5 bg-white/5" 
+        >
           <div class="h-full rounded-full transition-[width] duration-100" :style="progressStyle" />
         </div>
 
@@ -102,14 +103,14 @@
 
         <!-- ── FULL EXPANDED BAR ── -->
         <Transition name="expand">
-          <div v-if="!collapsed" class="overflow-hidden">
+          <div v-if="!collapsed" class="overflow-visible">
             <div class="relative z-10 flex items-center gap-4 px-6 pt-2">
               <!-- Track Info - Left Section (25%) -->
               <TrackInfo
                 :title="title"
                 :artist-name="artistName"
-                :artist-id="(currentTrack as any)?.artistId"
-                :artists="(currentTrack as any)?.artists"
+                :artist-id="((currentTrack as TrackWithMeta)?.artistId)"
+                :artists="((currentTrack as TrackWithMeta)?.artists)"
                 :cover-url="coverUrl || undefined"
                 :is-playing="isPlaying"
                 :liked="liked"
@@ -148,6 +149,7 @@
                   :play-previous="playPrevious"
                   :set-shuffle-mode="setShuffleMode"
                   :set-repeat-mode="setRepeatMode"
+                  @seek="playerStore.seekPercent($event)"
                 />
               </div>
 
@@ -173,26 +175,6 @@
                   <FileText class="h-4 w-4" aria-hidden="true" />
                 </button>
 
-                <button
-                  v-if="currentTrack"
-                  type="button"
-                  class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95"
-                  :class="
-                    radio.isRadioActive.value
-                      ? 'text-accent bg-accent/10 hover:bg-accent/20'
-                      : 'text-white/40 hover:bg-white/10 hover:text-white'
-                  "
-                  :aria-label="radio.isRadioActive.value ? 'رادیو فعال است' : 'شروع رادیو'"
-                  :title="
-                    radio.isRadioActive.value && radio.radioSeedLabel.value
-                      ? 'رادیو در حال پخش · ' + radio.radioSeedLabel.value
-                      : 'شروع رادیو از این آهنگ'
-                  "
-                  @click="handleRadioClick"
-                >
-                  <Radio aria-hidden="true" class="h-4 w-4" />
-                </button>
-
                 <div class="mx-1 h-6 w-px bg-white/10" />
 
                 <VolumeControl
@@ -204,15 +186,7 @@
 
                 <div class="mx-1 h-6 w-px bg-white/10" />
 
-                <button
-                  type="button"
-                  class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base flex h-9 w-9 items-center justify-center rounded-full text-white/40 transition-transform duration-200 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95"
-                  :disabled="!currentTrack"
-                  aria-label="Fullscreen"
-                  @click="$emit('toggle-fullscreen')"
-                >
-                  <Expand class="h-4 w-4" aria-hidden="true" />
-                </button>
+              
 
                 <button
                   type="button"
@@ -288,55 +262,54 @@
 
 <script setup lang="ts">
 import {
-  computed,
-  inject,
-  nextTick,
-  onMounted,
-  onUnmounted,
-  ref,
-  watch,
-} from 'vue'
-import { useRouter } from 'vue-router'
-import {
   AlertCircle,
   ChevronDown,
   ChevronUp,
-  Expand,
   FileText,
   Loader,
   MoreHorizontal,
   Music,
   Pause,
   Play,
-  Radio,
 } from 'lucide-vue-next'
-import { useRadio } from '@/composables/recommendation/useRadio'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+
+import type { Artist } from '@/services/api/catalog/artists'
+import type { PlaybackTrack } from '@/services/api/player'
+import type { ContextMenuHeader, ContextMenuSection } from '@/types/context-menu'
+
+import ContextMenu from '@/components/common/ContextMenu.vue'
+import GuestPlayGate from '@/components/common/GuestPlayGate.vue'
 import { usePlayerControls, useTrackLike } from '@/composables/player'
-import { usePlayerStore } from '@/stores/player'
-import { usePlayerPiPController } from '@/composables/usePlayerPiPController'
+import { useRadio } from '@/composables/recommendation/useRadio'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { useAppToast } from '@/composables/useAppToast'
-import type { ContextMenuSection, ContextMenuHeader } from '@/types/context-menu'
+import { usePlayerPiPController } from '@/composables/usePlayerPiPController'
+import { usePlayerStore } from '@/stores/player'
+
 import AddToPlaylistDialog from './AddToPlaylistDialog.vue'
-import TrackInfo from './TrackInfo.vue'
-import PlaybackControls from './PlaybackControls.vue'
-import VolumeControl from './VolumeControl.vue'
-import QueuePreview from './QueuePreview.vue'
-import ContextMenu from '@/components/common/ContextMenu.vue'
 import MobilePlayer from './MobilePlayer.vue'
-import GuestPlayGate from '@/components/common/GuestPlayGate.vue'
-import type { PlaybackTrack } from '@/services/api/player'
+import PlaybackControls from './PlaybackControls.vue'
+import QueuePreview from './QueuePreview.vue'
+import TrackInfo from './TrackInfo.vue'
+import VolumeControl from './VolumeControl.vue'
+
+type TrackWithMeta = PlaybackTrack & {
+  albumId?: string
+  artistId?: string
+  artists?: Artist[]
+}
 
 const toast = useAppToast()
 const router = useRouter()
 
- 
 const _emit = defineEmits<{
-  'toggle-queue': []
+  'navigate-artist': [artistId: string]
   'toggle-fullscreen': []
   'toggle-lyrics': []
   'toggle-mobile-sheet': []
-  'navigate-artist': [artistId: string]
+  'toggle-queue': []
 }>()
 
 // State
@@ -366,14 +339,14 @@ watch(showRepeatMenu, async (v) => {
   }
 })
 
-function setShuffleMode(mode: 'off' | 'queue' | 'catalog' | 'similar') {
-  pc.setShuffleMode(mode)
-  showShuffleMenu.value = false
-}
-
-function setRepeatMode(mode: 'off' | 'all' | 'one') {
+function setRepeatMode(mode: 'all' | 'off' | 'one') {
   usePlayerStore().repeatMode = mode
   showRepeatMenu.value = false
+}
+
+function setShuffleMode(mode: 'catalog' | 'off' | 'queue' | 'similar') {
+  pc.setShuffleMode(mode)
+  showShuffleMenu.value = false
 }
 
 // Player controls
@@ -381,22 +354,22 @@ const pc = usePlayerControls()
 const pip = usePlayerPiPController()
 
 const {
-  currentTrack,
-  isPlaying,
-  isBuffering,
-  isLoadingTrack,
-  volume,
-  muted,
   currentTime,
+  currentTrack,
   duration,
   error: playbackError,
   hasNext,
   hasPrevious,
-  shuffleMode,
-  repeatMode,
-  progressPercent,
+  isBuffering,
+  isLoadingTrack,
+  isPlaying,
+  muted,
   playNext,
   playPrevious,
+  progressPercent,
+  repeatMode,
+  shuffleMode,
+  volume,
 } = pc
 
 const togglePlayPause = () => pc.togglePlayPause()
@@ -442,10 +415,10 @@ const progressGlow = computed(() => {
 })
 
 const progressStyle = computed(() => ({
-  width: `${progressPercent.value}%`,
   background: progressColor.value,
   boxShadow: progressGlow.value,
   transition: 'width 100ms linear, background 0.5s ease, box-shadow 0.3s ease',
+  width: `${progressPercent.value}%`,
 }))
 
 const title = computed(() => currentTrack.value?.title || 'Unknown Track')
@@ -453,8 +426,8 @@ const artistName = computed(() => currentTrack.value?.artistName || 'Unknown Art
 
 const barBackgroundStyle = computed(() => {
   return {
-    background: 'var(--s-950)',
     backdropFilter: 'blur(32px)',
+    background: 'var(--s-950)',
     WebkitBackdropFilter: 'blur(32px)',
   }
 })
@@ -464,23 +437,23 @@ const playAriaLabel = computed(() => {
   return isPlaying.value ? 'Pause' : 'Play'
 })
 
-function toggleCollapsed() {
-  collapsed.value = !collapsed.value
-  localStorage.setItem('player-bar-collapsed', String(collapsed.value))
-  window.dispatchEvent(new CustomEvent('playerbar-collapse', { detail: collapsed.value }))
-}
-
 function handleTogglePiP() {
   pip.toggle().catch(() => {
     // PiP not supported or user denied — silently fail
   })
 }
 
+function toggleCollapsed() {
+  collapsed.value = !collapsed.value
+  localStorage.setItem('player-bar-collapsed', String(collapsed.value))
+  window.dispatchEvent(new CustomEvent('playerbar-collapse', { detail: collapsed.value }))
+}
+
 // ── Overflow menu sections ───────────────────────────────────────
 
 const overflowAnchorEl = ref<HTMLElement | null>(null)
 
-const { sleepTimerMinutes, crossfadeDuration, audioQuality, setSleepTimer, clearSleepTimer } = pc
+const { audioQuality, clearSleepTimer, crossfadeDuration, setSleepTimer, sleepTimerMinutes } = pc
 
 const qualityOptions = ['auto', 'low', 'medium', 'high', 'lossless'] as const
 type AudioQuality = (typeof qualityOptions)[number]
@@ -523,6 +496,20 @@ const sleepLabel = computed(() => {
   return `${m}m`
 })
 
+function copyTrackLink() {
+  if (!currentTrack.value) return
+  const url = `${window.location.origin}/track/${currentTrack.value.id}`
+  navigator.clipboard
+    ?.writeText(url)
+    .then(() => {
+      toast.success('Track link copied to clipboard')
+    })
+    .catch(() => {
+      toast.error('Could not copy link')
+    })
+  showOverflow.value = false
+}
+
 function cycleCrossfade() {
   const current = crossfadeDuration.value
   const store = usePlayerStore()
@@ -545,22 +532,8 @@ function cycleCrossfade() {
   store.setCrossfadeDuration(0)
 }
 
-function copyTrackLink() {
-  if (!currentTrack.value) return
-  const url = `${window.location.origin}/track/${currentTrack.value.id}`
-  navigator.clipboard
-    ?.writeText(url)
-    .then(() => {
-      toast.success('Track link copied to clipboard')
-    })
-    .catch(() => {
-      toast.error('Could not copy link')
-    })
-  showOverflow.value = false
-}
-
 function goToAlbumFromOverflow() {
-  const ct = currentTrack.value as any
+  const ct = currentTrack.value as TrackWithMeta
   if (ct?.albumId) {
     router.push(`/album/${ct.albumId}`)
   }
@@ -568,7 +541,7 @@ function goToAlbumFromOverflow() {
 }
 
 function goToArtistFromOverflow() {
-  const ct = currentTrack.value as any
+  const ct = currentTrack.value as TrackWithMeta
   if (ct?.artistId) {
     router.push(`/artist/${ct.artistId}`)
   }
@@ -581,96 +554,92 @@ const overflowSections = computed<ContextMenuSection[]>(() => {
   return [
     {
       id: 'playback',
-      label: 'PLAYBACK',
       items: [
         {
+          action: cycleQuality,
+          badge: qualityLabel.value,
+          icon: 'Settings2',
           id: 'audio-quality',
           label: 'Audio Quality',
-          icon: 'Settings2',
-          badge: qualityLabel.value,
           shortcut: 'Q',
-          action: cycleQuality,
         },
         {
+          action: cycleSleepTimer,
+          badge: sleepLabel.value,
+          icon: 'Clock',
           id: 'sleep-timer',
           label: 'Sleep Timer',
-          icon: 'Clock',
-          badge: sleepLabel.value,
-          action: cycleSleepTimer,
         },
         {
+          action: cycleCrossfade,
+          badge: crossfadeDuration.value > 0 ? `${crossfadeDuration.value}s` : 'Off',
+          icon: 'Sparkles',
           id: 'crossfade',
           label: 'Crossfade',
-          icon: 'Sparkles',
-          badge: crossfadeDuration.value > 0 ? `${crossfadeDuration.value}s` : 'Off',
-          action: cycleCrossfade,
         },
         {
+          action: handleTogglePiP,
+          icon: 'Monitor',
           id: 'pip',
           label: 'Picture in Picture',
-          icon: 'Monitor',
           shortcut: 'P',
-          action: handleTogglePiP,
         },
       ],
+      label: 'PLAYBACK',
     },
     {
       id: 'library',
-      label: 'LIBRARY',
       items: [
         {
+          action: toggleLike,
+          checked: liked.value,
+          icon: 'Heart',
           id: 'like',
           label: liked.value ? 'Saved to Library' : 'Save to Library',
-          icon: 'Heart',
-          checked: liked.value,
           shortcut: 'S',
-          action: toggleLike,
         },
         {
-          id: 'add-to-playlist',
-          label: 'Add to Playlist',
-          icon: 'PlusCircle',
-          shortcut: 'A',
           action: () => {
             showAddToPlaylist.value = true
           },
+          icon: 'PlusCircle',
+          id: 'add-to-playlist',
+          label: 'Add to Playlist',
+          shortcut: 'A',
         },
       ],
+      label: 'LIBRARY',
     },
     {
       id: 'navigate',
-      label: 'GO TO',
       items: [
         {
+          action: goToAlbumFromOverflow,
+          icon: 'Disc3',
           id: 'go-to-album',
           label: 'Go to Album',
-          icon: 'Disc3',
-          action: goToAlbumFromOverflow,
         },
         {
+          action: goToArtistFromOverflow,
+          icon: 'UserRound',
           id: 'go-to-artist',
           label: 'Go to Artist',
-          icon: 'UserRound',
-          action: goToArtistFromOverflow,
         },
       ],
+      label: 'GO TO',
     },
     {
       id: 'share',
-      label: 'SHARE',
       items: [
         {
+          action: copyTrackLink,
+          icon: 'Link2',
           id: 'copy-link',
           label: 'Copy Link',
-          icon: 'Link2',
-          shortcut: 'Ctrl+C',
           separator: true,
-          action: copyTrackLink,
+          shortcut: 'Ctrl+C',
         },
         {
-          id: 'share',
-          label: 'Share Track',
-          icon: 'Share2',
           action: () => {
             if (!currentTrack.value) return
             const url = `${window.location.origin}/track/${currentTrack.value.id}`
@@ -681,44 +650,48 @@ const overflowSections = computed<ContextMenuSection[]>(() => {
             }
             showOverflow.value = false
           },
+          icon: 'Share2',
+          id: 'share',
+          label: 'Share Track',
         },
       ],
+      label: 'SHARE',
     },
     {
       id: 'advanced',
-      label: 'ADVANCED',
       items: [
         {
-          id: 'download',
-          label: 'Download',
-          icon: 'Download',
-          hidden: true, // premium check
-          separator: true,
           action: () => {
             showOverflow.value = false
           },
+          hidden: true, // premium check
+          icon: 'Download',
+          id: 'download',
+          label: 'Download',
+          separator: true,
         },
         {
-          id: 'track-info',
-          label: 'Track Information',
-          icon: 'Info',
-          shortcut: 'I',
           action: () => {
             if (currentTrack.value?.id) router.push(`/track/${currentTrack.value.id}`)
             showOverflow.value = false
           },
+          icon: 'Info',
+          id: 'track-info',
+          label: 'Track Information',
+          shortcut: 'I',
         },
         {
-          id: 'report',
-          label: 'Report Issue',
-          icon: 'Flag',
-          danger: true,
           action: () => {
             toast.info('Issue reporting will be available in a future update')
             showOverflow.value = false
           },
+          danger: true,
+          icon: 'Flag',
+          id: 'report',
+          label: 'Report Issue',
         },
       ],
+      label: 'ADVANCED',
     },
   ]
 })
@@ -726,11 +699,11 @@ const overflowSections = computed<ContextMenuSection[]>(() => {
 const overflowHeader = computed<ContextMenuHeader | undefined>(() => {
   if (!currentTrack.value) return undefined
   return {
-    coverUrl: currentTrack.value.coverUrl ?? undefined,
-    title: currentTrack.value.title ?? 'Unknown Track',
+    artistId: (currentTrack.value as TrackWithMeta)?.artistId,
     artistName: currentTrack.value.artistName ?? 'Unknown Artist',
-    artistId: (currentTrack.value as any)?.artistId,
+    coverUrl: currentTrack.value.coverUrl ?? undefined,
     duration: currentTrack.value.durationSeconds ?? undefined,
+    title: currentTrack.value.title ?? 'Unknown Track',
   }
 })
 
@@ -760,14 +733,6 @@ function handleOutsideClick(e: MouseEvent) {
 
 // ── Radio integration ──
 const radio = useRadio()
-const openRadio = inject<((trackId: string, seedLabel?: string) => void) | null>('openRadio', null)
-
-function handleRadioClick() {
-  if (!currentTrack.value?.id) return
-  if (openRadio) {
-    openRadio(currentTrack.value.id, currentTrack.value.title)
-  }
-}
 
 // Overflow menu outside click — handled by ContextMenu component
 </script>

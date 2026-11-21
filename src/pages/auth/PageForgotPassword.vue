@@ -1,35 +1,55 @@
 <template>
-  <div class="flex min-h-screen items-center justify-center bg-surface-base px-5 py-8">
+  <div class="bg-surface-base wave-bg flex min-h-screen items-center justify-center px-5 py-8">
+    <div class="wave-bg pointer-events-none absolute inset-0 overflow-hidden">
+      <svg class="h-full w-full" preserveAspectRatio="none" viewBox="0 0 1000 1000">
+        <path d="M0 100 C 200 150 400 50 600 100 L 600 0 L 0 0 Z" fill="var(--accent)" />
+        <path
+          d="M0 80 C 300 40 500 100 700 80 L 700 0 L 0 0 Z"
+          fill="var(--accent)"
+          style="opacity: 0.2"
+        />
+      </svg>
+    </div>
     <div
-      class="auth-card w-full max-w-105 animate-reveal rounded-2xl border border-white/6 bg-black/40 p-8 shadow-2xl"
+      class="auth-card w-full max-w-105 rounded-2xl border border-white/6 bg-black/40 p-8 shadow-2xl"
     >
-      <div class="mb-8 text-center">
-        <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-spotify/10">
-          <LockOpen aria-hidden="true" class="text-2xl text-spotify" />
+      <div class="animate-fade-up mb-8 text-center">
+        <div
+          class="bg-spotify/10 mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl"
+        >
+          <div class="bg-spotify/10 h-full w-full rounded-xl"></div>
         </div>
-        <h1 class="font-display text-2xl font-bold text-white tracking-tight">Forgot password</h1>
-        <p class="mt-1.5 text-sm text-white/40">Enter your email and we'll send you a reset link</p>
+        <h1 class="font-display text-2xl font-bold tracking-tight text-white">
+          {{ $t('auth.forgot_password_title') }}
+        </h1>
+        <p class="mt-1.5 text-sm text-white/40">{{ $t('auth.forgot_password_subtitle') }}</p>
       </div>
 
       <Transition name="fade-slide">
         <div
           v-if="sent"
-          class="mb-6 flex items-start gap-2.5 rounded-xl border border-spotify/20 bg-spotify/8 px-4 py-3 text-sm text-spotify-300"
+          class="border-spotify/20 bg-spotify/8 text-spotify-300 mb-6 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sm"
           role="alert"
         >
-          <CheckCircle aria-hidden="true" class="mt-0.5 shrink-0 text-spotify" />
-          <span>If an account with that email exists, you'll receive a password reset link shortly.</span>
+          <CheckCircle aria-hidden="true" class="text-spotify mt-0.5 shrink-0" />
+          <span>{{ $t('auth.reset_email_sent') }}</span>
         </div>
       </Transition>
 
       <form v-if="!sent" class="space-y-5" @submit.prevent="onSubmit">
         <!-- Email -->
         <div class="group">
-          <label for="reset-email" class="mb-1.5 block text-sm font-medium text-white/60 group-focus-within:text-spotify transition-colors duration-200">
-            Email
+          <label
+            for="reset-email"
+            class="group-focus-within:text-spotify mb-1.5 block text-sm font-medium text-white/60 transition-colors duration-200"
+          >
+            {{ $t('auth.email') }}
           </label>
           <span class="relative block">
-            <Mail aria-hidden="true" class="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-white/30" />
+            <Mail
+              aria-hidden="true"
+              class="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-white/30"
+            />
             <InputText
               id="reset-email"
               v-model="email"
@@ -42,11 +62,7 @@
             />
           </span>
           <Transition name="fade-slide">
-            <small
-              v-if="error"
-              class="mt-1 block text-xs text-red-400"
-              role="alert"
-            >
+            <small v-if="error" class="mt-1 block text-xs text-red-400" role="alert">
               {{ error }}
             </small>
           </Transition>
@@ -54,18 +70,21 @@
 
         <Button
           type="submit"
-          label="Send reset link"
+          :label="$t('auth.send_reset_link')"
           icon="pi pi-send"
           icon-pos="right"
           :loading="loading"
-          class="auth-btn w-full border-0 bg-spotify text-black font-semibold hover:bg-spotify-hover transition-transform duration-200"
+          class="auth-btn bg-spotify hover:bg-spotify-hover w-full border-0 font-semibold text-black transition-transform duration-200"
         />
       </form>
 
       <div class="mt-6 text-center text-sm text-white/40">
-        <RouterLink to="/auth/login" class="font-medium text-spotify transition-colors duration-200 hover:text-spotify-hover">
+        <RouterLink
+          to="/auth/login"
+          class="text-spotify hover:text-spotify-hover font-medium transition-colors duration-200"
+        >
           <ArrowLeft aria-hidden="true" class="mr-1" />
-          Back to login
+          {{ $t('auth.back_to_login') }}
         </RouterLink>
       </div>
     </div>
@@ -73,20 +92,23 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowLeft, CheckCircle, LockOpen, Mail } from 'lucide-vue-next'
+import { ArrowLeft, CheckCircle, Mail } from 'lucide-vue-next'
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+
 import { axiosClient } from '@/plugins'
 
 const email = ref('')
 const error = ref('')
 const loading = ref(false)
 const sent = ref(false)
+const { t } = useI18n()
 
 async function onSubmit() {
   error.value = ''
 
   if (!email.value.trim()) {
-    error.value = 'Email is required'
+    error.value = t('auth.email_required')
     return
   }
 
@@ -94,7 +116,7 @@ async function onSubmit() {
   try {
     await axiosClient.post('/auth/forgot-password', { email: email.value.trim() })
     sent.value = true
-  } catch (err: any) {
+  } catch {
     // Always show success to prevent email enumeration
     sent.value = true
   } finally {
@@ -127,7 +149,9 @@ async function onSubmit() {
   padding-top: 10px !important;
   padding-bottom: 10px !important;
   font-size: 0.875rem !important;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 :deep(.auth-input:focus) {
@@ -155,12 +179,36 @@ async function onSubmit() {
 
 .fade-slide-enter-active,
 .fade-slide-leave-active {
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .fade-slide-enter-from,
 .fade-slide-leave-to {
   opacity: 0;
   transform: translateY(-4px);
+}
+.animate-fade-up {
+  animation: fade-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
 }
 </style>

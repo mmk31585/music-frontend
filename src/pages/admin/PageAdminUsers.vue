@@ -47,7 +47,7 @@
                 ? 'bg-white/10 text-white'
                 : 'text-slate-500 hover:text-slate-300'
             "
-            @click="roleFilter = opt.value; fetchUsers()"
+            @click="() => { roleFilter = opt.value; fetchUsers() }"
           >
             {{ opt.label }}
           </button>
@@ -606,29 +606,30 @@
 
 <script setup lang="ts">
 import { Check, CheckCircle, Eye, Loader2, Search, User } from 'lucide-vue-next'
-import { ref, computed, onMounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
-import { useAuthApi } from '@/services/api/auth'
-import { useReputationApi } from '@/services/api/reputation'
-import { usePermissionsApi } from '@/services/api/permissions'
-import { AdminSectionHeader, AdminEmptyState } from '@/components/admin'
+import { computed, onMounted, ref } from 'vue'
+
+import { AdminEmptyState, AdminSectionHeader } from '@/components/admin'
 import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
+import { useAuthApi } from '@/services/api/auth'
+import { usePermissionsApi } from '@/services/api/permissions'
+import { useReputationApi } from '@/services/api/reputation'
 
 interface AdminUser {
-  id: string
-  email: string
-  username?: string
-  display_name?: string
-  displayName?: string
-  role: string
-  is_active: boolean
-  email_verified: boolean
   avatar_url?: string
   created_at: string
+  display_name?: string
+  displayName?: string
+  email: string
+  email_verified: boolean
+  id: string
+  is_active: boolean
+  role: string
   updated_at?: string
+  username?: string
 }
 
-const { adminListUsers, adminGetUser, adminUpdateUser, adminDeleteUser } = useAuthApi()
+const { adminDeleteUser, adminGetUser, adminListUsers, adminUpdateUser } = useAuthApi()
 const { getUserReputation } = useReputationApi()
 const { getUserAccess } = usePermissionsApi()
 const toast = useToast()
@@ -645,7 +646,7 @@ const roleFilter = ref('')
 const statusFilter = ref('')
 const sortBy = ref('created_at')
 const sortOrder = ref('desc')
-let searchTimer: ReturnType<typeof setTimeout> | null = null
+let searchTimer: null | ReturnType<typeof setTimeout> = null
 
 const roleOptions = [
   { label: 'All', value: '' },
@@ -688,66 +689,6 @@ const filterDescription = computed(() => {
   return `No users matching ${parts.join(', ') || 'criteria'}.`
 })
 
-function initials(u: AdminUser) {
-  const name = u.display_name || u.displayName || u.username || u.email || '?'
-  return name.slice(0, 2).toUpperCase()
-}
-
-function formatDate(dateStr: string) {
-  try {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    })
-  } catch {
-    return dateStr
-  }
-}
-
-function roleClass(role: string): string {
-  if (role === 'admin') return 'bg-yellow-500/10 text-yellow-400'
-  if (role === 'creator') return 'bg-purple-500/10 text-purple-400'
-  return 'bg-white/5 text-slate-400'
-}
-
-function tierClass(tier?: string): string {
-  if (!tier) return 'bg-white/5 text-slate-400'
-  const map: Record<string, string> = {
-    newcomer: 'bg-white/5 text-slate-400',
-    contributor: 'bg-blue-500/10 text-blue-400',
-    trusted: 'bg-emerald-500/10 text-emerald-400',
-    verified: 'bg-purple-500/10 text-purple-400',
-    elite: 'bg-yellow-500/10 text-yellow-400',
-    legend: 'bg-gradient-to-r from-yellow-500/20 to-amber-500/20 text-amber-400',
-  }
-  return map[tier.toLowerCase()] || 'bg-white/5 text-slate-400'
-}
-
-function toggleSort(col: string) {
-  if (sortBy.value === col) {
-    sortOrder.value = sortOrder.value === 'desc' ? 'asc' : 'desc'
-  } else {
-    sortBy.value = col
-    sortOrder.value = 'desc'
-  }
-  fetchUsers()
-}
-
-function goToPage(p: number) {
-  if (p < 1 || p > totalPages.value) return
-  page.value = p
-  fetchUsers()
-}
-
-function onSearchInput() {
-  if (searchTimer) clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => {
-    page.value = 1
-    fetchUsers()
-  }, 300)
-}
-
 async function fetchUsers() {
   loading.value = true
   try {
@@ -766,11 +707,71 @@ async function fetchUsers() {
     total.value = res?.total ?? 0
     page.value = res?.page ?? 1
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to load users', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load users' })
     users.value = []
   } finally {
     loading.value = false
   }
+}
+
+function formatDate(dateStr: string) {
+  try {
+    return new Date(dateStr).toLocaleDateString('en-US', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })
+  } catch {
+    return dateStr
+  }
+}
+
+function goToPage(p: number) {
+  if (p < 1 || p > totalPages.value) return
+  page.value = p
+  fetchUsers()
+}
+
+function initials(u: AdminUser) {
+  const name = u.display_name || u.displayName || u.username || u.email || '?'
+  return name.slice(0, 2).toUpperCase()
+}
+
+function onSearchInput() {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    page.value = 1
+    fetchUsers()
+  }, 300)
+}
+
+function roleClass(role: string): string {
+  if (role === 'admin') return 'bg-yellow-500/10 text-yellow-400'
+  if (role === 'creator') return 'bg-purple-500/10 text-purple-400'
+  return 'bg-white/5 text-slate-400'
+}
+
+function tierClass(tier?: string): string {
+  if (!tier) return 'bg-white/5 text-slate-400'
+  const map: Record<string, string> = {
+    contributor: 'bg-blue-500/10 text-blue-400',
+    elite: 'bg-yellow-500/10 text-yellow-400',
+    legend: 'bg-gradient-to-r from-yellow-500/20 to-amber-500/20 text-amber-400',
+    newcomer: 'bg-white/5 text-slate-400',
+    trusted: 'bg-emerald-500/10 text-emerald-400',
+    verified: 'bg-purple-500/10 text-purple-400',
+  }
+  return map[tier.toLowerCase()] || 'bg-white/5 text-slate-400'
+}
+
+function toggleSort(col: string) {
+  if (sortBy.value === col) {
+    sortOrder.value = sortOrder.value === 'desc' ? 'asc' : 'desc'
+  } else {
+    sortBy.value = col
+    sortOrder.value = 'desc'
+  }
+  fetchUsers()
 }
 
 const showEditDialog = ref(false)
@@ -781,32 +782,9 @@ const editEmailVerified = ref(false)
 
 const showDetailDialog = ref(false)
 const userDetail = ref<AdminUser | null>(null)
-const userReputation = ref<Record<string, any> | null>(null)
-const userPermissions = ref<Record<string, any> | null>(null)
+const userReputation = ref<null | Record<string, any>>(null)
+const userPermissions = ref<null | Record<string, any>>(null)
 const detailLoading = ref(false)
-
-function viewUser(u: AdminUser) {
-  showDetailDialog.value = true
-  detailLoading.value = true
-  userReputation.value = null
-  userPermissions.value = null
-  Promise.all([
-    adminGetUser(u.id),
-    getUserReputation(u.id).catch(() => null),
-    getUserAccess(u.id).catch(() => null),
-  ])
-    .then(([user, rep, access]) => {
-      if (user) userDetail.value = user as unknown as AdminUser
-      userReputation.value = rep as Record<string, any> | null
-      userPermissions.value = access as Record<string, any> | null
-    })
-    .catch(() => {
-      toast.add({ severity: 'error', summary: 'Failed to load user details', life: 3000 })
-    })
-    .finally(() => {
-      detailLoading.value = false
-    })
-}
 
 function openEdit(u: AdminUser) {
   editTarget.value = u
@@ -821,18 +799,41 @@ async function saveEdit() {
   saving.value = true
   try {
     await adminUpdateUser(editTarget.value.id, {
-      role: editRole.value,
-      is_active: editActive.value,
       email_verified: editEmailVerified.value,
+      is_active: editActive.value,
+      role: editRole.value,
     })
-    toast.add({ severity: 'success', summary: 'User updated', life: 3000 })
+    toast.add({ life: 3000, severity: 'success', summary: 'User updated' })
     showEditDialog.value = false
     fetchUsers()
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to update user', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to update user' })
   } finally {
     saving.value = false
   }
+}
+
+function viewUser(u: AdminUser) {
+  showDetailDialog.value = true
+  detailLoading.value = true
+  userReputation.value = null
+  userPermissions.value = null
+  Promise.all([
+    adminGetUser(u.id),
+    getUserReputation(u.id).catch(() => null),
+    getUserAccess(u.id).catch(() => null),
+  ])
+    .then(([user, rep, access]) => {
+      if (user) userDetail.value = user as unknown as AdminUser
+      userReputation.value = rep as null | Record<string, any>
+      userPermissions.value = access as null | Record<string, any>
+    })
+    .catch(() => {
+      toast.add({ life: 3000, severity: 'error', summary: 'Failed to load user details' })
+    })
+    .finally(() => {
+      detailLoading.value = false
+    })
 }
 
 const showDeleteDialog = ref(false)
@@ -848,11 +849,11 @@ async function deleteUser() {
   deleting.value = true
   try {
     await adminDeleteUser(deleteTarget.value.id)
-    toast.add({ severity: 'success', summary: 'User deleted', life: 3000 })
+    toast.add({ life: 3000, severity: 'success', summary: 'User deleted' })
     showDeleteDialog.value = false
     fetchUsers()
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to delete user', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to delete user' })
   } finally {
     deleting.value = false
   }
