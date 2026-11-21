@@ -218,29 +218,31 @@ import {
   Music,
   User,
 } from 'lucide-vue-next'
-import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
-import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router'
+import { useToast } from 'primevue/usetoast'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+
+import type {
+  AlbumSearchResult,
+  ArtistSearchResult,
+  DraftDetailResponse,
+  EnrichedSuggestion,
+  EnrichmentResult,
+  FinalizeResult,
+  SaveFinalMetadataRequest,
+} from '@/services/api/ingestion/types'
+
 import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
-import IngestionReviewSuccess from '@/components/admin/IngestionReviewSuccess.vue'
+import IngestionReviewAlbumStep from '@/components/admin/IngestionReviewAlbumStep.vue'
+import IngestionReviewArtistStep from '@/components/admin/IngestionReviewArtistStep.vue'
 import IngestionReviewConfirmStep from '@/components/admin/IngestionReviewConfirmStep.vue'
 import IngestionReviewRejectDialog from '@/components/admin/IngestionReviewRejectDialog.vue'
-import IngestionReviewArtistStep from '@/components/admin/IngestionReviewArtistStep.vue'
-import IngestionReviewAlbumStep from '@/components/admin/IngestionReviewAlbumStep.vue'
+import IngestionReviewSuccess from '@/components/admin/IngestionReviewSuccess.vue'
 import IngestionReviewTrackStep from '@/components/admin/IngestionReviewTrackStep.vue'
-import { useIngestionApi } from '@/services/api/ingestion/routes'
-import type {
-  DraftDetailResponse,
-  EnrichmentResult,
-  EnrichedSuggestion,
-  SaveFinalMetadataRequest,
-  ArtistSearchResult,
-  AlbumSearchResult,
-  FinalizeResult,
-} from '@/services/api/ingestion/types'
-import { useToast } from 'primevue/usetoast'
-import { formatDuration } from '@/utils/format'
-import { provideIngestionReviewContext } from '@/composables/useIngestionReviewContext'
 import { useEnrichmentPolling } from '@/composables/admin'
+import { provideIngestionReviewContext } from '@/composables/useIngestionReviewContext'
+import { useIngestionApi } from '@/services/api/ingestion/routes'
+import { formatDuration } from '@/utils/format'
 
 // TODO LOW: Album upsert in finalization doesn't use embedded cover as fallback when user doesn't provide one.
 defineOptions({ name: 'PageAdminIngestionReview' })
@@ -254,9 +256,9 @@ const { start: startPolling } = useEnrichmentPolling()
 const draftId = route.params.id as string
 
 const loading = ref(true)
-const error = ref<string | null>(null)
+const error = ref<null | string>(null)
 const publishing = ref(false)
-const publishingError = ref<string | null>(null)
+const publishingError = ref<null | string>(null)
 const rejecting = ref(false)
 const published = ref(false)
 const publishResult = ref<FinalizeResult | null>(null)
@@ -279,26 +281,26 @@ const enrichment = ref<EnrichmentResult | null>(null)
 const step = ref(0)
 
 const finalMetadata = reactive<SaveFinalMetadataRequest>({
-  artists: [
-    { action: 'create', name: '', bio: '', imageUrl: '', country: '', musicbrainzMbid: '' },
-  ],
   album: {
     action: 'create',
-    title: '',
-    releaseYear: undefined,
-    genre: '',
     coverUrl: '',
+    genre: '',
     musicbrainzReleaseId: '',
-  },
-  track: {
+    releaseYear: undefined,
     title: '',
-    trackNumber: undefined,
+  },
+  artists: [
+    { action: 'create', bio: '', country: '', imageUrl: '', musicbrainzMbid: '', name: '' },
+  ],
+  track: {
+    coverUrl: '',
     durationSeconds: 0,
+    explicit: false,
     genre: '',
     lyrics: '',
-    explicit: false,
     spotifyPreviewUrl: '',
-    coverUrl: '',
+    title: '',
+    trackNumber: undefined,
   },
 })
 
@@ -311,10 +313,10 @@ const lyricsType = computed(() => {
 })
 
 const steps = [
-  { label: 'Artist', key: 'artist' },
-  { label: 'Album', key: 'album' },
-  { label: 'Track', key: 'track' },
-  { label: 'Confirm', key: 'confirm' },
+  { key: 'artist', label: 'Artist' },
+  { key: 'album', label: 'Album' },
+  { key: 'track', label: 'Track' },
+  { key: 'confirm', label: 'Confirm' },
 ]
 
 const hasUnsavedChanges = ref(false)
@@ -355,8 +357,8 @@ const artistSearchResults = ref<ArtistSearchResult[]>([])
 const albumSearchResults = ref<AlbumSearchResult[]>([])
 const artistSearching = ref(false)
 const albumSearching = ref(false)
-let artistSearchTimer: ReturnType<typeof setTimeout> | null = null
-let albumSearchTimer: ReturnType<typeof setTimeout> | null = null
+let artistSearchTimer: null | ReturnType<typeof setTimeout> = null
+let albumSearchTimer: null | ReturnType<typeof setTimeout> = null
 
 const canProceed = computed(() => {
   if (step.value === 0) return (finalMetadata.artists[0]?.name?.trim().length ?? 0) > 0
@@ -377,54 +379,17 @@ const isValid = computed(() => {
   )
 })
 
+function confidenceSeverity(c: string) {
+  const map: Record<string, string> = { exact_match: 'success', fallback: 'danger', fuzzy: 'warn' }
+  return map[c] || undefined
+}
+
 function findSuggestion(field: string): EnrichedSuggestion | undefined {
   return enrichment.value?.suggestions?.find((s) => s.field === field)
 }
 
-function sourceLabel(source: string): string {
-  const map: Record<string, string> = {
-    file: 'Embedded',
-    musicbrainz: 'MB',
-    lastfm: 'Last.fm',
-    spotify: 'Spotify',
-  }
-  return map[source] || source
-}
-
-function sourceSeverity(source: string) {
-  const map: Record<string, string> = {
-    file: 'info',
-    musicbrainz: 'warn',
-    lastfm: 'help',
-    spotify: 'success',
-  }
-  return map[source] || undefined
-}
-
-function confidenceSeverity(c: string) {
-  const map: Record<string, string> = { exact_match: 'success', fuzzy: 'warn', fallback: 'danger' }
-  return map[c] || undefined
-}
-
 function seekAudio(seconds: number) {
   audioCurrentTime.value = seconds
-}
-
-function stepperClass(i: number): string {
-  if (i === step.value) return 'bg-emerald-500/20 text-emerald-400'
-  if (i < step.value) return 'bg-green-500/10 text-green-400'
-  return 'text-slate-500 hover:text-white/70'
-}
-
-function stepIconClass(i: number): string {
-  if (i === step.value) return 'bg-emerald-500 text-white'
-  if (i < step.value) return 'bg-green-500 text-white'
-  return 'bg-white/6 text-slate-400'
-}
-
-function truncateBio(bio: string): string {
-  if (!bio) return ''
-  return bio.length > 300 ? bio.slice(0, 300) + '...' : bio
 }
 
 function selectExistingArtist(a: ArtistSearchResult, index: number = 0) {
@@ -439,189 +404,55 @@ function selectExistingArtist(a: ArtistSearchResult, index: number = 0) {
   hasUnsavedChanges.value = true
 }
 
+function sourceLabel(source: string): string {
+  const map: Record<string, string> = {
+    file: 'Embedded',
+    lastfm: 'Last.fm',
+    musicbrainz: 'MB',
+    spotify: 'Spotify',
+  }
+  return map[source] || source
+}
+
+function sourceSeverity(source: string) {
+  const map: Record<string, string> = {
+    file: 'info',
+    lastfm: 'help',
+    musicbrainz: 'warn',
+    spotify: 'success',
+  }
+  return map[source] || undefined
+}
+
+function stepIconClass(i: number): string {
+  if (i === step.value) return 'bg-emerald-500 text-white'
+  if (i < step.value) return 'bg-green-500 text-white'
+  return 'bg-white/6 text-slate-400'
+}
+
+function stepperClass(i: number): string {
+  if (i === step.value) return 'bg-emerald-500/20 text-emerald-400'
+  if (i < step.value) return 'bg-green-500/10 text-green-400'
+  return 'text-slate-500 hover:text-white/70'
+}
+
+function truncateBio(bio: string): string {
+  if (!bio) return ''
+  return bio.length > 300 ? bio.slice(0, 300) + '...' : bio
+}
+
 // ── Featured artists management ──
 const featuredArtistDefaults = () => ({
   action: 'create' as const,
-  name: '',
   bio: '',
-  imageUrl: '',
   country: '',
+  imageUrl: '',
   musicbrainzMbid: '',
+  name: '',
 })
 
 function addFeaturedArtist() {
   finalMetadata.artists.push(featuredArtistDefaults())
-}
-
-function removeFeaturedArtist(index: number) {
-  // Don't remove the primary artist (index 0)
-  if (index === 0) return
-  finalMetadata.artists.splice(index, 1)
-  hasUnsavedChanges.value = true
-}
-
-function moveFeaturedArtist(fromIndex: number, direction: -1 | 1) {
-  const toIndex = fromIndex + direction
-  if (toIndex < 1 || toIndex >= finalMetadata.artists.length) return
-  const temp = finalMetadata.artists[fromIndex]!
-  finalMetadata.artists[fromIndex] = finalMetadata.artists[toIndex]!
-  finalMetadata.artists[toIndex] = temp
-  hasUnsavedChanges.value = true
-}
-
-/** Parse "feat." / "ft." patterns from a raw artist string */
-function parseFeatArtists(rawArtist: string): string[] {
-  if (!rawArtist) return []
-  // Split on common feat/ft patterns
-  const parts = rawArtist.split(/\s+(?:feat\.|ft\.|featuring|Feat\.|Ft\.|Featuring)\s+/i)
-  const mainArtist = parts[0]?.trim()
-  if (!mainArtist) return []
-  const result = [mainArtist]
-  if (parts.length > 1) {
-    // Split the feat part further by ",", "&", "and"
-    const featPart = parts.slice(1).join(', ')
-    const featArtists = featPart
-      .split(/\s*[,&]\s*|\s+and\s+/i)
-      .map((s) => s.trim())
-      .filter(Boolean)
-    result.push(...featArtists)
-  }
-  return result
-}
-
-function selectExistingAlbum(a: AlbumSearchResult) {
-  selectedAlbumId.value = a.id
-  finalMetadata.album.existingId = a.id
-  finalMetadata.album.title = a.title
-  finalMetadata.album.coverUrl = a.coverUrl || ''
-  if (a.releaseYear) finalMetadata.album.releaseYear = a.releaseYear
-  hasUnsavedChanges.value = true
-}
-
-function debouncedArtistSearch() {
-  if (artistSearchTimer) clearTimeout(artistSearchTimer)
-  const q = artistSearchQuery.value.trim()
-  if (q.length < 2) {
-    artistSearchResults.value = []
-    return
-  }
-  artistSearchTimer = setTimeout(async () => {
-    artistSearching.value = true
-    try {
-      const res = await ingestionApi.searchArtists(q)
-      artistSearchResults.value = Array.isArray(res) ? res : []
-    } catch (err) {
-      console.error('Artist search failed:', err)
-      artistSearchResults.value = []
-    } finally {
-      artistSearching.value = false
-    }
-  }, 300)
-}
-
-function debouncedAlbumSearch() {
-  if (albumSearchTimer) clearTimeout(albumSearchTimer)
-  const q = albumSearchQuery.value.trim()
-  if (q.length < 2) {
-    albumSearchResults.value = []
-    return
-  }
-  albumSearchTimer = setTimeout(async () => {
-    albumSearching.value = true
-    try {
-      const res = await ingestionApi.searchAlbums(q)
-      albumSearchResults.value = Array.isArray(res) ? res : []
-    } catch (err) {
-      console.error('Album search failed:', err)
-      albumSearchResults.value = []
-    } finally {
-      albumSearching.value = false
-    }
-  }, 300)
-}
-
-async function loadDraft() {
-  loading.value = true
-  error.value = null
-  enrichmentComplete.value = false
-  try {
-    const detail = await ingestionApi.getDraftDetail(draftId)
-    if (!detail) {
-      error.value = 'Draft not found.'
-      return
-    }
-    draftDetail.value = detail
-    enrichment.value = detail.enrichedMetadata || null
-    if (detail.status === 'enriching' || detail.status === 'refetching') {
-      enriching.value = true
-      pollEnrichment()
-    }
-    prefillForm(detail)
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Failed to load draft.'
-  } finally {
-    loading.value = false
-  }
-}
-
-function onEnrichmentComplete(detail: DraftDetailResponse) {
-  draftDetail.value = detail
-  enrichmentComplete.value = true
-  enrichingArtist.value = false
-  enrichingAlbum.value = false
-  enrichingTrack.value = false
-  enrichment.value = detail.enrichedMetadata || null
-  applyEnrichmentToEmptyFields()
-  if (!hasUnsavedChanges.value) {
-    prefillForm(detail)
-  }
-  const parts: string[] = []
-  const e = enrichment.value
-  if (e?.spotify?.artistImageUrl) parts.push('Spotify artist image')
-  if (e?.lastfm?.artistImageUrl) parts.push('Last.fm artist image')
-  if (e?.lastfm?.artistBio) parts.push('artist bio')
-  if (e?.ml?.artistImageUrl) parts.push('ML artist image')
-  if (e?.ml?.albumCoverUrl) parts.push('ML cover art')
-  if (e?.ml?.lyrics) parts.push('lyrics')
-  if (e?.spotify?.albumCoverUrl) parts.push('Spotify cover art')
-  if (e?.lastfm?.albumCoverUrl) parts.push('Last.fm cover art')
-  if (e?.musicbrainz?.artistMbid || e?.musicbrainz?.albumMbid) parts.push('MusicBrainz IDs')
-  const summary = parts.length > 0 ? parts.join(', ') + '.' : 'No additional data found.'
-  toast.add({ severity: 'success', summary: 'Enrichment complete', detail: summary, life: 4000 })
-}
-
-function pollEnrichment() {
-  startPolling(draftId, {
-    onComplete: (detail) => {
-      enriching.value = false
-      onEnrichmentComplete(detail)
-    },
-    onTimeout: () => {
-      enriching.value = false
-      enrichingArtist.value = false
-      enrichingAlbum.value = false
-      enrichingTrack.value = false
-      toast.add({
-        severity: 'warn',
-        summary: 'Timed out',
-        detail: 'Enrichment is taking longer than expected. The data may still appear.',
-        life: 5000,
-      })
-    },
-  })
-}
-
-async function triggerEnrich() {
-  enriching.value = true
-  enrichmentComplete.value = false
-  try {
-    await ingestionApi.enrichDraft(draftId)
-    pollEnrichment()
-  } catch (err) {
-    console.error('Enrichment failed:', err)
-    enriching.value = false
-    toast.add({ severity: 'error', summary: 'Failed to start enrichment', life: 3000 })
-  }
 }
 
 function applyEnrichmentToEmptyFields() {
@@ -656,7 +487,53 @@ function applyEnrichmentToEmptyFields() {
   }
 }
 
-function fetchSection(section: 'artist' | 'album' | 'track') {
+function confirmReject() {
+  rejectDialogVisible.value = true
+}
+
+function debouncedAlbumSearch() {
+  if (albumSearchTimer) clearTimeout(albumSearchTimer)
+  const q = albumSearchQuery.value.trim()
+  if (q.length < 2) {
+    albumSearchResults.value = []
+    return
+  }
+  albumSearchTimer = setTimeout(async () => {
+    albumSearching.value = true
+    try {
+      const res = await ingestionApi.searchAlbums(q)
+      albumSearchResults.value = Array.isArray(res) ? res : []
+    } catch (err) {
+      console.error('Album search failed:', err)
+      albumSearchResults.value = []
+    } finally {
+      albumSearching.value = false
+    }
+  }, 300)
+}
+
+function debouncedArtistSearch() {
+  if (artistSearchTimer) clearTimeout(artistSearchTimer)
+  const q = artistSearchQuery.value.trim()
+  if (q.length < 2) {
+    artistSearchResults.value = []
+    return
+  }
+  artistSearchTimer = setTimeout(async () => {
+    artistSearching.value = true
+    try {
+      const res = await ingestionApi.searchArtists(q)
+      artistSearchResults.value = Array.isArray(res) ? res : []
+    } catch (err) {
+      console.error('Artist search failed:', err)
+      artistSearchResults.value = []
+    } finally {
+      artistSearching.value = false
+    }
+  }, 300)
+}
+
+function fetchSection(section: 'album' | 'artist' | 'track') {
   const tags = draftDetail.value?.extractedMetadata
   if (!tags) return
 
@@ -665,11 +542,11 @@ function fetchSection(section: 'artist' | 'album' | 'track') {
     if (parsedArtists.length > 0) {
       finalMetadata.artists = parsedArtists.map((name, i) => ({
         action: 'create' as const,
-        name,
         bio: finalMetadata.artists[i]?.bio || '',
-        imageUrl: finalMetadata.artists[i]?.imageUrl || '',
         country: finalMetadata.artists[i]?.country || '',
+        imageUrl: finalMetadata.artists[i]?.imageUrl || '',
         musicbrainzMbid: finalMetadata.artists[i]?.musicbrainzMbid || '',
+        name,
       }))
     }
   }
@@ -683,6 +560,113 @@ function fetchSection(section: 'artist' | 'album' | 'track') {
     if (tags.trackNumber) finalMetadata.track.trackNumber = Number(tags.trackNumber) || undefined
   }
   hasUnsavedChanges.value = true
+}
+
+function goBack() {
+  if (hasUnsavedChanges.value) {
+    if (window.confirm!('You have unsaved changes. Are you sure you want to leave?')) return
+  }
+  router.push({ name: 'admin.ingestion' })
+}
+
+async function loadDraft() {
+  loading.value = true
+  error.value = null
+  enrichmentComplete.value = false
+  try {
+    const detail = await ingestionApi.getDraftDetail(draftId)
+    if (!detail) {
+      error.value = 'Draft not found.'
+      return
+    }
+    draftDetail.value = detail
+    enrichment.value = detail.enrichedMetadata || null
+    if (detail.status === 'enriching' || detail.status === 'refetching') {
+      enriching.value = true
+      pollEnrichment()
+    }
+    prefillForm(detail)
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : 'Failed to load draft.'
+  } finally {
+    loading.value = false
+  }
+}
+
+function moveFeaturedArtist(fromIndex: number, direction: -1 | 1) {
+  const toIndex = fromIndex + direction
+  if (toIndex < 1 || toIndex >= finalMetadata.artists.length) return
+  const temp = finalMetadata.artists[fromIndex]!
+  finalMetadata.artists[fromIndex] = finalMetadata.artists[toIndex]!
+  finalMetadata.artists[toIndex] = temp
+  hasUnsavedChanges.value = true
+}
+
+function onEnrichmentComplete(detail: DraftDetailResponse) {
+  draftDetail.value = detail
+  enrichmentComplete.value = true
+  enrichingArtist.value = false
+  enrichingAlbum.value = false
+  enrichingTrack.value = false
+  enrichment.value = detail.enrichedMetadata || null
+  applyEnrichmentToEmptyFields()
+  if (!hasUnsavedChanges.value) {
+    prefillForm(detail)
+  }
+  const parts: string[] = []
+  const e = enrichment.value
+  if (e?.spotify?.artistImageUrl) parts.push('Spotify artist image')
+  if (e?.lastfm?.artistImageUrl) parts.push('Last.fm artist image')
+  if (e?.lastfm?.artistBio) parts.push('artist bio')
+  if (e?.ml?.artistImageUrl) parts.push('ML artist image')
+  if (e?.ml?.albumCoverUrl) parts.push('ML cover art')
+  if (e?.ml?.lyrics) parts.push('lyrics')
+  if (e?.spotify?.albumCoverUrl) parts.push('Spotify cover art')
+  if (e?.lastfm?.albumCoverUrl) parts.push('Last.fm cover art')
+  if (e?.musicbrainz?.artistMbid || e?.musicbrainz?.albumMbid) parts.push('MusicBrainz IDs')
+  const summary = parts.length > 0 ? parts.join(', ') + '.' : 'No additional data found.'
+  toast.add({ detail: summary, life: 4000, severity: 'success', summary: 'Enrichment complete' })
+}
+
+/** Parse "feat." / "ft." patterns from a raw artist string */
+function parseFeatArtists(rawArtist: string): string[] {
+  if (!rawArtist) return []
+  // Split on common feat/ft patterns
+  const parts = rawArtist.split(/\s+(?:feat\.|ft\.|featuring|Feat\.|Ft\.|Featuring)\s+/i)
+  const mainArtist = parts[0]?.trim()
+  if (!mainArtist) return []
+  const result = [mainArtist]
+  if (parts.length > 1) {
+    // Split the feat part further by ",", "&", "and"
+    const featPart = parts.slice(1).join(', ')
+    const featArtists = featPart
+      .split(/\s*[,&]\s*|\s+and\s+/i)
+      .map((s) => s.trim())
+      .filter(Boolean)
+    result.push(...featArtists)
+  }
+  return result
+}
+
+function pollEnrichment() {
+  startPolling(draftId, {
+    onComplete: (detail) => {
+      enriching.value = false
+      onEnrichmentComplete(detail)
+    },
+    onTimeout: () => {
+      enriching.value = false
+      enrichingArtist.value = false
+      enrichingAlbum.value = false
+      enrichingTrack.value = false
+      toast.add({
+        detail: 'Enrichment is taking longer than expected. The data may still appear.',
+        life: 5000,
+        severity: 'warn',
+        summary: 'Timed out',
+      })
+    },
+  })
 }
 
 function prefillForm(detail: DraftDetailResponse) {
@@ -704,11 +688,11 @@ function prefillForm(detail: DraftDetailResponse) {
 
   finalMetadata.artists = parsedArtists.map((name) => ({
     action: 'create' as const,
-    name,
     bio: '',
-    imageUrl: '',
     country: '',
+    imageUrl: '',
     musicbrainzMbid: '',
+    name,
   }))
 
   // Apply enrichment to primary artist (index 0)
@@ -760,11 +744,106 @@ function prefillForm(detail: DraftDetailResponse) {
     embeddedCover.value || spot?.albumCoverUrl || lfm?.albumCoverUrl || ml?.albumCoverUrl || ''
 }
 
-function goBack() {
-  if (hasUnsavedChanges.value) {
-    if (window.confirm!('You have unsaved changes. Are you sure you want to leave?')) return
+async function publish() {
+  publishing.value = true
+  publishingError.value = null
+  try {
+    await ingestionApi.saveFinalMetadata(draftId, {
+      album: finalMetadata.album,
+      artists: finalMetadata.artists,
+      track: finalMetadata.track,
+    })
+    const result = await ingestionApi.finalizeDraft(draftId)
+    publishResult.value = result
+    hasUnsavedChanges.value = false
+    published.value = true
+    toast.add({
+      detail: 'The draft has been published to the catalog.',
+      life: 5000,
+      severity: 'success',
+      summary: 'Draft published',
+    })
+  } catch (err) {
+    publishingError.value = err instanceof Error ? err.message : 'Failed to publish draft.'
+  } finally {
+    publishing.value = false
   }
-  router.push({ name: 'admin.ingestion' })
+}
+
+async function rejectDraft(reason: string) {
+  rejecting.value = true
+  try {
+    await ingestionApi.rejectDraft(draftId, reason)
+    hasUnsavedChanges.value = false
+    rejectDialogVisible.value = false
+    toast.add({
+      detail: 'The draft has been rejected.',
+      life: 4000,
+      severity: 'info',
+      summary: 'Draft rejected',
+    })
+    setTimeout(() => router.push({ name: 'admin.ingestion' }), 1500)
+  } catch (err) {
+    console.error('Reject draft failed:', err)
+  } finally {
+    rejecting.value = false
+  }
+}
+
+function removeFeaturedArtist(index: number) {
+  // Don't remove the primary artist (index 0)
+  if (index === 0) return
+  finalMetadata.artists.splice(index, 1)
+  hasUnsavedChanges.value = true
+}
+
+function selectExistingAlbum(a: AlbumSearchResult) {
+  selectedAlbumId.value = a.id
+  finalMetadata.album.existingId = a.id
+  finalMetadata.album.title = a.title
+  finalMetadata.album.coverUrl = a.coverUrl || ''
+  if (a.releaseYear) finalMetadata.album.releaseYear = a.releaseYear
+  hasUnsavedChanges.value = true
+}
+
+async function triggerEnrich() {
+  enriching.value = true
+  enrichmentComplete.value = false
+  try {
+    await ingestionApi.enrichDraft(draftId)
+    pollEnrichment()
+  } catch (err) {
+    console.error('Enrichment failed:', err)
+    enriching.value = false
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to start enrichment' })
+  }
+}
+
+async function uploadAlbumCover(e: Event) {
+  const target = e.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+  try {
+    const res = await ingestionApi.uploadDraftImage(draftId, 'album', file)
+    if (res?.url) {
+      finalMetadata.album.coverUrl = res.url
+      hasUnsavedChanges.value = true
+      toast.add({
+        detail: 'Album cover uploaded successfully.',
+        life: 3000,
+        severity: 'success',
+        summary: 'Cover uploaded',
+      })
+    }
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : 'Failed to upload image.',
+      life: 5000,
+      severity: 'error',
+      summary: 'Upload failed',
+    })
+  }
+  target.value = ''
 }
 
 async function uploadArtistImage(e: Event, index: number = 0) {
@@ -780,166 +859,89 @@ async function uploadArtistImage(e: Event, index: number = 0) {
       }
       hasUnsavedChanges.value = true
       toast.add({
-        severity: 'success',
-        summary: 'Image uploaded',
         detail: 'Artist image uploaded successfully.',
         life: 3000,
-      })
-    }
-  } catch (err) {
-    toast.add({
-      severity: 'error',
-      summary: 'Upload failed',
-      detail: err instanceof Error ? err.message : 'Failed to upload image.',
-      life: 5000,
-    })
-  }
-  target.value = ''
-}
-
-async function uploadAlbumCover(e: Event) {
-  const target = e.target as HTMLInputElement
-  const file = target.files?.[0]
-  if (!file) return
-  try {
-    const res = await ingestionApi.uploadDraftImage(draftId, 'album', file)
-    if (res?.url) {
-      finalMetadata.album.coverUrl = res.url
-      hasUnsavedChanges.value = true
-      toast.add({
         severity: 'success',
-        summary: 'Cover uploaded',
-        detail: 'Album cover uploaded successfully.',
-        life: 3000,
+        summary: 'Image uploaded',
       })
     }
   } catch (err) {
     toast.add({
-      severity: 'error',
-      summary: 'Upload failed',
       detail: err instanceof Error ? err.message : 'Failed to upload image.',
       life: 5000,
+      severity: 'error',
+      summary: 'Upload failed',
     })
   }
   target.value = ''
-}
-
-async function publish() {
-  publishing.value = true
-  publishingError.value = null
-  try {
-    await ingestionApi.saveFinalMetadata(draftId, {
-      artists: finalMetadata.artists,
-      album: finalMetadata.album,
-      track: finalMetadata.track,
-    })
-    const result = await ingestionApi.finalizeDraft(draftId)
-    publishResult.value = result
-    hasUnsavedChanges.value = false
-    published.value = true
-    toast.add({
-      severity: 'success',
-      summary: 'Draft published',
-      detail: 'The draft has been published to the catalog.',
-      life: 5000,
-    })
-  } catch (err) {
-    publishingError.value = err instanceof Error ? err.message : 'Failed to publish draft.'
-  } finally {
-    publishing.value = false
-  }
-}
-
-function confirmReject() {
-  rejectDialogVisible.value = true
-}
-
-async function rejectDraft(reason: string) {
-  rejecting.value = true
-  try {
-    await ingestionApi.rejectDraft(draftId, reason)
-    hasUnsavedChanges.value = false
-    rejectDialogVisible.value = false
-    toast.add({
-      severity: 'info',
-      summary: 'Draft rejected',
-      detail: 'The draft has been rejected.',
-      life: 4000,
-    })
-    setTimeout(() => router.push({ name: 'admin.ingestion' }), 1500)
-  } catch (err) {
-    console.error('Reject draft failed:', err)
-  } finally {
-    rejecting.value = false
-  }
 }
 
 provideIngestionReviewContext({
-  draftId,
-  finalMetadata: finalMetadata as SaveFinalMetadataRequest,
-  draftDetail,
-  enrichment,
-  step,
-  canProceed,
-  isValid,
-  hasUnsavedChanges,
-  loading,
-  error,
-  publishing,
-  publishingError,
-  rejecting,
-  published,
-  publishResult,
-  enrichmentComplete,
-  enriching,
-  enrichingArtist,
-  enrichingAlbum,
-  enrichingTrack,
-  embeddedCover,
-  artistImageAsset,
+  addFeaturedArtist,
   albumCoverAsset,
-  suggestedAlbumCover,
-  suggestedLastfmAlbumCover,
-  extractedTitle,
-  extractedArtist,
-  extractedAlbum,
-  trackAudioUrl,
-  lyricsType,
+  albumSearching,
+  albumSearchQuery,
+  albumSearchResults,
+  artistImageAsset,
+  artistSearching,
+  artistSearchQuery,
+  artistSearchResults,
   audioCurrentTime,
   audioDuration,
   audioPlaying,
-  showSyncedLyrics,
-  lyricsExpanded,
-  artistSearchQuery,
-  albumSearchQuery,
-  artistSearchResults,
-  albumSearchResults,
-  artistSearching,
-  albumSearching,
-  selectedArtistId,
-  selectedAlbumId,
+  canProceed,
+  confidenceSeverity,
+  confirmReject,
+  debouncedAlbumSearch,
+  debouncedArtistSearch,
+  draftDetail,
+  draftId,
+  embeddedCover,
+  enriching,
+  enrichingAlbum,
+  enrichingArtist,
+  enrichingTrack,
+  enrichment,
+  enrichmentComplete,
+  error,
+  extractedAlbum,
+  extractedArtist,
+  extractedTitle,
+  fetchSection,
+  finalMetadata: finalMetadata as SaveFinalMetadataRequest,
   findSuggestion,
+  goBack,
+  hasUnsavedChanges,
+  isValid,
+  loading,
+  lyricsExpanded,
+  lyricsType,
+  moveFeaturedArtist,
+  publish,
+  published,
+  publishing,
+  publishingError,
+  publishResult,
+  rejecting,
+  removeFeaturedArtist,
+  seekAudio,
+  selectedAlbumId,
+  selectedArtistId,
+  selectExistingAlbum,
+  selectExistingArtist,
+  showSyncedLyrics,
   sourceLabel,
   sourceSeverity,
-  confidenceSeverity,
-  truncateBio,
-  stepperClass,
+  step,
   stepIconClass,
-  seekAudio,
-  addFeaturedArtist,
-  removeFeaturedArtist,
-  moveFeaturedArtist,
-  selectExistingArtist,
-  selectExistingAlbum,
-  uploadArtistImage,
-  uploadAlbumCover,
-  fetchSection,
-  debouncedArtistSearch,
-  debouncedAlbumSearch,
+  stepperClass,
+  suggestedAlbumCover,
+  suggestedLastfmAlbumCover,
+  trackAudioUrl,
   triggerEnrich,
-  publish,
-  confirmReject,
-  goBack,
+  truncateBio,
+  uploadAlbumCover,
+  uploadArtistImage,
 })
 
 function handleKeydown(e: KeyboardEvent) {
@@ -965,8 +967,8 @@ function handleKeydown(e: KeyboardEvent) {
 
 watch(
   () => ({
-    artists: finalMetadata.artists.map((a) => ({ ...a })),
     album: { ...finalMetadata.album },
+    artists: finalMetadata.artists.map((a) => ({ ...a })),
     track: { ...finalMetadata.track },
   }),
   () => {

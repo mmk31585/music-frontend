@@ -1,5 +1,6 @@
-import { ref, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
+import { ref, watch } from 'vue'
+
 import { useLibraryApi } from '@/services/api/library'
 import { useUserAuthStore } from '@/stores/user-auth'
 
@@ -22,7 +23,7 @@ let _fetched = false
 const _likedTrackIds = ref<Set<string>>(new Set())
 
 /** Track ID pending undo from an unlike action (consumed by App.vue undo toast). */
-export const pendingUnlikeTrackId = ref<string | null>(null)
+export const pendingUnlikeTrackId = ref<null | string>(null)
 
 /**
  * Manages the liked state for a track, syncing with the backend library API.
@@ -75,9 +76,9 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
     if (!auth.isAuthenticated) {
       if (isGuestFreeActionUsed()) {
         toast.add({
+          life: 4000,
           severity: 'info',
           summary: 'Sign up to keep using this feature',
-          life: 4000,
         })
         return
       }
@@ -101,10 +102,10 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
         liked.value = false
         pendingUnlikeTrackId.value = trackId
         toast.add({
-          severity: 'success',
-          summary: 'Track removed from library',
           group: 'undo',
           life: 6000,
+          severity: 'success',
+          summary: 'Track removed from library',
         })
       } else {
         await libraryApi.likeTrack({ track_id: trackId })
@@ -120,9 +121,9 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
   }
 
   return {
+    fetchLikedTracks,
     liked,
     loading,
     toggleLike,
-    fetchLikedTracks,
   }
 }

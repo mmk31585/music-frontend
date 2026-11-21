@@ -1,5 +1,10 @@
 <template>
-  <Dialog v-model:visible="localVisible" header="Reject Draft" :modal="true" class="w-full max-w-md">
+  <Dialog
+    v-model:visible="localVisible"
+    header="Reject Draft"
+    :modal="true"
+    class="w-full max-w-md"
+  >
     <div class="space-y-4">
       <p class="text-sm text-slate-400">Provide a reason for rejecting this draft (optional).</p>
       <Textarea
@@ -27,13 +32,13 @@
 import { ref, watch } from 'vue'
 
 const props = defineProps<{
-  visible: boolean
   rejecting: boolean
+  visible: boolean
 }>()
 
 const emit = defineEmits<{
-  'update:visible': [value: boolean]
   confirm: [reason: string]
+  'update:visible': [value: boolean]
 }>()
 
 const reason = ref('')

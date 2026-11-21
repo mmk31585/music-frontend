@@ -80,8 +80,19 @@
     </div>
 
     <div class="flex justify-center gap-3">
-      <Button label="Back to Drafts" icon="pi pi-arrow-left" severity="secondary" @click="goBack"  aria-label="Back to Drafts" />
-      <Button label="Upload Another" icon="pi pi-upload" @click="uploadAnother"  aria-label="Upload Another" />
+      <Button
+        label="Back to Drafts"
+        icon="pi pi-arrow-left"
+        severity="secondary"
+        @click="goBack"
+        aria-label="Back to Drafts"
+      />
+      <Button
+        label="Upload Another"
+        icon="pi pi-upload"
+        @click="uploadAnother"
+        aria-label="Upload Another"
+      />
     </div>
   </div>
 </template>
@@ -89,13 +100,14 @@
 <script setup lang="ts">
 import { Book, CheckCircle, ExternalLink, Music, User } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
+
 import type { FinalizeResult, SaveFinalMetadataRequest } from '@/services/api/ingestion/types'
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const props = defineProps<{
   filename: string
-  publishResult: FinalizeResult
   finalMetadata: SaveFinalMetadataRequest
+  publishResult: FinalizeResult
 }>()
 
 const router = useRouter()

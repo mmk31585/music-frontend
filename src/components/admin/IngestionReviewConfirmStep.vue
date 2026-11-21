@@ -116,11 +116,13 @@
 
 <script setup lang="ts">
 import { Book, Music, User, Users } from 'lucide-vue-next'
+
 import type { SaveFinalMetadataRequest } from '@/services/api/ingestion/types'
+
 import { formatDuration } from '@/utils/format'
 
 defineProps<{
   finalMetadata: SaveFinalMetadataRequest
-  publishingError: string | null
+  publishingError: null | string
 }>()
 </script>

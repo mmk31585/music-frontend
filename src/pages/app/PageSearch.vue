@@ -481,7 +481,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import type { ActivityItemData } from '@/components/music/ActivityItem.vue'
-import type { MOOD_OPTIONS } from '@/services/api/ai/types'
+import { MOOD_OPTIONS } from '@/services/api/ai/types'
 import type { SearchResult } from '@/services/api/catalog/search'
 import type { HistoryItem } from '@/services/api/history/types'
 import type { RecommendationTrack } from '@/services/api/recommendation/types'
@@ -489,7 +489,7 @@ import type { ActivityFeedItem } from '@/services/api/social/types'
 
 import { AppEmptyState } from '@/components/common'
 import { HomeCarousel, HomeTrackCard } from '@/components/music'
-import { ActivityItem } from '@/components/music/ActivityItem.vue'
+import ActivityItem from '@/components/music/ActivityItem.vue'
 import HomeSectionHeader from '@/components/music/home/HomeSectionHeader.vue'
 import { usePlayer } from '@/composables/player'
 import { useRecentSearches } from '@/composables/search/useRecentSearches'
@@ -640,8 +640,13 @@ async function doSearch() {
 
   try {
     const res = await searchApi.searchCatalog({ limit: 20, query: q })
-    results.value = res
-    const empty = !res.tracks.length && !res.artists.length && !res.albums.length
+    results.value = {
+      albums: res?.albums ?? [],
+      artists: res?.artists ?? [],
+      playlists: res?.playlists ?? [],
+      tracks: res?.tracks ?? [],
+    }
+    const empty = !results.value.tracks.length && !results.value.artists.length && !results.value.albums.length
     hasNoResults.value = empty
     searchError.value = false
   } catch (err) {
@@ -722,7 +727,7 @@ function playHistoryItem(item: TrackCardItem) {
     buildPlaybackTrack({
       artist_name: item.artist_name || 'Unknown',
       cover_url: item.track_cover_url ?? null,
-      duration_seconds: item.track_duration ?? null,
+      duration_seconds: (item.track_duration as number | null) ?? null,
       id: String(item.track_id),
       title: item.track_title || 'Unknown',
     }),

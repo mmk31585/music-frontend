@@ -1,100 +1,101 @@
-import { provide, inject, type Ref, type ComputedRef } from 'vue'
+import { type ComputedRef, inject, provide, type Ref } from 'vue'
+
 import type {
-  SaveFinalMetadataRequest,
-  DraftDetailResponse,
-  EnrichmentResult,
-  EnrichedSuggestion,
-  ArtistSearchResult,
   AlbumSearchResult,
+  ArtistSearchResult,
+  DraftDetailResponse,
+  EnrichedSuggestion,
+  EnrichmentResult,
+  SaveFinalMetadataRequest,
 } from '@/services/api/ingestion/types'
 
 export interface IngestionReviewContext {
-  // Core data
-  draftId: string
-  finalMetadata: SaveFinalMetadataRequest
-  draftDetail: Ref<DraftDetailResponse | null>
-  enrichment: Ref<EnrichmentResult | null>
+  addFeaturedArtist(): void
+  albumCoverAsset: ComputedRef<null | string>
+  albumSearching: Ref<boolean>
+  albumSearchQuery: Ref<string>
 
-  // Step navigation
-  step: Ref<number>
-  canProceed: ComputedRef<boolean>
-  isValid: ComputedRef<boolean>
-  hasUnsavedChanges: Ref<boolean>
+  albumSearchResults: Ref<AlbumSearchResult[]>
+  artistImageAsset: ComputedRef<null | string>
+  artistSearching: Ref<boolean>
+  // Search state
+  artistSearchQuery: Ref<string>
 
-  // Loading / publishing state
-  loading: Ref<boolean>
-  error: Ref<string | null>
-  publishing: Ref<boolean>
-  publishingError: Ref<string | null>
-  rejecting: Ref<boolean>
-  published: Ref<boolean>
-  publishResult: Ref<{
-    artistId?: string
-    albumId?: string
-    trackId?: string
-    audioUrl: string
-  } | null>
-  enrichmentComplete: Ref<boolean>
-
-  // Enrichment per-section state
-  enriching: Ref<boolean>
-  enrichingArtist: Ref<boolean>
-  enrichingAlbum: Ref<boolean>
-  enrichingTrack: Ref<boolean>
-
-  // Computed helpers
-  embeddedCover: ComputedRef<string | null>
-  artistImageAsset: ComputedRef<string | null>
-  albumCoverAsset: ComputedRef<string | null>
-  suggestedAlbumCover: ComputedRef<string | null>
-  suggestedLastfmAlbumCover: ComputedRef<string | null>
-  extractedTitle: ComputedRef<string>
-  extractedArtist: ComputedRef<string>
-  extractedAlbum: ComputedRef<string>
-  trackAudioUrl: ComputedRef<string | null>
-  lyricsType: ComputedRef<string>
-
+  artistSearchResults: Ref<ArtistSearchResult[]>
   // Audio preview state
   audioCurrentTime: Ref<number>
   audioDuration: Ref<number>
   audioPlaying: Ref<boolean>
-  showSyncedLyrics: Ref<boolean>
-  lyricsExpanded: Ref<boolean>
+  canProceed: ComputedRef<boolean>
+  confidenceSeverity(confidence: string): string | undefined
+  confirmReject(): void
+  debouncedAlbumSearch(): void
 
-  // Search state
-  artistSearchQuery: Ref<string>
-  albumSearchQuery: Ref<string>
-  artistSearchResults: Ref<ArtistSearchResult[]>
-  albumSearchResults: Ref<AlbumSearchResult[]>
-  artistSearching: Ref<boolean>
-  albumSearching: Ref<boolean>
-  selectedArtistId: Ref<string | undefined>
-  selectedAlbumId: Ref<string | undefined>
+  debouncedArtistSearch(): void
+  draftDetail: Ref<DraftDetailResponse | null>
+  // Core data
+  draftId: string
+  // Computed helpers
+  embeddedCover: ComputedRef<null | string>
 
+  // Enrichment per-section state
+  enriching: Ref<boolean>
+  enrichingAlbum: Ref<boolean>
+  enrichingArtist: Ref<boolean>
+  enrichingTrack: Ref<boolean>
+  enrichment: Ref<EnrichmentResult | null>
+  enrichmentComplete: Ref<boolean>
+  error: Ref<null | string>
+  extractedAlbum: ComputedRef<string>
+  extractedArtist: ComputedRef<string>
+  extractedTitle: ComputedRef<string>
+
+  fetchSection(section: 'album' | 'artist' | 'track'): void
+  finalMetadata: SaveFinalMetadataRequest
   // Actions
   findSuggestion(field: string): EnrichedSuggestion | undefined
+  goBack(): void
+  hasUnsavedChanges: Ref<boolean>
+
+  isValid: ComputedRef<boolean>
+  // Loading / publishing state
+  loading: Ref<boolean>
+  lyricsExpanded: Ref<boolean>
+  lyricsType: ComputedRef<string>
+  moveFeaturedArtist(fromIndex: number, direction: -1 | 1): void
+  publish(): void
+  published: Ref<boolean>
+  publishing: Ref<boolean>
+
+  publishingError: Ref<null | string>
+  publishResult: Ref<null | {
+    albumId?: string
+    artistId?: string
+    audioUrl: string
+    trackId?: string
+  }>
+  rejecting: Ref<boolean>
+  removeFeaturedArtist(index: number): void
+  seekAudio(seconds: number): void
+  selectedAlbumId: Ref<string | undefined>
+  selectedArtistId: Ref<string | undefined>
+  selectExistingAlbum(a: AlbumSearchResult): void
+
+  selectExistingArtist(a: ArtistSearchResult, index?: number): void
+  showSyncedLyrics: Ref<boolean>
   sourceLabel(source: string): string
   sourceSeverity(source: string): string | undefined
-  confidenceSeverity(confidence: string): string | undefined
-  truncateBio(bio: string): string
-  stepperClass(i: number): string
+  // Step navigation
+  step: Ref<number>
   stepIconClass(i: number): string
-  seekAudio(seconds: number): void
-
-  addFeaturedArtist(): void
-  removeFeaturedArtist(index: number): void
-  moveFeaturedArtist(fromIndex: number, direction: -1 | 1): void
-  selectExistingArtist(a: ArtistSearchResult, index?: number): void
-  selectExistingAlbum(a: AlbumSearchResult): void
-  uploadArtistImage(e: Event, index?: number): void
-  uploadAlbumCover(e: Event): void
-  fetchSection(section: 'artist' | 'album' | 'track'): void
-  debouncedArtistSearch(): void
-  debouncedAlbumSearch(): void
+  stepperClass(i: number): string
+  suggestedAlbumCover: ComputedRef<null | string>
+  suggestedLastfmAlbumCover: ComputedRef<null | string>
+  trackAudioUrl: ComputedRef<null | string>
   triggerEnrich(): void
-  publish(): void
-  confirmReject(): void
-  goBack(): void
+  truncateBio(bio: string): string
+  uploadAlbumCover(e: Event): void
+  uploadArtistImage(e: Event, index?: number): void
 }
 
 const CONTEXT_KEY = 'ingestion-review'

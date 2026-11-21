@@ -1,89 +1,55 @@
 import { computed, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
+
+import type { ContextMenuHeader, ContextMenuSection } from '@/types/context-menu'
+
 import { usePlayer } from '@/composables/player'
-import { usePlayerApi, type PlaybackTrack } from '@/services/api/player'
-import { useAppToast } from '@/composables/useAppToast'
 import { useAlbumColors } from '@/composables/useAlbumColors'
+import { useAppToast } from '@/composables/useAppToast'
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
-import type { ContextMenuSection, ContextMenuHeader } from '@/types/context-menu'
+import { type PlaybackTrack, usePlayerApi } from '@/services/api/player'
 
 /**
  * Generic track shape accepted by the context menu composable.
  * Covers all the field variants used across the codebase.
  */
 export interface TrackContextItem {
-  id: string | number
-  title?: string | null
-  artistName?: string | null
-  artist_name?: string | null
-  artist_id?: string | number | null
-  artist?: { name?: string | null; id?: string | number } | null
-  artists?: { name?: string | null; id?: string | number }[] | null
-  coverUrl?: string | null
-  cover_url?: string | null
-  cover?: string | null
-  album?: {
-    title?: string | null
-    coverUrl?: string | null
-    cover_url?: string | null
-    id?: string | number
-  } | null
-  album_id?: string | number | null
-  albumTitle?: string | null
-  album_title?: string | null
-  durationSeconds?: number | null
-  duration_seconds?: number | null
-  duration?: number | null
+  album?: null | {
+    cover_url?: null | string
+    coverUrl?: null | string
+    id?: number | string
+    title?: null | string
+  }
+  album_id?: null | number | string
+  album_title?: null | string
+  albumTitle?: null | string
+  artist?: null | { id?: number | string; name?: null | string }
+  artist_id?: null | number | string
+  artist_name?: null | string
+  artistName?: null | string
+  artists?: null | { id?: number | string; name?: null | string }[]
+  cover?: null | string
+  cover_url?: null | string
+  coverUrl?: null | string
+  duration?: null | number
+  duration_seconds?: null | number
+  durationSeconds?: null | number
+  id: number | string
+  title?: null | string
 }
 
 interface UseTrackContextMenuOptions {
-  /** If provided, used for "Add to queue" badge count. */
-  queue?: Ref<TrackContextItem[]>
-  /** Callback to open radio mode from the menu. */
-  openRadio?: (trackId: string, seedLabel?: string) => void
-  /** Callback to open the add-to-playlist picker. */
-  openAddToPlaylist?: () => void
   /** Callback fired when the menu is closed. */
   onClose?: () => void
+  /** Callback to open the add-to-playlist picker. */
+  openAddToPlaylist?: () => void
+  /** Callback to open radio mode from the menu. */
+  openRadio?: (trackId: string, seedLabel?: string) => void
+  /** If provided, used for "Add to queue" badge count. */
+  queue?: Ref<TrackContextItem[]>
 }
 
 // ── Helpers ──────────────────────────────────────────────────────
-
-function resolveArtistId(t: TrackContextItem): string | number | null {
-  return t.artist_id ?? t.artist?.id ?? t.artists?.[0]?.id ?? null
-}
-
-function resolveAlbumId(t: TrackContextItem): string | number | null {
-  return t.album_id ?? t.album?.id ?? null
-}
-
-function resolveArtistName(t: TrackContextItem): string {
-  return (
-    t.artistName ||
-    t.artist_name ||
-    t.artist?.name ||
-    (Array.isArray(t.artists) && t.artists[0]?.name) ||
-    'Unknown artist'
-  )
-}
-
-function resolveTitle(t: TrackContextItem): string {
-  return t.title || 'Untitled'
-}
-
-function resolveCoverUrl(t: TrackContextItem): string | null {
-  return t.coverUrl || t.cover_url || t.cover || t.album?.coverUrl || t.album?.cover_url || null
-}
-
-function resolveAlbumTitle(t: TrackContextItem): string | null {
-  return t.albumTitle || t.album_title || t.album?.title || null
-}
-
-function resolveDuration(t: TrackContextItem): number | null {
-  return t.durationSeconds ?? t.duration_seconds ?? t.duration ?? null
-}
-
-// ── Composable ───────────────────────────────────────────────────
 
 /**
  * Builds context menu sections and header for a track.
@@ -103,7 +69,7 @@ function resolveDuration(t: TrackContextItem): number | null {
  * ```
  */
 export function useTrackContextMenu(
-  trackRef: Ref<TrackContextItem | null | undefined>,
+  trackRef: Ref<null | TrackContextItem | undefined>,
   options?: UseTrackContextMenuOptions,
 ) {
   const router = useRouter()
@@ -115,13 +81,13 @@ export function useTrackContextMenu(
 
   function toPlaybackTrack(t: TrackContextItem): PlaybackTrack {
     return buildPlaybackTrack({
-      id: String(t.id),
-      title: resolveTitle(t),
-      artist_name: resolveArtistName(t),
       album_title: resolveAlbumTitle(t),
+      artist_name: resolveArtistName(t),
       cover_url: resolveCoverUrl(t),
       duration_seconds: resolveDuration(t),
+      id: String(t.id),
       streamUrl: playerApi.getTrackStreamUrl(String(t.id)),
+      title: resolveTitle(t),
     })
   }
 
@@ -235,133 +201,133 @@ export function useTrackContextMenu(
       // ── Playback ─────────────────────────────────────────
       {
         id: 'playback',
-        label: 'PLAYBACK',
         items: [
           {
+            action: playNow,
+            icon: 'Play',
             id: 'play-now',
             label: 'Play Now',
-            icon: 'Play',
-            action: playNow,
           },
           {
+            action: playNext,
+            icon: 'SkipForward',
             id: 'play-next',
             label: 'Play Next',
-            icon: 'SkipForward',
-            action: playNext,
           },
           {
+            action: addToQueue,
+            badge: queueCount > 0 ? `${queueCount} songs` : undefined,
+            icon: 'ListMusic',
             id: 'add-to-queue',
             label: 'Add to Queue',
-            icon: 'ListMusic',
-            badge: queueCount > 0 ? `${queueCount} songs` : undefined,
-            action: addToQueue,
           },
           {
+            action: startRadio,
+            icon: 'Radio',
             id: 'start-radio',
             label: 'Start Radio',
-            icon: 'Radio',
             separator: true,
-            action: startRadio,
           },
         ],
+        label: 'PLAYBACK',
       },
 
       // ── Library ──────────────────────────────────────────
       {
         id: 'library',
-        label: 'LIBRARY',
         items: [
           {
-            id: 'add-to-playlist',
-            label: 'Add to Playlist',
-            icon: 'PlusCircle',
-            separator: true,
             action:
               options?.openAddToPlaylist ??
               (() => {
                 toast.info('Playlist picker coming soon')
               }),
+            icon: 'PlusCircle',
+            id: 'add-to-playlist',
+            label: 'Add to Playlist',
+            separator: true,
           },
         ],
+        label: 'LIBRARY',
       },
 
       // ── Go To ────────────────────────────────────────────
       {
         id: 'navigate',
-        label: 'GO TO',
         items: [
           {
+            action: goToTrack,
+            icon: 'Music2',
             id: 'go-to-track',
             label: 'Go to Track',
-            icon: 'Music2',
-            action: goToTrack,
           },
           ...(hasArtist
             ? [
                 {
+                  action: goToArtist,
+                  icon: 'UserRound',
                   id: 'go-to-artist',
                   label: 'Go to Artist',
-                  icon: 'UserRound',
-                  action: goToArtist,
                 },
               ]
             : []),
           ...(hasAlbum
             ? [
                 {
+                  action: goToAlbum,
+                  icon: 'Disc3',
                   id: 'go-to-album',
                   label: 'Go to Album',
-                  icon: 'Disc3',
-                  action: goToAlbum,
                 },
               ]
             : []),
         ],
+        label: 'GO TO',
       },
 
       // ── Share ────────────────────────────────────────────
       {
         id: 'share',
-        label: 'SHARE',
         items: [
           {
+            action: copyLink,
+            icon: 'Link2',
             id: 'copy-link',
             label: 'Copy Link',
-            icon: 'Link2',
-            shortcut: 'Ctrl+C',
             separator: true,
-            action: copyLink,
+            shortcut: 'Ctrl+C',
           },
           {
+            action: shareTrack,
+            icon: 'Share2',
             id: 'share',
             label: 'Share',
-            icon: 'Share2',
-            action: shareTrack,
           },
         ],
+        label: 'SHARE',
       },
 
       // ── Advanced ─────────────────────────────────────────
       {
         id: 'advanced',
-        label: 'ADVANCED',
         items: [
           {
+            action: goToTrack,
+            icon: 'Info',
             id: 'track-info',
             label: 'Track Info',
-            icon: 'Info',
-            shortcut: 'I',
             separator: true,
-            action: goToTrack,
+            shortcut: 'I',
           },
           {
+            action: reportIssue,
+            danger: true,
+            icon: 'Flag',
             id: 'report',
             label: 'Report',
-            icon: 'Flag',
-            danger: true,
-            action: reportIssue,
           },
         ],
+        label: 'ADVANCED',
       },
     ]
   })
@@ -376,37 +342,73 @@ export function useTrackContextMenu(
     const isPlaying = player.currentTrack.value?.id === trackId && player.isPlaying.value
 
     return {
-      coverUrl: resolveCoverUrl(t) ?? undefined,
-      title: resolveTitle(t),
-      artistName: resolveArtistName(t),
-      artistId: resolveArtistId(t) ?? undefined,
-      albumName: resolveAlbumTitle(t) ?? undefined,
       albumId: resolveAlbumId(t) ?? undefined,
+      albumName: resolveAlbumTitle(t) ?? undefined,
+      artistId: resolveArtistId(t) ?? undefined,
+      artistName: resolveArtistName(t),
+      coverUrl: resolveCoverUrl(t) ?? undefined,
       duration: resolveDuration(t) ?? undefined,
       isPlaying,
+      title: resolveTitle(t),
     }
   })
 
   return {
-    /** Ordered sections of menu actions (reactive). */
-    sections,
-    /** Premium track header for the menu. */
-    header,
     /** Dynamic album accent color for hover/focus tints. */
     accentColor: computed(() => palette.value.vibrant),
-    /** Build a PlaybackTrack from the context item. */
-    toPlaybackTrack,
     /** Individual actions callable outside the menu. */
     actions: {
-      playNow,
-      playNext,
       addToQueue,
-      goToTrack,
-      goToArtist,
-      goToAlbum,
       copyLink,
+      goToAlbum,
+      goToArtist,
+      goToTrack,
+      playNext,
+      playNow,
       shareTrack,
       startRadio,
     },
+    /** Premium track header for the menu. */
+    header,
+    /** Ordered sections of menu actions (reactive). */
+    sections,
+    /** Build a PlaybackTrack from the context item. */
+    toPlaybackTrack,
   }
+}
+
+function resolveAlbumId(t: TrackContextItem): null | number | string {
+  return t.album_id ?? t.album?.id ?? null
+}
+
+function resolveAlbumTitle(t: TrackContextItem): null | string {
+  return t.albumTitle || t.album_title || t.album?.title || null
+}
+
+function resolveArtistId(t: TrackContextItem): null | number | string {
+  return t.artist_id ?? t.artist?.id ?? t.artists?.[0]?.id ?? null
+}
+
+function resolveArtistName(t: TrackContextItem): string {
+  return (
+    t.artistName ||
+    t.artist_name ||
+    t.artist?.name ||
+    (Array.isArray(t.artists) && t.artists[0]?.name) ||
+    'Unknown artist'
+  )
+}
+
+function resolveCoverUrl(t: TrackContextItem): null | string {
+  return t.coverUrl || t.cover_url || t.cover || t.album?.coverUrl || t.album?.cover_url || null
+}
+
+function resolveDuration(t: TrackContextItem): null | number {
+  return t.durationSeconds ?? t.duration_seconds ?? t.duration ?? null
+}
+
+// ── Composable ───────────────────────────────────────────────────
+
+function resolveTitle(t: TrackContextItem): string {
+  return t.title || 'Untitled'
 }
