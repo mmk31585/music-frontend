@@ -163,7 +163,7 @@
               <div class="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-white/4">
                 <img
                   v-if="track.coverUrl"
-                  :src="track.coverUrl"
+                  :src="resolveUrl(track.coverUrl)"
                   :alt="track.title"
                   class="h-full w-full object-cover"
                   @error="onImgError"
@@ -234,7 +234,7 @@
               <div class="spring relative aspect-square overflow-hidden rounded-2xl bg-white/4 ring-1 ring-white/10 transition-transform group-hover:shadow-lg group-hover:ring-spotify/50">
                 <img
                   v-if="album.coverUrl"
-                  :src="album.coverUrl"
+                  :src="resolveUrl(album.coverUrl)"
                   :alt="album.title"
                   class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                   @error="onImgError"
@@ -523,6 +523,11 @@ const socialApi = useSocialApi()
 const recsApi = useRecommendationsApi()
 const historyApi = useHistoryApi()
 const player = usePlayer()
+const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
+function resolveUrl(url?: string | null) {
+  if (!url) return ''
+  return url.startsWith('http') ? url : `${API_BASE}${url}`
+}
 const { addRecentSearch, clearRecentSearches, recentSearches, removeRecentSearch }
   = useRecentSearches()
 
