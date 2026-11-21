@@ -7,7 +7,7 @@
     @contextmenu.prevent="openMenu"
   >
     <div
-      class="relative aspect-square overflow-hidden rounded-xl bg-surface-overlay ring-1 ring-border-default transition: transform 150ms ease, box-shadow 150ms ease hover:-translate-y-0.5 hover:shadow-lg hover:ring-accent/40"
+      class="bg-surface-overlay ring-border-default transition: 150ms ease, box-shadow 150ms ease hover:ring-accent/40 relative aspect-square transform overflow-hidden rounded-xl ring-1 hover:-translate-y-0.5 hover:shadow-lg"
       :style="{ borderRadius: radius + 'px' }"
     >
       <img
@@ -19,43 +19,43 @@
         @error="onImgError"
       />
       <div v-else class="flex h-full items-center justify-center">
-        <Music aria-hidden="true" class="text-2xl text-muted"  />
+        <Music aria-hidden="true" class="text-muted text-2xl" />
       </div>
       <div
-        class="absolute inset-0 flex items-center justify-center bg-bg-overlay/40 opacity-0 transition group-hover:opacity-100"
+        class="bg-bg-overlay/40 absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100"
       >
         <div
-          class="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-black shadow-xl transition-transform group-hover:scale-110"
+          class="bg-accent flex h-10 w-10 items-center justify-center rounded-full text-black shadow-xl transition-transform group-hover:scale-110"
         >
-          <Play aria-hidden="true" class="text-sm"  />
+          <Play aria-hidden="true" class="text-sm" />
         </div>
       </div>
       <div
         v-if="isPlaying"
-        class="absolute right-2 bottom-2 flex h-5 items-end gap-0.5 rounded-full bg-bg-overlay/60 px-1.5 py-1"
+        class="bg-bg-overlay/60 absolute right-2 bottom-2 flex h-5 items-end gap-0.5 rounded-full px-1.5 py-1"
       >
-        <span class="equalizer-bar-small h-2 w-0.5 rounded-full bg-accent" />
-        <span class="equalizer-bar-small animation-delay-150 h-3 w-0.5 rounded-full bg-accent" />
-        <span class="equalizer-bar-small animation-delay-300 h-2.5 w-0.5 rounded-full bg-accent" />
+        <span class="equalizer-bar-small bg-accent h-2 w-0.5 rounded-full" />
+        <span class="equalizer-bar-small animation-delay-150 bg-accent h-3 w-0.5 rounded-full" />
+        <span class="equalizer-bar-small animation-delay-300 bg-accent h-2.5 w-0.5 rounded-full" />
       </div>
       <div
         v-if="badge"
-        class="absolute top-2 left-2 rounded-full bg-accent/90 px-2 py-0.5 text-[10px] font-bold text-black"
+        class="bg-accent/90 absolute top-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-bold text-black"
       >
         {{ badge }}
       </div>
       <div
         v-if="reason"
-        class="absolute top-2 left-2 rounded-full surface-card px-2 py-0.5 text-[10px] font-medium text-primary"
+        class="surface-card text-primary absolute top-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-medium"
       >
         {{ reason }}
       </div>
     </div>
     <div class="space-y-0.5 px-0.5">
-      <p class="truncate text-sm font-semibold text-primary">
+      <p class="text-primary truncate text-sm font-semibold">
         {{ item.title || item.track_title || 'بدون عنوان' }}
       </p>
-      <p class="truncate text-xs text-secondary">
+      <p class="text-secondary truncate text-xs">
         {{ artistName }}
       </p>
     </div>
@@ -73,30 +73,34 @@
 <script setup lang="ts">
 import { Music, Play } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
-import { useTrackContextMenu, type TrackContextItem } from '@/composables/useTrackContextMenu'
+
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import { type TrackContextItem, useTrackContextMenu } from '@/composables/useTrackContextMenu'
 
 interface TrackCardItem extends TrackContextItem {
   [key: string]: unknown
-  cover_url?: string | null
-  coverUrl?: string | null
-  track_cover_url?: string | null
-  title?: string | null
-  track_title?: string | null
-  artist_name?: string | null
-  artistName?: string | null
+  artist_name?: null | string
+  artistName?: null | string
+  cover_url?: null | string
+  coverUrl?: null | string
+  title?: null | string
+  track_cover_url?: null | string
+  track_title?: null | string
 }
 
-const props = withDefaults(defineProps<{
-  item: TrackCardItem
-  isPlaying?: boolean
-  delay?: number
-  radius?: number
-  badge?: string
-  reason?: string
-}>(), {
-  radius: 12,
-})
+const props = withDefaults(
+  defineProps<{
+    badge?: string
+    delay?: number
+    isPlaying?: boolean
+    item: TrackCardItem
+    radius?: number
+    reason?: string
+  }>(),
+  {
+    radius: 12,
+  },
+)
 
 defineEmits<{
   play: [item: TrackCardItem]
@@ -109,38 +113,21 @@ const artistName = computed(() => {
 const apiOrigin = import.meta.env.VITE_API_ORIGIN || 'http://localhost:8080'
 
 const coverSrc = computed(() => {
-    const item = props.item
-    if (!item) return undefined
+  const item = props.item
+  if (!item) return undefined
 
-    // Use Go proxy endpoint for cover images (avoids CORS, goes through backend)
-    const draftId = item.id || item.track_id
-    if (draftId) {
-        return `${apiOrigin}/api/v1/admin/ingestion/drafts/${draftId}/cover`
-    }
+  const trackId = item.id || item.track_id
+  if (!trackId) return undefined
 
-    // Fallback to direct cover_url
-    const raw = item.cover_url || item.coverUrl || item.track_cover_url
-    if (!raw) return undefined
-    // Already a full URL
-    if (raw.startsWith('http://') || raw.startsWith('https://')) {
-        // Replace frontend domain with S3 bucket if needed
-        const frontendDomain = 'https://music-frontend-umber-delta.vercel.app'
-        const s3Base = import.meta.env.VITE_S3_PUBLIC_BASE_URL || 'https://s3-cinereous-flame-554008738594.s3.us-east-1.amazonaws.com'
-        if (raw.startsWith(frontendDomain)) {
-            return raw.replace(frontendDomain, s3Base)
-        }
-        return raw
-    }
-    // Relative path - prepend S3 base URL
-    const s3Base = import.meta.env.VITE_S3_PUBLIC_BASE_URL || 'https://s3-cinereous-flame-554008738594.s3.us-east-1.amazonaws.com'
-    return `${s3Base}/${raw.replace(/^\//, '')}`
+  // Public media endpoint — no auth required, proxies through backend
+  return `${apiOrigin}/api/v1/public/media/cover/${trackId}`
 })
 
 const onImgError = (e: Event) => {
-    const target = e.target as HTMLImageElement
-    // Show a default colored placeholder instead of broken image
-    target.src = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22 viewBox=%220 0 200 200%22%3E%3Crect width=%22200%22 height=%22200%22 fill=%22%231a1a1a%22/%3E%3Ccircle cx=%22100%22 cy=%22100%22 r=%2260%22 fill=%22%232a2a2a%22/%3E%3Ctext x=%22100%22 y=%22105%22 text-anchor=%22middle%22 fill=%22%23666%22 font-size=%2214%22 font-family=%22sans-serif%22%3ENo Cover%3C/text%3E%3C/svg%3E'
-    target.onerror = null // prevent infinite loop
+  const target = e.target as HTMLImageElement
+  target.src =
+    'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22 viewBox=%220 0 200 200%22%3E%3Crect width=%22200%22 height=%22200%22 fill=%22%231a1a1a%22/%3E%3Ccircle cx=%22100%22 cy=%22100%22 r=%2260%22 fill=%22%232a2a2a%22/%3E%3Ctext x=%22100%22 y=%22105%22 text-anchor=%22middle%22 fill=%22%23666%22 font-size=%2214%22 font-family=%22sans-serif%22%3ENo Cover%3C/text%3E%3C/svg%3E'
+  target.onerror = null
 }
 
 const altText = computed(() => {
@@ -151,7 +138,7 @@ const altText = computed(() => {
 
 // ── Context menu ──────────────────────────────────────────────────
 const trackRef = computed(() => props.item)
-const { sections, header, accentColor } = useTrackContextMenu(trackRef)
+const { accentColor, header, sections } = useTrackContextMenu(trackRef)
 
 const menuVisible = ref(false)
 const menuPosition = ref<{ x: number; y: number }>({ x: 0, y: 0 })
@@ -167,11 +154,21 @@ function openMenu(e: MouseEvent) {
   animation: eqBeat 600ms ease-in-out infinite alternate;
   transform-origin: bottom;
 }
-.animation-delay-150 { animation-delay: 150ms; }
-.animation-delay-300 { animation-delay: 300ms; }
+.animation-delay-150 {
+  animation-delay: 150ms;
+}
+.animation-delay-300 {
+  animation-delay: 300ms;
+}
 @keyframes eqBeat {
-  from { transform: scaleY(0.4); opacity: 0.5; }
-  to   { transform: scaleY(1);   opacity: 1; }
+  from {
+    transform: scaleY(0.4);
+    opacity: 0.5;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
