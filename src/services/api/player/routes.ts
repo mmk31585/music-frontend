@@ -1,27 +1,11 @@
 import { useRequest } from '@/composables/useRequest'
-import { useUserAuthStore } from '@/stores/user-auth'
-import { apiReplaceParams } from '@/utils/api-replace-params'
 
-import { PlayerApiRoutes } from './enums'
 import { type PlaybackTrack, PlaybackTrackSchema } from './types'
-
-function buildStreamUrl(path: string) {
-  const origin = getApiOrigin()
-
-  return `${origin}${path}`
-}
-
-function getApiOrigin() {
-  return String(import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1').replace(
-    /\/$/,
-    '',
-  )
-}
 
 export const usePlayerApi = () => {
   const getPlaybackTrack = async (id: string) => {
     return useRequest<PlaybackTrack>(
-      apiReplaceParams(PlayerApiRoutes.GET_PLAYBACK_TRACK, { id }),
+      `/api/v1/player/tracks/${id}`,
       {
         method: 'GET',
       },
@@ -33,13 +17,11 @@ export const usePlayerApi = () => {
   }
 
   const getTrackStreamUrl = (id: string) => {
-    const url = buildStreamUrl(apiReplaceParams(PlayerApiRoutes.STREAM_TRACK, { id }))
-    const authStore = useUserAuthStore()
-    const token = authStore.token
-    if (token) {
-      return `${url}?token=${encodeURIComponent(token)}`
-    }
-    return url
+    // Public media endpoint — no auth required, supports Range/206 for seeking
+    const origin = String(
+      import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1',
+    ).replace(/\/$/, '')
+    return `${origin}/public/media/audio/${id}`
   }
 
   return {
