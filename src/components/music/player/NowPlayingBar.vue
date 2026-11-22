@@ -12,10 +12,10 @@
 import NowPlayingBarRoot from './NowPlayingBarRoot.vue'
 
 defineEmits<{
-  'toggle-queue': []
+  'navigate-artist': [artistId: string]
   'toggle-fullscreen': []
   'toggle-lyrics': []
   'toggle-mobile-sheet': []
-  'navigate-artist': [artistId: string]
+  'toggle-queue': []
 }>()
 </script>

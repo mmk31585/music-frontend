@@ -71,10 +71,10 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
 const props = defineProps<{
-  topGenres?: Array<{ name: string; percent: number; color: string }>
-  topArtists?: Array<{ id: string; name: string; avatarUrl?: string }>
   listeningStreak?: number
   recentMood?: string
+  topArtists?: Array<{ avatarUrl?: string; id: string; name: string }>
+  topGenres?: Array<{ color: string; name: string; percent: number }>
 }>()
 
 const hasData = computed(

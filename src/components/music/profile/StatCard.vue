@@ -33,13 +33,13 @@
 import { computed, onMounted, ref } from 'vue'
 
 const props = defineProps<{
+  animated?: boolean
+  color?: string
   icon: string
-  value: string
   label: string
   sub?: string
   trend?: number
-  color?: string
-  animated?: boolean
+  value: string
 }>()
 
 const displayValue = ref(props.value)

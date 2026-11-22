@@ -89,13 +89,15 @@
 <script setup lang="ts">
 import { Headphones, Pause, Play, RefreshCw, ThumbsUp } from 'lucide-vue-next'
 import { computed } from 'vue'
+
 import type { RoomNowPlaying } from '@/services/api/social/room-queue'
+
 import { onImgError } from '@/utils/helpers'
 
 const props = defineProps<{
-  nowPlaying: RoomNowPlaying | null
   isLoading: boolean
   isPlaying: boolean
+  nowPlaying: null | RoomNowPlaying
 }>()
 
 defineEmits<{

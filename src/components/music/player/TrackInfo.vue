@@ -35,7 +35,8 @@
 
     <div class="min-w-0 flex-1">
       <div class="flex items-center gap-2">
-        <p class="text-primary truncate text-sm leading-tight font-bold">{{ title }}</p>
+        <p class=" truncate text-sm leading-tight font-bold"
+        :style="{ color: props.progressColor || 'var(--accent)' }">{{ title }}</p>
         <!-- Multiple artists with individual links -->
         <div
           v-if="artists && artists.length > 1"
@@ -45,8 +46,9 @@
             <button
               v-if="artist.id"
               type="button"
-              class="hover:text-primary focus-visible:ring-spotify/60 flex items-center gap-0.5 rounded px-0.5 transition-colors hover:underline focus-visible:ring-1 focus-visible:outline-none"
-              @click.stop="$emit('navigate-artist', artist.id)"
+             :style="{ color: props.progressColor || 'var(--accent)' }"
+              class="focus-visible:ring-spotify/60 flex items-center gap-0.5 rounded px-0.5 transition-colors hover:underline focus-visible:ring-1 focus-visible:outline-none"
+              @click.stop="$emit('navigate-artist', String(artist.id))"
               :aria-label="`View ${artist.name}`"
             >
               {{ artist.name }}
@@ -74,7 +76,8 @@
         </button>
         <button
           type="button"
-          class="text-primary/30 hover:text-primary/60 flex shrink-0 items-center justify-center transition-transform hover:scale-110 active:scale-90"
+          class=" hover:text-primary/60 flex shrink-0 items-center justify-center transition-transform hover:scale-110 active:scale-90"
+          :style="{ color: props.progressColor || 'var(--accent)' }"
           aria-label="Add to playlist"
           @click.stop="$emit('add-to-playlist')"
         >
@@ -83,13 +86,15 @@
       </div>
       <p
         v-if="artistName && (!artists || artists.length <= 1)"
-        class="text-primary/50 mt-0.5 truncate text-xs leading-tight"
+        :style="{ color: props.progressColor || 'var(--accent)' }"
+        class=" mt-0.5 truncate text-xs leading-tight"
       >
         {{ artistName }}
       </p>
       <p
         v-else-if="artists && artists.length > 1"
-        class="text-primary/40 mt-0.5 truncate text-xs leading-tight"
+        :style="{ color: props.progressColor || 'var(--accent)' }"
+        class=" mt-0.5 truncate text-xs leading-tight"
       >
         {{
           artists
@@ -121,31 +126,32 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import { Heart, Music, Plus } from 'lucide-vue-next'
+import { computed } from 'vue'
+
 import { useRTL } from '@/composables/useRTL'
 
 interface Artist {
-  id?: string
+  id?: number | string
   name: string
 }
 
 const props = defineProps<{
-  title: string
-  artistName: string
   artistId?: string
+  artistName: string
   artists?: Artist[]
   coverUrl?: string
   isPlaying: boolean
   liked: boolean
   progressColor?: string
+  title: string
 }>()
 
 defineEmits<{
-  'open-fullscreen': []
-  'toggle-like': []
   'add-to-playlist': []
   'navigate-artist': [artistId: string]
+  'open-fullscreen': []
+  'toggle-like': []
 }>()
 
 const { dir } = useRTL()

@@ -10,7 +10,7 @@
       :aria-label="ariaLabel"
     >
       <div
-        v-for="(g) in items"
+        v-for="g in items"
         :key="g.name"
         class="h-full transition-transform duration-500 first:rounded-s-full last:rounded-e-full"
         :style="{ width: g.percent + '%', backgroundColor: g.color }"
@@ -38,34 +38,34 @@
 import { computed } from 'vue'
 
 const props = defineProps<{
-  genres: { name: string; percent: number; color?: string }[]
+  genres: { color?: string; name: string; percent: number }[]
 }>()
 
 const GENRE_COLORS: Record<string, string> = {
-  pop: '#f472b6',
-  rap: '#f59e0b',
-  rock: '#ef4444',
-  electronic: '#8b5cf6',
-  classical: '#60a5fa',
-  jazz: '#34d399',
-  'r&b': '#a855f7',
-  country: '#f97316',
-  metal: '#6b7280',
-  indie: '#06b6d4',
-  folk: '#84cc16',
+  alternative: '#06b6d4',
+  ambient: '#818cf8',
   blues: '#3b82f6',
-  'persian pop': '#1db954',
+  classical: '#60a5fa',
+  country: '#f97316',
+  dance: '#c084fc',
+  electronic: '#8b5cf6',
+  folk: '#84cc16',
+  hip_hop: '#fbbf24',
+  indie: '#06b6d4',
+  instrumental: '#94a3b8',
+  jazz: '#34d399',
+  latin: '#e11d48',
+  metal: '#6b7280',
   'persian classical': '#22d3ee',
   'persian folk': '#f43f5e',
-  traditional: '#d946ef',
-  instrumental: '#94a3b8',
-  ambient: '#818cf8',
-  soul: '#fb923c',
+  'persian pop': '#1db954',
+  pop: '#f472b6',
+  'r&b': '#a855f7',
+  rap: '#f59e0b',
   reggae: '#16a34a',
-  latin: '#e11d48',
-  dance: '#c084fc',
-  hip_hop: '#fbbf24',
-  alternative: '#06b6d4',
+  rock: '#ef4444',
+  soul: '#fb923c',
+  traditional: '#d946ef',
 }
 
 function getColor(name: string): string {

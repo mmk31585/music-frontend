@@ -16,11 +16,11 @@ import { computed } from 'vue'
 
 const props = withDefaults(
   defineProps<{
+    active?: boolean
     disabled?: boolean
     supported?: boolean
-    active?: boolean
   }>(),
-  { disabled: false, supported: true, active: false },
+  { active: false, disabled: false, supported: true },
 )
 
 const emit = defineEmits<{ click: [] }>()

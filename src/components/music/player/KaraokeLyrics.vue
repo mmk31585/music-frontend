@@ -19,13 +19,18 @@
       class="relative z-10 flex h-full flex-col items-center justify-center gap-4 px-6 text-center"
     >
       <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5">
-        <AlignLeft aria-hidden="true" class="text-3xl text-white/15"  />
+        <AlignLeft aria-hidden="true" class="text-3xl text-white/15" />
       </div>
       <p class="text-sm text-white/25">No lyrics available</p>
       <p class="text-xs text-white/15">Lyrics will appear here when available</p>
     </div>
 
-    <div v-else ref="containerRef" class="relative z-10 h-full scrollbar-none overflow-y-auto px-6" :dir="isRtl ? 'rtl' : 'ltr'">
+    <div
+      v-else
+      ref="containerRef"
+      class="relative z-10 h-full scrollbar-none overflow-y-auto px-6"
+      :dir="isRtl ? 'rtl' : 'ltr'"
+    >
       <div class="flex min-h-full flex-col items-center justify-center py-12">
         <button
           v-for="(line, idx) in parsedCache"
@@ -72,9 +77,9 @@
     <!-- Karaoke badge -->
     <div v-if="karaoke && content" class="absolute top-4 left-1/2 z-20 -translate-x-1/2">
       <span
-        class="inline-flex items-center gap-1.5 rounded-full border border-spotify/20 bg-spotify/10 px-3 py-1 text-[10px] font-bold tracking-wider text-spotify uppercase"
+        class="border-spotify/20 bg-spotify/10 text-spotify inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-bold tracking-wider uppercase"
       >
-        <span class="glow-spread flex h-1.5 w-1.5 rounded-full bg-spotify" />
+        <span class="glow-spread bg-spotify flex h-1.5 w-1.5 rounded-full" />
         Karaoke
       </span>
     </div>
@@ -84,25 +89,27 @@
 <script setup lang="ts">
 import { AlignLeft } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { parseLRCLines, parsePlainLines, useLyricsParticles } from '@/composables/lyrics'
+
 import type { ParsedLine } from '@/composables/lyrics'
+
+import { parseLRCLines, parsePlainLines, useLyricsParticles } from '@/composables/lyrics'
 
 const props = withDefaults(
   defineProps<{
     content?: string
-    type?: string
-    language?: string
     currentTime?: number
-    loading?: boolean
     karaoke?: boolean
+    language?: string
+    loading?: boolean
+    type?: string
   }>(),
   {
     content: '',
-    type: 'plain',
-    language: 'en',
     currentTime: 0,
-    loading: false,
     karaoke: false,
+    language: 'en',
+    loading: false,
+    type: 'plain',
   },
 )
 
@@ -158,14 +165,14 @@ function isWordActive(line: ParsedLine, wordIdx: number) {
   return t >= start && t < end
 }
 
-let autoScrollTimer: ReturnType<typeof setTimeout> | null = null
+let autoScrollTimer: null | ReturnType<typeof setTimeout> = null
 
 watch(activeLineIdx, (idx) => {
   if (autoScrollTimer) clearTimeout(autoScrollTimer)
   autoScrollTimer = setTimeout(() => {
     if (idx < 0 || containerRef.value!) return
     const target = lineRefs.value[idx]
-    target?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }, 80)
 })
 

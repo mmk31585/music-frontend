@@ -32,10 +32,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import type { NotificationResponse } from '@/services/api/notification'
-import { useNotificationApi } from '@/services/api/notification'
 import { useToast } from 'primevue/usetoast'
+import { computed } from 'vue'
+
+import type { NotificationResponse } from '@/services/api/notification'
+
+import { useNotificationApi } from '@/services/api/notification'
 
 const notifApi = useNotificationApi()
 
@@ -44,20 +46,20 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  read: [id: string]
   action: [notification: NotificationResponse]
+  read: [id: string]
 }>()
 
 const toast = useToast()
 
-const iconMap: Record<string, { icon: string; bg: string }> = {
-  welcome: { icon: 'pi pi-star', bg: 'bg-amber-500/20 text-amber-400' },
-  subscription_purchased: { icon: 'pi pi-crown', bg: 'bg-spotify/20 text-spotify' },
-  playlist_created: { icon: 'pi pi-list', bg: 'bg-blue-500/20 text-blue-400' },
-  artist_published_track: { icon: 'pi pi-discord', bg: 'bg-purple-500/20 text-purple-400' },
-  playlist_shared: { icon: 'pi pi-share-alt', bg: 'bg-sky-500/20 text-sky-400' },
-  subscription_renewed: { icon: 'pi pi-sync', bg: 'bg-emerald-500/20 text-emerald-400' },
-  user_followed: { icon: 'pi pi-user-plus', bg: 'bg-pink-500/20 text-pink-400' },
+const iconMap: Record<string, { bg: string; icon: string }> = {
+  artist_published_track: { bg: 'bg-purple-500/20 text-purple-400', icon: 'pi pi-discord' },
+  playlist_created: { bg: 'bg-blue-500/20 text-blue-400', icon: 'pi pi-list' },
+  playlist_shared: { bg: 'bg-sky-500/20 text-sky-400', icon: 'pi pi-share-alt' },
+  subscription_purchased: { bg: 'bg-spotify/20 text-spotify', icon: 'pi pi-crown' },
+  subscription_renewed: { bg: 'bg-emerald-500/20 text-emerald-400', icon: 'pi pi-sync' },
+  user_followed: { bg: 'bg-pink-500/20 text-pink-400', icon: 'pi pi-user-plus' },
+  welcome: { bg: 'bg-amber-500/20 text-amber-400', icon: 'pi pi-star' },
 }
 
 const iconClass = computed(() => iconMap[props.notification.type]?.icon || 'pi pi-bell')
@@ -89,7 +91,7 @@ async function handleMarkRead() {
     emit('read', props.notification.id)
   } catch (err) {
     console.error('Failed to mark as read:', err)
-    toast.add({ severity: 'error', summary: 'Failed to mark as read', life: 2000 })
+    toast.add({ life: 2000, severity: 'error', summary: 'Failed to mark as read' })
   }
 }
 </script>

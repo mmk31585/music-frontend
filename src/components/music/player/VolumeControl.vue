@@ -1,8 +1,8 @@
 <template>
-  <div class="flex items-center gap-1" :dir="dir">
+  <div class="flex items-center gap-1.5" :dir="dir">
     <button
       type="button"
-      class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base flex h-9 w-9 items-center justify-center rounded-full text-white/40 transition: background-color 150ms ease, color 150ms ease hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95"
+      class="relative flex h-9 w-9 items-center justify-center rounded-full text-white/45 transition-colors duration-150 hover:bg-white/6 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:pointer-events-none disabled:opacity-25"
       :aria-label="muted ? 'Unmute' : 'Mute'"
       @click="$emit('mute')"
     >
@@ -10,7 +10,7 @@
       <Volume2 v-else class="h-4 w-4" aria-hidden="true" />
     </button>
 
-    <div class="relative w-20">
+    <div class="relative w-20 h-6 flex items-center">
       <input
         type="range"
         class="player-range"
@@ -18,6 +18,9 @@
         :max="1"
         :step="0.01"
         :value="muted ? 0 : volume"
+        :style="{
+          '--range-progress': `${(muted ? 0 : volume) * 100}%`,background: progressColor,
+        }"
         @input="onVolume"
         @change="onVolume"
         aria-label="Volume"
@@ -28,19 +31,19 @@
 
 <script setup lang="ts">
 import { Volume2, VolumeX } from 'lucide-vue-next'
+
 import { useRTL } from '@/composables/useRTL'
 
 interface Props {
-  volume: number
   muted: boolean
+  progressColor?: string
+  volume: number
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const props = defineProps<Props>()
-
+defineProps<Props>()
 const emit = defineEmits<{
-  volume: [value: number]
   mute: []
+  volume: [value: number]
 }>()
 
 const { dir } = useRTL()
@@ -50,7 +53,3 @@ function onVolume(e: Event) {
   emit('volume', val)
 }
 </script>
-
-<style scoped>
-/* Uses .player-range styles from main.css */
-</style>

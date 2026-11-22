@@ -88,6 +88,7 @@
 
 <script setup lang="ts">
 import { ChevronUp, Headphones, Music, Plus } from 'lucide-vue-next'
+
 import type { QueueCandidate } from '@/services/api/social/room-queue'
 
 defineProps<{
@@ -95,9 +96,9 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
-  vote: [candidateId: string]
-  unvote: [candidateId: string]
   'suggest-clicked': []
+  unvote: [candidateId: string]
+  vote: [candidateId: string]
 }>()
 
 function toggleVote(candidate: QueueCandidate) {
@@ -115,11 +116,15 @@ function toggleVote(candidate: QueueCandidate) {
 }
 
 .queue-promote-leave-active {
-  transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1), color 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform 200ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .queue-promote-enter-active {
-  transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1), color 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    transform 200ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 200ms cubic-bezier(0.4, 0, 0.2, 1);
   transition-delay: 100ms;
 }
 

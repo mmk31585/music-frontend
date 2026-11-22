@@ -95,12 +95,13 @@
 <script setup lang="ts">
 import { Headphones, Music, Share2 } from 'lucide-vue-next'
 import { computed } from 'vue'
+
 import type { ListeningParty } from '@/services/api/social'
 
 const props = defineProps<{
-  party: ListeningParty
-  hostName?: string
   currentTrackName?: string
+  hostName?: string
+  party: ListeningParty
 }>()
 
 defineEmits<{

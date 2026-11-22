@@ -27,13 +27,15 @@
           }
         "
         type="button"
-        class="w-full max-w-2xl px-8 py-1.5 text-left select-none"
+        class="w-full max-w-2xl px-8 py-1.5 select-none"
         :class="isRtl ? 'text-right' : 'text-left'"
+        :dir="isRtl ? 'rtl' : 'ltr'"
         :style="lineStyle(idx)"
         @click="emit('seek', line.timeSeconds)"
       >
         <span
           class="relative inline-block text-center leading-[1.8]"
+          :dir="isRtl ? 'rtl' : 'ltr'"
           :class="{
             'font-bold': idx === activeIdx,
           }"
@@ -86,16 +88,17 @@
 <script setup lang="ts">
 import { AlignLeft } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+
 import type { ParsedLine } from '@/composables/lyrics'
 
 const props = withDefaults(
   defineProps<{
-    lines: ParsedLine[]
+    activeColor?: string
     currentTime: number
     duration: number
-    activeColor?: string
-    mutedColor?: string
     language?: string
+    lines: ParsedLine[]
+    mutedColor?: string
   }>(),
   {
     language: 'en',
@@ -130,7 +133,7 @@ const scrollRef = ref<HTMLElement | null>(null)
 // automatically update the array when the v-for re-renders.  The
 // scroll watcher uses nextTick to ensure the DOM (and therefore
 // lineRefs) has settled before attempting to scroll.
-let scrollTimer: ReturnType<typeof setTimeout> | null = null
+let scrollTimer: null | ReturnType<typeof setTimeout> = null
 
 watch(activeIdx, (idx, _oldIdx, onCleanup) => {
   if (scrollTimer) clearTimeout(scrollTimer)
@@ -138,7 +141,7 @@ watch(activeIdx, (idx, _oldIdx, onCleanup) => {
     if (idx < 0 || !containerRef.value) return
     const target = lineRefs.value[idx]
     if (target) {
-      target.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
   }, 80)
 
@@ -151,13 +154,18 @@ onBeforeUnmount(() => {
   if (scrollTimer) clearTimeout(scrollTimer)
 })
 
+// ── Word-level karaoke style (smooth gradient reveal) ─────────
+function hasWordTimings(line: ParsedLine): boolean {
+  return line.words.length > 0 && line.words[0]!.timeSeconds >= 0
+}
+
 // ── Line opacity/style based on distance ─────
 function lineStyle(idx: number): Record<string, string> {
   const active = activeIdx.value
   if (active < 0) {
     return {
-      opacity: '0.12',
       color: '#fff',
+      opacity: '0.12',
       transform: 'scale(0.92) translateY(0)',
       transition: 'all 0.6s cubic-bezier(0.22, 1, 0.36, 1)',
     }
@@ -168,11 +176,11 @@ function lineStyle(idx: number): Record<string, string> {
   // Active line — bold, bright, dramatic
   if (dist === 0) {
     return {
-      opacity: '1',
       color: '#fff',
+      filter: 'brightness(1.35) contrast(1.1)',
+      opacity: '1',
       textShadow: `0 0 50px ${props.activeColor || 'rgba(168,85,247,0.35)'}, 0 0 100px ${props.activeColor || 'rgba(168,85,247,0.12)'}`,
       transform: 'scale(1) translateY(0)',
-      filter: 'brightness(1.35) contrast(1.1)',
       transition: 'all 0.5s cubic-bezier(0.22, 1, 0.36, 1)',
     }
   }
@@ -181,10 +189,10 @@ function lineStyle(idx: number): Record<string, string> {
   if (idx < active) {
     const fade = Math.max(0.03, 0.3 - dist * 0.12)
     return {
-      opacity: String(fade),
       color: 'rgba(255,255,255,0.7)',
-      transform: `scale(${Math.max(0.82, 1 - dist * 0.06)}) translateY(${dist * 2}px)`,
       filter: 'blur(0.5px)',
+      opacity: String(fade),
+      transform: `scale(${Math.max(0.82, 1 - dist * 0.06)}) translateY(${dist * 2}px)`,
       transition: 'all 0.7s cubic-bezier(0.22, 1, 0.36, 1)',
     }
   }
@@ -192,16 +200,11 @@ function lineStyle(idx: number): Record<string, string> {
   // Upcoming lines — dim, smaller, with slight upward anticipation
   const fade = Math.max(0.04, 0.35 - dist * 0.1)
   return {
-    opacity: String(fade),
     color: 'rgba(255,255,255,0.9)',
+    opacity: String(fade),
     transform: `scale(${Math.max(0.84, 1 - dist * 0.05)}) translateY(${-dist * 1.5}px)`,
     transition: 'all 0.6s cubic-bezier(0.22, 1, 0.36, 1)',
   }
-}
-
-// ── Word-level karaoke style (smooth gradient reveal) ─────────
-function hasWordTimings(line: ParsedLine): boolean {
-  return line.words.length > 0 && line.words[0]!.timeSeconds >= 0
 }
 
 function wordStyle(line: ParsedLine, wordIdx: number): Record<string, string> {
@@ -226,8 +229,11 @@ function wordStyle(line: ParsedLine, wordIdx: number): Record<string, string> {
   }
 }
 const isRtl = computed(() => {
-  const lang = props.language?.toLowerCase()
-  return lang === 'fa' || lang === 'far' || lang?.startsWith('fa-') || lang?.startsWith('fa_')
+  const lang = props.language?.trim().toLowerCase()
+
+  return /^(fa|fas|far|persian|farsi|ar|ara|arabic|ur|urd|urdu|he|heb|hebrew|ps|pus|pashto|sd|sindhi|ug|uyghur|yi|yiddish)([-_].*)?$/.test(
+    lang ?? '',
+  )
 })
 </script>
 

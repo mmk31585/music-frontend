@@ -204,7 +204,6 @@
         min="0"
         max="100"
         step="1"
-        dir="ltr"
         :value="clampedProgress"
         :disabled="!props.currentTrack || !props.duration"
         aria-label="Seek playback progress"
@@ -467,14 +466,15 @@ function handleOutsideClick(e: MouseEvent) {
 }
 .player-progress {
   appearance: none;
-  min-height: 6px !important;
+  min-height: 4px !important;
   border-radius: 999px;
+  direction: rtl;
   background: linear-gradient(
     to right,
-    var(--accent-color) 0%,
-    var(--accent-color) var(--progress),
-    rgba(255 255 255 / 15%) var(--progress),
-    rgba(255 255 255 / 15%) 100%
+    rgba(255 255 255 / 15%) 0%,
+    rgba(255 255 255 / 15%) calc(100% - var(--progress)),
+    var(--progress-color) calc(100% - var(--progress)),
+    var(--progress-color) 100%
   );
   cursor: pointer;
   outline: none;

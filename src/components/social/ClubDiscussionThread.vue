@@ -124,14 +124,16 @@
 <script setup lang="ts">
 import { Heart, MessageCircle, Trash2 } from 'lucide-vue-next'
 import { reactive, watch } from 'vue'
-import { useSocialApi } from '@/services/api/social'
-import { useReactionsApi } from '@/services/api/reactions'
+
 import type { ClubDiscussion, ClubDiscussionReply } from '@/services/api/social'
 
+import { useReactionsApi } from '@/services/api/reactions'
+import { useSocialApi } from '@/services/api/social'
+
 const props = defineProps<{
-  discussions: ClubDiscussion[]
   currentUserId?: string
   currentUserRole?: string
+  discussions: ClubDiscussion[]
   userNames?: Record<string, string>
 }>()
 
@@ -150,10 +152,6 @@ const replyInputs = reactive<Record<string, string>>({})
 const likedDiscussions = reactive<Record<string, boolean>>({})
 const likeCounts = reactive<Record<string, number>>({})
 
-function displayName(userId: string): string {
-  return props.userNames?.[userId] || userId?.slice(0, 8) || 'Unknown'
-}
-
 function canDelete(d: ClubDiscussion): boolean {
   if (props.currentUserId === undefined) return false
   if (d.author_id === props.currentUserId) return true
@@ -161,14 +159,24 @@ function canDelete(d: ClubDiscussion): boolean {
   return false
 }
 
-async function toggleReplies(discussionId: string) {
-  if (openReplies[discussionId]) {
-    openReplies[discussionId] = false
-    return
-  }
-  openReplies[discussionId] = true
-  if (!loadedReplies[discussionId]) {
-    await loadReplies(discussionId)
+function displayName(userId: string): string {
+  return props.userNames?.[userId] || userId?.slice(0, 8) || 'Unknown'
+}
+
+async function loadLikeState(discussionId: string) {
+  try {
+    const [counts, userReaction] = await Promise.allSettled([
+      reactionsApi.getCounts('club_discussion', discussionId),
+      reactionsApi.getUserReaction('club_discussion', discussionId),
+    ])
+    if (counts.status === 'fulfilled' && counts.value) {
+      likeCounts[discussionId] = counts.value.like
+    }
+    if (userReaction.status === 'fulfilled' && userReaction.value?.reaction) {
+      likedDiscussions[discussionId] = true
+    }
+  } catch (err) {
+    console.error('Failed to load like state:', err)
   }
 }
 
@@ -216,8 +224,8 @@ async function toggleLike(discussionId: string) {
   } else {
     try {
       await reactionsApi.react({
-        target_type: 'club_discussion',
         target_id: discussionId,
+        target_type: 'club_discussion',
         type: 'like',
       })
       likedDiscussions[discussionId] = true
@@ -228,20 +236,14 @@ async function toggleLike(discussionId: string) {
   }
 }
 
-async function loadLikeState(discussionId: string) {
-  try {
-    const [counts, userReaction] = await Promise.allSettled([
-      reactionsApi.getCounts('club_discussion', discussionId),
-      reactionsApi.getUserReaction('club_discussion', discussionId),
-    ])
-    if (counts.status === 'fulfilled' && counts.value) {
-      likeCounts[discussionId] = counts.value.like
-    }
-    if (userReaction.status === 'fulfilled' && userReaction.value?.reaction) {
-      likedDiscussions[discussionId] = true
-    }
-  } catch (err) {
-    console.error('Failed to load like state:', err)
+async function toggleReplies(discussionId: string) {
+  if (openReplies[discussionId]) {
+    openReplies[discussionId] = false
+    return
+  }
+  openReplies[discussionId] = true
+  if (!loadedReplies[discussionId]) {
+    await loadReplies(discussionId)
   }
 }
 

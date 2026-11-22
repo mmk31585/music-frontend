@@ -89,11 +89,12 @@
 <script setup lang="ts">
 import { Megaphone, Music, Share2, User } from 'lucide-vue-next'
 import { computed } from 'vue'
+
 import type { LiveRoom } from '@/services/api/social'
 
 const props = defineProps<{
-  room: LiveRoom
   hostName?: string
+  room: LiveRoom
 }>()
 
 defineEmits<{

@@ -61,7 +61,7 @@
       </button>
       <button
         class="rounded-lg bg-white/5 px-3 py-2.5 text-xs text-white/40 transition hover:bg-white/10"
-        @click="showStartInput = false; newDiscussionContent = ''"
+        @click="showStartInput =false; newDiscussionContent = ''"
         aria-label="Cancel"
       >
         Cancel
@@ -88,18 +88,21 @@
 
 <script setup lang="ts">
 import { MessageSquare, Plus } from 'lucide-vue-next'
-import { ref, computed } from 'vue'
-import DiscussionCard from './DiscussionCard.vue'
+import { computed, ref } from 'vue'
+
 import type { Discussion } from '@/services/api/social'
+
 import type { DiscussionCardData } from './DiscussionCard.vue'
+
+import DiscussionCard from './DiscussionCard.vue'
 
 export type { DiscussionCardData }
 
 const props = defineProps<{
   discussions: Discussion[]
-  userNames?: Record<string, string>
-  userAvatars?: Record<string, string | null>
   isPosting?: boolean
+  userAvatars?: Record<string, null | string>
+  userNames?: Record<string, string>
 }>()
 
 const emit = defineEmits<{
@@ -112,11 +115,11 @@ const showStartInput = ref(false)
 const newDiscussionContent = ref('')
 
 const discussionCategories = [
-  { key: 'all', label: 'All', icon: 'pi pi-globe' },
-  { key: 'track', label: 'Tracks', icon: 'pi pi-music' },
-  { key: 'album', label: 'Albums', icon: 'pi pi-book' },
-  { key: 'artist', label: 'Artists', icon: 'pi pi-user' },
-  { key: 'playlist', label: 'Playlists', icon: 'pi pi-list' },
+  { icon: 'pi pi-globe', key: 'all', label: 'All' },
+  { icon: 'pi pi-music', key: 'track', label: 'Tracks' },
+  { icon: 'pi pi-book', key: 'album', label: 'Albums' },
+  { icon: 'pi pi-user', key: 'artist', label: 'Artists' },
+  { icon: 'pi pi-list', key: 'playlist', label: 'Playlists' },
 ]
 
 const filteredDiscussions = computed<DiscussionCardData[]>(() => {
@@ -125,13 +128,13 @@ const filteredDiscussions = computed<DiscussionCardData[]>(() => {
     activeTab.value === 'all' ? items : items.filter((d) => d.target_type === activeTab.value)
 
   return filtered.map((d) => ({
-    id: d.id,
-    user_id: d.user_id,
-    userName: props.userNames?.[d.user_id],
     avatarUrl: props.userAvatars?.[d.user_id] || null,
     content: d.content,
-    reply_count: d.parent_id ? undefined : items.filter((r) => r.parent_id === d.id).length,
     created_at: d.created_at,
+    id: d.id,
+    reply_count: d.parent_id ? undefined : items.filter((r) => r.parent_id === d.id).length,
+    user_id: d.user_id,
+    userName: props.userNames?.[d.user_id],
   }))
 })
 

@@ -25,40 +25,41 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
 import { audioEngine } from '@/services/player/audio-engine'
 import { detectPerformanceTier } from '@/utils/performance'
 
 export type VisualizerMode =
-  'spectrum' | 'waveform' | 'circular' | 'radialBars' | 'particle' | 'fluid'
+  'circular' | 'fluid' | 'particle' | 'radialBars' | 'spectrum' | 'waveform'
 
 const props = withDefaults(
   defineProps<{
-    mode?: VisualizerMode
+    barCount?: number
+    centerImageUrl?: string
     colorPalette?: {
-      vibrant: string
-      muted: string
       dark: string
-      light: string
       dominant: string
       gradient: string
+      light: string
+      muted: string
+      vibrant: string
     }
-    isPlaying?: boolean
-    barCount?: number
-    sensitivity?: number
     glowIntensity?: number
+    isPlaying?: boolean
     mirrored?: boolean
+    mode?: VisualizerMode
     roundedBars?: boolean
+    sensitivity?: number
     showCenterArt?: boolean
-    centerImageUrl?: string
   }>(),
   {
-    mode: 'spectrum',
-    isPlaying: false,
     barCount: 64,
-    sensitivity: 1,
     glowIntensity: 0.5,
+    isPlaying: false,
     mirrored: true,
+    mode: 'spectrum',
     roundedBars: true,
+    sensitivity: 1,
     showCenterArt: false,
   },
 )
@@ -68,9 +69,9 @@ const canvas = ref<HTMLCanvasElement | null>(null)
 
 let ctx: CanvasRenderingContext2D | null = null
 let analyserNode: AnalyserNode | null = null
-let animFrameId: number | null = null
-let frequencyData: Uint8Array | null = null
-let waveformData: Uint8Array | null = null
+let animFrameId: null | number = null
+let frequencyData: null | Uint8Array = null
+let waveformData: null | Uint8Array = null
 let resizeHandler: (() => void) | null = null
 
 const hasAudioData = ref(false)
@@ -97,21 +98,27 @@ const colors = computed(() => {
   const p = props.colorPalette
   if (!p) {
     return {
+      background: 'rgba(0, 0, 0, 0.3)',
       primary: 'rgba(29, 185, 84, 0.9)',
+      quaternary: 'rgba(244, 114, 182, 0.4)',
       secondary: 'rgba(96, 165, 250, 0.7)',
       tertiary: 'rgba(168, 85, 247, 0.5)',
-      quaternary: 'rgba(244, 114, 182, 0.4)',
-      background: 'rgba(0, 0, 0, 0.3)',
     }
   }
   return {
+    background: p.dark,
     primary: p.vibrant,
+    quaternary: p.dominant,
     secondary: p.light,
     tertiary: p.muted,
-    quaternary: p.dominant,
-    background: p.dark,
   }
 })
+
+interface SimulatedBar {
+  height: number
+  speed: number
+  target: number
+}
 
 function tryConnectAudio() {
   const shared = audioEngine.getAnalyserNode()
@@ -127,57 +134,51 @@ function tryConnectAudio() {
   return true
 }
 
-interface SimulatedBar {
-  height: number
-  target: number
-  speed: number
-}
-
 let simulatedBars: SimulatedBar[] = []
+
+interface Particle {
+  alpha: number
+  baseAlpha: number
+  hue: number
+  pulsePhase: number
+  size: number
+  vx: number
+  vy: number
+  x: number
+  y: number
+}
 
 function initSimulated() {
   simulatedBars = Array.from({ length: props.barCount }, () => ({
     height: 0.08 + Math.random() * 0.15,
-    target: 0.08 + Math.random() * 0.15,
     speed: 0.02 + Math.random() * 0.04,
+    target: 0.08 + Math.random() * 0.15,
   }))
 }
 
-interface Particle {
-  x: number
-  y: number
+let particles: Particle[] = []
+
+interface FluidCell {
+  density: number
   vx: number
   vy: number
-  size: number
-  alpha: number
-  baseAlpha: number
-  pulsePhase: number
-  hue: number
 }
-
-let particles: Particle[] = []
 
 function initParticles() {
   const w = container.value?.offsetWidth || 800
   const h = container.value?.offsetHeight || 600
   const count = isLowTier ? 30 : 100
   particles = Array.from({ length: count }, () => ({
-    x: Math.random() * w,
-    y: Math.random() * h,
-    vx: (Math.random() - 0.5) * 0.8,
-    vy: (Math.random() - 0.5) * 0.4 - 0.3,
-    size: 1.5 + Math.random() * 4,
     alpha: 0.1 + Math.random() * 0.4,
     baseAlpha: 0.1 + Math.random() * 0.4,
-    pulsePhase: Math.random() * Math.PI * 2,
     hue: Math.random() * 60 + 120,
+    pulsePhase: Math.random() * Math.PI * 2,
+    size: 1.5 + Math.random() * 4,
+    vx: (Math.random() - 0.5) * 0.8,
+    vy: (Math.random() - 0.5) * 0.4 - 0.3,
+    x: Math.random() * w,
+    y: Math.random() * h,
   }))
-}
-
-interface FluidCell {
-  density: number
-  vx: number
-  vy: number
 }
 
 let fluidGrid: FluidCell[][] = []
@@ -190,7 +191,12 @@ function initFluid(cols: number, rows: number) {
   fluidTime = 0
 }
 
-let resizeRaf: number | null = null
+let resizeRaf: null | number = null
+
+function onResizeThrottled() {
+  if (resizeRaf !== null) cancelAnimationFrame(resizeRaf)
+  resizeRaf = requestAnimationFrame(resize)
+}
 
 function resize() {
   const el = container.value
@@ -204,14 +210,13 @@ function resize() {
   cvs.style.height = '100%'
 }
 
-function onResizeThrottled() {
-  if (resizeRaf !== null) cancelAnimationFrame(resizeRaf)
-  resizeRaf = requestAnimationFrame(resize)
-}
-
 let cachedAvgAmplitude = 0
 
-function getFreqData(): Uint8Array | null {
+function clamp(v: number, min = 0, max = 1) {
+  return Math.max(min, Math.min(max, v))
+}
+
+function getFreqData(): null | Uint8Array {
   if (!analyserNode || !frequencyData) return null
   analyserNode.getByteFrequencyData(frequencyData as unknown as Uint8Array<ArrayBuffer>)
   let sum = 0
@@ -222,18 +227,10 @@ function getFreqData(): Uint8Array | null {
   return frequencyData
 }
 
-function getWaveData(): Uint8Array | null {
+function getWaveData(): null | Uint8Array {
   if (!analyserNode || !waveformData) return null
   analyserNode.getByteTimeDomainData(waveformData as unknown as Uint8Array<ArrayBuffer>)
   return waveformData
-}
-
-function lerp(a: number, b: number, t: number) {
-  return a + (b - a) * t
-}
-
-function clamp(v: number, min = 0, max = 1) {
-  return Math.max(min, Math.min(max, v))
 }
 
 function hexToRgba(hex: string, alpha = 1): string {
@@ -245,6 +242,10 @@ function hexToRgba(hex: string, alpha = 1): string {
   const b = parseInt(h.substring(4, 6), 16)
   if (isNaN(r)) return `rgba(255, 255, 255, ${alpha})`
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+
+function lerp(a: number, b: number, t: number) {
+  return a + (b - a) * t
 }
 
 let smoothFreqs: Float32Array | null = null
@@ -296,7 +297,7 @@ function drawSpectrum() {
     const bh = Math.max(1.5, val * maxH)
     const x = i * (barW + gap)
 
-    let y1: number, h1: number
+    let h1: number, y1: number
     if (props.mirrored) {
       y1 = (h - bh) / 2
       h1 = bh
@@ -338,79 +339,6 @@ function drawSpectrum() {
 }
 
 let smoothWaveform: Float32Array | null = null
-
-function drawWaveform() {
-  if (!ctx || !canvas.value) return
-  const dpr = window.devicePixelRatio
-  const w = canvas.value.width / dpr
-  const h = canvas.value.height / dpr
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  ctx.clearRect(0, 0, w, h)
-
-  const waveData = getWaveData()
-  const useAudio = waveData && props.isPlaying
-
-  const points = Math.max(30, Math.floor(w / 3))
-  if (!smoothWaveform || smoothWaveform.length !== points) {
-    smoothWaveform = new Float32Array(points)
-  }
-
-  const values = new Float32Array(points)
-  for (let i = 0; i < points; i++) {
-    if (useAudio) {
-      const idx = Math.floor((i / points) * waveData.length!)
-      values[i] = ((waveData![idx]! - 128) / 128) * props.sensitivity
-    } else {
-      const bar = simulatedBars[i % simulatedBars.length]
-      if (!bar) continue
-      values[i] = (bar.height - 0.5) * 2
-    }
-    smoothWaveform[i] = lerp(smoothWaveform[i] ?? 0, values[i] ?? 0, 0.25)
-  }
-
-  const midY = h / 2
-  const amp = h * 0.3
-
-  ctx.beginPath()
-  ctx.moveTo(0, midY)
-  for (let i = 0; i < points; i++) {
-    const x = (i / points) * w
-    const y = midY + smoothWaveform[i]! * amp
-    ctx.lineTo(x, y)
-  }
-  ctx.lineTo(w, midY)
-
-  const grad = ctx.createLinearGradient(0, 0, 0, h)
-  grad.addColorStop(0, hexToRgba(colors.value.primary, 0.6))
-  grad.addColorStop(0.3, hexToRgba(colors.value.secondary, 0.8))
-  grad.addColorStop(0.7, hexToRgba(colors.value.tertiary, 0.6))
-  grad.addColorStop(1, hexToRgba(colors.value.quaternary, 0.3))
-
-  ctx.strokeStyle = grad
-  ctx.lineWidth = 2.5
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.stroke()
-
-  if (props.glowIntensity > 0.1) {
-    ctx.shadowColor = hexToRgba(colors.value.primary, 0.3 * props.glowIntensity)
-    ctx.shadowBlur = 8 * props.glowIntensity
-    ctx.stroke()
-    ctx.shadowBlur = 0
-  }
-
-  ctx.beginPath()
-  ctx.moveTo(0, midY)
-  for (let i = 0; i < points; i++) {
-    const x = (i / points) * w
-    const y = midY + smoothWaveform[i]! * amp * 0.5
-    ctx.lineTo(x, y)
-  }
-  ctx.lineTo(w, midY)
-  ctx.strokeStyle = hexToRgba(colors.value.primary, 0.2)
-  ctx.lineWidth = 1
-  ctx.stroke()
-}
 
 function drawCircular() {
   if (!ctx || !canvas.value) return
@@ -496,7 +424,203 @@ function drawCircular() {
   }
 }
 
+function drawWaveform() {
+  if (!ctx || !canvas.value) return
+  const dpr = window.devicePixelRatio
+  const w = canvas.value.width / dpr
+  const h = canvas.value.height / dpr
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, w, h)
+
+  const waveData = getWaveData()
+  const useAudio = waveData && props.isPlaying
+
+  const points = Math.max(30, Math.floor(w / 3))
+  if (!smoothWaveform || smoothWaveform.length !== points) {
+    smoothWaveform = new Float32Array(points)
+  }
+
+  const values = new Float32Array(points)
+  for (let i = 0; i < points; i++) {
+    if (useAudio) {
+      const idx = Math.floor((i / points) * waveData.length!)
+      values[i] = ((waveData![idx]! - 128) / 128) * props.sensitivity
+    } else {
+      const bar = simulatedBars[i % simulatedBars.length]
+      if (!bar) continue
+      values[i] = (bar.height - 0.5) * 2
+    }
+    smoothWaveform[i] = lerp(smoothWaveform[i] ?? 0, values[i] ?? 0, 0.25)
+  }
+
+  const midY = h / 2
+  const amp = h * 0.3
+
+  ctx.beginPath()
+  ctx.moveTo(0, midY)
+  for (let i = 0; i < points; i++) {
+    const x = (i / points) * w
+    const y = midY + smoothWaveform[i]! * amp
+    ctx.lineTo(x, y)
+  }
+  ctx.lineTo(w, midY)
+
+  const grad = ctx.createLinearGradient(0, 0, 0, h)
+  grad.addColorStop(0, hexToRgba(colors.value.primary, 0.6))
+  grad.addColorStop(0.3, hexToRgba(colors.value.secondary, 0.8))
+  grad.addColorStop(0.7, hexToRgba(colors.value.tertiary, 0.6))
+  grad.addColorStop(1, hexToRgba(colors.value.quaternary, 0.3))
+
+  ctx.strokeStyle = grad
+  ctx.lineWidth = 2.5
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.stroke()
+
+  if (props.glowIntensity > 0.1) {
+    ctx.shadowColor = hexToRgba(colors.value.primary, 0.3 * props.glowIntensity)
+    ctx.shadowBlur = 8 * props.glowIntensity
+    ctx.stroke()
+    ctx.shadowBlur = 0
+  }
+
+  ctx.beginPath()
+  ctx.moveTo(0, midY)
+  for (let i = 0; i < points; i++) {
+    const x = (i / points) * w
+    const y = midY + smoothWaveform[i]! * amp * 0.5
+    ctx.lineTo(x, y)
+  }
+  ctx.lineTo(w, midY)
+  ctx.strokeStyle = hexToRgba(colors.value.primary, 0.2)
+  ctx.lineWidth = 1
+  ctx.stroke()
+}
+
 let radialSmooth: Float32Array | null = null
+
+function drawFluid(_time: number, dt: number) {
+  if (!ctx || !canvas.value) return
+  if (frameCount % 2 !== 0) return
+  const dpr = window.devicePixelRatio
+  const w = canvas.value.width / dpr
+  const h = canvas.value.height / dpr
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, w, h)
+
+  const cols = isLowTier ? 20 : 40
+  const rows = Math.floor((h / w) * cols)
+  const cellW = w / cols
+  const cellH = h / rows
+
+  if (fluidGrid.length !== cols || fluidGrid[0]?.length !== rows) {
+    initFluid(cols, rows)
+  }
+
+  const freqData = getFreqData()
+  const energy = props.isPlaying ? cachedAvgAmplitude || 0.3 : 0.05
+  const dtFactor = Math.min(dt, 2)
+  fluidTime += dt * 0.5 * dtFactor
+
+  for (let x = 0; x < cols; x++) {
+    for (let y = 0; y < rows; y++) {
+      const freqIdx = Math.floor(((x + y * cols) / (cols * rows)) * (freqData?.length || 1))
+      const freqVal = freqData?.[freqIdx] ?? 128
+      const normalizedFreq = clamp(freqVal / 255)
+
+      const distX = x / cols - 0.5
+      const distY = y / rows - 0.5
+      const dist = Math.sqrt(distX * distX + distY * distY)
+
+      const cell = fluidGrid[x]![y]!
+      cell.vx += (Math.sin(fluidTime + x * 0.5 + y * 0.3) * 0.02 + distX * 0.001) * (1 + energy)
+      cell.vy += (Math.cos(fluidTime + y * 0.4 + x * 0.6) * 0.02 + distY * 0.001) * (1 + energy)
+      cell.vx *= 0.97
+      cell.vy *= 0.97
+
+      const newDensity = normalizedFreq * 0.8 * (1 - dist * 0.5)
+      cell.density += (newDensity - cell.density) * 0.05 * dtFactor
+
+      const alpha = Math.max(0.02, cell.density * 0.5)
+      const cellColor =
+        normalizedFreq > 0.5
+          ? hexToRgba(colors.value.primary, alpha)
+          : hexToRgba(colors.value.secondary, alpha * 0.7)
+      ctx.fillStyle = cellColor
+      ctx.fillRect(x * cellW, y * cellH, cellW + 1, cellH + 1)
+    }
+  }
+}
+
+function drawParticles(_time: number, dt: number) {
+  const c = ctx
+  if (!c || !canvas.value) return
+  const dpr = window.devicePixelRatio
+  const w = canvas.value.width / dpr
+  const h = canvas.value.height / dpr
+  c.setTransform(dpr, 0, 0, dpr, 0, 0)
+  c.clearRect(0, 0, w, h)
+
+  getFreqData()
+  const avgFreq = cachedAvgAmplitude
+  const energy = props.isPlaying ? avgFreq || 0.3 : 0.1
+  const dtFactor = Math.min(dt, 2)
+
+  particles.forEach((p) => {
+    p.x += p.vx * (1 + energy) * dtFactor
+    p.y += p.vy * (1 + energy * 0.5) * dtFactor
+
+    if (props.isPlaying) {
+      p.pulsePhase += 0.04 * (1 + energy) * dtFactor
+      p.alpha = p.baseAlpha + Math.sin(p.pulsePhase) * 0.2 + energy * 0.25
+    } else {
+      p.alpha += (0.03 - p.alpha) * 0.02 * dtFactor
+    }
+
+    if (p.x < -20 || p.x > w + 20 || p.y < -20 || p.y > h + 20) {
+      p.x = Math.random() * w
+      p.y = Math.random() * h
+      p.vx = (Math.random() - 0.5) * 0.8
+      p.vy = (Math.random() - 0.5) * 0.4 - 0.2
+    }
+
+    const size = p.size * (0.8 + energy * 0.8)
+    c.beginPath()
+    c.arc(p.x, p.y, size, 0, Math.PI * 2)
+
+    const alpha = clamp(p.alpha)
+    c.fillStyle = hexToRgba(colors.value.primary, alpha * 0.6)
+    c.fill()
+
+    c.beginPath()
+    c.arc(p.x - size * 0.2, p.y - size * 0.2, size * 0.3, 0, Math.PI * 2)
+    c.fillStyle = hexToRgba(colors.value.secondary || '#ffffff', alpha * 0.3)
+    c.fill()
+
+    if (props.isPlaying && energy > 0.3 && props.glowIntensity > 0.1) {
+      c.shadowColor = hexToRgba(colors.value.primary, 0.3 * props.glowIntensity)
+      c.shadowBlur = 6 * props.glowIntensity
+      c.beginPath()
+      c.arc(p.x, p.y, size * 2, 0, Math.PI * 2)
+      c.fill()
+      c.shadowBlur = 0
+    }
+  })
+
+  if (particles.length < 100 && Math.random() < 0.15) {
+    particles.push({
+      alpha: 0.1 + Math.random() * 0.4,
+      baseAlpha: 0.1 + Math.random() * 0.4,
+      hue: Math.random() * 60 + 120,
+      pulsePhase: Math.random() * Math.PI * 2,
+      size: 1.5 + Math.random() * 4,
+      vx: (Math.random() - 0.5) * 0.8,
+      vy: -(0.2 + Math.random() * 0.4),
+      x: Math.random() * w,
+      y: h + 5,
+    })
+  }
+}
 
 function drawRadialBars() {
   if (!ctx || !canvas.value) return
@@ -597,189 +721,33 @@ function drawRadialBars() {
   }
 }
 
-function drawParticles(_time: number, dt: number) {
-  const c = ctx
-  if (!c || !canvas.value) return
-  const dpr = window.devicePixelRatio
-  const w = canvas.value.width / dpr
-  const h = canvas.value.height / dpr
-  c.setTransform(dpr, 0, 0, dpr, 0, 0)
-  c.clearRect(0, 0, w, h)
-
-  getFreqData()
-  const avgFreq = cachedAvgAmplitude
-  const energy = props.isPlaying ? avgFreq || 0.3 : 0.1
-  const dtFactor = Math.min(dt, 2)
-
-  particles.forEach((p) => {
-    p.x += p.vx * (1 + energy) * dtFactor
-    p.y += p.vy * (1 + energy * 0.5) * dtFactor
-
-    if (props.isPlaying) {
-      p.pulsePhase += 0.04 * (1 + energy) * dtFactor
-      p.alpha = p.baseAlpha + Math.sin(p.pulsePhase) * 0.2 + energy * 0.25
-    } else {
-      p.alpha += (0.03 - p.alpha) * 0.02 * dtFactor
-    }
-
-    if (p.x < -20 || p.x > w + 20 || p.y < -20 || p.y > h + 20) {
-      p.x = Math.random() * w
-      p.y = Math.random() * h
-      p.vx = (Math.random() - 0.5) * 0.8
-      p.vy = (Math.random() - 0.5) * 0.4 - 0.2
-    }
-
-    const size = p.size * (0.8 + energy * 0.8)
-    c.beginPath()
-    c.arc(p.x, p.y, size, 0, Math.PI * 2)
-
-    const alpha = clamp(p.alpha)
-    c.fillStyle = hexToRgba(colors.value.primary, alpha * 0.6)
-    c.fill()
-
-    c.beginPath()
-    c.arc(p.x - size * 0.2, p.y - size * 0.2, size * 0.3, 0, Math.PI * 2)
-    c.fillStyle = hexToRgba(colors.value.secondary || '#ffffff', alpha * 0.3)
-    c.fill()
-
-    if (props.isPlaying && energy > 0.3 && props.glowIntensity > 0.1) {
-      c.shadowColor = hexToRgba(colors.value.primary, 0.3 * props.glowIntensity)
-      c.shadowBlur = 6 * props.glowIntensity
-      c.beginPath()
-      c.arc(p.x, p.y, size * 2, 0, Math.PI * 2)
-      c.fill()
-      c.shadowBlur = 0
-    }
-  })
-
-  if (particles.length < 100 && Math.random() < 0.15) {
-    particles.push({
-      x: Math.random() * w,
-      y: h + 5,
-      vx: (Math.random() - 0.5) * 0.8,
-      vy: -(0.2 + Math.random() * 0.4),
-      size: 1.5 + Math.random() * 4,
-      alpha: 0.1 + Math.random() * 0.4,
-      baseAlpha: 0.1 + Math.random() * 0.4,
-      pulsePhase: Math.random() * Math.PI * 2,
-      hue: Math.random() * 60 + 120,
-    })
-  }
-}
-
-function drawFluid(_time: number, dt: number) {
-  if (!ctx || !canvas.value) return
-  if (frameCount % 2 !== 0) return
-  const dpr = window.devicePixelRatio
-  const w = canvas.value.width / dpr
-  const h = canvas.value.height / dpr
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  ctx.clearRect(0, 0, w, h)
-
-  const cols = isLowTier ? 20 : 40
-  const rows = Math.floor((h / w) * cols)
-  const cellW = w / cols
-  const cellH = h / rows
-
-  if (fluidGrid.length !== cols || fluidGrid[0]?.length !== rows) {
-    initFluid(cols, rows)
-  }
-
-  const freqData = getFreqData()
-  const energy = props.isPlaying ? cachedAvgAmplitude || 0.3 : 0.05
-  const dtFactor = Math.min(dt, 2)
-  fluidTime += dt * 0.5 * dtFactor
-
-  for (let x = 0; x < cols; x++) {
-    for (let y = 0; y < rows; y++) {
-      const freqIdx = Math.floor(((x + y * cols) / (cols * rows)) * (freqData?.length || 1))
-      const freqVal = freqData?.[freqIdx] ?? 128
-      const normalizedFreq = clamp(freqVal / 255)
-
-      const distX = x / cols - 0.5
-      const distY = y / rows - 0.5
-      const dist = Math.sqrt(distX * distX + distY * distY)
-
-      const cell = fluidGrid[x]![y]!
-      cell.vx += (Math.sin(fluidTime + x * 0.5 + y * 0.3) * 0.02 + distX * 0.001) * (1 + energy)
-      cell.vy += (Math.cos(fluidTime + y * 0.4 + x * 0.6) * 0.02 + distY * 0.001) * (1 + energy)
-      cell.vx *= 0.97
-      cell.vy *= 0.97
-
-      const newDensity = normalizedFreq * 0.8 * (1 - dist * 0.5)
-      cell.density += (newDensity - cell.density) * 0.05 * dtFactor
-
-      const alpha = Math.max(0.02, cell.density * 0.5)
-      const cellColor =
-        normalizedFreq > 0.5
-          ? hexToRgba(colors.value.primary, alpha)
-          : hexToRgba(colors.value.secondary, alpha * 0.7)
-      ctx.fillStyle = cellColor
-      ctx.fillRect(x * cellW, y * cellH, cellW + 1, cellH + 1)
-    }
-  }
-}
-
 const renderers: Record<VisualizerMode, (time: number, dt: number) => void> = {
+  circular: drawCircular,
+  fluid: drawFluid,
+  particle: drawParticles,
+  radialBars: drawRadialBars,
   spectrum: drawSpectrum,
   waveform: drawWaveform,
-  circular: drawCircular,
-  radialBars: drawRadialBars,
-  particle: drawParticles,
-  fluid: drawFluid,
 }
 
 let lastTime = 0
 let frameCount = 0
 
-function loop(time: number) {
-  if (document.hidden) {
-    animFrameId = requestAnimationFrame(loop)
-    return
-  }
-
-  const dt = Math.min((time - lastTime) / 16, 3)
-  lastTime = time
-  frameCount++
-
-  const render =
-    renderers[isLowTier || prefersReducedMotion.value ? 'spectrum' : effectiveMode.value]
-  render?.(time, dt)
-
-  if (props.isPlaying) {
-    animFrameId = requestAnimationFrame(loop)
-  } else {
-    animFrameId = null
-  }
-}
-
-function start() {
+function cleanup() {
   stop()
-  lastTime = 0
-  animFrameId = requestAnimationFrame(loop)
-}
-
-function stop() {
-  if (animFrameId !== null) {
-    cancelAnimationFrame(animFrameId)
-    animFrameId = null
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+  if (resizeHandler) {
+    window.removeEventListener('resize', resizeHandler)
+    resizeHandler = null
   }
-  if (resizeRaf !== null) {
-    cancelAnimationFrame(resizeRaf)
-    resizeRaf = null
-  }
-}
-
-function onVisibilityChange() {
-  if (document.hidden) {
-    if (animFrameId !== null) {
-      cancelAnimationFrame(animFrameId)
-      animFrameId = null
-    }
-  } else if (props.isPlaying && animFrameId === null) {
-    lastTime = 0
-    animFrameId = requestAnimationFrame(loop)
-  }
+  analyserNode = null
+  frequencyData = null
+  waveformData = null
+  smoothFreqs = null
+  smoothWaveform = null
+  radialSmooth = null
+  ctx = null
+  hasAudioData.value = false
 }
 
 function init() {
@@ -809,21 +777,54 @@ function init() {
   start()
 }
 
-function cleanup() {
-  stop()
-  document.removeEventListener('visibilitychange', onVisibilityChange)
-  if (resizeHandler) {
-    window.removeEventListener('resize', resizeHandler)
-    resizeHandler = null
+function loop(time: number) {
+  if (document.hidden) {
+    animFrameId = requestAnimationFrame(loop)
+    return
   }
-  analyserNode = null
-  frequencyData = null
-  waveformData = null
-  smoothFreqs = null
-  smoothWaveform = null
-  radialSmooth = null
-  ctx = null
-  hasAudioData.value = false
+
+  const dt = Math.min((time - lastTime) / 16, 3)
+  lastTime = time
+  frameCount++
+
+  const render =
+    renderers[isLowTier || prefersReducedMotion.value ? 'spectrum' : effectiveMode.value]
+  render?.(time, dt)
+
+  if (props.isPlaying) {
+    animFrameId = requestAnimationFrame(loop)
+  } else {
+    animFrameId = null
+  }
+}
+
+function onVisibilityChange() {
+  if (document.hidden) {
+    if (animFrameId !== null) {
+      cancelAnimationFrame(animFrameId)
+      animFrameId = null
+    }
+  } else if (props.isPlaying && animFrameId === null) {
+    lastTime = 0
+    animFrameId = requestAnimationFrame(loop)
+  }
+}
+
+function start() {
+  stop()
+  lastTime = 0
+  animFrameId = requestAnimationFrame(loop)
+}
+
+function stop() {
+  if (animFrameId !== null) {
+    cancelAnimationFrame(animFrameId)
+    animFrameId = null
+  }
+  if (resizeRaf !== null) {
+    cancelAnimationFrame(resizeRaf)
+    resizeRaf = null
+  }
 }
 
 watch(

@@ -27,9 +27,9 @@
 
 <script setup lang="ts">
 defineProps<{
-  tabs: { key: string; label: string; icon?: string }[]
   activeTab: string
   ariaLabel?: string
+  tabs: { icon?: string; key: string; label: string }[]
 }>()
 
 defineEmits<{

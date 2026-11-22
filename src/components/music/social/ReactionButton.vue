@@ -20,22 +20,22 @@
 
 <script setup lang="ts">
 defineProps<{
-  currentReaction: string | null
+  currentReaction: null | string
 }>()
 
 defineEmits<{
   react: [type: string]
 }>()
 
-function iconClass(type: string) {
-  if (type === 'like') return 'pi pi-thumbs-up text-sm'
-  if (type === 'love') return 'pi pi-heart text-sm'
-  return 'pi pi-thumbs-down text-sm'
-}
-
 function activeClass(type: string) {
   if (type === 'like') return 'bg-accent-subtle text-accent'
   if (type === 'love') return 'bg-danger-subtle text-danger'
   return 'bg-warning-subtle text-warning'
+}
+
+function iconClass(type: string) {
+  if (type === 'like') return 'pi pi-thumbs-up text-sm'
+  if (type === 'love') return 'pi pi-heart text-sm'
+  return 'pi pi-thumbs-down text-sm'
 }
 </script>

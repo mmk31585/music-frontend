@@ -57,13 +57,14 @@
 <script setup lang="ts">
 import { AlignLeft } from 'lucide-vue-next'
 import { computed } from 'vue'
+
 import type { Lyrics } from '@/services/api/lyrics'
 
 const props = defineProps<{
-  lyrics: Lyrics | null
-  loading?: boolean
-  error?: boolean
   centered?: boolean
+  error?: boolean
+  loading?: boolean
+  lyrics: Lyrics | null
   onAddLyrics?: () => void
 }>()
 

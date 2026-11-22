@@ -57,15 +57,16 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+
 import { useRTL } from '@/composables/useRTL'
 import { formatTimePersian } from '@/utils/persian'
 
 interface Props {
   currentTime: number
   duration: number
-  progressPercent: number
   isPlaying: boolean
   progressColor?: string
+  progressPercent: number
 }
 
 const props = defineProps<Props>()
@@ -81,11 +82,11 @@ const progressStyle = computed(() => {
   if (!props.progressColor) return { width: `${props.progressPercent}%` }
   const isRTL = dir.value === 'rtl'
   return {
-    width: `${props.progressPercent}%`,
-    [isRTL ? 'margin-left' : 'margin-right']: 'auto',
     background: props.progressColor,
     boxShadow: `0 0 8px ${props.progressColor}66, 0 0 20px ${props.progressColor}33`,
+    [isRTL ? 'margin-left' : 'margin-right']: 'auto',
     transition: 'width 100ms linear, background 0.5s ease, box-shadow 0.3s ease',
+    width: `${props.progressPercent}%`,
   }
 })
 
@@ -94,21 +95,23 @@ function formatTime(s: number) {
   return formatTimePersian(s)
 }
 
-function onSeekClick(e: MouseEvent | KeyboardEvent) {
+function onSeekClick(e: KeyboardEvent | MouseEvent) {
   const bar = e.currentTarget as HTMLElement
   const rect = bar.getBoundingClientRect()
   const isRTL = dir.value === 'rtl'
-  const offset = isRTL ? rect.right - (e as MouseEvent).clientX : (e as MouseEvent).clientX - rect.left
+  const offset = isRTL
+    ? rect.right - (e as MouseEvent).clientX
+    : (e as MouseEvent).clientX - rect.left
   const pct = (offset / rect.width) * 100
+  emit('seek', pct)
+}
+
+function seekPercent(pct: number) {
   emit('seek', pct)
 }
 
 function seekRelative(seconds: number) {
   emit('seek-relative', seconds)
-}
-
-function seekPercent(pct: number) {
-  emit('seek', pct)
 }
 </script>
 

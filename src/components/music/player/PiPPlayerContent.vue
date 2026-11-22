@@ -94,20 +94,21 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+
 import { usePlayerControls } from '@/composables/player'
-import { onImgError } from '@/utils/helpers'
 import { useAlbumColors } from '@/composables/useAlbumColors'
+import { onImgError } from '@/utils/helpers'
 
 const emit = defineEmits<{ close: [] }>()
 
 const pc = usePlayerControls()
 const {
-  isPlaying,
-  progressPercent,
   hasNext,
   hasPrevious,
+  isPlaying,
   playNext,
   playPrevious,
+  progressPercent,
   togglePlayPause,
 } = pc
 const progressRef = ref<HTMLElement | null>(null)
@@ -125,235 +126,235 @@ const bgMuted = computed(() => palette.value.muted || '#0a0a0a')
 // ─── Root / Background ──────────────────────────────────────
 
 const rootStyle = computed(() => ({
-  width: '100vw',
-  height: '100vh',
-  margin: 0,
-  padding: 0,
-  overflow: 'hidden',
-  display: 'flex' as const,
-  flexDirection: 'column' as const,
-  position: 'relative' as const,
   background: `linear-gradient(135deg, ${bgDark.value} 0%, ${bgDominant.value} 60%, ${bgMuted.value} 100%)`,
   color: '#fff',
+  display: 'flex' as const,
+  flexDirection: 'column' as const,
   fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif',
+  height: '100vh',
+  margin: 0,
+  overflow: 'hidden',
+  padding: 0,
+  position: 'relative' as const,
   userSelect: 'none' as const,
+  width: '100vw',
 }))
 
 const bgImageStyle = computed(() => ({
-  position: 'absolute' as const,
-  inset: 0,
   backgroundImage: coverUrl.value ? `url(${coverUrl.value})` : 'none',
-  backgroundSize: 'cover' as const,
   backgroundPosition: 'center',
+  backgroundSize: 'cover' as const,
+  inset: 0,
   opacity: 0.15,
+  position: 'absolute' as const,
   transition: 'opacity 0.5s',
 }))
 
 const bgOverlay = {
-  position: 'absolute' as const,
-  inset: 0,
   background: 'linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 55%, rgba(0,0,0,0.3) 100%)',
+  inset: 0,
+  position: 'absolute' as const,
 }
 
 // ─── Content Layout ─────────────────────────────────────────
 
 const contentStyle = {
-  position: 'relative' as const,
-  zIndex: 1,
+  boxSizing: 'border-box' as const,
   display: 'flex' as const,
   flexDirection: 'column' as const,
   height: '100%',
   padding: '10px 12px 10px',
-  boxSizing: 'border-box' as const,
+  position: 'relative' as const,
+  zIndex: 1,
 }
 
 // ─── Top: Cover + Meta ──────────────────────────────────────
 
 const topSectionStyle = {
-  display: 'flex' as const,
   alignItems: 'center',
-  gap: '10px',
+  display: 'flex' as const,
   flex: 1,
+  gap: '10px',
   minHeight: 0,
 }
 
 const coverWrapStyle = {
-  width: '60px',
-  height: '60px',
   borderRadius: '12px',
-  overflow: 'hidden',
-  flexShrink: 0,
   boxShadow: '0 3px 16px rgba(0,0,0,0.5)',
+  flexShrink: 0,
+  height: '60px',
+  overflow: 'hidden',
+  width: '60px',
 }
 
 const coverFallbackStyle = {
-  width: '100%',
-  height: '100%',
-  display: 'flex' as const,
   alignItems: 'center',
-  justifyContent: 'center',
   background: 'rgba(255,255,255,0.06)',
   borderRadius: '12px',
+  display: 'flex' as const,
+  height: '100%',
+  justifyContent: 'center',
+  width: '100%',
 }
 
 const metaStyle = { flex: 1, minWidth: 0 }
 
 const titleStyle = {
-  fontWeight: 700,
   fontSize: '14px',
+  fontWeight: 700,
   lineHeight: '1.2',
-  whiteSpace: 'nowrap' as const,
   overflow: 'hidden',
   textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap' as const,
 }
 
 const artistStyle = {
-  fontSize: '12px',
   color: 'rgba(255,255,255,0.5)',
-  whiteSpace: 'nowrap' as const,
+  fontSize: '12px',
+  marginTop: '3px',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
-  marginTop: '3px',
+  whiteSpace: 'nowrap' as const,
 }
 
 // ─── Progress Bar (matches FullscreenPlayer style) ──────────
 
 const progressSectionStyle = {
-  marginTop: '6px',
   display: 'flex' as const,
   flexDirection: 'column' as const,
   gap: '3px',
+  marginTop: '6px',
 }
 
 const progressTrackStyle = {
-  position: 'relative' as const,
-  height: '4px',
-  borderRadius: '3px',
   background: 'rgba(255,255,255,0.1)',
+  borderRadius: '3px',
   cursor: 'pointer' as const,
+  height: '4px',
   overflow: 'visible' as const, // so thumb can overflow
+  position: 'relative' as const,
 }
 
 /** Glow layer behind the fill (matches FullscreenPlayer's .blur-[3px] layer) */
 const progressGlowStyle = computed(() => ({
-  position: 'absolute' as const,
-  left: 0,
-  top: 0,
-  height: '100%',
-  width: `${progressPercent.value}%`,
-  borderRadius: '3px',
   background: accentColor.value,
-  opacity: 0.35,
+  borderRadius: '3px',
   filter: 'blur(3px)',
+  height: '100%',
+  left: 0,
+  opacity: 0.35,
+  position: 'absolute' as const,
+  top: 0,
   transition: 'width 0.2s linear',
+  width: `${progressPercent.value}%`,
 }))
 
 /** Main fill bar with box-shadow glow (matches FullscreenPlayer) */
 const progressFillStyle = computed(() => ({
-  position: 'absolute' as const,
-  left: 0,
-  top: 0,
-  height: '100%',
-  width: `${progressPercent.value}%`,
-  borderRadius: '3px',
   background: `linear-gradient(to right, ${accentColor.value}, ${accentColor.value}dd)`,
+  borderRadius: '3px',
   boxShadow: `0 0 8px ${accentColor.value}66`,
+  height: '100%',
+  left: 0,
+  position: 'absolute' as const,
+  top: 0,
   transition: 'width 0.2s linear',
+  width: `${progressPercent.value}%`,
 }))
 
 /** Thumb dot at progress position (always visible in PiP) */
 const progressThumbStyle = computed(() => ({
+  background: accentColor.value,
+  borderRadius: '50%',
+  boxShadow: `0 0 0 2px ${accentColor.value}22, 0 2px 6px rgba(0,0,0,0.5)`,
+  height: '10px',
+  left: `calc(${progressPercent.value}% - 5px)`,
   position: 'absolute' as const,
   top: '50%',
-  left: `calc(${progressPercent.value}% - 5px)`,
   transform: 'translateY(-50%)',
-  width: '10px',
-  height: '10px',
-  borderRadius: '50%',
-  background: accentColor.value,
-  boxShadow: `0 0 0 2px ${accentColor.value}22, 0 2px 6px rgba(0,0,0,0.5)`,
   transition: 'left 0.2s linear',
+  width: '10px',
 }))
 
 const progressLabelsStyle = {
-  display: 'flex' as const,
-  justifyContent: 'space-between' as const,
-  fontSize: '9px',
   color: 'rgba(255,255,255,0.3)',
+  display: 'flex' as const,
+  fontSize: '9px',
   fontVariantNumeric: 'tabular-nums' as const,
+  justifyContent: 'space-between' as const,
 }
 
 // ─── Controls ───────────────────────────────────────────────
 
 const controlsStyle = {
-  display: 'flex' as const,
   alignItems: 'center',
+  display: 'flex' as const,
   gap: '14px',
   marginTop: '6px',
 }
 
 const ctrlBtnStyle = {
-  width: '36px',
-  height: '36px',
-  borderRadius: '50%',
-  border: 'none',
+  alignItems: 'center' as const,
+  backdropFilter: 'blur(4px)',
   background: 'rgba(255,255,255,0.08)',
+  border: 'none',
+  borderRadius: '50%',
   color: 'rgba(255,255,255,0.7)',
-  fontSize: '14px',
   cursor: 'pointer' as const,
   display: 'flex' as const,
-  alignItems: 'center' as const,
+  flexShrink: 0 as const,
+  fontSize: '14px',
+  height: '36px',
   justifyContent: 'center' as const,
   transition: 'all 0.15s',
-  flexShrink: 0 as const,
-  backdropFilter: 'blur(4px)',
+  width: '36px',
 }
 
 const playBtnBase = {
-  width: '44px',
-  height: '44px',
-  borderRadius: '50%',
+  alignItems: 'center' as const,
   border: 'none',
+  borderRadius: '50%',
   color: '#fff',
-  fontSize: '14px',
   cursor: 'pointer' as const,
   display: 'flex' as const,
-  alignItems: 'center' as const,
+  flexShrink: 0 as const,
+  fontSize: '14px',
+  height: '44px',
   justifyContent: 'center' as const,
   transition: 'all 0.15s',
-  flexShrink: 0 as const,
+  width: '44px',
 }
 
 const playIconStyle = {
-  position: 'relative' as const,
   left: '1px', // optical centering for ▶
+  position: 'relative' as const,
 }
 
 const closeBtnStyle = {
-  width: '28px',
-  height: '28px',
-  borderRadius: '50%',
-  border: 'none',
+  alignItems: 'center' as const,
   background: 'rgba(255,255,255,0.08)',
+  border: 'none',
+  borderRadius: '50%',
   color: 'rgba(255,255,255,0.5)',
-  fontSize: '11px',
   cursor: 'pointer' as const,
   display: 'flex' as const,
-  alignItems: 'center' as const,
+  flexShrink: 0 as const,
+  fontSize: '11px',
+  height: '28px',
   justifyContent: 'center' as const,
   transition: 'opacity 0.15s',
-  flexShrink: 0 as const,
+  width: '28px',
 }
 
 const liveDotStyle = {
+  background: 'var(--accent)',
+  borderRadius: '50%',
+  boxShadow: '0 0 8px var(--accent-glow)',
+  height: '6px',
+  left: '6px',
   position: 'absolute' as const,
   top: '6px',
-  left: '6px',
   width: '6px',
-  height: '6px',
-  borderRadius: '50%',
-  background: 'var(--accent)',
-  boxShadow: '0 0 8px var(--accent-glow)',
 }
 
 const timeCache = new Map<number, string>()
@@ -372,15 +373,15 @@ const durationLabel = computed(() =>
   fmtTime(pc.duration.value || pc.currentTrack.value?.durationSeconds || 0),
 )
 
-function seekFromEvent(e: MouseEvent | KeyboardEvent) {
+function close() {
+  emit('close')
+}
+
+function seekFromEvent(e: KeyboardEvent | MouseEvent) {
   const el = progressRef.value
   if (!el) return
   const rect = el.getBoundingClientRect()
   const ratio = Math.max(0, Math.min(1, ((e as MouseEvent).clientX - rect.left) / rect.width))
   pc.seek(ratio * (pc.duration.value || pc.currentTrack.value?.durationSeconds || 0))
-}
-
-function close() {
-  emit('close')
 }
 </script>

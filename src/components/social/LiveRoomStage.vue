@@ -134,20 +134,20 @@ import { ref } from 'vue'
  * of user_ids that are currently producing audio.
  */
 defineProps<{
-  stageState: {
-    host: { user_id: string; username?: string; avatar_url?: string } | null
-    speakers: readonly { user_id: string; username?: string; avatar_url?: string; muted: boolean }[]
-  }
-  speakingUserIds: Set<string>
   showHostActions: boolean
+  speakingUserIds: Set<string>
+  stageState: {
+    host: null | { avatar_url?: string; user_id: string; username?: string }
+    speakers: readonly { avatar_url?: string; muted: boolean; user_id: string; username?: string }[]
+  }
 }>()
 
 defineEmits<{
   'remove-speaker': [userId: string]
-  'toggle-mute': [payload: { userId: string; muted: boolean }]
+  'toggle-mute': [payload: { muted: boolean; userId: string }]
 }>()
 
-const hoveredSpeaker = ref<string | null>(null)
+const hoveredSpeaker = ref<null | string>(null)
 
 /**
  * On focusout, check if focus moved to a child button inside this speaker's host-actions.

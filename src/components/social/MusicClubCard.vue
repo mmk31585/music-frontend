@@ -92,6 +92,7 @@
 <script setup lang="ts">
 import { Building2, Plus, Share2, Users } from 'lucide-vue-next'
 import { computed } from 'vue'
+
 import type { MusicClub } from '@/services/api/social'
 
 const props = defineProps<{

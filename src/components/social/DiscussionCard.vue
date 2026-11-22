@@ -65,13 +65,13 @@ import { MessageCircle, Reply } from 'lucide-vue-next'
 import { computed } from 'vue'
 
 export interface DiscussionCardData {
+  avatarUrl?: null | string
+  content: string
+  created_at: string
   id: string
+  reply_count?: number
   user_id: string
   userName?: string
-  avatarUrl?: string | null
-  content: string
-  reply_count?: number
-  created_at: string
 }
 
 const props = defineProps<{

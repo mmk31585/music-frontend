@@ -272,7 +272,7 @@ import {
   Pause,
   Play,
 } from 'lucide-vue-next'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import type { Artist } from '@/services/api/catalog/artists'

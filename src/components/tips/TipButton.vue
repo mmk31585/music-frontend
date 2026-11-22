@@ -3,7 +3,7 @@
     <button
       type="button"
       @click="openDialog"
-      class="inline-flex items-center gap-2 rounded-full border border-white/10 surface-card px-4 py-2 text-sm font-medium text-white transition hover:border-pink-600/30 hover:bg-pink-600/10 hover:text-pink-600"
+      class="surface-card inline-flex items-center gap-2 rounded-full border border-white/10 px-4 py-2 text-sm font-medium text-white transition hover:border-pink-600/30 hover:bg-pink-600/10 hover:text-pink-600"
     >
       <Heart aria-hidden="true" class="text-xs" />
       Tip
@@ -12,7 +12,7 @@
     <Teleport to="body">
       <div
         v-if="visible"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 surface-card"
+        class="surface-card fixed inset-0 z-50 flex items-center justify-center bg-black/60"
         @click.self="visible = false"
       >
         <div class="surface-card mx-4 w-full max-w-sm rounded-2xl p-6">
@@ -104,9 +104,10 @@
 
 <script setup lang="ts">
 import { CheckCircle, Heart, Loader2, X } from 'lucide-vue-next'
-import { ref, computed } from 'vue'
-import { useTipsApi } from '@/services/api/tips'
 import { useToast } from 'primevue/usetoast'
+import { computed, ref } from 'vue'
+
+import { useTipsApi } from '@/services/api/tips'
 
 const props = defineProps<{
   artistId: string
@@ -147,11 +148,11 @@ async function sendTip() {
   sending.value = true
   try {
     const res = await api.createTip({
-      artist_id: props.artistId,
-      track_id: props.trackId,
       amount_cents: finalAmount.value,
-      message: message.value,
+      artist_id: props.artistId,
       callback_url: window.location.origin + window.location.pathname,
+      message: message.value,
+      track_id: props.trackId,
     })
     if (res?.redirect_url) {
       sent.value = true
@@ -159,7 +160,7 @@ async function sendTip() {
     }
   } catch (err) {
     console.error('Failed to send tip:', err)
-    toast.add({ severity: 'error', summary: 'Tip failed', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Tip failed' })
   } finally {
     sending.value = false
   }
