@@ -41,10 +41,12 @@ const pinia = createPinia()
 // Dev-only: unregister stale service workers to eliminate console noise and dev server conflicts
 if (import.meta.env.DEV) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.getRegistrations().then((regs) => {
-      regs.forEach((r) => r.unregister())
-      console.log('[Muse Dev] Unregistered stale service worker to clear console noise')
-    })
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => r.unregister())
+        console.log('[Muse Dev] Unregistered stale service worker to clear console noise')
+      })
+    }
   })
 }
 

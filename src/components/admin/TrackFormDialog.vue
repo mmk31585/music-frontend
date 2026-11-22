@@ -10,50 +10,6 @@ import { formatDuration } from '@/utils/format'
 
 let _parseBlob: typeof import('music-metadata-browser').parseBlob | null = null
 
-async function getParseBlob() {
-  if (!_parseBlob) {
-    const mod = await import('music-metadata-browser')
-    _parseBlob = mod.parseBlob
-  }
-  return _parseBlob!
-}
-
-type CatalogId = string | number
-
-type CatalogOption = {
-  id: CatalogId
-  name: string
-  slug?: string
-  image_url?: string | null
-  avatar_url?: string | null
-  cover_url?: string | null
-}
-
-type AutoCompleteModel = CatalogOption | string | null
-
-type CreditRole =
-  | 'primary'
-  | 'featured'
-  | 'producer'
-  | 'composer'
-  | 'lyricist'
-  | 'remixer'
-  | 'arranger'
-  | 'writer'
-  | 'publisher'
-  | string
-
-type CreditPayload = {
-  artist_id: CatalogId
-  role: CreditRole
-  position?: number
-}
-
-type CreditFormRow = {
-  artist: CatalogOption | null
-  role: CreditRole
-}
-
 export type TrackFormPayload = {
   title: string
   album_id: CatalogId | null
@@ -84,21 +40,41 @@ export type TrackFormPayload = {
   cover_url: string | null
 }
 
-type TrackMetadataResult = {
-  title?: string
-  artists?: string[]
-  album?: string
-  albumArtist?: string
-  genres?: string[]
-  year?: number
-  composer?: string
-  lyrics?: string
-  trackNumber?: number
-  discNumber?: number
-  durationSeconds?: number
-  coverFile?: File
-  coverPreviewUrl?: string
+type AutoCompleteModel = CatalogOption | string | null
+
+type CatalogId = string | number
+
+type CatalogOption = {
+  id: CatalogId
+  name: string
+  slug?: string
+  image_url?: string | null
+  avatar_url?: string | null
+  cover_url?: string | null
 }
+
+type CreditFormRow = {
+  artist: CatalogOption | null
+  role: CreditRole
+}
+
+type CreditPayload = {
+  artist_id: CatalogId
+  role: CreditRole
+  position?: number
+}
+
+type CreditRole =
+  | 'primary'
+  | 'featured'
+  | 'producer'
+  | 'composer'
+  | 'lyricist'
+  | 'remixer'
+  | 'arranger'
+  | 'writer'
+  | 'publisher'
+  | string
 
 type ExistingTrack = Partial<{
   id: CatalogId
@@ -141,6 +117,30 @@ type ExistingTrack = Partial<{
     position?: number
   }>
 }>
+
+type TrackMetadataResult = {
+  title?: string
+  artists?: string[]
+  album?: string
+  albumArtist?: string
+  genres?: string[]
+  year?: number
+  composer?: string
+  lyrics?: string
+  trackNumber?: number
+  discNumber?: number
+  durationSeconds?: number
+  coverFile?: File
+  coverPreviewUrl?: string
+}
+
+async function getParseBlob() {
+  if (!_parseBlob) {
+    const mod = await import('music-metadata-browser')
+    _parseBlob = mod.parseBlob
+  }
+  return _parseBlob!
+}
 
 const props = defineProps<{
   visible: boolean
@@ -334,54 +334,145 @@ watch(
   { immediate: true },
 )
 
-function resetForm() {
-  form.title = ''
-  form.duration_seconds = null
-  form.cover_url = null
+function addCreditRow() {
+  creditRows.value.push({
+    artist: null,
+    role: 'producer',
+  })
+}
 
-  form.track_number = null
-  form.disc_number = null
-  form.year = null
-  form.composer = ''
-
-  form.lyrics = ''
-  form.lyrics_language = 'en'
-  form.lyrics_type = 'plain'
-
-  form.explicit = false
-  form.isrc = ''
-  form.language = ''
-  form.release_date = ''
-  form.label = ''
-  form.audio_url = null
-  form.cover_url = null
-  form.uploadedAudioPreviewUrl = null
-
-  primaryArtistModels.value = []
-  featuredArtistModels.value = []
-  albumModel.value = null
-  albumArtistModel.value = null
-  genreModels.value = []
-  creditRows.value = []
-
-  audioFileName.value = ''
-  coverPreviewUrl.value = null
-  metadataLoading.value = false
+async function autoFillFromAudioFile(file: File) {
+  metadataLoading.value = true
   metadataError.value = ''
 
-  detectedArtistNames.value = []
-  detectedAlbumName.value = ''
-  detectedGenreNames.value = []
-  detectedAlbumArtistName.value = ''
+  try {
+    const metadata = await readAudioMetadata(file)
 
-  // Reset audio preview
-  audioPreviewUrl.value = null
-  audioPreviewPlaying.value = false
-  audioPreviewCurrent.value = 0
-  audioPreviewDuration.value = 0
+    if (metadata.title && !form.title) {
+      form.title = metadata.title
+    }
 
-  // Reset hydration tracker
-  hydratedArtistIds.value = new Set()
+    if (metadata.durationSeconds && form.duration_seconds == null) {
+      form.duration_seconds = metadata.durationSeconds
+    }
+
+    if (metadata.trackNumber && form.track_number == null) {
+      form.track_number = metadata.trackNumber
+    }
+
+    if (metadata.discNumber && form.disc_number == null) {
+      form.disc_number = metadata.discNumber
+    }
+
+    if (metadata.year && form.year == null) {
+      form.year = metadata.year
+    }
+
+    if (metadata.composer && !form.composer) {
+      form.composer = metadata.composer
+    }
+
+    if (metadata.lyrics && !form.lyrics) {
+      form.lyrics = metadata.lyrics
+    }
+
+    if (metadata.albumArtist) {
+      detectedAlbumArtistName.value = metadata.albumArtist
+      albumArtistModel.value =
+        findOptionByName(props.artistsOptions, metadata.albumArtist) ?? metadata.albumArtist
+    }
+
+    if (metadata.artists?.length) {
+      detectedArtistNames.value = metadata.artists
+
+      const matched = toOptionsByNames(props.artistsOptions, metadata.artists)
+
+      if (matched.length) {
+        primaryArtistModels.value = [matched[0]!]
+        featuredArtistModels.value = matched.slice(1)
+      }
+    }
+
+    if (metadata.album) {
+      detectedAlbumName.value = metadata.album
+      albumModel.value = findOptionByName(props.albumsOptions, metadata.album) ?? metadata.album
+    }
+
+    if (metadata.genres?.length) {
+      detectedGenreNames.value = metadata.genres
+      genreModels.value = toOptionsByNames(props.genresOptions, metadata.genres)
+    }
+
+    if (metadata.coverFile && metadata.coverPreviewUrl) {
+      form.coverFile = metadata.coverFile
+
+      if (coverPreviewUrl.value?.startsWith('blob:')) {
+        URL.revokeObjectURL(coverPreviewUrl.value)
+      }
+
+      coverPreviewUrl.value = metadata.coverPreviewUrl
+    }
+  } catch (error) {
+    console.error(error)
+    metadataError.value = 'Could not read metadata from this audio file.'
+  } finally {
+    metadataLoading.value = false
+  }
+}
+
+function buildCreditsPayload() {
+  const primaryCredits: CreditPayload[] = primaryArtistModels.value.map((artist, index) => ({
+    artist_id: artist.id,
+    role: 'primary',
+    position: index,
+  }))
+
+  const featuredCredits: CreditPayload[] = featuredArtistModels.value.map((artist, index) => ({
+    artist_id: artist.id,
+    role: 'featured',
+    position: index,
+  }))
+
+  const extraCredits: CreditPayload[] = creditRows.value
+    .filter((row) => row.artist && String(row.role).trim())
+    .map((row, index) => ({
+      artist_id: row.artist!.id,
+      role: String(row.role).trim(),
+      position: index,
+    }))
+
+  return uniqCredits([...primaryCredits, ...featuredCredits, ...extraCredits])
+}
+
+async function fillLyricsFromResult(content: string, type: 'synced' | 'plain', trackName: string) {
+  form.lyrics = content
+  form.lyrics_type = type
+  toast.add({
+    severity: type === 'synced' ? 'success' : 'info',
+    summary:
+      type === 'synced'
+        ? `Synced LRC fetched for "${trackName}"`
+        : `Plain lyrics fetched for "${trackName}"`,
+    life: 3000,
+  })
+}
+
+function findOptionById(options: CatalogOption[], id?: CatalogId | null) {
+  if (id === null || id === undefined) return null
+  return options.find((item) => String(item.id) === String(id)) ?? null
+}
+
+function findOptionByName(options: CatalogOption[], name?: string | null) {
+  if (name == null) return null
+
+  const normalized = normalizeForSearch(name)
+  return options.find((item) => normalizeForSearch(item.name) === normalized) ?? null
+}
+
+function getModelText(model: AutoCompleteModel) {
+  if (model == null) return ''
+  if (typeof model === 'string') return model.trim()
+  return model.name.trim()
 }
 
 function hydrateFromTrack(track: ExistingTrack) {
@@ -495,6 +586,59 @@ function hydrateFromTrack(track: ExistingTrack) {
   }
 }
 
+/** Fetch individual artists by ID to supplement the options during hydration */
+async function hydrateMissingArtists(creditArtistIds: CatalogId[]) {
+  const missingIds = creditArtistIds.filter(
+    (id) => !findOptionById(props.artistsOptions, id) && !hydratedArtistIds.value.has(String(id)),
+  )
+
+  if (missingIds.length === 0) return
+
+  const fetched: CatalogOption[] = []
+  for (const id of missingIds) {
+    try {
+      const artist = await artistsApi.getArtist(String(id), { silent: true })
+      if (artist) {
+        const opt = toCatalogOption(artist as unknown as Record<string, any>)
+        if (opt) {
+          fetched.push(opt)
+          hydratedArtistIds.value.add(String(id))
+        }
+      }
+    } catch {
+      // Artist may be deleted or inaccessible — skip silently
+    }
+  }
+
+  if (fetched.length === 0) return
+
+  // Add fetched artists to filtered artists for AutoComplete
+  const existing = new Set(filteredArtists.value.map((a) => String(a.id)))
+  for (const opt of fetched) {
+    if (!existing.has(String(opt.id))) {
+      filteredArtists.value.push(opt)
+      existing.add(String(opt.id))
+    }
+  }
+}
+
+function imageMimeToExtension(mime: string) {
+  switch (mime) {
+    case 'image/jpeg':
+      return 'jpg'
+    case 'image/png':
+      return 'png'
+    case 'image/webp':
+      return 'webp'
+    default:
+      return 'jpg'
+  }
+}
+
+function normalizeForSearch(value: string) {
+  return value.toLowerCase().trim().replace(/\s+/g, ' ')
+}
+
 function normalizeLegacyArtistsToCredits(track: ExistingTrack) {
   const result: CreditPayload[] = []
 
@@ -547,239 +691,11 @@ function normalizeLegacyArtistsToCredits(track: ExistingTrack) {
   return result
 }
 
-function normalizeForSearch(value: string) {
-  return value.toLowerCase().trim().replace(/\s+/g, ' ')
-}
-
 function normalizeText(value?: string | null) {
   if (!value) return undefined
 
   const normalized = value.trim().replace(/\s+/g, ' ')
   return normalized.length ? normalized : undefined
-}
-
-function getModelText(model: AutoCompleteModel) {
-  if (model == null) return ''
-  if (typeof model === 'string') return model.trim()
-  return model.name.trim()
-}
-
-function optionFromModel(model: AutoCompleteModel) {
-  if (model == null) return null
-  if (typeof model === 'string') return null
-  return model
-}
-
-function findOptionById(options: CatalogOption[], id?: CatalogId | null) {
-  if (id === null || id === undefined) return null
-  return options.find((item) => String(item.id) === String(id)) ?? null
-}
-
-function findOptionByName(options: CatalogOption[], name?: string | null) {
-  if (name == null) return null
-
-  const normalized = normalizeForSearch(name)
-  return options.find((item) => normalizeForSearch(item.name) === normalized) ?? null
-}
-
-function searchOptions(options: CatalogOption[], query?: string) {
-  const normalized = normalizeForSearch(query ?? '')
-
-  if (!normalized) {
-    return options.slice(0, 20)
-  }
-
-  return options.filter((item) => normalizeForSearch(item.name).includes(normalized)).slice(0, 30)
-}
-
-function searchAlbums(event: { query: string }) {
-  filteredAlbums.value = searchOptions(props.albumsOptions, event.query)
-}
-
-function searchGenres(event: { query: string }) {
-  filteredGenres.value = searchOptions(props.genresOptions, event.query)
-}
-
-// ── Artist search with API fallback ──
-async function searchArtists(event: { query: string }) {
-  const q = (event.query || '').trim()
-  const normalized = normalizeForSearch(q)
-
-  // First, filter local options
-  const local = q
-    ? props.artistsOptions.filter((a) => normalizeForSearch(a.name).includes(normalized))
-    : props.artistsOptions
-
-  filteredArtists.value = local.slice(0, 30)
-
-  // If local search is empty or we want more results, query the API
-  if (q.length >= 2 || (local.length! && q.length > 0)) {
-    // Debounce API calls
-    if (artistSearchTimer) clearTimeout(artistSearchTimer)
-    artistSearchTimer = setTimeout(async () => {
-      artistSearchLoading.value = true
-      try {
-        const results = await artistsApi.searchArtists(q)
-        if (Array.isArray(results)) {
-          // Merge API results with local, deduplicate by ID
-          const merged = [...filteredArtists.value]
-          const seen = new Set(merged.map((a) => String(a.id)))
-          for (const artist of results) {
-            const opt = toCatalogOption(artist)
-            if (opt && !seen.has(String(opt.id))) {
-              merged.push(opt)
-              seen.add(String(opt.id))
-            }
-          }
-          filteredArtists.value = merged.slice(0, 30)
-        }
-      } catch {
-        // API search failed — local results are already shown
-      } finally {
-        artistSearchLoading.value = false
-      }
-    }, 300)
-  }
-}
-
-/** Convert raw Artist from API to CatalogOption */
-function toCatalogOption(artist: Record<string, any>): CatalogOption | null {
-  const id = artist.id ?? artist.artist_id
-  const name = artist.name ?? artist.artist_name
-  if (id == null || !name) return null
-  return {
-    id,
-    name,
-    slug: artist.slug,
-    image_url: artist.image_url ?? artist.avatar_url ?? artist.cover_url ?? null,
-    avatar_url: artist.avatar_url ?? artist.image_url ?? null,
-    cover_url: artist.cover_url ?? artist.image_url ?? null,
-  }
-}
-
-/** Fetch individual artists by ID to supplement the options during hydration */
-async function hydrateMissingArtists(creditArtistIds: CatalogId[]) {
-  const missingIds = creditArtistIds.filter(
-    (id) => !findOptionById(props.artistsOptions, id) && !hydratedArtistIds.value.has(String(id)),
-  )
-
-  if (missingIds.length === 0) return
-
-  const fetched: CatalogOption[] = []
-  for (const id of missingIds) {
-    try {
-      const artist = await artistsApi.getArtist(String(id), { silent: true })
-      if (artist) {
-        const opt = toCatalogOption(artist as unknown as Record<string, any>)
-        if (opt) {
-          fetched.push(opt)
-          hydratedArtistIds.value.add(String(id))
-        }
-      }
-    } catch {
-      // Artist may be deleted or inaccessible — skip silently
-    }
-  }
-
-  if (fetched.length === 0) return
-
-  // Add fetched artists to filtered artists for AutoComplete
-  const existing = new Set(filteredArtists.value.map((a) => String(a.id)))
-  for (const opt of fetched) {
-    if (!existing.has(String(opt.id))) {
-      filteredArtists.value.push(opt)
-      existing.add(String(opt.id))
-    }
-  }
-}
-
-function splitArtists(value?: string | null) {
-  if (!value) return []
-
-  return value
-    .replace(/\s+\((feat\.?|ft\.?|featuring)\s+/gi, ' feat. ')
-    .replace(/\)$/g, '')
-    .split(/\s+(?:feat\.?|ft\.?|featuring)\s+|,|&|;|\/|\+/gi)
-    .map((item) => item.trim())
-    .filter(Boolean)
-}
-
-function splitGenres(values?: string[] | string | null): string[] {
-  if (values == null) return []
-
-  if (Array.isArray(values)) {
-    return values
-      .flatMap((item) => splitGenres(item))
-      .map((item) => item.trim())
-      .filter(Boolean)
-  }
-
-  return values
-    .split(/,|;|\/|\|/g)
-    .map((item) => item.trim())
-    .filter(Boolean)
-}
-
-function uniqById(items: CatalogOption[]) {
-  const seen = new Set<string>()
-
-  return items.filter((item) => {
-    const key = String(item.id)
-
-    if (seen.has(key)) return false
-
-    seen.add(key)
-    return true
-  })
-}
-
-function uniqCredits(items: CreditPayload[]) {
-  const seen = new Set<string>()
-
-  return items.filter((item) => {
-    const key = `${String(item.artist_id)}:${item.role}`
-
-    if (seen.has(key)) return false
-
-    seen.add(key)
-    return true
-  })
-}
-
-function toOptionsByNames(options: CatalogOption[], names: string[]) {
-  return uniqById(
-    names
-      .map((name) => findOptionByName(options, name))
-      .filter((item): item is CatalogOption => Boolean(item)),
-  )
-}
-
-function resolveAlbumInput() {
-  const typed = getModelText(albumModel.value)
-  if (!typed) return
-
-  const found = findOptionByName(props.albumsOptions, typed)
-  if (found) {
-    albumModel.value = found
-  }
-}
-
-function resolveAlbumArtistInput() {
-  const typed = getModelText(albumArtistModel.value)
-  if (!typed) return
-
-  const found = findOptionByName(props.artistsOptions, typed)
-  if (found) {
-    albumArtistModel.value = found
-  }
-}
-
-function triggerAudioInput() {
-  audioInputRef.value?.click()
-}
-
-function triggerCoverInput() {
-  coverInputRef.value?.click()
 }
 
 async function onAudioFileChange(event: Event) {
@@ -819,28 +735,49 @@ function onCoverFileChange(event: Event) {
   input.value = ''
 }
 
-function removeCover() {
-  form.coverFile = null
-  form.cover_url = null
-
-  if (coverPreviewUrl.value?.startsWith('blob:')) {
-    URL.revokeObjectURL(coverPreviewUrl.value)
-  }
-
-  coverPreviewUrl.value = null
+function optionFromModel(model: AutoCompleteModel) {
+  if (model == null) return null
+  if (typeof model === 'string') return null
+  return model
 }
 
-function imageMimeToExtension(mime: string) {
-  switch (mime) {
-    case 'image/jpeg':
-      return 'jpg'
-    case 'image/png':
-      return 'png'
-    case 'image/webp':
-      return 'webp'
-    default:
-      return 'jpg'
+/**
+ * Convert plain text lyrics to approximate LRC format
+ * by evenly distributing lines across the track duration.
+ */
+function plainToApproximateLRC(plain: string, durationSeconds: number): string {
+  const lines = plain.split('\n')
+  if (!lines.length) return ''
+
+  // Strip trailing empty lines
+  while (lines.length > 0 && lines[lines.length - 1]!.trim() === '') {
+    lines.pop()
   }
+  if (!lines.length) return ''
+
+  // Only count non-empty lines for timing
+  const nonEmptyLines = lines.filter((l) => l.trim() !== '')
+  if (!nonEmptyLines.length) return ''
+
+  const interval = durationSeconds / nonEmptyLines.length
+  let result = ''
+  let lineIdx = 0
+
+  for (const line of lines) {
+    const text = line.trim()
+    if (!text) {
+      result += '\n'
+      continue
+    }
+    const sec = lineIdx * interval
+    const min = Math.floor(sec / 60)
+    const s = Math.floor(sec % 60)
+    const cs = Math.floor((sec - Math.floor(sec)) * 100)
+    result += `[${String(min).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}]${text}\n`
+    lineIdx++
+  }
+
+  return result
 }
 
 async function readAudioMetadata(file: File): Promise<TrackMetadataResult> {
@@ -886,118 +823,183 @@ async function readAudioMetadata(file: File): Promise<TrackMetadataResult> {
   }
 }
 
-async function autoFillFromAudioFile(file: File) {
-  metadataLoading.value = true
-  metadataError.value = ''
+function removeCover() {
+  form.coverFile = null
+  form.cover_url = null
 
-  try {
-    const metadata = await readAudioMetadata(file)
-
-    if (metadata.title && !form.title) {
-      form.title = metadata.title
-    }
-
-    if (metadata.durationSeconds && form.duration_seconds == null) {
-      form.duration_seconds = metadata.durationSeconds
-    }
-
-    if (metadata.trackNumber && form.track_number == null) {
-      form.track_number = metadata.trackNumber
-    }
-
-    if (metadata.discNumber && form.disc_number == null) {
-      form.disc_number = metadata.discNumber
-    }
-
-    if (metadata.year && form.year == null) {
-      form.year = metadata.year
-    }
-
-    if (metadata.composer && !form.composer) {
-      form.composer = metadata.composer
-    }
-
-    if (metadata.lyrics && !form.lyrics) {
-      form.lyrics = metadata.lyrics
-    }
-
-    if (metadata.albumArtist) {
-      detectedAlbumArtistName.value = metadata.albumArtist
-      albumArtistModel.value =
-        findOptionByName(props.artistsOptions, metadata.albumArtist) ?? metadata.albumArtist
-    }
-
-    if (metadata.artists?.length) {
-      detectedArtistNames.value = metadata.artists
-
-      const matched = toOptionsByNames(props.artistsOptions, metadata.artists)
-
-      if (matched.length) {
-        primaryArtistModels.value = [matched[0]!]
-        featuredArtistModels.value = matched.slice(1)
-      }
-    }
-
-    if (metadata.album) {
-      detectedAlbumName.value = metadata.album
-      albumModel.value = findOptionByName(props.albumsOptions, metadata.album) ?? metadata.album
-    }
-
-    if (metadata.genres?.length) {
-      detectedGenreNames.value = metadata.genres
-      genreModels.value = toOptionsByNames(props.genresOptions, metadata.genres)
-    }
-
-    if (metadata.coverFile && metadata.coverPreviewUrl) {
-      form.coverFile = metadata.coverFile
-
-      if (coverPreviewUrl.value?.startsWith('blob:')) {
-        URL.revokeObjectURL(coverPreviewUrl.value)
-      }
-
-      coverPreviewUrl.value = metadata.coverPreviewUrl
-    }
-  } catch (error) {
-    console.error(error)
-    metadataError.value = 'Could not read metadata from this audio file.'
-  } finally {
-    metadataLoading.value = false
+  if (coverPreviewUrl.value?.startsWith('blob:')) {
+    URL.revokeObjectURL(coverPreviewUrl.value)
   }
-}
 
-function addCreditRow() {
-  creditRows.value.push({
-    artist: null,
-    role: 'producer',
-  })
+  coverPreviewUrl.value = null
 }
 
 function removeCreditRow(index: number) {
   creditRows.value.splice(index, 1)
 }
 
-function buildCreditsPayload() {
-  const primaryCredits: CreditPayload[] = primaryArtistModels.value.map((artist, index) => ({
-    artist_id: artist.id,
-    role: 'primary',
-    position: index,
-  }))
+function resetForm() {
+  form.title = ''
+  form.duration_seconds = null
+  form.cover_url = null
 
-  const featuredCredits: CreditPayload[] = featuredArtistModels.value.map((artist, index) => ({
-    artist_id: artist.id,
-    role: 'featured',
-    position: index,
-  }))
+  form.track_number = null
+  form.disc_number = null
+  form.year = null
+  form.composer = ''
 
-  const extraCredits: CreditPayload[] = creditRows.value
-    .filter((row) => row.artist && String(row.role).trim())
-    .map((row, index) => ({
-      artist_id: row.artist!.id,
-      role: String(row.role).trim(),
-      position: index,
-    }))
+  form.lyrics = ''
+  form.lyrics_language = 'en'
+  form.lyrics_type = 'plain'
 
-  return uniqCredits([...primaryCredits, ...featuredCredits, ...extraCredits])
+  form.explicit = false
+  form.isrc = ''
+  form.language = ''
+  form.release_date = ''
+  form.label = ''
+  form.audio_url = null
+  form.cover_url = null
+  form.uploadedAudioPreviewUrl = null
+
+  primaryArtistModels.value = []
+  featuredArtistModels.value = []
+  albumModel.value = null
+  albumArtistModel.value = null
+  genreModels.value = []
+  creditRows.value = []
+
+  audioFileName.value = ''
+  coverPreviewUrl.value = null
+  metadataLoading.value = false
+  metadataError.value = ''
+
+  detectedArtistNames.value = []
+  detectedAlbumName.value = ''
+  detectedGenreNames.value = []
+  detectedAlbumArtistName.value = ''
+
+  // Reset audio preview
+  audioPreviewUrl.value = null
+  audioPreviewPlaying.value = false
+  audioPreviewCurrent.value = 0
+  audioPreviewDuration.value = 0
+
+  // Reset hydration tracker
+  hydratedArtistIds.value = new Set()
+}
+
+function resolveAlbumArtistInput() {
+  const typed = getModelText(albumArtistModel.value)
+  if (!typed) return
+
+  const found = findOptionByName(props.artistsOptions, typed)
+  if (found) {
+    albumArtistModel.value = found
+  }
+}
+
+function resolveAlbumInput() {
+  const typed = getModelText(albumModel.value)
+  if (!typed) return
+
+  const found = findOptionByName(props.albumsOptions, typed)
+  if (found) {
+    albumModel.value = found
+  }
+}
+
+function searchAlbums(event: { query: string }) {
+  filteredAlbums.value = searchOptions(props.albumsOptions, event.query)
+}
+
+// ── Artist search with API fallback ──
+async function searchArtists(event: { query: string }) {
+  const q = (event.query || '').trim()
+  const normalized = normalizeForSearch(q)
+
+  // First, filter local options
+  const local = q
+    ? props.artistsOptions.filter((a) => normalizeForSearch(a.name).includes(normalized))
+    : props.artistsOptions
+
+  filteredArtists.value = local.slice(0, 30)
+
+  // If local search is empty or we want more results, query the API
+  if (q.length >= 2 || (local.length! && q.length > 0)) {
+    // Debounce API calls
+    if (artistSearchTimer) clearTimeout(artistSearchTimer)
+    artistSearchTimer = setTimeout(async () => {
+      artistSearchLoading.value = true
+      try {
+        const results = await artistsApi.searchArtists(q)
+        if (Array.isArray(results)) {
+          // Merge API results with local, deduplicate by ID
+          const merged = [...filteredArtists.value]
+          const seen = new Set(merged.map((a) => String(a.id)))
+          for (const artist of results) {
+            const opt = toCatalogOption(artist)
+            if (opt && !seen.has(String(opt.id))) {
+              merged.push(opt)
+              seen.add(String(opt.id))
+            }
+          }
+          filteredArtists.value = merged.slice(0, 30)
+        }
+      } catch {
+        // API search failed — local results are already shown
+      } finally {
+        artistSearchLoading.value = false
+      }
+    }, 300)
+  }
+}
+
+function searchGenres(event: { query: string }) {
+  filteredGenres.value = searchOptions(props.genresOptions, event.query)
+}
+
+function searchOptions(options: CatalogOption[], query?: string) {
+  const normalized = normalizeForSearch(query ?? '')
+
+  if (!normalized) {
+    return options.slice(0, 20)
+  }
+
+  return options.filter((item) => normalizeForSearch(item.name).includes(normalized)).slice(0, 30)
+}
+
+function splitArtists(value?: string | null) {
+  if (!value) return []
+
+  return value
+    .replace(/\s+\((feat\.?|ft\.?|featuring)\s+/gi, ' feat. ')
+    .replace(/\)$/g, '')
+    .split(/\s+(?:feat\.?|ft\.?|featuring)\s+|,|&|;|\/|\+/gi)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function splitGenres(values?: string[] | string | null): string[] {
+  if (values == null) return []
+
+  if (Array.isArray(values)) {
+    return values
+      .flatMap((item) => splitGenres(item))
+      .map((item) => item.trim())
+      .filter(Boolean)
+  }
+
+  return values
+    .split(/,|;|\/|\|/g)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+function stopAiPolling() {
+  if (aiPollTimer) {
+    clearInterval(aiPollTimer)
+    aiPollTimer = null
+  }
 }
 
 async function submitForm() {
@@ -1079,62 +1081,60 @@ async function submitForm() {
   emit('submit', payload)
 }
 
-function stopAiPolling() {
-  if (aiPollTimer) {
-    clearInterval(aiPollTimer)
-    aiPollTimer = null
+/** Convert raw Artist from API to CatalogOption */
+function toCatalogOption(artist: Record<string, any>): CatalogOption | null {
+  const id = artist.id ?? artist.artist_id
+  const name = artist.name ?? artist.artist_name
+  if (id == null || !name) return null
+  return {
+    id,
+    name,
+    slug: artist.slug,
+    image_url: artist.image_url ?? artist.avatar_url ?? artist.cover_url ?? null,
+    avatar_url: artist.avatar_url ?? artist.image_url ?? null,
+    cover_url: artist.cover_url ?? artist.image_url ?? null,
   }
 }
 
-/**
- * Convert plain text lyrics to approximate LRC format
- * by evenly distributing lines across the track duration.
- */
-function plainToApproximateLRC(plain: string, durationSeconds: number): string {
-  const lines = plain.split('\n')
-  if (!lines.length) return ''
-
-  // Strip trailing empty lines
-  while (lines.length > 0 && lines[lines.length - 1]!.trim() === '') {
-    lines.pop()
-  }
-  if (!lines.length) return ''
-
-  // Only count non-empty lines for timing
-  const nonEmptyLines = lines.filter((l) => l.trim() !== '')
-  if (!nonEmptyLines.length) return ''
-
-  const interval = durationSeconds / nonEmptyLines.length
-  let result = ''
-  let lineIdx = 0
-
-  for (const line of lines) {
-    const text = line.trim()
-    if (!text) {
-      result += '\n'
-      continue
-    }
-    const sec = lineIdx * interval
-    const min = Math.floor(sec / 60)
-    const s = Math.floor(sec % 60)
-    const cs = Math.floor((sec - Math.floor(sec)) * 100)
-    result += `[${String(min).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}]${text}\n`
-    lineIdx++
-  }
-
-  return result
+function toOptionsByNames(options: CatalogOption[], names: string[]) {
+  return uniqById(
+    names
+      .map((name) => findOptionByName(options, name))
+      .filter((item): item is CatalogOption => Boolean(item)),
+  )
 }
 
-async function fillLyricsFromResult(content: string, type: 'synced' | 'plain', trackName: string) {
-  form.lyrics = content
-  form.lyrics_type = type
-  toast.add({
-    severity: type === 'synced' ? 'success' : 'info',
-    summary:
-      type === 'synced'
-        ? `Synced LRC fetched for "${trackName}"`
-        : `Plain lyrics fetched for "${trackName}"`,
-    life: 3000,
+function triggerAudioInput() {
+  audioInputRef.value?.click()
+}
+
+function triggerCoverInput() {
+  coverInputRef.value?.click()
+}
+
+function uniqById(items: CatalogOption[]) {
+  const seen = new Set<string>()
+
+  return items.filter((item) => {
+    const key = String(item.id)
+
+    if (seen.has(key)) return false
+
+    seen.add(key)
+    return true
+  })
+}
+
+function uniqCredits(items: CreditPayload[]) {
+  const seen = new Set<string>()
+
+  return items.filter((item) => {
+    const key = `${String(item.artist_id)}:${item.role}`
+
+    if (seen.has(key)) return false
+
+    seen.add(key)
+    return true
   })
 }
 
@@ -1252,9 +1252,9 @@ async function fetchLRCLyrics() {
         form.lyrics = lrc
         form.lyrics_type = 'synced'
         toast.add({
+          life: 3000,
           severity: 'success',
           summary: `Synced LRC generated from your lyrics for "${trackName}"`,
-          life: 3000,
         })
         return
       }
@@ -1268,10 +1268,10 @@ async function fetchLRCLyrics() {
       await fetchLyricsViaPipeline(trackName)
     } else {
       toast.add({
-        severity: 'error',
-        summary: 'Failed to fetch lyrics',
         detail: String(err),
         life: 3000,
+        severity: 'error',
+        summary: 'Failed to fetch lyrics',
       })
     }
   } finally {
@@ -1289,9 +1289,9 @@ async function fetchLyricsViaPipeline(trackName: string) {
   const trackId = props.track?.id
   if (!trackId) {
     toast.add({
+      life: 5000,
       severity: 'warn',
       summary: 'Save the track first, then try Fetch LRC again for AI-powered lyrics',
-      life: 5000,
     })
     return
   }
@@ -1312,10 +1312,10 @@ async function fetchLyricsViaPipeline(trackName: string) {
       // AI job enqueued — start polling the AI status endpoint for progress
       aiGenerating.value = true
       toast.add({
-        severity: 'info',
-        summary: 'AI lyrics generation started',
         detail: "This may take 30-60 seconds. We'll fill the form automatically when ready.",
         life: 8000,
+        severity: 'info',
+        summary: 'AI lyrics generation started',
       })
 
       const aiTrackId = result.track_id || String(trackId)
@@ -1344,9 +1344,9 @@ async function fetchLyricsViaPipeline(trackName: string) {
               )
             }
             toast.add({
+              life: 3000,
               severity: 'success',
               summary: 'AI lyrics generated!',
-              life: 3000,
             })
             return
           }
@@ -1355,10 +1355,10 @@ async function fetchLyricsViaPipeline(trackName: string) {
             stopAiPolling()
             aiGenerating.value = false
             toast.add({
-              severity: 'error',
-              summary: 'AI lyrics generation failed',
               detail: statusResult?.message || 'Unknown error',
               life: 5000,
+              severity: 'error',
+              summary: 'AI lyrics generation failed',
             })
             return
           }
@@ -1367,9 +1367,9 @@ async function fetchLyricsViaPipeline(trackName: string) {
           if (statusResult?.message) {
             // The button already shows "AI Generating..." - update the toast
             toast.add({
+              life: 2000,
               severity: 'info',
               summary: statusResult.message,
-              life: 2000,
             })
           }
         } catch {
@@ -1380,11 +1380,11 @@ async function fetchLyricsViaPipeline(trackName: string) {
           stopAiPolling()
           aiGenerating.value = false
           toast.add({
-            severity: 'warn',
-            summary: 'AI lyrics generation taking longer than expected',
             detail:
               'The lyrics will be saved automatically. You can close this dialog and check back later.',
             life: 5000,
+            severity: 'warn',
+            summary: 'AI lyrics generation taking longer than expected',
           })
         }
       }, 5000)
@@ -1393,9 +1393,9 @@ async function fetchLyricsViaPipeline(trackName: string) {
 
     // source === "none"
     toast.add({
+      life: 3000,
       severity: 'error',
       summary: result?.message || 'No lyrics found on LRCLIB and AI generation not available',
-      life: 3000,
     })
   } catch (err: any) {
     toast.add({
@@ -1412,111 +1412,19 @@ onUnmounted(() => {
   stopAiPolling()
 })
 
-/**
- * Syncs plain-text lyrics to LRC format using OpenRouter AI.
- * Sends the current plain lyrics to the sync endpoint,
- * then replaces them with synced LRC content.
- */
-async function syncLyricsWithAI() {
-  const trackId = props.track?.id
-  if (!trackId) {
-    toast.add({
-      severity: 'warn',
-      summary: 'Save the track first before using AI sync',
-      life: 5000,
-    })
-    return
+function closeDialog() {
+  // Stop audio preview if playing
+  if (audioPreviewPlaying.value) {
+    audioPreviewPlaying.value = false
   }
-
-  const plainText = form.lyrics?.trim()
-  if (!plainText) {
-    toast.add({
-      severity: 'warn',
-      summary: 'Type some plain lyrics first, then click Sync with AI',
-      life: 5000,
-    })
-    return
+  audioPreviewUrl.value = null
+  // Revoke uploaded audio blob URL
+  if (form.uploadedAudioPreviewUrl?.startsWith('blob:')) {
+    URL.revokeObjectURL(form.uploadedAudioPreviewUrl)
   }
-
-  aiSyncing.value = true
-  try {
-    const result = await lyricsApi.syncWithAI({
-      track_id: String(trackId),
-      plain_text: plainText,
-      track_title: form.title?.trim() || undefined,
-      artist_name: primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || undefined,
-    })
-
-    if (result?.success && result?.data?.content) {
-      form.lyrics = result.data.content
-      form.lyrics_type = 'synced'
-      toast.add({ severity: 'success', summary: 'Lyrics synced to LRC!', life: 3000 })
-    } else {
-      toast.add({ severity: 'error', summary: result?.message || 'AI sync failed', life: 5000 })
-    }
-  } catch (err: any) {
-    toast.add({
-      severity: 'error',
-      summary: 'AI sync failed',
-      detail: String(err?.message || err),
-      life: 5000,
-    })
-  } finally {
-    aiSyncing.value = false
-  }
-}
-
-/**
- * Reviews existing LRC lyrics using OpenRouter AI to fix
- * spelling mistakes and timing issues.
- */
-async function reviewLyricsWithAI() {
-  const trackId = props.track?.id
-  if (!trackId) {
-    toast.add({
-      severity: 'warn',
-      summary: 'Save the track first before using AI review',
-      life: 5000,
-    })
-    return
-  }
-
-  const currentLRC = form.lyrics?.trim()
-  if (!currentLRC) {
-    toast.add({
-      severity: 'warn',
-      summary: 'Add lyrics first, then click Review with AI',
-      life: 5000,
-    })
-    return
-  }
-
-  aiReviewing.value = true
-  try {
-    const result = await lyricsApi.reviewWithAI({
-      track_id: String(trackId),
-      existing_lrc: currentLRC,
-      track_title: form.title?.trim() || undefined,
-      artist_name: primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || undefined,
-    })
-
-    if (result?.success && result?.data?.content) {
-      form.lyrics = result.data.content
-      form.lyrics_type = 'synced'
-      toast.add({ severity: 'success', summary: 'Lyrics reviewed and fixed!', life: 3000 })
-    } else {
-      toast.add({ severity: 'error', summary: result?.message || 'AI review failed', life: 5000 })
-    }
-  } catch (err: any) {
-    toast.add({
-      severity: 'error',
-      summary: 'AI review failed',
-      detail: String(err?.message || err),
-      life: 5000,
-    })
-  } finally {
-    aiReviewing.value = false
-  }
+  form.uploadedAudioPreviewUrl = null
+  emit('cancel')
+  internalVisible.value = false
 }
 
 async function fetchCoverFromiTunes() {
@@ -1547,19 +1455,136 @@ async function fetchCoverFromiTunes() {
   }
 }
 
-function closeDialog() {
-  // Stop audio preview if playing
-  if (audioPreviewPlaying.value) {
-    audioPreviewPlaying.value = false
+function onAudioPreviewEnded() {
+  audioPreviewPlaying.value = false
+  audioPreviewCurrent.value = 0
+}
+
+function onAudioPreviewMetadata(event: Event) {
+  const audio = event.target as HTMLAudioElement
+  audioPreviewDuration.value = audio.duration || 0
+}
+
+function onAudioPreviewTimeUpdate(event: Event) {
+  const audio = event.target as HTMLAudioElement
+  audioPreviewCurrent.value = audio.currentTime
+}
+
+/**
+ * Reviews existing LRC lyrics using OpenRouter AI to fix
+ * spelling mistakes and timing issues.
+ */
+async function reviewLyricsWithAI() {
+  const trackId = props.track?.id
+  if (!trackId) {
+    toast.add({
+      life: 5000,
+      severity: 'warn',
+      summary: 'Save the track first before using AI review',
+    })
+    return
   }
-  audioPreviewUrl.value = null
-  // Revoke uploaded audio blob URL
-  if (form.uploadedAudioPreviewUrl?.startsWith('blob:')) {
-    URL.revokeObjectURL(form.uploadedAudioPreviewUrl)
+
+  const currentLRC = form.lyrics?.trim()
+  if (!currentLRC) {
+    toast.add({
+      life: 5000,
+      severity: 'warn',
+      summary: 'Add lyrics first, then click Review with AI',
+    })
+    return
   }
-  form.uploadedAudioPreviewUrl = null
-  emit('cancel')
-  internalVisible.value = false
+
+  aiReviewing.value = true
+  try {
+    const result = await lyricsApi.reviewWithAI({
+      artist_name: primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || undefined,
+      existing_lrc: currentLRC,
+      track_id: String(trackId),
+      track_title: form.title?.trim() || undefined,
+    })
+
+    if (result?.success && result?.data?.content) {
+      form.lyrics = result.data.content
+      form.lyrics_type = 'synced'
+      toast.add({ life: 3000, severity: 'success', summary: 'Lyrics reviewed and fixed!' })
+    } else {
+      toast.add({ life: 5000, severity: 'error', summary: result?.message || 'AI review failed' })
+    }
+  } catch (err: any) {
+    toast.add({
+      detail: String(err?.message || err),
+      life: 5000,
+      severity: 'error',
+      summary: 'AI review failed',
+    })
+  } finally {
+    aiReviewing.value = false
+  }
+}
+
+function seekAudioPreview(event: Event) {
+  const input = event.target as HTMLInputElement
+  const value = Number(input.value)
+  const audio = audioPreviewRef.value
+  if (audio) {
+    audio.currentTime = value
+    audioPreviewCurrent.value = value
+  }
+}
+
+/**
+ * Syncs plain-text lyrics to LRC format using OpenRouter AI.
+ * Sends the current plain lyrics to the sync endpoint,
+ * then replaces them with synced LRC content.
+ */
+async function syncLyricsWithAI() {
+  const trackId = props.track?.id
+  if (!trackId) {
+    toast.add({
+      life: 5000,
+      severity: 'warn',
+      summary: 'Save the track first before using AI sync',
+    })
+    return
+  }
+
+  const plainText = form.lyrics?.trim()
+  if (!plainText) {
+    toast.add({
+      life: 5000,
+      severity: 'warn',
+      summary: 'Type some plain lyrics first, then click Sync with AI',
+    })
+    return
+  }
+
+  aiSyncing.value = true
+  try {
+    const result = await lyricsApi.syncWithAI({
+      artist_name: primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || undefined,
+      plain_text: plainText,
+      track_id: String(trackId),
+      track_title: form.title?.trim() || undefined,
+    })
+
+    if (result?.success && result?.data?.content) {
+      form.lyrics = result.data.content
+      form.lyrics_type = 'synced'
+      toast.add({ life: 3000, severity: 'success', summary: 'Lyrics synced to LRC!' })
+    } else {
+      toast.add({ life: 5000, severity: 'error', summary: result?.message || 'AI sync failed' })
+    }
+  } catch (err: any) {
+    toast.add({
+      detail: String(err?.message || err),
+      life: 5000,
+      severity: 'error',
+      summary: 'AI sync failed',
+    })
+  } finally {
+    aiSyncing.value = false
+  }
 }
 
 // ── Audio preview ──
@@ -1576,31 +1601,6 @@ function toggleAudioPreview() {
   } else {
     audio.pause()
     audioPreviewPlaying.value = false
-  }
-}
-
-function onAudioPreviewTimeUpdate(event: Event) {
-  const audio = event.target as HTMLAudioElement
-  audioPreviewCurrent.value = audio.currentTime
-}
-
-function onAudioPreviewMetadata(event: Event) {
-  const audio = event.target as HTMLAudioElement
-  audioPreviewDuration.value = audio.duration || 0
-}
-
-function onAudioPreviewEnded() {
-  audioPreviewPlaying.value = false
-  audioPreviewCurrent.value = 0
-}
-
-function seekAudioPreview(event: Event) {
-  const input = event.target as HTMLInputElement
-  const value = Number(input.value)
-  const audio = audioPreviewRef.value
-  if (audio) {
-    audio.currentTime = value
-    audioPreviewCurrent.value = value
   }
 }
 

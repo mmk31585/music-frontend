@@ -11,52 +11,14 @@
       </h1>
     </div>
 
-    <!-- ─────────────────────── Search Bar ─────────────────────── -->
-    <div class="relative mb-6">
-      <IconField
-        class="spring w-full rounded-full shadow-md transition-transform duration-300"
-      >
-        <InputText
-          ref="inputRef"
-          v-model="query"
-          dir="ltr"
-          type="text"
-          placeholder="What do you want to listen to?"
-          aria-label="Search tracks, artists, and albums"
-          class="w-full border-0 bg-white/4 py-3.5 pl-11 pr-14 text-sm text-white placeholder:text-white/30 focus:bg-white/6"
-          @input="onInput"
-          @keydown.enter="doSearch"
-          @focus="showRecent = true"
-          @blur="hideRecentDelayed"
-        />
-        <div v-if="query" class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-          <Button
-            v-tooltip.top="'Clear'"
-            rounded
-            text
-            severity="secondary"
-            aria-label="Clear search"
-            class="h-7! w-7! p-0! min-w-0! text-white/40 hover:text-white hover:bg-white/10"
-            @click="clearSearch"
-          >
-            <template #icon>
-              <X aria-hidden="true" class="text-xs"  />
-            </template>
-          </Button>
-        </div>
-      </IconField>
-    </div>
 
     <!-- ─────────────────── Recent Searches ─────────────────── -->
     <Transition name="fade">
       <div
         v-if="showRecent && !query && recentSearches.length && !hasSearched && !searching"
         class="mb-6 rounded-2xl border border-white/6 surface-card p-4"
-        tabindex="0"
-        @mouseenter="showRecent = true"
-        @mouseleave="showRecent = false"
-        @focusin="showRecent = true"
-        @focusout="showRecent = false"
+        role="group"
+        aria-label="Recent searches"
       >
         <div class="mb-3 flex items-center justify-between">
           <h3 class="text-sm font-bold text-white">Recent searches</h3>
@@ -476,12 +438,11 @@
 </template>
 
 <script setup lang="ts">
-import { Book, ChevronLeft, Disc3, History, Music, Play, PlayCircle, User, Users, X } from 'lucide-vue-next'
+import { Book, ChevronLeft, Disc3, History, Music, Play, PlayCircle, User, Users } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import type { ActivityItemData } from '@/components/music/ActivityItem.vue'
-import { MOOD_OPTIONS } from '@/services/api/ai/types'
 import type { SearchResult } from '@/services/api/catalog/search'
 import type { HistoryItem } from '@/services/api/history/types'
 import type { RecommendationTrack } from '@/services/api/recommendation/types'
@@ -494,24 +455,32 @@ import HomeSectionHeader from '@/components/music/home/HomeSectionHeader.vue'
 import { usePlayer } from '@/composables/player'
 import { useRecentSearches } from '@/composables/search/useRecentSearches'
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
+import { MOOD_OPTIONS } from '@/services/api/ai/types'
 import { useSearchApi } from '@/services/api/catalog/search'
 import { useHistoryApi } from '@/services/api/history'
 import { useRecommendationsApi } from '@/services/api/recommendation'
 import { useSocialApi } from '@/services/api/social'
+import { useUserAuthStore } from '@/stores/user-auth'
 import { formatDuration } from '@/utils/format'
 import { onImgError } from '@/utils/helpers'
 
 interface TrackCardItem {
-  [key: string]: unknown
   album_title?: null | string
+  albumTitle?: null | string
   artist_name?: null | string
   artistName?: null | string
+  artists?: Array<{ name: string }>
+  audio_url?: null | string
   cover_url?: null | string
   coverUrl?: null | string
   duration_seconds?: null | number
+  durationSeconds?: null | number
   id?: number | string
+  streamUrl?: null | string
   title?: null | string
   track_cover_url?: null | string
+  track_duration?: null | number
+  track_id?: number | string
   track_title?: null | string
 }
 
@@ -524,7 +493,8 @@ const recsApi = useRecommendationsApi()
 const historyApi = useHistoryApi()
 const player = usePlayer()
 const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
-function resolveUrl(url?: string | null) {
+const auth = useUserAuthStore()
+function resolveUrl(url?: null | string) {
   if (!url) return ''
   return url.startsWith('http') ? url : `${API_BASE}${url}`
 }
@@ -532,7 +502,6 @@ const { addRecentSearch, clearRecentSearches, recentSearches, removeRecentSearch
   = useRecentSearches()
 
 // ── Search state ──
-const inputRef = ref<HTMLInputElement | null>(null)
 const query = ref('')
 const lastQuery = ref('')
 const results = ref<SearchResult>({ albums: [], artists: [], playlists: [], tracks: [] })
@@ -544,8 +513,6 @@ type SearchTab = 'albums' | 'all' | 'artists' | 'tracks'
 const searchType = ref<SearchTab>('all')
 const showRecent = ref(false)
 let debounceTimer: null | ReturnType<typeof setTimeout> = null
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-let hideRecentTimer: null | ReturnType<typeof setTimeout> = null
 
 // ── Discover state ──
 const popular = ref<RecommendationTrack[]>([])
@@ -617,15 +584,6 @@ const genreWorlds = [
   { gradient: 'linear-gradient(135deg, #78350f, #92400e)', icon: '\u{1F3EE}', name: 'Traditional' },
 ]
 
-function clearSearch() {
-  query.value = ''
-  results.value = { albums: [], artists: [], playlists: [], tracks: [] }
-  hasSearched.value = false
-  hasNoResults.value = false
-  searchType.value = 'all'
-  inputRef.value?.focus()
-}
-
 // ── Search ──
 async function doSearch() {
   const q = query.value.trim()
@@ -668,29 +626,32 @@ async function doSearch() {
 async function fetchDiscover() {
   discoverLoading.value = true
   try {
-    const [popularData, forYouData, recentData, feedData, historyData] = await Promise.all([
-      recsApi.getPopular({ limit: 10 }).catch(() => null),
-      recsApi.getForYou({ limit: 10 }).catch(() => null),
-      recsApi.getRecent({ limit: 10 }).catch(() => null),
-      socialApi.getFeed({ limit: 20, types: 'upload' }).catch(() => null),
-      historyApi.getHistory({ limit: 10 }).catch(() => null),
-    ])
+    const popularData = await recsApi.getPopular({ limit: 10 }).catch(() => ({ items: null }))
     if (popularData?.items) popular.value = popularData.items
-    if (forYouData?.items) forYou.value = forYouData.items
-    if (recentData?.items) recent.value = recentData.items
-    if (feedData?.items) {
-      feed.value = feedData.items.map((item: ActivityFeedItem) => ({
-        action: item.type,
-        avatarUrl: item.user_avatar_url,
-        createdAt: item.created_at,
-        id: item.id,
-        targetName: item.target_name,
-        targetUrl: item.target_id ? `/${item.target_type}/${item.target_id}` : null,
-        userId: item.user_id,
-        userName: item.user_display_name,
-      }))
+
+    if (auth.isAuthenticated) {
+      const [forYouData, recentData, feedData, historyData] = await Promise.all([
+        recsApi.getForYou({ limit: 10 }).catch(() => null),
+        recsApi.getRecent({ limit: 10 }).catch(() => null),
+        socialApi.getFeed({ limit: 20, types: 'upload' }).catch(() => null),
+        historyApi.getHistory({ limit: 10 }).catch(() => null),
+      ])
+      if (forYouData?.items) forYou.value = forYouData.items
+      if (recentData?.items) recent.value = recentData.items
+      if (feedData?.items) {
+        feed.value = feedData.items.map((item: ActivityFeedItem) => ({
+          action: item.type,
+          avatarUrl: item.user_avatar_url,
+          createdAt: item.created_at,
+          id: item.id,
+          targetName: item.target_name,
+          targetUrl: item.target_id ? `/${item.target_type}/${item.target_id}` : null,
+          userId: item.user_id,
+          userName: item.user_display_name,
+        }))
+      }
+      if (historyData?.items) recentlyPlayed.value = historyData.items
     }
-    if (historyData?.items) recentlyPlayed.value = historyData.items
   } catch (err) {
     console.error('Failed to fetch discover data:', err)
   } finally {
@@ -698,32 +659,21 @@ async function fetchDiscover() {
   }
 }
 
-function hideRecentDelayed() {
-  hideRecentTimer = setTimeout(() => {
-    showRecent.value = false
-  }, 200)
-}
-
-function onInput() {
-  if (debounceTimer) clearTimeout(debounceTimer)
-  debounceTimer = setTimeout(() => {
-    doSearch()
-  }, 350)
-}
-
 function playAllSearchResults() {
   const tracks = filteredResults.value.tracks
   if (!tracks.length) return
-  const queue = tracks.map((t) =>
-    buildPlaybackTrack({
-      albumTitle: null,
-      artistName: t.artists?.[0]?.name || 'Unknown',
-      coverUrl: t.coverUrl || null,
-      durationSeconds: t.durationSeconds ?? null,
-      id: String(t.id),
-      title: t.title || undefined,
-    }),
-  )
+    const queue = tracks.map((t) =>
+      buildPlaybackTrack({
+        albumTitle: null,
+        artistName: t.artists?.[0]?.name || 'Unknown',
+        audio_url: t.audio_url ?? null,
+        coverUrl: t.coverUrl || null,
+        durationSeconds: t.durationSeconds ?? null,
+        id: String(t.id),
+        streamUrl: t.streamUrl ?? null,
+        title: t.title || undefined,
+      }),
+    )
   void player.setQueueAndPlay(queue, 0)
 }
 
@@ -731,10 +681,12 @@ function playHistoryItem(item: TrackCardItem) {
   void player.playTrack(
     buildPlaybackTrack({
       artist_name: item.artist_name || 'Unknown',
-      cover_url: item.track_cover_url ?? null,
-      duration_seconds: (item.track_duration as number | null) ?? null,
-      id: String(item.track_id),
-      title: item.track_title || 'Unknown',
+      audio_url: item.audio_url ?? null,
+      cover_url: item.cover_url ?? null,
+      duration_seconds: item.duration_seconds ?? null,
+      id: String(item.id),
+      streamUrl: item.streamUrl ?? null,
+      title: item.title || undefined,
     }),
   )
 }
@@ -744,9 +696,11 @@ function playTrack(track: TrackCardItem) {
     buildPlaybackTrack({
       album_title: track.album_title ?? null,
       artist_name: track.artist_name || 'Unknown',
+      audio_url: track.audio_url ?? null,
       cover_url: track.cover_url ?? null,
       duration_seconds: track.duration_seconds ?? null,
       id: String(track.id),
+      streamUrl: track.streamUrl ?? null,
       title: track.title ?? undefined,
     }),
   )

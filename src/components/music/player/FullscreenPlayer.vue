@@ -14,6 +14,7 @@
           <img
             v-if="currentTrack?.coverUrl"
             :src="currentTrack?.coverUrl"
+            alt=""
             class="transition: opacity 100ms ease h-full w-full object-cover opacity-40 md:opacity-50"
             style="filter: blur(100px) saturate(2)"
           />
@@ -85,7 +86,7 @@
         <div class="relative z-10 hidden min-h-0 flex-1 px-8 pb-6 md:flex">
           <div
             class="mx-auto flex min-h-0 w-full flex-1 transition-transform duration-300"
-            :class="activeTab === 'queue' ? 'max-w-5xl justify-center gap-12' : 'max-w-7xl gap-8'"
+            :class="activeTab === 'queue' ? 'max-w-7xl justify-center gap-12' : 'max-w-7xl gap-8 justify-center'"
           >
             <!-- LEFT: Cover + info + controls -->
             <div
@@ -95,7 +96,7 @@
               <!-- Album art -->
               <div class="relative">
                 <div
-                  class="aspect-square w-60 overflow-hidden rounded-3xl shadow-2xl transition-transform duration-700 lg:w-70"
+                  class="aspect-square w-60 overflow-hidden rounded-3xl shadow-2xl transition-transform duration-700 lg:w-90"
                   :class="isPlaying ? 'cover-glow scale-100' : 'scale-95 opacity-80'"
                 >
                   <img
@@ -113,14 +114,14 @@
                 </div>
                 <div
                   v-if="isPlaying"
-                  class="pointer-events-none absolute -inset-3 animate-pulse rounded-full border-2"
+                  class="pointer-events-none absolute -inset-0.5 animate-pulse rounded-3xl border-2"
                   :style="{ borderColor: `${palette.vibrant}33` }"
                 />
               </div>
 
               <!-- Track info -->
               <div class="w-full max-w-sm text-center">
-                <div class="flex items-center justify-center gap-3">
+                <div class="flex justify-center gap-3">
                   <div class="min-w-0">
                     <h2
                       class="max-w-70 truncate text-xl font-bold lg:text-2xl"
@@ -156,6 +157,7 @@
                   @keydown.end.prevent="seekTo(duration)"
                   @mousemove="onSeekHover"
                   @mouseleave="seekHoverTime = null"
+                  @focusout="seekHoverTime = null"
                 >
                   <div
                     class="absolute inset-x-0 h-1 rounded-full transition-transform duration-150 group-hover:h-1.5"
@@ -163,11 +165,11 @@
                   />
                   <div
                     v-if="isPlaying"
-                    class="absolute left-0 h-1 rounded-full opacity-25 transition-transform duration-150"
+                    class="absolute right-0 h-1 rounded-full opacity-25 transition-transform duration-150"
                     :style="{ width: progressPercent + '%', background: progressColor }"
                   />
                   <div
-                    class="absolute left-0 h-1 rounded-full transition-transform duration-150 group-hover:h-1.5"
+                    class="absolute right-0 h-1 rounded-full transition-transform duration-150 group-hover:h-1.5"
                     :style="{
                       width: progressPercent + '%',
                       background: progressColor,
@@ -177,7 +179,7 @@
                   <div
                     class="ease-spring absolute top-1/2 size-4 -translate-y-1/2 scale-0 rounded-full opacity-0 shadow-xl transition-transform duration-300 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100"
                     :style="{
-                      left: `calc(${progressPercent}% - 8px)`,
+                      right: `calc(${progressPercent}% - 8px)`,
                       background: progressColor,
                       boxShadow: `0 0 0 3px ${progressColor}22, 0 4px 12px rgba(0,0,0,0.5)`,
                     }"
@@ -186,7 +188,7 @@
                   <div
                     v-if="seekHoverTime !== null && seekHoverPos !== null"
                     class="bg-surface-3 text-primary border-border-default pointer-events-none absolute -top-7 z-20 rounded-md border px-2 py-1 font-mono text-[11px] tabular-nums shadow-xl transition-opacity duration-100"
-                    :style="{ left: `${seekHoverPos}px`, transform: 'translateX(-50%)' }"
+                    :style="{ left: `${seekHoverPos * 100}%`, transform: 'translateX(-50%)' }"
                   >
                     {{ formatTime(seekHoverTime) }}
                   </div>
@@ -205,19 +207,12 @@
               <div class="flex w-full max-w-sm items-center justify-center gap-1">
                 <div class="flex shrink-0 items-center gap-1">
                   <button
-                    class="flex h-9 w-9 items-center justify-center transition-transform hover:scale-110"
+                    class="flex size-6 items-center justify-center transition-transform hover:scale-110"
                     :class="liked ? 'text-aurora-pink' : 'text-tertiary hover:text-primary'"
                     :aria-label="liked ? 'Unlike' : 'Like'"
                     @click="toggleLike"
                   >
                     <component :is="liked ? Heart : Heart" aria-hidden="true" class="text-base" />
-                  </button>
-                  <button
-                    class="text-tertiary hover:text-primary flex h-9 w-9 items-center justify-center transition-transform hover:scale-110"
-                    aria-label="Add to playlist"
-                    @click="showAddToPlaylist = true"
-                  >
-                    <ListPlus aria-hidden="true" class="text-base" />
                   </button>
                 </div>
                 <div class="relative">
@@ -273,11 +268,7 @@
                     v-if="isLoadingTrack || isBuffering"
                     class="text-primary animate-spin text-xl"
                   />
-                  <component
-                    :is="isPlaying ? Pause : Play"
-                    aria-hidden="true"
-                    class="text-primary text-xl"
-                  />
+                  <component :is="isPlaying ? Pause : Play" aria-hidden="true" class="text-xl" />
                 </button>
                 <button
                   class="text-tertiary hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-200 hover:scale-110 disabled:opacity-20"
@@ -315,18 +306,18 @@
               </div>
 
               <!-- Volume -->
-              <div class="mx-auto flex w-full max-w-65 items-center gap-2">
+              <!-- <div class="mx-auto flex w-full max-w-65 items-center gap-2">
                 <button
-                  class="text-tertiary hover:text-primary flex h-8 w-8 shrink-0 items-center justify-center transition-colors"
+                  class="text-tertiary hover:text-primary flex h-7 w-7 shrink-0 items-center justify-center transition-colors"
                   :aria-label="muted ? 'Unmute' : 'Mute'"
                   @click="toggleMute"
                 >
                   <component :is="muted ? VolumeOff : Volume2" aria-hidden="true" class="text-xs" />
                 </button>
-                <div class="group/vol relative flex h-4 flex-1 items-center">
+                <div class="group/vol relative flex h-7 flex-1 items-center">
                   <div class="bg-surface-active absolute inset-x-0 h-0.5 rounded-full" />
                   <div
-                    class="absolute left-0 h-0.5 rounded-full transition-transform"
+                    class="absolute right-0 h-0.5 rounded-full transition-transform"
                     :style="{
                       width: `${muted ? 0 : Number(volume) * 100}%`,
                       background: progressColor,
@@ -334,7 +325,6 @@
                   />
                   <Slider
                     :model-value="muted ? 0 : volume"
-                    @update:model-value="onVolume"
                     :min="0"
                     :max="1"
                     :step="0.01"
@@ -342,161 +332,125 @@
                     aria-label="Volume"
                   />
                 </div>
-                <button
-                  class="text-tertiary hover:text-primary flex h-8 w-8 shrink-0 items-center justify-center transition-colors"
-                  aria-label="Toggle lyrics"
-                  @click="activeTab = activeTab === 'lyrics' ? 'now-playing' : 'lyrics'"
-                >
-                  <AlignLeft aria-hidden="true" class="text-xs" />
-                </button>
-              </div>
+              </div> -->
             </div>
 
-            <!-- RIGHT: Lyrics / Queue panel (desktop only) -->
-            <div
-              class="flex min-h-0 flex-col transition-transform duration-300 md:pl-6"
-              :class="activeTab === 'lyrics' ? 'flex-1' : 'w-85 shrink-0'"
-            >
-              <!-- ── LYRICS / WAVE ── -->
-              <div v-if="activeTab === 'lyrics'" class="flex min-h-0 flex-1 flex-col">
-                <div
-                  v-if="lyricsLoading"
-                  class="flex h-full flex-col items-center justify-center gap-3"
-                >
-                  <div class="shimmer bg-surface-overlay h-4 w-48 rounded" />
-                  <div class="shimmer bg-surface-overlay/60 h-4 w-36 rounded" />
-                  <div class="shimmer bg-surface-overlay/50 h-4 w-40 rounded" />
-                </div>
-                <SyncedLyrics
-                  v-else-if="parsedLines.length > 0"
-                  :lines="parsedLines"
-                  :current-time="currentTime"
-                  :duration="duration"
-                  :active-color="palette.vibrant"
-                  :muted-color="palette.muted"
-                  :language="lyricsLanguage"
-                  @seek="seekTo"
-                />
-                <div v-else class="flex h-full flex-col items-center justify-center gap-6">
-                  <div
-                    class="wave-visualizer flex h-16 items-end gap-0.75"
-                    :style="{ '--wave-color': palette.vibrant }"
-                  >
-                    <span
-                      v-for="i in 32"
-                      :key="i"
-                      class="wave-bar w-0.75 rounded-full"
-                      :style="{
-                        animationDelay: `${i * 0.08}s`,
-                        height: `${20 + Math.sin(i * 0.7) * 30 + 30}%`,
-                        background: palette.vibrant || 'var(--accent)',
-                      }"
-                    />
-                  </div>
-                  <p class="text-muted text-xs">No synced lyrics available</p>
-                </div>
+            <!-- LYRICS TAB -->
+            <div v-if="activeTab === 'lyrics'&&(parsedLines.length > 0||lyricsLoading)" class="flex min-h-0 flex-1 flex-col">
+              <!-- Loading -->
+              <div
+                v-if="lyricsLoading"
+                class="flex h-full flex-col items-center justify-center gap-3"
+              >
+                <div class="shimmer bg-surface-overlay h-4 w-48 rounded" />
+                <div class="shimmer bg-surface-overlay/60 h-4 w-36 rounded" />
+                <div class="shimmer bg-surface-overlay/50 h-4 w-40 rounded" />
               </div>
 
-              <!-- ── QUEUE ── -->
-              <div v-else class="flex min-h-0 flex-1 flex-col">
+              <!-- Lyrics available -->
+              <SyncedLyrics
+                v-else-if="parsedLines.length > 0"
+                :lines="parsedLines"
+                :current-time="currentTime"
+                :duration="duration"
+                :active-color="palette.vibrant"
+                :muted-color="palette.muted"
+                :language="lyricsLanguage"
+                @seek="seekTo"
+              />
+            </div>
+
+            <!-- QUEUE TAB -->
+            <div v-else-if="activeTab === 'queue'" class="flex min-h-0 flex-1 flex-col">
+              <div
+                v-if="playerStore.queue.length > 0"
+                class="scroll-thin flex-1 overflow-y-auto pr-1"
+              >
+                <!-- Up next badge -->
                 <div
-                  v-if="playerStore.queue.length > 0"
-                  class="scroll-thin flex-1 overflow-y-auto pr-1"
+                  class="text-muted flex items-center gap-2 px-1 pb-3 text-[10px] font-semibold tracking-wider uppercase"
                 >
-                  <!-- Up next badge -->
-                  <div
-                    class="text-muted flex items-center gap-2 px-1 pb-3 text-[10px] font-semibold tracking-wider uppercase"
+                  <ArrowDown aria-hidden="true" class="text-[9px]" />
+                  Queue
+                  <span
+                    class="bg-surface-active text-tertiary flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold"
+                    >{{ playerStore.queue.length }}</span
                   >
-                    <ArrowDown aria-hidden="true" class="text-[9px]" />
-                    Queue
-                    <span
-                      class="bg-surface-active text-tertiary flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold"
-                      >{{ playerStore.queue.length }}</span
-                    >
-                    <ArrowUpDown
-                      v-if="shuffleMode !== 'off'"
-                      aria-hidden="true"
-                      class="text-aurora-purple ml-auto text-[9px]"
-                      title="Shuffle is on — actual next track is from shuffle order, not queue order"
-                    />
-                  </div>
-                  <draggable
-                    :list="localQueue"
-                    item-key="id"
-                    handle=".drag-handle"
-                    animation="200"
-                    ghost-class="opacity-30"
-                    class="space-y-1"
-                    @end="onReorder"
-                  >
-                    <template #item="{ element: track, index }">
-                      <div
-                        class="group flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-transform duration-200"
-                        :class="
-                          index === 0
-                            ? 'bg-surface-overlay ring-border-subtle ring-1'
-                            : 'hover:bg-surface-overlay/60'
-                        "
-                        @click="playQueueItem(index)"
-                      >
-                        <span
-                          class="drag-handle text-secondary hover:text-primary/60 me-3 flex w-5 cursor-grab items-center justify-center transition-colors active:cursor-grabbing"
-                        >
-                          <Menu aria-hidden="true" class="text-xs" />
-                        </span>
-                        <div
-                          class="bg-surface-active ring-border-subtle relative h-10 w-10 shrink-0 overflow-hidden rounded-lg shadow-md ring-1"
-                        >
-                          <img
-                            v-if="track.coverUrl"
-                            :src="track.coverUrl"
-                            :alt="track.title"
-                            class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
-                            loading="lazy"
-                            @error="onImgError"
-                          />
-                          <div v-else class="flex h-full items-center justify-center">
-                            <Music aria-hidden="true" class="text-muted text-xs" />
-                          </div>
-                          <div
-                            class="bg-bg-overlay/0 group-hover:bg-bg-overlay/30 absolute inset-0 flex items-center justify-center transition-transform duration-200"
-                          >
-                            <Play
-                              aria-hidden="true"
-                              class="text-primary text-sm opacity-0 drop-shadow-lg transition-transform duration-200 group-hover:opacity-100"
-                            />
-                          </div>
-                        </div>
-                        <div class="min-w-0 flex-1">
-                          <p
-                            class="text-primary/90 group-hover:text-primary truncate text-sm font-medium transition-colors"
-                          >
-                            {{ track.title }}
-                          </p>
-                          <p class="text-tertiary truncate text-xs">{{ track.artistName }}</p>
-                        </div>
-                        <span
-                          class="text-muted group-hover:text-secondary shrink-0 font-mono text-[10px] tabular-nums transition-colors"
-                        >
-                          {{ formatTime(track.durationSeconds ?? 0) }}
-                        </span>
-                        <button
-                          type="button"
-                          class="text-muted hover:bg-surface-active hover:text-primary/60 flex h-7 w-7 items-center justify-center rounded-full opacity-0 group-hover:opacity-100 active:scale-90"
-                          aria-label="Remove from queue"
-                          @click.stop="removeFromQueue(index)"
-                        >
-                          <X aria-hidden="true" class="text-[10px]" />
-                        </button>
-                      </div>
-                    </template>
-                  </draggable>
+                  <ArrowUpDown
+                    v-if="shuffleMode !== 'off'"
+                    aria-hidden="true"
+                    class="text-aurora-purple ml-auto text-[9px]"
+                    title="Shuffle is on — actual next track is from shuffle order, not queue order"
+                  />
                 </div>
-                <div v-else class="flex h-full items-center justify-center">
-                  <div class="flex flex-col items-center gap-2">
-                    <List aria-hidden="true" class="text-secondary text-lg" />
-                    <p class="text-muted text-xs">Queue is empty</p>
-                  </div>
+                <draggable
+                  :list="localQueue"
+                  item-key="id"
+                  handle=".drag-handle"
+                  animation="200"
+                  ghost-class="opacity-30"
+                  class="space-y-1"
+                  @end="onReorder"
+                >
+                  <template #item="{ element: track, index }">
+                    <div
+                      role="button"
+                      tabindex="0"
+                      class="group flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-transform duration-200"
+                      :class="index === 0 ? 'bg-surface-600' : 'hover:bg-surface-700/40'"
+                      @click="playQueueItem(index)"
+                      @keydown.enter="playQueueItem(index)"
+                      @keydown.space.prevent="playQueueItem(index)"
+                    >
+                      <span
+                        class="drag-handle text-secondary hover:text-primary/60 me-3 flex w-5 cursor-grab items-center justify-center transition-colors active:cursor-grabbing"
+                      >
+                        <Menu aria-hidden="true" class="text-xs" />
+                      </span>
+                      <div
+                        class="bg-surface-300 ring-border-subtle relative h-10 w-10 shrink-0 overflow-hidden rounded-lg shadow-md ring-1"
+                      >
+                        <img
+                          v-if="track.coverUrl"
+                          :src="track.coverUrl"
+                          :alt="track.title"
+                          class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                          loading="lazy"
+                          @error="onImgError"
+                        />
+                        <div v-else class="flex h-full items-center justify-center">
+                          <Music aria-hidden="true" class="text-muted text-xs" />
+                        </div>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <p
+                          class="text-primary/90 group-hover:text-primary truncate text-sm font-medium transition-colors"
+                        >
+                          {{ track.title }}
+                        </p>
+                        <p class="text-tertiary truncate text-xs">{{ track.artistName }}</p>
+                      </div>
+                      <span
+                        class="text-muted group-hover:text-secondary shrink-0 font-mono text-[10px] tabular-nums transition-colors"
+                      >
+                        {{ formatTime(track.durationSeconds ?? 0) }}
+                      </span>
+                      <button
+                        type="button"
+                        class="text-muted hover:bg-surface-active hover:text-primary/60 flex h-7 w-7 items-center justify-center rounded-full opacity-0 group-hover:opacity-100 active:scale-90"
+                        aria-label="Remove from queue"
+                        @click.stop="removeFromQueue(index)"
+                      >
+                        <X aria-hidden="true" class="text-[10px]" />
+                      </button>
+                    </div>
+                  </template>
+                </draggable>
+              </div>
+              <div v-else class="flex h-full items-center justify-center">
+                <div class="flex flex-col items-center gap-2">
+                  <List aria-hidden="true" class="text-secondary text-lg" />
+                  <p class="text-muted text-xs">Queue is empty</p>
                 </div>
               </div>
             </div>
@@ -538,7 +492,7 @@
             <div class="flex flex-col items-center pt-4">
               <div class="relative">
                 <div
-                  class="aspect-square w-[min(200px,45vw)] overflow-hidden rounded-2xl shadow-2xl transition-transform duration-700"
+                  class="aspect-square w-[min(250px,70vw)] overflow-hidden rounded-2xl shadow-2xl transition-transform duration-700"
                   :class="isPlaying ? 'cover-glow scale-100' : 'scale-95 opacity-80'"
                 >
                   <CoverImage
@@ -557,7 +511,7 @@
                 </div>
                 <div
                   v-if="isPlaying"
-                  class="pointer-events-none absolute -inset-3 animate-pulse rounded-full border-2"
+                  class="pointer-events-none absolute -inset-0.5 animate-pulse rounded-3xl border-2"
                   :style="{ borderColor: `${palette.vibrant}33` }"
                 />
               </div>
@@ -577,46 +531,34 @@
                     {{ currentTrack?.artistName }}
                   </p>
                 </div>
-                <div class="flex shrink-0 items-center gap-0.5">
-                  <button
-                    class="flex h-8 w-8 items-center justify-center transition-transform hover:scale-110"
-                    :class="liked ? 'text-aurora-pink' : 'text-tertiary hover:text-primary'"
-                    :aria-label="liked ? 'Unlike' : 'Like'"
-                    @click="toggleLike"
-                  >
-                    <component :is="liked ? Heart : Heart" aria-hidden="true" class="text-sm" />
-                  </button>
-                </div>
               </div>
             </div>
 
             <!-- ── Mobile lyrics (between cover and controls) ── -->
-            <div class="mt-4 flex min-h-15 w-full items-center justify-center px-2">
-              <div v-if="lyricsLoading" class="shimmer bg-surface-overlay h-5 w-56 rounded" />
+            <div
+              class="relative mt-4 flex min-h-8 w-full flex-col items-center justify-center gap-3 px-3 sm:min-h-22"
+            >
+              <div
+                v-if="lyricsLoading"
+                class="shimmer bg-surface-overlay h-5 w-44 max-w-full rounded"
+              />
+
               <template v-else-if="activeLineText">
-                <div class="text-center transition-transform duration-700 ease-out">
+                <div
+                  class="flex w-full items-center justify-center transition-transform duration-700 ease-out"
+                >
                   <p
-                    class="text-lg leading-relaxed font-bold transition-transform duration-500"
-                    :style="{ color: palette.vibrant, textShadow: `0 0 40px ${palette.vibrant}44` }"
+                    :dir="lyricsDirection"
+                    class="max-w-full text-center text-base leading-relaxed font-bold transition-transform duration-500 sm:text-lg"
+                    :class="lyricsDirection === 'rtl' ? 'font-normal' : ''"
+                    :style="{
+                      color: palette.vibrant,
+                      textShadow: `0 0 30px ${palette.vibrant}44`,
+                    }"
                   >
-                    {{ activeLineText }}
+                    <bdi class="wrap-break-word whitespace-pre-wrap">{{ activeLineText }}</bdi>
                   </p>
                 </div>
-                <div
-                  v-if="parsedLines.length > 1"
-                  class="absolute bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-1"
-                >
-                  <span
-                    v-for="dot in Math.min(parsedLines.length, 7)"
-                    :key="dot"
-                    class="h-1 rounded-full transition-transform duration-300"
-                    :class="dot - 1 === activeLineIdx ? 'w-3 opacity-80' : 'w-1 opacity-20'"
-                    :style="{ background: dot - 1 === activeLineIdx ? palette.vibrant : '#fff' }"
-                  />
-                </div>
-              </template>
-              <template v-else>
-                <p class="text-muted text-center text-sm">No synced lyrics</p>
               </template>
             </div>
 
@@ -641,6 +583,7 @@
                 @keydown.end.prevent="seekTo(duration)"
                 @mousemove="onSeekHoverMobile"
                 @mouseleave="mobileSeekHoverTime = null"
+                @focusout="mobileSeekHoverTime = null"
               >
                 <div class="bg-surface-active absolute inset-x-0 h-1 rounded-full" />
                 <div
@@ -679,10 +622,20 @@
             </div>
 
             <!-- Playback controls (mobile) -->
-            <div class="mt-3 flex items-center justify-center gap-2">
+            <div class="mt-3 flex items-center justify-center gap-4">
+              <div class="flex shrink-0 items-center gap-0.5">
+                <button
+                  class="flex items-center justify-center transition-transform hover:scale-110"
+                  :class="liked ? 'text-aurora-pink' : 'text-tertiary hover:text-primary'"
+                  :aria-label="liked ? 'Unlike' : 'Like'"
+                  @click="toggleLike"
+                >
+                  <component :is="liked ? Heart : Heart" aria-hidden="true" class="text-sm" />
+                </button>
+              </div>
               <button
                 data-shuffle-btn
-                class="text-tertiary hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition-transform active:scale-90"
+                class="text-tertiary hover:text-primary flex size-6 items-center justify-center rounded-full transition-transform active:scale-90"
                 :class="shuffleMode !== 'off' ? 'text-aurora-purple' : ''"
                 aria-label="Shuffle"
                 @click="openShuffleMenu($event)"
@@ -690,7 +643,7 @@
                 <ArrowUpDown aria-hidden="true" class="text-sm" />
               </button>
               <button
-                class="text-tertiary hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition-transform active:scale-90"
+                class="text-tertiary hover:text-primary flex size-6 items-center justify-center rounded-full transition-transform active:scale-90"
                 :disabled="!hasPrevious"
                 aria-label="Previous track"
                 @click="playPrevious"
@@ -698,7 +651,7 @@
                 <SkipBack aria-hidden="true" class="text-lg" />
               </button>
               <button
-                class="flex h-12 w-12 items-center justify-center rounded-full shadow-2xl transition-transform active:scale-90"
+                class="flex size-15 items-center justify-center rounded-full shadow-2xl transition-transform active:scale-90"
                 :style="{ background: progressColor }"
                 :disabled="!currentTrack || isLoadingTrack"
                 :aria-label="
@@ -714,11 +667,11 @@
                 <component
                   :is="isPlaying ? Pause : Play"
                   aria-hidden="true"
-                  class="text-primary ml-0.5 text-lg"
+                  class="ml-0.5 text-xl"
                 />
               </button>
               <button
-                class="text-tertiary hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition-transform active:scale-90"
+                class="text-tertiary hover:text-primary flex size-6 items-center justify-center rounded-full transition-transform active:scale-90"
                 :disabled="!hasNext"
                 aria-label="Next track"
                 @click="playNext"
@@ -727,47 +680,13 @@
               </button>
               <button
                 data-repeat-btn
-                class="text-tertiary hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition-transform active:scale-90"
+                class="text-tertiary hover:text-primary flex size-6 items-center justify-center rounded-full transition-transform active:scale-90"
                 :class="repeatMode !== 'off' ? 'text-aurora-pink' : ''"
                 aria-label="Repeat"
                 @click="openRepeatMenu($event)"
               >
                 <RefreshCw aria-hidden="true" class="text-sm" />
               </button>
-            </div>
-
-            <!-- Volume row -->
-            <div class="mx-auto mt-3 mb-4 flex w-full max-w-60 items-center gap-2">
-              <button
-                class="text-tertiary hover:text-primary flex h-7 w-7 shrink-0 items-center justify-center"
-                :aria-label="muted ? 'Unmute' : 'Mute'"
-                @click="toggleMute"
-              >
-                <component
-                  :is="muted ? VolumeOff : Volume2"
-                  aria-hidden="true"
-                  class="text-[10px]"
-                />
-              </button>
-              <div class="relative flex h-3 flex-1 items-center">
-                <div class="bg-surface-active absolute inset-x-0 h-0.5 rounded-full" />
-                <div
-                  class="absolute left-0 h-0.5 rounded-full"
-                  :style="{
-                    width: `${muted ? 0 : Number(volume) * 100}%`,
-                    background: progressColor,
-                  }"
-                />
-                <Slider
-                  :model-value="muted ? 0 : volume"
-                  @update:model-value="onVolume"
-                  :min="0"
-                  :max="1"
-                  :step="0.01"
-                  class="absolute inset-0 z-10 w-full"
-                  aria-label="Volume"
-                />
-              </div>
             </div>
           </div>
         </div>
@@ -781,7 +700,7 @@
               role="menu"
               aria-label="Select shuffle mode"
               tabindex="0"
-              class="shuffle-menu border-border-default bg-surface-raised fixed z-9999 min-w-37.5 rounded-xl border p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
+              class="shuffle-menu border-border-default bg-surface-700 fixed z-9999 min-w-37.5 rounded-xl border p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
               :style="shuffleMenuPos"
               @keydown="onMenuKeydown($event, 'shuffle')"
             >
@@ -820,7 +739,7 @@
               role="menu"
               aria-label="Select repeat mode"
               tabindex="0"
-              class="repeat-menu border-border-default bg-surface-raised fixed z-9999 min-w-32.5 rounded-xl border p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
+              class="repeat-menu border-border-default bg-surface-700 fixed z-9999 min-w-32.5 rounded-xl border p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
               :style="repeatMenuPos"
               @keydown="onMenuKeydown($event, 'repeat')"
             >
@@ -874,7 +793,6 @@ import {
   ExternalLink,
   Heart,
   List,
-  ListPlus,
   Loader2,
   Menu,
   Music,
@@ -883,9 +801,6 @@ import {
   RefreshCw,
   SkipBack,
   SkipForward,
-  Volume2,
-  VolumeOff,
-  X,
 } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import draggable from 'vuedraggable'
@@ -972,14 +887,18 @@ const {
   isBuffering,
   isLoadingTrack,
   isPlaying,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   muted,
   playNext,
   playPrevious,
   repeatMode,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   setVolume,
   shuffleMode,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   toggleMute,
   togglePlayPause,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   volume,
 } = pc
 
@@ -1055,7 +974,14 @@ function onMenuKeydown(e: KeyboardEvent, type: 'repeat' | 'shuffle') {
     }
   }
 }
+const lyricsDirection = computed<'ltr' | 'rtl'>(() => {
+  const lang = lyricsLanguage.value?.trim().toLowerCase()
 
+  const rtlLanguages =
+    /^(fa|fas|far|persian|farsi|ar|ara|arabic|ur|urd|urdu|he|heb|hebrew|ps|pus|pashto|sd|sindhi|ug|uyghur|yi|yiddish)([-_].*)?$/
+
+  return rtlLanguages.test(lang ?? '') ? 'rtl' : 'ltr'
+})
 function openRepeatMenu(e: MouseEvent) {
   const btn = e.currentTarget as HTMLElement
   const rect = btn.getBoundingClientRect()
@@ -1104,9 +1030,8 @@ function onSeekHover(e: MouseEvent) {
   const el = progressRef.value
   if (!el || !duration.value) return
   const rect = el.getBoundingClientRect()
-  const x = e.clientX - rect.left
-  const ratio = Math.max(0, Math.min(1, x / rect.width))
-  seekHoverTime.value = ratio * duration.value
+  const x = Math.max(0, Math.min(1, rect.right - e.clientX))
+  seekHoverTime.value = x * duration.value
   seekHoverPos.value = x
 }
 
@@ -1118,9 +1043,8 @@ function onSeekHoverMobile(e: MouseEvent) {
   const el = progressRefMobile.value
   if (!el || !duration.value) return
   const rect = el.getBoundingClientRect()
-  const x = e.clientX - rect.left
-  const ratio = Math.max(0, Math.min(1, x / rect.width))
-  mobileSeekHoverTime.value = ratio * duration.value
+  const x = Math.max(0, Math.min(1, rect.right - e.clientX))
+  mobileSeekHoverTime.value = x * duration.value
   mobileSeekHoverPos.value = x
 }
 
@@ -1162,16 +1086,12 @@ function getProgressEl() {
   return progressRef.value || progressRefMobile.value
 }
 
-function onVolume(val: number | number[]) {
-  setVolume(typeof val === 'number' ? val : (val[0] ?? 0))
-}
-
 function seek(e: KeyboardEvent | MouseEvent | Touch) {
   const el = getProgressEl()
   if (!el || !duration.value) return
   const rect = el.getBoundingClientRect()
   const clientX = 'clientX' in e ? e.clientX : 0
-  const ratio = (clientX - rect.left) / rect.width
+  const ratio = Math.max(0, Math.min(1, (rect.right - clientX) / rect.width))
   seekTo(ratio * duration.value)
 }
 
