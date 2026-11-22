@@ -1,8 +1,11 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+
 import { useUserAuthStore } from '@/stores'
-import { navSections } from './navigation'
+
 import type { NavSection } from './types'
+
+import { navSections } from './navigation'
 
 export function useNavigation() {
   const route = useRoute()
@@ -35,5 +38,5 @@ export function useNavigation() {
     return null
   })
 
-  return { visibleSections, activeNavId }
+  return { activeNavId, visibleSections }
 }

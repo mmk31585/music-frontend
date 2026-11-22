@@ -39,18 +39,18 @@ import { Music, Play } from 'lucide-vue-next'
 import { computed } from 'vue'
 
 interface QuickPlayItem {
-  cover_url?: string | null
-  coverUrl?: string | null
-  title?: string | null
-  track_title?: string | null
-  artist_name?: string | null
-  artistName?: string | null
+  artist_name?: null | string
+  artistName?: null | string
+  cover_url?: null | string
+  coverUrl?: null | string
+  title?: null | string
+  track_title?: null | string
 }
 
 const props = defineProps<{
-  item: QuickPlayItem
-  isPlaying?: boolean
   delay?: number
+  isPlaying?: boolean
+  item: QuickPlayItem
 }>()
 
 defineEmits<{

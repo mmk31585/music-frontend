@@ -72,16 +72,16 @@
 import { computed } from 'vue'
 
 export interface ActivityItemData {
+  action: string
+  actionType?: null | string
+  avatarUrl?: null | string
+  createdAt?: null | string
   id: string
+  targetName?: null | string
+  targetUrl?: null | string
+  timeAgo?: null | string
   userId: string
   userName: string
-  avatarUrl?: string | null
-  action: string
-  targetName?: string | null
-  targetUrl?: string | null
-  actionType?: string | null
-  timeAgo?: string | null
-  createdAt?: string | null
 }
 
 const props = defineProps<{

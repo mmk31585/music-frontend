@@ -11,26 +11,27 @@
       v-if="showScroll && !isAtStart"
       type="button"
       aria-label="Scroll left"
-      class="absolute top-1/2 -left-3 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-bg-overlay/80 text-primary shadow-lg transition hover:bg-bg-overlay/90"
+      class="bg-bg-overlay/80 text-primary hover:bg-bg-overlay/90 absolute top-1/2 -left-3 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full shadow-lg transition"
       @click="scroll(-300)"
     >
-      <ChevronLeft aria-hidden="true" class="text-sm"  />
+      <ChevronLeft aria-hidden="true" class="text-sm" />
     </button>
     <button
       v-if="showScroll && !isAtEnd"
       type="button"
       aria-label="Scroll right"
-      class="absolute top-1/2 -right-3 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-bg-overlay/80 text-primary shadow-lg transition hover:bg-bg-overlay/90"
+      class="bg-bg-overlay/80 text-primary hover:bg-bg-overlay/90 absolute top-1/2 -right-3 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full shadow-lg transition"
       @click="scroll(300)"
     >
-      <ChevronRight aria-hidden="true" class="text-sm"  />
+      <ChevronRight aria-hidden="true" class="text-sm" />
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
-import { ref, onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
+
 import { useSwipe } from '@/composables'
 
 defineProps<{ showScroll?: boolean }>()
@@ -43,22 +44,27 @@ function checkScroll() {
   if (!carouselRef.value) return
   isAtStart.value = carouselRef.value.scrollLeft <= 10
   isAtEnd.value =
-    carouselRef.value.scrollLeft >= carouselRef.value.scrollWidth - carouselRef.value.clientWidth - 10
+    carouselRef.value.scrollLeft >=
+    carouselRef.value.scrollWidth - carouselRef.value.clientWidth - 10
 }
 
 function scroll(amount: number) {
-  carouselRef.value?.scrollBy({ left: amount, behavior: 'smooth' })
+  carouselRef.value?.scrollBy({ behavior: 'smooth', left: amount })
 }
 
 function scrollTo(dir: 'next' | 'prev') {
   if (!carouselRef.value) return
   const amount = dir === 'next' ? carouselRef.value.clientWidth : -carouselRef.value.clientWidth
-  carouselRef.value.scrollBy({ left: amount, behavior: 'smooth' })
+  carouselRef.value.scrollBy({ behavior: 'smooth', left: amount })
 }
 
-useSwipe({ element: carouselRef, onSwipeLeft: () => scrollTo('next'), onSwipeRight: () => scrollTo('prev') })
+useSwipe({
+  element: carouselRef,
+  onSwipeLeft: () => scrollTo('next'),
+  onSwipeRight: () => scrollTo('prev'),
+})
 
-let observer: ResizeObserver | null = null
+let observer: null | ResizeObserver = null
 
 onMounted(() => {
   carouselRef.value?.addEventListener('scroll', checkScroll)

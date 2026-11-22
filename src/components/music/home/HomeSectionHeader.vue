@@ -25,10 +25,10 @@
 <script setup lang="ts">
 import { ChevronLeft } from 'lucide-vue-next'
 defineProps<{
-  title: string
   eyebrow?: string
-  subtitle?: string
-  seeAllRoute?: string
   seeAllLabel?: string
+  seeAllRoute?: string
+  subtitle?: string
+  title: string
 }>()
 </script>

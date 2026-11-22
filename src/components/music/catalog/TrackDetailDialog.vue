@@ -166,33 +166,34 @@
 <script setup lang="ts">
 import { Book, Clock, Disc3, Heart, List, Pause, Play, Share2, User } from 'lucide-vue-next'
 import { computed } from 'vue'
+
 import { usePlayer } from '@/composables/player'
-import { buildPlaybackTrack } from '@/factories/playbackTrack'
 import { useSocialShare } from '@/composables/social'
-import { onImgError } from '@/utils/helpers'
+import { buildPlaybackTrack } from '@/factories/playbackTrack'
 import { formatDuration } from '@/utils/format'
+import { onImgError } from '@/utils/helpers'
 
 interface GenreItem {
-  id?: string | number
-  name?: string
   [key: string]: unknown
+  id?: number | string
+  name?: string
 }
 
 const props = withDefaults(
   defineProps<{
-    visible: boolean
-    trackId: string
-    title: string
-    artistName?: string | null
-    artistId?: string | number | null
-    albumTitle?: string | null
-    albumId?: string | number | null
-    coverUrl?: string | null
-    durationSeconds?: number | null
+    albumId?: null | number | string
+    albumTitle?: null | string
+    artistId?: null | number | string
+    artistName?: null | string
+    coverUrl?: null | string
+    durationSeconds?: null | number
     explicit?: boolean
-    playCount?: number | null
     genres?: GenreItem[]
     liked?: boolean
+    playCount?: null | number
+    title: string
+    trackId: string
+    visible: boolean
   }>(),
   {
     genres: () => [],
@@ -200,8 +201,8 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  'update:visible': [value: boolean]
   'toggle-like': []
+  'update:visible': [value: boolean]
 }>()
 
 const player = usePlayer()
@@ -209,14 +210,34 @@ const { copyLink } = useSocialShare()
 
 const isCurrentTrack = computed(() => player.currentTrack.value?.id === props.trackId)
 
-function handlePlay() {
+function addToQueue() {
   const pb = buildPlaybackTrack({
-    id: props.trackId,
-    title: props.title,
-    artist_name: props.artistName || 'Unknown',
     album_title: props.albumTitle || null,
+    artist_name: props.artistName || 'Unknown',
     cover_url: props.coverUrl || null,
     duration_seconds: props.durationSeconds ?? null,
+    id: props.trackId,
+    title: props.title,
+  })
+  player.updateQueue([...player.queue.value, pb])
+  emit('update:visible', false)
+}
+
+function formatCount(count?: null | number): string {
+  if (!count) return '0'
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`
+  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`
+  return String(count)
+}
+
+function handlePlay() {
+  const pb = buildPlaybackTrack({
+    album_title: props.albumTitle || null,
+    artist_name: props.artistName || 'Unknown',
+    cover_url: props.coverUrl || null,
+    duration_seconds: props.durationSeconds ?? null,
+    id: props.trackId,
+    title: props.title,
   })
   if (isCurrentTrack.value && player.isPlaying.value) {
     player.pause()
@@ -226,33 +247,13 @@ function handlePlay() {
   emit('update:visible', false)
 }
 
-function addToQueue() {
-  const pb = buildPlaybackTrack({
-    id: props.trackId,
-    title: props.title,
-    artist_name: props.artistName || 'Unknown',
-    album_title: props.albumTitle || null,
-    cover_url: props.coverUrl || null,
-    duration_seconds: props.durationSeconds ?? null,
-  })
-  player.updateQueue([...player.queue.value, pb])
-  emit('update:visible', false)
-}
-
 function shareTrack() {
   copyLink({
+    artistName: props.artistName,
+    coverUrl: props.coverUrl,
     id: props.trackId,
     title: props.title,
     type: 'track',
-    artistName: props.artistName,
-    coverUrl: props.coverUrl,
   })
-}
-
-function formatCount(count?: number | null): string {
-  if (!count) return '0'
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`
-  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`
-  return String(count)
 }
 </script>

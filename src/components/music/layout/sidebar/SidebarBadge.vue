@@ -12,16 +12,16 @@
 import { computed } from 'vue'
 
 const props = defineProps<{
-  value?: string | number | null
-  variant?: 'default' | 'new' | 'count'
+  value?: null | number | string
+  variant?: 'count' | 'default' | 'new'
 }>()
 
 const badgeClass = computed(() => {
   switch (props.variant) {
-    case 'new':
-      return 'bg-accent-subtle text-accent'
     case 'count':
       return 'bg-surface-active text-secondary'
+    case 'new':
+      return 'bg-accent-subtle text-accent'
     default:
       return 'bg-surface-active text-secondary'
   }

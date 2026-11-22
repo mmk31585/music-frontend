@@ -1,12 +1,12 @@
 <template>
   <div
-    class="group grid grid-cols-[48px_1fr_auto] items-center gap-4 rounded-xl px-3 py-2.5 transition-colors duration-200 hover:bg-surface-active"
+    class="group hover:bg-surface-active grid grid-cols-[48px_1fr_auto] items-center gap-4 rounded-xl px-3 py-2.5 transition-colors duration-200"
     :class="isCurrent ? 'bg-surface-active shadow-[inset_3px_0_0_var(--accent)]' : ''"
     @contextmenu.prevent="openContextMenu"
   >
     <button
       type="button"
-      class="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-surface-active text-primary transition-transform transition-colors duration-200 hover:scale-105 hover:bg-accent hover:text-black disabled:cursor-wait disabled:opacity-70"
+      class="bg-surface-active text-primary hover:bg-accent relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl transition-colors transition-transform duration-200 hover:scale-105 hover:text-black disabled:cursor-wait disabled:opacity-70"
       :disabled="loadingThisTrack"
       @click="handlePlay"
     >
@@ -20,7 +20,7 @@
       />
 
       <span class="relative z-10 flex items-center justify-center">
-        <Loader2 aria-hidden="true" v-if="loadingThisTrack" class="text-sm animate-spin"  />
+        <Loader2 aria-hidden="true" v-if="loadingThisTrack" class="animate-spin text-sm" />
 
         <span
           v-else-if="isCurrent && player.isPlaying.value"
@@ -46,12 +46,12 @@
         <bdi>{{ title }}</bdi>
       </RouterLink>
 
-      <div class="mt-0.5 truncate text-xs text-secondary">
+      <div class="text-secondary mt-0.5 truncate text-xs">
         <bdi>{{ artistName }}</bdi>
       </div>
     </div>
 
-    <div class="flex items-center gap-4 text-xs text-secondary">
+    <div class="text-secondary flex items-center gap-4 text-xs">
       <span v-if="durationLabel" class="tabular-nums">
         {{ durationLabel }}
       </span>
@@ -59,10 +59,10 @@
       <button
         type="button"
         aria-label="More options"
-        class="hidden rounded-full p-2 text-secondary transition group-hover:block hover:bg-surface-active hover:text-primary"
+        class="text-secondary hover:bg-surface-active hover:text-primary hidden rounded-full p-2 transition group-hover:block"
         @click.stop="openContextMenu"
       >
-        <MoreHorizontal aria-hidden="true" class=""  />
+        <MoreHorizontal aria-hidden="true" class="" />
       </button>
     </div>
   </div>
@@ -78,37 +78,44 @@
 import { Loader2, MoreHorizontal } from 'lucide-vue-next'
 import { computed, inject, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { usePlayer } from '@/composables/player'
-import { onImgError } from '@/utils/helpers'
-import { buildPlaybackTrack } from '@/factories/playbackTrack'
-import ContextMenu from '@/components/common/ContextMenu.vue'
-import CoverImage from '@/components/common/CoverImage.vue'
+
 import type { ContextMenuSection } from '@/types/context-menu'
 
+import ContextMenu from '@/components/common/ContextMenu.vue'
+import CoverImage from '@/components/common/CoverImage.vue'
+import { usePlayer } from '@/composables/player'
+import { buildPlaybackTrack } from '@/factories/playbackTrack'
+import { onImgError } from '@/utils/helpers'
+
 interface TrackRowTrack {
-  id: string | number
-  title?: string | null
-  artistName?: string | null
-  artist_name?: string | null
-  artist_id?: string | number | null
-  artist?: { name?: string | null } | null
-  artists?: { name?: string | null }[] | null
-  coverUrl?: string | null
-  cover_url?: string | null
-  cover?: string | null
-  album?: { title?: string | null; coverUrl?: string | null; cover_url?: string | null; id?: string | number } | null
-  album_id?: string | number | null
-  albumTitle?: string | null
-  album_title?: string | null
-  durationSeconds?: number | null
-  duration_seconds?: number | null
-  duration?: number | null
+  album?: null | {
+    cover_url?: null | string
+    coverUrl?: null | string
+    id?: number | string
+    title?: null | string
+  }
+  album_id?: null | number | string
+  album_title?: null | string
+  albumTitle?: null | string
+  artist?: null | { name?: null | string }
+  artist_id?: null | number | string
+  artist_name?: null | string
+  artistName?: null | string
+  artists?: null | { name?: null | string }[]
+  cover?: null | string
+  cover_url?: null | string
+  coverUrl?: null | string
+  duration?: null | number
+  duration_seconds?: null | number
+  durationSeconds?: null | number
+  id: number | string
+  title?: null | string
 }
 
 const props = defineProps<{
-  track: TrackRowTrack
   index?: number
   queue?: TrackRowTrack[]
+  track: TrackRowTrack
 }>()
 
 const player = usePlayer()
@@ -165,82 +172,86 @@ const menuVisible = ref(false)
 const menuX = ref(0)
 const menuY = ref(0)
 
-const openRadioFromTrack = inject<(trackId: string, seedLabel?: string) => void>('openRadio', () => {})
+const openRadioFromTrack = inject<(trackId: string, seedLabel?: string) => void>(
+  'openRadio',
+  () => {},
+)
 
 const queueTrackInput = () => ({
-  id: trackId.value,
-  title: title.value,
+  album_title:
+    props.track.albumTitle || props.track.album_title || props.track.album?.title || null,
   artist_name: String(artistName.value),
-  album_title: props.track.albumTitle || props.track.album_title || props.track.album?.title || null,
   cover_url: coverUrl.value,
   duration_seconds: durationSeconds.value,
+  id: trackId.value,
+  title: title.value,
 })
 
 const menuSections = computed<ContextMenuSection[]>(() => [
   {
     id: 'playback',
-    label: 'PLAYBACK',
     items: [
       {
+        action: () => handlePlay(),
+        icon: 'Play',
         id: 'play-now',
         label: 'Play Now',
-        icon: 'Play',
-        action: () => handlePlay(),
       },
       {
+        action: () => player.playNextInQueue(buildPlaybackTrack(queueTrackInput())),
+        icon: 'SkipForward',
         id: 'play-next',
         label: 'Play Next',
-        icon: 'SkipForward',
-        action: () => player.playNextInQueue(buildPlaybackTrack(queueTrackInput())),
       },
       {
+        action: () => player.addToQueue(buildPlaybackTrack(queueTrackInput())),
+        icon: 'ListMusic',
         id: 'add-to-queue',
         label: 'Add to Queue',
-        icon: 'ListMusic',
-        action: () => player.addToQueue(buildPlaybackTrack(queueTrackInput())),
       },
       {
-        id: 'start-radio',
-        label: 'Start Radio',
-        icon: 'Radio',
-        separator: true,
         action: () => {
           openRadioFromTrack(trackId.value, `${title.value} • ${artistName.value}`)
         },
+        icon: 'Radio',
+        id: 'start-radio',
+        label: 'Start Radio',
+        separator: true,
       },
     ],
+    label: 'PLAYBACK',
   },
   {
     id: 'navigate',
-    label: 'GO TO',
     items: [
       {
+        action: () => router.push(`/track/${trackId.value}`),
+        icon: 'Music2',
         id: 'go-to-track',
         label: 'Go to Track',
-        icon: 'Music2',
         separator: true,
-        action: () => router.push(`/track/${trackId.value}`),
       },
       {
-        id: 'go-to-artist',
-        label: 'Go to Artist',
-        icon: 'UserRound',
-        hidden: !props.track.artist_id,
         action: () => {
           const artistId = props.track.artist_id
           if (artistId) router.push(`/artist/${artistId}`)
         },
+        hidden: !props.track.artist_id,
+        icon: 'UserRound',
+        id: 'go-to-artist',
+        label: 'Go to Artist',
       },
       {
-        id: 'go-to-album',
-        label: 'Go to Album',
-        icon: 'Disc3',
         action: () => {
           const albumId = props.track.album?.id || props.track.album_id
           if (albumId) router.push(`/album/${albumId}`)
         },
+        icon: 'Disc3',
+        id: 'go-to-album',
+        label: 'Go to Album',
       },
     ],
+    label: 'GO TO',
   },
 ])
 
@@ -256,14 +267,17 @@ const buttonIcon = computed(() => {
 })
 
 async function handlePlay() {
-  await player.toggleTrack(buildPlaybackTrack({
-    id: trackId.value,
-    title: title.value,
-    artist_name: String(artistName.value),
-    album_title: props.track.albumTitle || props.track.album_title || props.track.album?.title || null,
-    cover_url: coverUrl.value,
-    duration_seconds: durationSeconds.value,
-  }))
+  await player.toggleTrack(
+    buildPlaybackTrack({
+      album_title:
+        props.track.albumTitle || props.track.album_title || props.track.album?.title || null,
+      artist_name: String(artistName.value),
+      cover_url: coverUrl.value,
+      duration_seconds: durationSeconds.value,
+      id: trackId.value,
+      title: title.value,
+    }),
+  )
 }
 </script>
 
@@ -285,8 +299,14 @@ async function handlePlay() {
 }
 
 @keyframes equalizer {
-  from { transform: scaleY(0.45); opacity: 0.6; }
-  to { transform: scaleY(1); opacity: 1; }
+  from {
+    transform: scaleY(0.45);
+    opacity: 0.6;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

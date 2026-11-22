@@ -13,6 +13,7 @@
 
 <script setup lang="ts">
 import type { NavSection } from './types'
+
 import SidebarItem from './SidebarItem.vue'
 
 defineProps<{

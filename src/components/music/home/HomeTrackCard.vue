@@ -75,6 +75,7 @@ import { Music, Play } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import { usePublicMedia } from '@/composables/media'
 import { type TrackContextItem, useTrackContextMenu } from '@/composables/useTrackContextMenu'
 
 interface TrackCardItem extends TrackContextItem {
@@ -110,17 +111,16 @@ const artistName = computed(() => {
   return props.item.artist_name || props.item.artistName || ''
 })
 
-const apiOrigin = import.meta.env.VITE_API_ORIGIN || 'http://localhost:8080'
+const { coverUrl } = usePublicMedia()
 
 const coverSrc = computed(() => {
   const item = props.item
   if (!item) return undefined
 
-  const trackId = item.id || item.track_id
+  const trackId = (item.id || item.track_id) as string | undefined
   if (!trackId) return undefined
 
-  // Public media endpoint — no auth required, proxies through backend
-  return `${apiOrigin}/api/v1/public/media/cover/${trackId}`
+  return coverUrl(trackId)
 })
 
 const onImgError = (e: Event) => {

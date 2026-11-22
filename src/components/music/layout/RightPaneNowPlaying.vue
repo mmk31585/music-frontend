@@ -81,7 +81,7 @@
           :aria-valuemax="1"
           :aria-valuenow="progressPercent / 100"
           aria-label="Seek"
-          class="group/progress relative h-1 cursor-pointer rounded-full transition-transform duration-150 hover:h-1.5"
+          class="group/progress relative min-h-0! h-2 cursor-pointer rounded-full transition-transform duration-150 hover:h-1.5"
           :class="isPlaying ? 'bg-surface-active' : 'bg-surface-overlay'"
           @click="onSeek"
           @keydown.enter="onSeek"
@@ -89,11 +89,11 @@
         >
           <div
             v-if="isPlaying && accentColor"
-            class="absolute inset-0 rounded-full opacity-20 transition-opacity"
+            class="absolute inset-0 rounded-full  opacity-20 transition-opacity"
             :style="{ background: accentColor }"
           />
           <div
-            class="relative h-full rounded-full transition-transform duration-100"
+            class="relative h-full  rounded-full transition-transform duration-100"
             :style="{
               width: `${progressPercent}%`,
               background: accentColor || 'var(--color-primary)',
@@ -188,37 +188,45 @@ import {
   SkipBack,
   SkipForward,
 } from 'lucide-vue-next'
+
 import type { PlaybackTrack } from '@/services/api/player/types'
 
 defineProps<{
-  track: PlaybackTrack
-  isPlaying: boolean
-  isLoading: boolean
-  isBuffering: boolean
-  liked: boolean
-  currentTime?: number | null
-  duration?: number | null
-  progressPercent: number
-  shuffleMode: string
-  repeatMode: string
+  accentColor?: null | string
+  albumCover?: null | string
+  currentTime?: null | number
+  duration?: null | number
   hasNext: boolean
   hasPrevious: boolean
-  albumCover?: string | null
-  accentColor?: string | null
+  isBuffering: boolean
+  isLoading: boolean
+  isPlaying: boolean
+  liked: boolean
+  progressPercent: number
+  repeatMode: string
+  shuffleMode: string
+  track: PlaybackTrack
 }>()
 
 const emit = defineEmits<{
-  'toggle-like': []
-  'toggle-fullscreen': []
-  'toggle-play': []
-  'toggle-shuffle': []
-  'toggle-repeat': []
-  prev: []
   next: []
+  prev: []
   seek: [percent: number]
+  'toggle-fullscreen': []
+  'toggle-like': []
+  'toggle-play': []
+  'toggle-repeat': []
+  'toggle-shuffle': []
 }>()
 
-function onSeek(e: MouseEvent | KeyboardEvent) {
+function formatTime(seconds?: null | number) {
+  if (typeof seconds !== 'number' || !isFinite(seconds)) return '0:00'
+  const m = Math.floor(seconds / 60)
+  const s = Math.floor(seconds % 60)
+  return `${m}:${String(s).padStart(2, '0')}`
+}
+
+function onSeek(e: KeyboardEvent | MouseEvent) {
   const bar = e.currentTarget as HTMLElement
   const rect = bar.getBoundingClientRect()
   const pct = Math.max(
@@ -226,12 +234,5 @@ function onSeek(e: MouseEvent | KeyboardEvent) {
     Math.min(100, (((e as MouseEvent).clientX - rect.left) / rect.width) * 100),
   )
   emit('seek', pct)
-}
-
-function formatTime(seconds?: number | null) {
-  if (typeof seconds !== 'number' || !isFinite(seconds)) return '0:00'
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
 }
 </script>

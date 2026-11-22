@@ -52,19 +52,21 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
 import { Music, Play, Star } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
+
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
-import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
+
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { onImgError } from '@/utils/helpers'
 
 export interface SuggestionItem {
+  artistName: string
+  coverUrl?: null | string
+  durationSeconds?: null | number
   id: string
   title: string
-  artistName: string
-  coverUrl?: string | null
-  durationSeconds?: number | null
 }
 
 defineProps<{
@@ -79,20 +81,20 @@ defineEmits<{
 const menuVisible = ref(false)
 const menuX = ref(0)
 const menuY = ref(0)
-const contextTrack = ref<TrackContextItem | null>(null)
+const contextTrack = ref<null | TrackContextItem>(null)
 
 function openContextMenu(e: MouseEvent, track: SuggestionItem) {
   menuX.value = e.clientX
   menuY.value = e.clientY
   contextTrack.value = {
-    id: track.id,
-    title: track.title,
     artist_name: track.artistName,
     cover_url: track.coverUrl,
     duration_seconds: track.durationSeconds,
+    id: track.id,
+    title: track.title,
   }
   menuVisible.value = true
 }
 
-const { sections, header, accentColor } = useTrackContextMenu(computed(() => contextTrack.value))
+const { accentColor, header, sections } = useTrackContextMenu(computed(() => contextTrack.value))
 </script>

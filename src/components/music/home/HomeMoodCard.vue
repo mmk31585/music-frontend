@@ -21,9 +21,9 @@
 
 <script setup lang="ts">
 defineProps<{
-  label: string
-  icon: string
   gradient: string
+  icon: string
+  label: string
   moodId: string
 }>()
 

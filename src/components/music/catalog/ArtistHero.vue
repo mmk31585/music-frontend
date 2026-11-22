@@ -93,13 +93,15 @@
 
 <script setup lang="ts">
 import { BadgeCheck, Check, Play, Plus, Shuffle, User } from 'lucide-vue-next'
-import { onImgError } from '@/utils/helpers'
+
 import type { Artist } from '@/services/api/catalog/artists'
+
+import { onImgError } from '@/utils/helpers'
 
 defineProps<{
   artist: Artist | null
-  monthlyListeners: number
   isFollowing: boolean
+  monthlyListeners: number
 }>()
 
 defineEmits<{

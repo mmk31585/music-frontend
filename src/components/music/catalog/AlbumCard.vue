@@ -41,9 +41,11 @@
 
 <script setup lang="ts">
 import { Disc3, Play } from 'lucide-vue-next'
-import { onImgError } from '@/utils/helpers'
-import CoverImage from '@/components/common/CoverImage.vue'
+
 import type { Album } from '@/services/api/catalog/albums'
+
+import CoverImage from '@/components/common/CoverImage.vue'
+import { onImgError } from '@/utils/helpers'
 
 defineProps<{
   album: Album

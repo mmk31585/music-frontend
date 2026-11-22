@@ -26,9 +26,11 @@
 
 <script setup lang="ts">
 import { User } from 'lucide-vue-next'
-import { onImgError } from '@/utils/helpers'
-import CoverImage from '@/components/common/CoverImage.vue'
+
 import type { Artist } from '@/services/api/catalog/artists'
+
+import CoverImage from '@/components/common/CoverImage.vue'
+import { onImgError } from '@/utils/helpers'
 
 defineProps<{
   artist: Artist

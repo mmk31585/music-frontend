@@ -73,12 +73,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
 import { ChevronDown, ChevronUp, List, Music } from 'lucide-vue-next'
-import type { PlaybackTrack } from '@/services/api/player/types'
+import { computed, ref } from 'vue'
+
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
-import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
+import type { PlaybackTrack } from '@/services/api/player/types'
+
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { onImgError } from '@/utils/helpers'
 
 const props = defineProps<{
@@ -86,8 +88,8 @@ const props = defineProps<{
 }>()
 
 defineEmits<{
-  play: [index: number]
   clear: []
+  play: [index: number]
 }>()
 
 const showAll = ref(false)
@@ -98,7 +100,7 @@ const visibleItems = computed(() => {
   return props.items.slice(0, maxVisible)
 })
 
-function formatTime(seconds?: number | null) {
+function formatTime(seconds?: null | number) {
   if (typeof seconds !== 'number' || !isFinite(seconds)) return '0:00'
   const m = Math.floor(seconds / 60)
   const s = Math.floor(seconds % 60)
@@ -109,7 +111,7 @@ function formatTime(seconds?: number | null) {
 const menuVisible = ref(false)
 const menuX = ref(0)
 const menuY = ref(0)
-const contextTrack = ref<TrackContextItem | null>(null)
+const contextTrack = ref<null | TrackContextItem>(null)
 
 function openContextMenu(e: MouseEvent, track: PlaybackTrack) {
   menuX.value = e.clientX
@@ -118,5 +120,5 @@ function openContextMenu(e: MouseEvent, track: PlaybackTrack) {
   menuVisible.value = true
 }
 
-const { sections, header, accentColor } = useTrackContextMenu(computed(() => contextTrack.value))
+const { accentColor, header, sections } = useTrackContextMenu(computed(() => contextTrack.value))
 </script>

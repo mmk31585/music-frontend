@@ -91,19 +91,20 @@
 
 <script setup lang="ts">
 import { Inbox, List, Loader2, Plus, Search } from 'lucide-vue-next'
-import { computed, onMounted, ref, watch } from 'vue'
-import { usePlaylistsApi, type PlaylistListItem } from '@/services/api/playlist'
 import { useToast } from 'primevue/usetoast'
+import { computed, onMounted, ref, watch } from 'vue'
+
+import { type PlaylistListItem, usePlaylistsApi } from '@/services/api/playlist'
 
 const props = defineProps<{
-  visible: boolean
   trackId: string
   trackTitle?: string
+  visible: boolean
 }>()
 
 const emit = defineEmits<{
-  'update:visible': [value: boolean]
   added: [playlistId: string]
+  'update:visible': [value: boolean]
 }>()
 
 const toast = useToast()
@@ -111,7 +112,7 @@ const playlistsApi = usePlaylistsApi()
 
 const loading = ref(false)
 const searchQuery = ref('')
-const addingId = ref<string | null>(null)
+const addingId = ref<null | string>(null)
 const playlists = ref<PlaylistListItem[]>([])
 
 const filteredPlaylists = computed(() => {
@@ -119,6 +120,43 @@ const filteredPlaylists = computed(() => {
   if (!q) return playlists.value
   return playlists.value.filter((p) => p.name.toLowerCase().includes(q))
 })
+
+async function addTo(playlistId: string) {
+  addingId.value = playlistId
+  try {
+    // Duplicate check: fetch playlist detail to see if track already exists
+    const detail = await playlistsApi.getPlaylist(playlistId)
+    const alreadyIn = (detail.tracks || []).some((t) => t.track_id === props.trackId)
+    if (alreadyIn) {
+      toast.add({
+        life: 2500,
+        severity: 'info',
+        summary: 'Already in this playlist',
+      })
+      addingId.value = null
+      return
+    }
+
+    await playlistsApi.addTrack(playlistId, { track_id: props.trackId })
+    toast.add({
+      life: 2500,
+      severity: 'success',
+      summary: props.trackTitle
+        ? `"${props.trackTitle}" added to playlist`
+        : 'Track added to playlist',
+    })
+    emit('added', playlistId)
+    emit('update:visible', false)
+  } catch {
+    toast.add({
+      life: 3000,
+      severity: 'error',
+      summary: 'Failed to add track',
+    })
+  } finally {
+    addingId.value = null
+  }
+}
 
 async function fetch() {
   loading.value = true
@@ -129,43 +167,6 @@ async function fetch() {
     playlists.value = []
   } finally {
     loading.value = false
-  }
-}
-
-async function addTo(playlistId: string) {
-  addingId.value = playlistId
-  try {
-    // Duplicate check: fetch playlist detail to see if track already exists
-    const detail = await playlistsApi.getPlaylist(playlistId)
-    const alreadyIn = (detail.tracks || []).some((t) => t.track_id === props.trackId)
-    if (alreadyIn) {
-      toast.add({
-        severity: 'info',
-        summary: 'Already in this playlist',
-        life: 2500,
-      })
-      addingId.value = null
-      return
-    }
-
-    await playlistsApi.addTrack(playlistId, { track_id: props.trackId })
-    toast.add({
-      severity: 'success',
-      summary: props.trackTitle
-        ? `"${props.trackTitle}" added to playlist`
-        : 'Track added to playlist',
-      life: 2500,
-    })
-    emit('added', playlistId)
-    emit('update:visible', false)
-  } catch {
-    toast.add({
-      severity: 'error',
-      summary: 'Failed to add track',
-      life: 3000,
-    })
-  } finally {
-    addingId.value = null
   }
 }
 

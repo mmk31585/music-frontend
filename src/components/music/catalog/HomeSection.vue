@@ -26,9 +26,9 @@
 <script setup lang="ts">
 import { ChevronLeft } from 'lucide-vue-next'
 defineProps<{
-  title: string
-  eyebrow?: string
   actionLabel?: string
   actionTo?: string
+  eyebrow?: string
+  title: string
 }>()
 </script>

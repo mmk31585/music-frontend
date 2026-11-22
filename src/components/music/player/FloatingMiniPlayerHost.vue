@@ -15,7 +15,9 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+
 import { usePlayerPiPController } from '@/composables/usePlayerPiPController'
+
 import FloatingMiniPlayer from './FloatingMiniPlayer.vue'
 import PiPPlayerContent from './PiPPlayerContent.vue'
 
@@ -24,9 +26,9 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  'update:visible': [value: boolean]
   'open-fullscreen': []
   'pip-unsupported': []
+  'update:visible': [value: boolean]
 }>()
 
 const showUnsupportedMessage = ref(false)
@@ -37,11 +39,11 @@ const visibleProxy = computed({
 })
 
 const {
-  isSupported,
+  close,
   isOpen: isPiPOpen,
+  isSupported,
   mountEl: pipMountEl,
   open,
-  close,
 } = usePlayerPiPController()
 
 async function togglePiP() {

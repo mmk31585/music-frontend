@@ -19,12 +19,14 @@
 <script setup lang="ts">
 import { Music } from 'lucide-vue-next'
 import { computed } from 'vue'
-import TrackRow from './TrackRow.vue'
+
 import type { Track } from '@/services/api/catalog/tracks'
 
+import TrackRow from './TrackRow.vue'
+
 const props = defineProps<{
-  tracks: Track[]
   emptyMessage?: string
+  tracks: Track[]
 }>()
 
 const queue = computed(() => props.tracks)
