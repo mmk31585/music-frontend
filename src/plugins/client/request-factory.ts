@@ -1,3 +1,10 @@
+import type { ZodError, ZodSafeParseResult } from 'zod'
+
+import { type AxiosError, type AxiosInstance, type AxiosRequestConfig } from 'axios'
+import z from 'zod'
+
+import { translateMessage } from '@/utils/message-translations'
+
 import {
   type ApiResponseProps,
   type PaginatedProps,
@@ -7,10 +14,6 @@ import {
   type ResponseTypes,
   type UseRequestConfig,
 } from './types'
-import { type AxiosError, type AxiosInstance, type AxiosRequestConfig } from 'axios'
-import type { ZodError, ZodSafeParseResult } from 'zod'
-import z from 'zod'
-import { translateMessage } from '@/utils/message-translations'
 
 /**
  * Build a request wrapper that uses the supplied Axios instance
@@ -21,21 +24,21 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
   //  Default (no‑op) implementations – guarantees the factory works
   // -----------------------------------------------------------------
   const {
-    toast = {
-      success: () => {},
-      error: () => {},
-      info: () => {},
-      warning: () => {},
-    },
-    getMaintenanceSecrets = () => null,
-    getAuthToken = () => null,
-    setAuthToken = () => {},
     clearAuthToken = () => {},
+    extraHeaders = (): Record<string, string> => ({}),
+    getAuthToken = () => null,
+    getMaintenanceSecrets = () => null,
     redirectToLogin = async () => {},
-    resetAuthStore = () => {},
     refreshToken = async (): Promise<RefreshToken> => ({}),
     refreshTokenUrlRejecter = () => false,
-    extraHeaders = (): Record<string, string> => ({}),
+    resetAuthStore = () => {},
+    setAuthToken = () => {},
+    toast = {
+      error: () => {},
+      info: () => {},
+      success: () => {},
+      warning: () => {},
+    },
   } = hooks
 
   // --------------------------------------------------------------
@@ -86,13 +89,13 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
   /* -------------------------------------------------------------------------- */
   let isRefreshing = false
   type QueueItem = {
-    resolve: (val?: any) => void
-    reject: (err: any) => void
     config: AxiosRequestConfig
+    reject: (err: any) => void
+    resolve: (val?: any) => void
   }
   let failedQueue: QueueItem[] = []
 
-  function processQueue(error: any, token: string | null = null) {
+  function processQueue(error: any, token: null | string = null) {
     failedQueue.forEach((p) => {
       if (error) {
         p.reject(error)
@@ -137,7 +140,7 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
         if (isRefreshing) {
           return new Promise((resolve, reject) => {
             const retryConfig = { ...originalConfig }
-            failedQueue.push({ resolve, reject, config: retryConfig })
+            failedQueue.push({ config: retryConfig, reject, resolve })
           })
         }
 
@@ -270,11 +273,11 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
             dataValue = { items: dataValue, ...raw.meta }
           }
 
-          const payload: ApiResponseProps<T | T[] | PaginatedProps<T>> = {
-            type: raw?.type as ResponseTypes,
-            data: dataValue as T | T[] | PaginatedProps<T>,
+          const payload: ApiResponseProps<PaginatedProps<T> | T | T[]> = {
+            data: dataValue as PaginatedProps<T> | T | T[],
             message: raw?.message as string,
             run_time: raw?.run_time as string,
+            type: raw?.type as ResponseTypes,
           }
 
           // ----- zod validation -----------------------------------------
@@ -315,15 +318,15 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
                 if (data.meta) {
                   meta = data.meta as unknown as Record<string, unknown>
                 } else if (typeof data.total === 'number') {
-                  meta = { total: data.total, page: data.page, limit: data.limit ?? data.page_size }
+                  meta = { limit: data.limit ?? data.page_size, page: data.page, total: data.total }
                 } else if (typeof data.total_count === 'number') {
-                  meta = { total_count: data.total_count, limit: data.limit, offset: data.offset }
+                  meta = { limit: data.limit, offset: data.offset, total_count: data.total_count }
                 } else if (typeof data.count === 'number') {
                   meta = {
                     count: data.count,
+                    has_more: data.has_more,
                     limit: data.limit,
                     offset: data.offset,
-                    has_more: data.has_more,
                   }
                 } else {
                   meta = {}
@@ -394,7 +397,6 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
           const errResp = error?.response
           const errRaw = errResp?.data ?? {}
           const errPayload: ApiResponseProps = {
-            type: errRaw?.type,
             // Same safety as the success path: only use fallback when the
             // error response genuinely has no `data` key of its own.
             data: Object.prototype.hasOwnProperty.call(errRaw, 'data')
@@ -402,6 +404,7 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
               : errRaw,
             message: errRaw?.message ?? errResp?.statusText ?? error?.message ?? 'خطای ناشناخته',
             run_time: errRaw?.run_time,
+            type: errRaw?.type,
           }
 
           // ----- critical‑error detection --------------------------------
@@ -467,5 +470,5 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
   }
 
   // Export what the rest of the app needs
-  return { useRequest, client }
+  return { client, useRequest }
 }

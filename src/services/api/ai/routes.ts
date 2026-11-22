@@ -1,16 +1,18 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
 import { AIApiRoutes } from './enums'
 import {
-  MoodResponseSchema,
-  AIPlaylistResponseSchema,
-  EmbeddingResponseSchema,
-  type MoodResponse,
   type AIPlaylistResponse,
-  type EmbeddingResponse,
-  type GeneratePlaylistPayload,
+  AIPlaylistResponseSchema,
   type AnalyzeMoodPayload,
   type EmbeddingPayload,
+  type EmbeddingResponse,
+  EmbeddingResponseSchema,
+  type GeneratePlaylistPayload,
+  type MoodResponse,
+  MoodResponseSchema,
   type TrackMeta,
 } from './types'
 
@@ -21,7 +23,7 @@ export const useAIApi = () => {
   ) => {
     return useRequest<AIPlaylistResponse>(
       AIApiRoutes.GENERATE_PLAYLIST,
-      { method: 'POST', data: payload },
+      { data: payload, method: 'POST' },
       { schema: AIPlaylistResponseSchema, silent: false, ...config },
     )
   }
@@ -32,7 +34,7 @@ export const useAIApi = () => {
   ) => {
     return useRequest<MoodResponse>(
       AIApiRoutes.ANALYZE_MOOD,
-      { method: 'POST', data: payload },
+      { data: payload, method: 'POST' },
       { schema: MoodResponseSchema, silent: false, ...config },
     )
   }
@@ -51,8 +53,8 @@ export const useAIApi = () => {
   ) => {
     return useRequest<EmbeddingResponse[]>(
       AIApiRoutes.GENERATE_EMBEDDING,
-      { method: 'POST', data: payload },
-      { silent: false, schema: EmbeddingResponseSchema, ...config },
+      { data: payload, method: 'POST' },
+      { schema: EmbeddingResponseSchema, silent: false, ...config },
     )
   }
 
@@ -79,11 +81,11 @@ export const useAIApi = () => {
   }
 
   return {
-    generatePlaylist,
     analyzeMood,
-    getMood,
     generateEmbedding,
-    similarByMood,
+    generatePlaylist,
+    getMood,
     similarByEmbedding,
+    similarByMood,
   }
 }

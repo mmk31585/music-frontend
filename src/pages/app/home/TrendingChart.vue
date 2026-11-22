@@ -134,10 +134,12 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+
 import type { TrendingEntry } from '@/composables/useHomePage'
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
-import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
+
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 
 defineProps<{
   entries: TrendingEntry[]
@@ -151,7 +153,7 @@ defineEmits<{
 const menuVisible = ref(false)
 const menuX = ref(0)
 const menuY = ref(0)
-const contextTrack = ref<TrackContextItem | null>(null)
+const contextTrack = ref<null | TrackContextItem>(null)
 
 function openContextMenu(e: MouseEvent, track: TrendingEntry['track']) {
   menuX.value = e.clientX
@@ -160,14 +162,7 @@ function openContextMenu(e: MouseEvent, track: TrendingEntry['track']) {
   menuVisible.value = true
 }
 
-const { sections, header, accentColor } = useTrackContextMenu(computed(() => contextTrack.value))
-
-function rankClass(index: number) {
-  if (index === 0) return 'text-amber-400'
-  if (index === 1) return 'text-slate-300'
-  if (index === 2) return 'text-amber-600'
-  return 'text-white/40'
-}
+const { accentColor, header, sections } = useTrackContextMenu(computed(() => contextTrack.value))
 
 function movementClass(entry: TrendingEntry) {
   if (entry.rank < entry.previousRank) return 'text-spotify'
@@ -179,5 +174,12 @@ function movementLabel(entry: TrendingEntry) {
   const diff = Math.abs(entry.rank - entry.previousRank)
   if (diff === 0) return '—'
   return `${diff}`
+}
+
+function rankClass(index: number) {
+  if (index === 0) return 'text-amber-400'
+  if (index === 1) return 'text-slate-300'
+  if (index === 2) return 'text-amber-600'
+  return 'text-white/40'
 }
 </script>

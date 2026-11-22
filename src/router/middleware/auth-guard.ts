@@ -1,7 +1,8 @@
 import type { RouteLocationNormalized } from 'vue-router'
-import { useUserAuthStore } from '@/stores'
-import { usePermissionsApi } from '@/services/api/permissions'
+
 import { useGlobalToast } from '@/composables/useRequest'
+import { usePermissionsApi } from '@/services/api/permissions'
+import { useUserAuthStore } from '@/stores'
 
 /**
  * Returns null to continue, or a route-location object to redirect.
@@ -27,10 +28,10 @@ export async function checkAuthGuard(to: RouteLocationNormalized) {
     }
     if (!isAdmin) {
       useGlobalToast()?.add({
-        severity: 'warn',
-        summary: 'Access denied',
         detail: 'This area is for administrators only',
         life: 4000,
+        severity: 'warn',
+        summary: 'Access denied',
       })
       return { name: 'app.home' }
     }
@@ -47,10 +48,10 @@ export async function checkAuthGuard(to: RouteLocationNormalized) {
       const access = await usePermissionsApi().getMyAccess()
       if (!access.permissions.includes(to.meta.requiresPermission as string)) {
         useGlobalToast()?.add({
-          severity: 'warn',
-          summary: 'Access denied',
           detail: "You don't have permission to access this page",
           life: 4000,
+          severity: 'warn',
+          summary: 'Access denied',
         })
         return { name: 'app.home' }
       }

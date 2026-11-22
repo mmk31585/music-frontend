@@ -1,16 +1,16 @@
-export interface BreadcrumbItem {
-  name: string
-  link?: string | (() => string)
-  params?: string[]
+export interface AppRouteMeta {
+  breadcrumb?: BreadcrumbItem
+  guestOnly?: boolean
+  layout?: string
+  noNeedRouteWaiting?: boolean
+  requiresAuth?: boolean
+  requiresRole?: string
+  title?: string
+  titleAppearance?: boolean
 }
 
-export interface AppRouteMeta {
-  requiresAuth?: boolean
-  guestOnly?: boolean
-  requiresRole?: string
-  titleAppearance?: boolean
-  title?: string
-  noNeedRouteWaiting?: boolean
-  breadcrumb?: BreadcrumbItem
-  layout?: string
+export interface BreadcrumbItem {
+  link?: (() => string) | string
+  name: string
+  params?: string[]
 }

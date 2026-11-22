@@ -1,18 +1,18 @@
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface QueryParamResult<F = Record<string, any>> {
-  page?: number
-  per_page?: number
-  limit?: number
-  sort?: string | string[]
+  append?: string | string[]
   filter?: F
   include?: string | string[]
-  append?: string | string[]
+  limit?: number
+  page?: number
+  per_page?: number
+  sort?: string | string[]
 }
 
 class QueryBuilder {
-  _path: string
-  _params: Record<string, string[]> = {}
   static aliases: Record<string, string> = {}
+  _params: Record<string, string[]> = {}
+  _path: string
 
   constructor(_path: string) {
     this._path = _path
@@ -22,32 +22,65 @@ class QueryBuilder {
     QueryBuilder.aliases = aliases
   }
 
-  filter(key: string, value: string | number | boolean) {
-    this.createOrUpdateParams(`filter[${key}]`, [String(value)])
-
-    return this
-  }
-
-  sort(...sorts: string[]) {
-    this.createOrUpdateParams('sort', sorts)
-
-    return this
-  }
-
-  include(...includes: string[]) {
-    this.createOrUpdateParams('include', includes)
-
-    return this
-  }
-
   append(...appends: string[]) {
     this.createOrUpdateParams('append', appends)
 
     return this
   }
 
-  param(key: string, ...values: string[]) {
-    this.createOrUpdateParams(key, values)
+  build() {
+    const params = Object.keys(this._params).map((key) => this.buildParams(key))
+
+    const qMark = this.shouldHaveQmark() ? '?' : ''
+
+    return `${this._path}${qMark}${this.connectQueryString(...params)}`
+  }
+
+  buildAsArray(options?: {
+    excludes?: string[]
+    includePagination?: boolean
+    includePath?: boolean
+  }) {
+    const data: string[] = []
+
+    if (options?.includePath) {
+      data.push(this._path)
+    }
+
+    Object.keys(this._params).map((key) => {
+      if (options?.excludes?.includes(key)) {
+        return
+      }
+
+      if (
+        !options?.includePagination &&
+        (key === 'page' || key === 'per_page' || key === 'limit')
+      ) {
+        return
+      }
+
+      data.push(this.buildParams(key))
+    })
+
+    return data
+  }
+
+  buildParams(key: string) {
+    const param = this._params[key]
+    if (param) {
+      return `${key}=${param.join(',')}`
+    }
+
+    return ''
+  }
+
+  connectQueryString(...strings: string[]) {
+    return strings.filter((string) => string.length > 0).join('&')
+  }
+
+  createOrUpdateParams(key: string, values: string[]) {
+    key = this.parseKeyToAlias(key)
+    this._params[key] = [...(this._params[key] || []), ...values]
 
     return this
   }
@@ -60,35 +93,8 @@ class QueryBuilder {
     return this
   }
 
-  page(page: number) {
-    this._params['page'] = [page.toString()]
-    return this
-  }
-
-  perPage(perPage: number) {
-    this._params['per_page'] = [perPage.toString()]
-    return this
-  }
-
-  limit(limit: number) {
-    this._params['limit'] = [limit.toString()]
-    return this
-  }
-
-  when(condition: boolean, callback: (query: QueryBuilder) => void) {
-    if (condition) {
-      callback(this)
-    }
-
-    return this
-  }
-
-  forgetValue(key: string, value: string) {
-    if (!this._params[key]) {
-      key = this.parseKeyToAlias(key)
-    }
-
-    this._params[key] = (this._params[key] || []).filter((val) => val !== value)
+  filter(key: string, value: boolean | number | string) {
+    this.createOrUpdateParams(`filter[${key}]`, [String(value)])
 
     return this
   }
@@ -111,37 +117,14 @@ class QueryBuilder {
     return this
   }
 
-  createOrUpdateParams(key: string, values: string[]) {
-    key = this.parseKeyToAlias(key)
-    this._params[key] = [...(this._params[key] || []), ...values]
+  forgetValue(key: string, value: string) {
+    if (!this._params[key]) {
+      key = this.parseKeyToAlias(key)
+    }
+
+    this._params[key] = (this._params[key] || []).filter((val) => val !== value)
 
     return this
-  }
-
-  parseKeyToAlias(key: string) {
-    Object.entries(QueryBuilder.aliases).forEach(([alias, keyAlias]) => {
-      if (key.includes(alias)) {
-        key = key.replace(alias, keyAlias)
-      }
-    })
-
-    return key
-  }
-
-  tap(callback: (query: QueryBuilder) => void) {
-    callback(this)
-
-    return this
-  }
-
-  scopes(...scopes: ((query: QueryBuilder) => QueryBuilder)[]) {
-    scopes.forEach((scope) => scope(this))
-
-    return this
-  }
-
-  getParams() {
-    return this._params
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -172,6 +155,69 @@ class QueryBuilder {
       const values = Array.isArray(value) ? value : [value]
       this.createOrUpdateParams(`filter[${key}]`, values.map(String))
     })
+
+    return this
+  }
+
+  getParams() {
+    return this._params
+  }
+
+  include(...includes: string[]) {
+    this.createOrUpdateParams('include', includes)
+
+    return this
+  }
+
+  limit(limit: number) {
+    this._params['limit'] = [limit.toString()]
+    return this
+  }
+
+  page(page: number) {
+    this._params['page'] = [page.toString()]
+    return this
+  }
+
+  param(key: string, ...values: string[]) {
+    this.createOrUpdateParams(key, values)
+
+    return this
+  }
+
+  parseKeyToAlias(key: string) {
+    Object.entries(QueryBuilder.aliases).forEach(([alias, keyAlias]) => {
+      if (key.includes(alias)) {
+        key = key.replace(alias, keyAlias)
+      }
+    })
+
+    return key
+  }
+
+  perPage(perPage: number) {
+    this._params['per_page'] = [perPage.toString()]
+    return this
+  }
+
+  scopes(...scopes: ((query: QueryBuilder) => QueryBuilder)[]) {
+    scopes.forEach((scope) => scope(this))
+
+    return this
+  }
+
+  shouldHaveQmark() {
+    return Object.keys(this._params).length > 0
+  }
+
+  sort(...sorts: string[]) {
+    this.createOrUpdateParams('sort', sorts)
+
+    return this
+  }
+
+  tap(callback: (query: QueryBuilder) => void) {
+    callback(this)
 
     return this
   }
@@ -219,58 +265,12 @@ class QueryBuilder {
     return result
   }
 
-  buildParams(key: string) {
-    const param = this._params[key]
-    if (param) {
-      return `${key}=${param.join(',')}`
+  when(condition: boolean, callback: (query: QueryBuilder) => void) {
+    if (condition) {
+      callback(this)
     }
 
-    return ''
-  }
-
-  buildAsArray(options?: {
-    includePath?: boolean
-    includePagination?: boolean
-    excludes?: string[]
-  }) {
-    const data: string[] = []
-
-    if (options?.includePath) {
-      data.push(this._path)
-    }
-
-    Object.keys(this._params).map((key) => {
-      if (options?.excludes?.includes(key)) {
-        return
-      }
-
-      if (
-        !options?.includePagination &&
-        (key === 'page' || key === 'per_page' || key === 'limit')
-      ) {
-        return
-      }
-
-      data.push(this.buildParams(key))
-    })
-
-    return data
-  }
-
-  build() {
-    const params = Object.keys(this._params).map((key) => this.buildParams(key))
-
-    const qMark = this.shouldHaveQmark() ? '?' : ''
-
-    return `${this._path}${qMark}${this.connectQueryString(...params)}`
-  }
-
-  shouldHaveQmark() {
-    return Object.keys(this._params).length > 0
-  }
-
-  connectQueryString(...strings: string[]) {
-    return strings.filter((string) => string.length > 0).join('&')
+    return this
   }
 }
 

@@ -2,9 +2,7 @@
   <div
     class="from-surface-base via-surface-overlay to-surface-base flex min-h-screen items-center justify-center bg-linear-to-br px-4"
   >
-    <div
-      class="w-full max-w-xl rounded-3xl border border-white/10 bg-white/5 p-8 shadow-2xl"
-    >
+    <div class="w-full max-w-xl rounded-3xl border border-white/10 bg-white/5 p-8 shadow-2xl">
       <div class="mb-8 text-center">
         <div
           class="bg-spotify/20 mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl"
@@ -79,11 +77,12 @@
 
 <script setup lang="ts">
 import { Music } from 'lucide-vue-next'
+import { useToast } from 'primevue/usetoast'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useToast } from 'primevue/usetoast'
-import { useGenresApi } from '@/services/api/catalog/genres'
+
 import { client } from '@/composables'
+import { useGenresApi } from '@/services/api/catalog/genres'
 
 interface GenreItem {
   id: string
@@ -111,15 +110,6 @@ onMounted(async () => {
   }
 })
 
-function toggleGenre(id: string) {
-  const idx = selectedIds.value.indexOf(id)
-  if (idx >= 0) {
-    selectedIds.value.splice(idx, 1)
-  } else {
-    selectedIds.value.push(id)
-  }
-}
-
 async function saveGenres() {
   if (selectedIds.value.length < 3) return
   saving.value = true
@@ -128,10 +118,10 @@ async function saveGenres() {
   try {
     await client.post('/onboarding/genres', { genre_ids: selectedIds.value })
     toast.add({
-      severity: 'success',
-      summary: 'Saved',
       detail: 'Your genre preferences have been saved.',
       life: 3000,
+      severity: 'success',
+      summary: 'Saved',
     })
     await router.replace({ name: 'app.home' })
   } catch {
@@ -153,10 +143,21 @@ async function skip() {
   }
   router.replace({ name: 'app.home' })
 }
+
+function toggleGenre(id: string) {
+  const idx = selectedIds.value.indexOf(id)
+  if (idx >= 0) {
+    selectedIds.value.splice(idx, 1)
+  } else {
+    selectedIds.value.push(id)
+  }
+}
 </script>
 
 <style scoped>
 .spring {
-  transition: color 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition:
+    color 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 </style>

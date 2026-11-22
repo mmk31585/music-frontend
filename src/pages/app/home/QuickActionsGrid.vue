@@ -41,50 +41,50 @@
 </template>
 
 <script setup lang="ts">
-import { h } from 'vue'
 import { Library, Radio, Search, Sparkles } from 'lucide-vue-next'
+import { h } from 'vue'
 
 interface QuickAction {
-  to: string
-  title: string
-  subtitle: string
-  icon: ReturnType<typeof h>
   bgClass: string
+  icon: ReturnType<typeof h>
   iconClass: string
+  subtitle: string
+  title: string
+  to: string
 }
 
 const actions: QuickAction[] = [
   {
-    to: '/library',
-    title: 'Library',
-    subtitle: 'Your saved music',
-    icon: h(Library),
     bgClass: 'bg-violet-500/20',
+    icon: h(Library),
     iconClass: 'text-violet-300',
+    subtitle: 'Your saved music',
+    title: 'Library',
+    to: '/library',
   },
   {
-    to: '/search',
-    title: 'Search',
-    subtitle: 'Find any track or artist',
-    icon: h(Search),
     bgClass: 'bg-spotify/20',
+    icon: h(Search),
     iconClass: 'text-spotify',
+    subtitle: 'Find any track or artist',
+    title: 'Search',
+    to: '/search',
   },
   {
-    to: '/ai/playlist-generator',
-    title: 'AI Playlist',
-    subtitle: 'Generate with AI',
-    icon: h(Sparkles),
     bgClass: 'bg-amber-500/20',
+    icon: h(Sparkles),
     iconClass: 'text-amber-300',
+    subtitle: 'Generate with AI',
+    title: 'AI Playlist',
+    to: '/ai/playlist-generator',
   },
   {
-    to: '/radio',
-    title: 'Radio',
-    subtitle: 'Endless music',
-    icon: h(Radio),
     bgClass: 'bg-rose-500/20',
+    icon: h(Radio),
     iconClass: 'text-rose-300',
+    subtitle: 'Endless music',
+    title: 'Radio',
+    to: '/radio',
   },
 ]
 </script>

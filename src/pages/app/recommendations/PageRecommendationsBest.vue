@@ -28,10 +28,7 @@
         <p class="mt-2 text-sm text-slate-400">Tracks need likes and plays to qualify.</p>
       </div>
 
-      <div
-        v-else
-        class="overflow-hidden rounded-3xl border border-white/10 bg-black/20 p-2"
-      >
+      <div v-else class="overflow-hidden rounded-3xl border border-white/10 bg-black/20 p-2">
         <div
           v-for="(track, index) in items"
           :key="track.id"
@@ -70,8 +67,10 @@
 <script setup lang="ts">
 import { Star } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
-import { useRecommendationsApi } from '@/services/api/recommendation'
+
 import type { RecommendationTrack } from '@/services/api/recommendation'
+
+import { useRecommendationsApi } from '@/services/api/recommendation'
 
 const api = useRecommendationsApi()
 const items = ref<RecommendationTrack[]>([])

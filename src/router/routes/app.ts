@@ -1,275 +1,276 @@
 import type { RouteRecordRaw } from 'vue-router'
+
 import LayoutMusicApp from '@/layouts/LayoutMusicApp.vue'
 
 export const appRoutes: RouteRecordRaw[] = [
   {
-    path: '/',
-    component: LayoutMusicApp,
     children: [
       {
-        path: '',
-        name: 'app.home',
         component: () => import(/* webpackChunkName: "app-home" */ '@/pages/app/PageHome.vue'),
         meta: { title: 'Home' },
+        name: 'app.home',
+        path: '',
       },
       {
-        path: 'search',
-        name: 'search',
         component: () => import(/* webpackChunkName: "app-search" */ '@/pages/app/PageSearch.vue'),
         meta: { title: 'Search' },
+        name: 'search',
+        path: 'search',
       },
       {
         path: 'discover',
         redirect: '/search',
       },
       {
-        path: 'recommendations',
-        name: 'recommendations',
         component: () =>
           import(
             /* webpackChunkName: "app-recommendations" */ '@/pages/app/recommendations/PageRecommendationsHub.vue'
           ),
         meta: { title: 'Recommendations' },
+        name: 'recommendations',
+        path: 'recommendations',
       },
       {
-        path: 'recommendations/for-you',
-        name: 'recommendations.for-you',
         component: () =>
           import(
             /* webpackChunkName: "app-recommendations-for-you" */ '@/pages/app/recommendations/PageRecommendationsForYou.vue'
           ),
         meta: { title: 'For You' },
+        name: 'recommendations.for-you',
+        path: 'recommendations/for-you',
       },
       {
-        path: 'recommendations/popular',
-        name: 'recommendations.popular',
         component: () =>
           import(
             /* webpackChunkName: "app-recommendations-popular" */ '@/pages/app/recommendations/PageRecommendationsPopular.vue'
           ),
         meta: { title: 'Popular' },
+        name: 'recommendations.popular',
+        path: 'recommendations/popular',
       },
       {
-        path: 'recommendations/best',
-        name: 'recommendations.best',
         component: () =>
           import(
             /* webpackChunkName: "app-recommendations-best" */ '@/pages/app/recommendations/PageRecommendationsBest.vue'
           ),
         meta: { title: 'Best' },
+        name: 'recommendations.best',
+        path: 'recommendations/best',
       },
       {
-        path: 'recommendations/recent',
-        name: 'recommendations.recent',
         component: () =>
           import(
             /* webpackChunkName: "app-recommendations-recent" */ '@/pages/app/recommendations/PageRecommendationsRecent.vue'
           ),
         meta: { title: 'Recent' },
+        name: 'recommendations.recent',
+        path: 'recommendations/recent',
       },
       {
-        path: 'library',
-        name: 'library',
         component: () =>
           import(/* webpackChunkName: "app-library" */ '@/pages/app/PageLibrary.vue'),
-        meta: { title: 'Library', requiresAuth: true },
+        meta: { requiresAuth: true, title: 'Library' },
+        name: 'library',
+        path: 'library',
       },
       {
         path: 'playlists',
         redirect: '/library',
       },
       {
-        path: 'playlist/:id',
-        name: 'playlist.detail',
         component: () =>
           import(
             /* webpackChunkName: "app-playlist-detail" */ '@/pages/app/PagePlaylistDetail.vue'
           ),
         meta: { title: 'Playlist' },
+        name: 'playlist.detail',
+        path: 'playlist/:id',
       },
       {
         path: 'recently-played',
         redirect: '/library',
       },
       {
-        path: 'track/:id',
-        name: 'track.detail',
         component: () =>
           import(/* webpackChunkName: "app-track-detail" */ '@/pages/app/PageTrack.vue'),
         meta: { title: 'Track' },
+        name: 'track.detail',
+        path: 'track/:id',
       },
       {
-        path: 'album/:id',
-        name: 'album.detail',
         component: () =>
           import(/* webpackChunkName: "app-album-detail" */ '@/pages/app/PageAlbum.vue'),
         meta: { title: 'Album' },
+        name: 'album.detail',
+        path: 'album/:id',
       },
       {
-        path: 'artist/:id',
-        name: 'artist.detail',
         component: () =>
           import(/* webpackChunkName: "app-artist-detail" */ '@/pages/app/PageArtist.vue'),
         meta: { title: 'Artist' },
+        name: 'artist.detail',
+        path: 'artist/:id',
       },
       {
-        path: 'explore',
-        name: 'app.explore',
         component: () =>
           import(/* webpackChunkName: "app-explore" */ '@/pages/app/PageExplore.vue'),
         meta: { title: 'Explore' },
+        name: 'app.explore',
+        path: 'explore',
       },
       {
-        path: 'create-edit',
-        name: 'app.create-edit',
         component: () =>
           import(/* webpackChunkName: "app-create-edit" */ '@/pages/app/PageCreateEdit.vue'),
-        meta: { title: 'Create Edit', requiresAuth: true },
+        meta: { requiresAuth: true, title: 'Create Edit' },
+        name: 'app.create-edit',
+        path: 'create-edit',
       },
       {
-        path: 'notifications',
-        name: 'notifications',
         component: () =>
           import(/* webpackChunkName: "app-notifications" */ '@/pages/app/PageNotifications.vue'),
-        meta: { title: 'Notifications', requiresAuth: true },
+        meta: { requiresAuth: true, title: 'Notifications' },
+        name: 'notifications',
+        path: 'notifications',
       },
       {
-        path: 'social',
-        name: 'social',
         component: () => import(/* webpackChunkName: "app-social" */ '@/pages/app/PageSocial.vue'),
-        meta: { title: 'Social Hub', requiresAuth: true },
+        meta: { requiresAuth: true, title: 'Social Hub' },
+        name: 'social',
+        path: 'social',
       },
       {
-        path: 'social/parties/:id',
         alias: 'social/party/:id',
-        name: 'social.party',
         component: () =>
           import(/* webpackChunkName: "app-party-detail" */ '@/pages/app/PagePartyDetail.vue'),
         meta: { title: 'Listening Party' },
+        name: 'social.party',
+        path: 'social/parties/:id',
       },
       {
-        path: 'social/rooms/:id',
         alias: 'social/room/:id',
-        name: 'social.room',
         component: () =>
           import(/* webpackChunkName: "app-room-live" */ '@/pages/app/PageRoomLive.vue'),
         meta: { title: 'Live Room' },
+        name: 'social.room',
+        path: 'social/rooms/:id',
       },
       {
-        path: 'social/clubs/browse',
-        name: 'social.clubs.browse',
         component: () =>
           import(/* webpackChunkName: "app-clubs-browse" */ '@/pages/app/PageClubsBrowse.vue'),
-        meta: { title: 'Browse Clubs', requiresAuth: true },
+        meta: { requiresAuth: true, title: 'Browse Clubs' },
+        name: 'social.clubs.browse',
+        path: 'social/clubs/browse',
       },
       {
-        path: 'social/clubs/:id',
         alias: 'social/club/:id',
-        name: 'social.club',
         component: () =>
           import(/* webpackChunkName: "app-club-detail" */ '@/pages/app/PageClubDetail.vue'),
         meta: { title: 'Music Club' },
+        name: 'social.club',
+        path: 'social/clubs/:id',
       },
       {
         path: 'profile',
         redirect: { name: 'user.profile' },
       },
       {
-        path: 'user/:id?',
-        name: 'user.profile',
         component: () =>
           import(/* webpackChunkName: "app-user-profile" */ '@/pages/app/PageUserProfile.vue'),
         meta: { title: 'Profile' },
+        name: 'user.profile',
+        path: 'user/:id?',
       },
       {
-        path: 'settings',
-        name: 'settings',
         component: () =>
           import(/* webpackChunkName: "app-settings" */ '@/pages/app/PageUserSettings.vue'),
-        meta: { title: 'Settings', requiresAuth: true },
+        meta: { requiresAuth: true, title: 'Settings' },
+        name: 'settings',
+        path: 'settings',
       },
       {
-        path: 'subscription',
-        name: 'subscription',
         component: () =>
           import(/* webpackChunkName: "app-subscription" */ '@/pages/app/PageSubscriptions.vue'),
-        meta: { title: 'Subscription', requiresAuth: true },
+        meta: { requiresAuth: true, title: 'Subscription' },
+        name: 'subscription',
+        path: 'subscription',
       },
       {
-        path: 'contributions',
-        name: 'contributions',
         component: () =>
           import(/* webpackChunkName: "app-contributions" */ '@/pages/app/PageContributions.vue'),
-        meta: { title: 'Contributions', requiresAuth: true },
+        meta: { requiresAuth: true, title: 'Contributions' },
+        name: 'contributions',
+        path: 'contributions',
       },
       {
-        path: 'creator-dashboard',
-        name: 'creator.dashboard',
         component: () =>
           import(
             /* webpackChunkName: "app-creator-dashboard" */ '@/pages/app/PageCreatorDashboard.vue'
           ),
-        meta: { title: 'Creator Dashboard', requiresAuth: true },
+        meta: { requiresAuth: true, title: 'Creator Dashboard' },
+        name: 'creator.dashboard',
+        path: 'creator-dashboard',
       },
       {
-        path: 'upload',
-        name: 'app.upload',
         component: () => import(/* webpackChunkName: "app-upload" */ '@/pages/app/PageUpload.vue'),
-        meta: { title: 'Upload', requiresAuth: true, requiresPermission: 'upload_track' },
+        meta: { requiresAuth: true, requiresPermission: 'upload_track', title: 'Upload' },
+        name: 'app.upload',
+        path: 'upload',
       },
       {
-        path: 'upload/review',
-        name: 'app.upload-review',
         component: () =>
           import(/* webpackChunkName: "app-upload-review" */ '@/pages/app/PageUploadReview.vue'),
-        meta: { title: 'Upload Review', requiresAuth: true, requiresPermission: 'review_uploads' },
+        meta: { requiresAuth: true, requiresPermission: 'review_uploads', title: 'Upload Review' },
+        name: 'app.upload-review',
+        path: 'upload/review',
       },
       {
-        path: 'gamification',
-        name: 'gamification',
         component: () =>
           import(/* webpackChunkName: "app-gamification" */ '@/pages/app/PageGamification.vue'),
-        meta: { title: 'Gamification', requiresAuth: true },
+        meta: { requiresAuth: true, title: 'Gamification' },
+        name: 'gamification',
+        path: 'gamification',
       },
       {
-        path: 'stats',
-        name: 'listening-stats',
         component: () =>
           import(
             /* webpackChunkName: "app-listening-stats" */ '@/pages/app/PageListeningStats.vue'
           ),
-        meta: { title: 'Listening Stats', requiresAuth: true },
+        meta: { requiresAuth: true, title: 'Listening Stats' },
+        name: 'listening-stats',
+        path: 'stats',
       },
       {
-        path: 'ai/mood-explorer',
-        name: 'ai.mood-explorer',
         component: () =>
           import(/* webpackChunkName: "app-mood-explorer" */ '@/pages/app/PageAIMoodExplorer.vue'),
         meta: { title: 'Mood Explorer' },
+        name: 'ai.mood-explorer',
+        path: 'ai/mood-explorer',
       },
       {
-        path: 'ai/playlist-generator',
-        name: 'ai.playlist-generator',
         component: () =>
           import(
             /* webpackChunkName: "app-playlist-generator" */ '@/pages/app/PageAIPlaylistGenerator.vue'
           ),
-        meta: { title: 'AI Playlist Generator', requiresAuth: true },
+        meta: { requiresAuth: true, title: 'AI Playlist Generator' },
+        name: 'ai.playlist-generator',
+        path: 'ai/playlist-generator',
       },
       {
-        path: 'videos',
-        name: 'app.videos',
         component: () =>
           import(/* webpackChunkName: "app-music-videos" */ '@/pages/app/PageMusicVideos.vue'),
         meta: { title: 'Music Videos' },
+        name: 'app.videos',
+        path: 'videos',
       },
       {
-        path: 'music-video/:videoId',
-        name: 'app.music-video',
         component: () =>
           import(/* webpackChunkName: "app-music-video" */ '@/pages/app/PageMusicVideo.vue'),
         meta: { title: 'Music Video' },
+        name: 'app.music-video',
+        path: 'music-video/:videoId',
       },
     ],
+    component: LayoutMusicApp,
+    path: '/',
   },
 ]

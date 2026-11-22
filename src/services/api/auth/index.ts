@@ -5,5 +5,5 @@ export const utils = {
 }
 
 export * from './enums'
-export * from './types'
 export * from './routes'
+export * from './types'

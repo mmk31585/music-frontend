@@ -1,203 +1,204 @@
 import type { RouteRecordRaw } from 'vue-router'
+
 import LayoutAdmin from '@/layouts/LayoutAdmin.vue'
 
 export const adminRoutes: RouteRecordRaw[] = [
   {
-    path: '/admin',
-    component: LayoutAdmin,
-    meta: {
-      requiresAuth: true,
-      requiresRole: 'admin',
-    },
     children: [
       {
-        path: '',
-        name: 'admin.dashboard',
         component: () =>
           import(/* webpackChunkName: "admin-dashboard" */ '@/pages/admin/PageAdminDashboard.vue'),
         meta: { title: 'Dashboard' },
+        name: 'admin.dashboard',
+        path: '',
       },
       {
-        path: 'catalog',
-        name: 'admin.catalog',
         component: () =>
           import(/* webpackChunkName: "admin-catalog" */ '@/pages/admin/PageAdminCatalog.vue'),
         meta: { title: 'Catalog' },
+        name: 'admin.catalog',
+        path: 'catalog',
       },
       {
-        path: 'tracks',
-        name: 'admin.tracks',
         component: () =>
           import(/* webpackChunkName: "admin-tracks" */ '@/pages/admin/PageAdminTracks.vue'),
         meta: { title: 'Tracks' },
+        name: 'admin.tracks',
+        path: 'tracks',
       },
       {
-        path: 'tracks/:id',
-        name: 'admin.track.detail',
         component: () =>
           import(
             /* webpackChunkName: "admin-track-detail" */ '@/pages/admin/PageAdminTrackDetail.vue'
           ),
         meta: { title: 'Track Detail' },
+        name: 'admin.track.detail',
+        path: 'tracks/:id',
       },
       {
-        path: 'artists',
-        name: 'admin.artists',
         component: () =>
           import(/* webpackChunkName: "admin-artists" */ '@/pages/admin/AdminArtistsPage.vue'),
         meta: { title: 'Artists' },
+        name: 'admin.artists',
+        path: 'artists',
       },
       {
-        path: 'artists/:id',
-        name: 'admin.artist.detail',
         component: () =>
           import(
             /* webpackChunkName: "admin-artist-detail" */ '@/pages/admin/PageAdminArtistDetail.vue'
           ),
         meta: { title: 'Artist Detail' },
+        name: 'admin.artist.detail',
+        path: 'artists/:id',
       },
       {
-        path: 'albums',
-        name: 'admin.albums',
         component: () =>
           import(/* webpackChunkName: "admin-albums" */ '@/pages/admin/AdminAlbumsPage.vue'),
         meta: { title: 'Albums' },
+        name: 'admin.albums',
+        path: 'albums',
       },
       {
-        path: 'albums/:id',
-        name: 'admin.album.detail',
         component: () =>
           import(
             /* webpackChunkName: "admin-album-detail" */ '@/pages/admin/PageAdminAlbumDetail.vue'
           ),
         meta: { title: 'Album Detail' },
+        name: 'admin.album.detail',
+        path: 'albums/:id',
       },
       {
-        path: 'genres',
-        name: 'admin.genres',
         component: () =>
           import(/* webpackChunkName: "admin-genres" */ '@/pages/admin/AdminGenresPage.vue'),
         meta: { title: 'Genres' },
+        name: 'admin.genres',
+        path: 'genres',
       },
       {
-        path: 'users',
-        name: 'admin.users',
         component: () =>
           import(/* webpackChunkName: "admin-users" */ '@/pages/admin/PageAdminUsers.vue'),
         meta: { title: 'Users' },
+        name: 'admin.users',
+        path: 'users',
       },
       {
-        path: 'media',
-        name: 'admin.media',
         component: () =>
           import(/* webpackChunkName: "admin-media" */ '@/pages/admin/PageAdminMedia.vue'),
         meta: { title: 'Media' },
+        name: 'admin.media',
+        path: 'media',
       },
       {
-        path: 'videos',
-        name: 'admin.videos',
         component: () =>
           import(/* webpackChunkName: "admin-videos" */ '@/pages/admin/PageAdminVideos.vue'),
         meta: { title: 'Videos' },
+        name: 'admin.videos',
+        path: 'videos',
       },
       {
-        path: 'video-upload',
-        name: 'admin.video-upload',
         component: () =>
           import(
             /* webpackChunkName: "admin-video-upload" */ '@/pages/admin/PageAdminVideoUpload.vue'
           ),
         meta: { title: 'Video Upload' },
+        name: 'admin.video-upload',
+        path: 'video-upload',
       },
       {
-        path: 'import',
-        name: 'admin.import',
         component: () =>
           import(/* webpackChunkName: "admin-import" */ '@/pages/admin/PageAdminImport.vue'),
         meta: { title: 'Import from Internet' },
+        name: 'admin.import',
+        path: 'import',
       },
       {
-        path: 'import/artist',
-        name: 'admin.import.artist',
         component: () =>
           import(
             /* webpackChunkName: "admin-import-artist" */ '@/pages/admin/PageAdminImportArtist.vue'
           ),
         meta: { title: 'Import by Artist' },
+        name: 'admin.import.artist',
+        path: 'import/artist',
       },
       {
-        path: 'ingestion',
-        name: 'admin.ingestion',
         component: () =>
           import(/* webpackChunkName: "admin-ingestion" */ '@/pages/admin/PageAdminIngestion.vue'),
         meta: { title: 'Music Ingestion' },
+        name: 'admin.ingestion',
+        path: 'ingestion',
       },
       {
-        path: 'ingestion/review/:id',
-        name: 'admin.ingestion.review',
         component: () =>
           import(
             /* webpackChunkName: "admin-ingestion-review" */ '@/pages/admin/PageAdminIngestionReview.vue'
           ),
         meta: { title: 'Review Draft' },
+        name: 'admin.ingestion.review',
+        path: 'ingestion/review/:id',
       },
       {
-        path: 'moderation',
-        name: 'admin.moderation',
         component: () =>
           import(
             /* webpackChunkName: "admin-moderation" */ '@/pages/admin/PageAdminModeration.vue'
           ),
         meta: { title: 'Moderation' },
+        name: 'admin.moderation',
+        path: 'moderation',
       },
       {
-        path: 'subscriptions',
-        name: 'admin.subscriptions',
         component: () =>
           import(
             /* webpackChunkName: "admin-subscriptions" */ '@/pages/admin/PageAdminSubscriptions.vue'
           ),
         meta: { title: 'Subscriptions' },
+        name: 'admin.subscriptions',
+        path: 'subscriptions',
       },
       {
-        path: 'contributions',
-        name: 'admin.contributions',
         component: () =>
           import(
             /* webpackChunkName: "admin-contributions" */ '@/pages/admin/PageAdminContributions.vue'
           ),
         meta: { title: 'Contributions' },
+        name: 'admin.contributions',
+        path: 'contributions',
       },
       {
-        path: 'analytics',
-        name: 'admin.analytics',
         component: () =>
           import(/* webpackChunkName: "admin-analytics" */ '@/pages/admin/PageAdminAnalytics.vue'),
         meta: { title: 'Analytics' },
+        name: 'admin.analytics',
+        path: 'analytics',
       },
       {
-        path: 'cache',
-        name: 'admin.cache',
         component: () =>
           import(/* webpackChunkName: "admin-cache" */ '@/pages/admin/PageAdminCache.vue'),
         meta: { title: 'Cache Management' },
+        name: 'admin.cache',
+        path: 'cache',
       },
       {
-        path: 'permissions',
-        name: 'admin.permissions',
         component: () =>
           import(
             /* webpackChunkName: "admin-permissions" */ '@/pages/admin/PageAdminPermissions.vue'
           ),
         meta: { title: 'Permissions' },
+        name: 'admin.permissions',
+        path: 'permissions',
       },
       {
-        path: 'settings',
-        name: 'admin.settings',
         component: () =>
           import(/* webpackChunkName: "admin-settings" */ '@/pages/admin/PageAdminSettings.vue'),
         meta: { title: 'Settings' },
+        name: 'admin.settings',
+        path: 'settings',
       },
     ],
+    component: LayoutAdmin,
+    meta: {
+      requiresAuth: true,
+      requiresRole: 'admin',
+    },
+    path: '/admin',
   },
 ]

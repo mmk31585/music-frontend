@@ -1,10 +1,13 @@
-import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteLocationNormalized } from 'vue-router'
-import routes from './routes'
-import { checkMaintenanceGuard } from './middleware/maintenance-guard'
-import { checkLoginGuard } from './middleware/login-guard'
-import { checkAuthGuard } from './middleware/auth-guard'
+
+import { createRouter, createWebHistory } from 'vue-router'
+
 import { usePageLoaderStore } from '@/stores/page-loader'
+
+import { checkAuthGuard } from './middleware/auth-guard'
+import { checkLoginGuard } from './middleware/login-guard'
+import { checkMaintenanceGuard } from './middleware/maintenance-guard'
+import routes from './routes'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),

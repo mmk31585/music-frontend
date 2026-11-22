@@ -1,90 +1,6 @@
-import z from 'zod'
 import type { AxiosRequestConfig } from 'axios'
 
-export interface RefreshToken {
-  access_token?: string
-}
-
-export interface RequestHooks {
-  /** UI toast helpers – can be real toast or a no‑op object */
-  toast?: {
-    success?: (msg: string) => void
-    error?: (msg: string) => void
-    info?: (msg: string) => void
-    warning?: (msg: string) => void
-  }
-  /** Maintenance helpers */
-  getMaintenanceSecrets?: () => string | null
-  /** Auth helpers */
-  getAuthToken?: () => string | null
-  setAuthToken?: (t: string) => void
-  clearAuthToken?: () => void
-  /** Router / redirect helper */
-  redirectToLogin?: (currentPath?: string) => Promise<void>
-  /** Store reset helper */
-  resetAuthStore?: () => void
-  /** Refresh token */
-  refreshToken?: () => Promise<RefreshToken>
-  refreshTokenUrlRejecter?: (config: AxiosRequestConfig) => boolean
-  /** Extras */
-  extraHeaders?: () => Record<string, string>
-}
-
-export interface MetaProps {
-  current_page: number
-  from?: number | null
-  last_page: number
-  path: string
-  per_page: number
-  to?: number | null
-  total: number
-}
-
-export interface PaginatedProps<T = unknown> {
-  items: T[]
-  meta?: MetaProps
-  total?: number
-  page?: number
-  limit?: number
-  page_size?: number
-  total_count?: number
-  count?: number
-  offset?: number
-  has_more?: boolean
-}
-
-/**
- * Generic API response shape.
- * `T` is the type of the `data` field that the caller expects.
- */
-export interface ApiResponseProps<T = unknown> {
-  type?: ResponseTypes
-  data?: T | PaginatedProps<T>
-  message?: string
-  run_time?: string
-}
-
-/**
- * Configuration for the reusable request wrapper.
- * `T` is the type of the successful payload.
- */
-export interface UseRequestConfig<T = unknown> {
-  silent?: boolean
-  allowEmptyArray?: true
-  schema?: z.ZodTypeAny
-  /** Extra headers merged into the outgoing request. */
-  headers?: Record<string, string>
-  beforeRequest?: () => void
-  /** Called on success – receives the parsed payload (`T`). */
-  success?: (data: T, total: number, response: any) => boolean | void
-  criticalError?: (msg: string) => void
-  /** Called on a non‑critical error – receives the raw error payload (may be `unknown`). */
-  error?: (data: any, msg: string) => boolean | void
-  anyError?: (data: any | null, msg: string) => void
-  finally?: () => void
-}
-
-export type ResponseTypes = 'success' | 'info' | 'warning' | 'error'
+import z from 'zod'
 
 export enum ResponseStatuses {
   HTTP_CONTINUE = 100,
@@ -150,4 +66,89 @@ export enum ResponseStatuses {
   HTTP_LOOP_DETECTED = 508,
   HTTP_NOT_EXTENDED = 510,
   HTTP_NETWORK_AUTHENTICATION_REQUIRED = 511,
+}
+
+/**
+ * Generic API response shape.
+ * `T` is the type of the `data` field that the caller expects.
+ */
+export interface ApiResponseProps<T = unknown> {
+  data?: PaginatedProps<T> | T
+  message?: string
+  run_time?: string
+  type?: ResponseTypes
+}
+
+export interface MetaProps {
+  current_page: number
+  from?: null | number
+  last_page: number
+  path: string
+  per_page: number
+  to?: null | number
+  total: number
+}
+
+export interface PaginatedProps<T = unknown> {
+  count?: number
+  has_more?: boolean
+  items: T[]
+  limit?: number
+  meta?: MetaProps
+  offset?: number
+  page?: number
+  page_size?: number
+  total?: number
+  total_count?: number
+}
+
+export interface RefreshToken {
+  access_token?: string
+}
+
+export interface RequestHooks {
+  clearAuthToken?: () => void
+  /** Extras */
+  extraHeaders?: () => Record<string, string>
+  /** Auth helpers */
+  getAuthToken?: () => null | string
+  /** Maintenance helpers */
+  getMaintenanceSecrets?: () => null | string
+  /** Router / redirect helper */
+  redirectToLogin?: (currentPath?: string) => Promise<void>
+  /** Refresh token */
+  refreshToken?: () => Promise<RefreshToken>
+  refreshTokenUrlRejecter?: (config: AxiosRequestConfig) => boolean
+  /** Store reset helper */
+  resetAuthStore?: () => void
+  setAuthToken?: (t: string) => void
+  /** UI toast helpers – can be real toast or a no‑op object */
+  toast?: {
+    error?: (msg: string) => void
+    info?: (msg: string) => void
+    success?: (msg: string) => void
+    warning?: (msg: string) => void
+  }
+}
+
+export type ResponseTypes = 'error' | 'info' | 'success' | 'warning'
+
+/**
+ * Configuration for the reusable request wrapper.
+ * `T` is the type of the successful payload.
+ */
+export interface UseRequestConfig<T = unknown> {
+  allowEmptyArray?: true
+  anyError?: (data: any | null, msg: string) => void
+  beforeRequest?: () => void
+  criticalError?: (msg: string) => void
+  /** Called on a non‑critical error – receives the raw error payload (may be `unknown`). */
+  error?: (data: any, msg: string) => boolean | void
+  finally?: () => void
+  /** Extra headers merged into the outgoing request. */
+  headers?: Record<string, string>
+  schema?: z.ZodTypeAny
+  silent?: boolean
+  /** Called on success – receives the parsed payload (`T`). */
+  success?: (data: T, total: number, response: any) => boolean | void
 }

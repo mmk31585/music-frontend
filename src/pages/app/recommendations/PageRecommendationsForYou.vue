@@ -35,6 +35,36 @@
       </div>
     </div>
 
+    <!-- Guest state -->
+    <div
+      v-else-if="isGuest"
+      class="mt-10 flex flex-col items-center gap-4 rounded-3xl border border-white/10 px-6 py-20 text-center"
+    >
+      <div class="flex h-16 w-16 items-center justify-center rounded-full bg-white/10">
+        <UserCircle aria-hidden="true" class="text-2xl text-slate-400" />
+      </div>
+      <h3 class="text-xl font-bold text-white">ورود به حساب کاربری</h3>
+      <p class="max-w-sm text-sm text-slate-400">
+        کشف هفتگی شخصی‌سازی‌شده فقط برای کاربران وارد شده فعال است.
+      </p>
+      <div class="space-y-3">
+        <RouterLink
+          to="/recommendations/popular"
+          class="flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold text-black transition hover:bg-white/20"
+        >
+          <Play aria-hidden="true" class="text-sm" />
+          استمرار به عنوان مهمان
+        </RouterLink>
+        <RouterLink
+          :to="{ name: 'auth.login', query: { redirect: $route.fullPath } }"
+          class="bg-spotify hover:bg-spotify-hover flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold text-black transition"
+        >
+          <LogIn aria-hidden="true" class="text-sm" />
+          ورود به سیستم
+        </RouterLink>
+      </div>
+    </div>
+
     <!-- Empty / no data -->
     <div
       v-else-if="tracks.length === 0 && !error"
@@ -139,23 +169,37 @@
 </template>
 
 <script setup lang="ts">
-import { AlertTriangle, HelpCircle, Info, Music, Play, RefreshCw } from 'lucide-vue-next'
-import { onMounted, ref, computed } from 'vue'
-import { useRecommendationsApi } from '@/services/api/recommendation'
+import {
+  AlertTriangle,
+  HelpCircle,
+  Info,
+  LogIn,
+  Music,
+  Play,
+  RefreshCw,
+  UserCircle,
+} from 'lucide-vue-next'
+import { computed, onMounted, ref } from 'vue'
+
+import type { TrackContextItem } from '@/composables/useTrackContextMenu'
 import type { RecommendationTrack } from '@/services/api/recommendation'
 import type { DiscoverWeeklyPlaylistMeta } from '@/services/api/recommendation'
-import type { TrackContextItem } from '@/composables/useTrackContextMenu'
-import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
+
 import ContextMenu from '@/components/common/ContextMenu.vue'
 import { usePlayer } from '@/composables/player'
-import { onImgError } from '@/utils/helpers'
+import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { mapToPlaybackTracks } from '@/factories/playbackTrack'
+import { useRecommendationsApi } from '@/services/api/recommendation'
+import { useUserAuthStore } from '@/stores'
+import { onImgError } from '@/utils/helpers'
 
 const api = useRecommendationsApi()
 const player = usePlayer()
+const auth = useUserAuthStore()
+const isGuest = computed(() => !auth.isAuthenticated)
 
 const loading = ref(true)
-const error = ref<string | null>(null)
+const error = ref<null | string>(null)
 const tracks = ref<RecommendationTrack[]>([])
 const playlistMeta = ref<DiscoverWeeklyPlaylistMeta | null>(null)
 
@@ -164,11 +208,16 @@ const weekLabel = computed(() => {
   const d = new Date(playlistMeta.value?.week_of ?? '')
   const end = new Date(d)
   end.setDate(end.getDate() + 6)
-  const fmt = (date: Date) => date.toLocaleDateString('fa-IR', { month: 'long', day: 'numeric' })
+  const fmt = (date: Date) => date.toLocaleDateString('fa-IR', { day: 'numeric', month: 'long' })
   return `${fmt(d)} — ${fmt(end)}`
 })
 
 async function fetchDiscoverWeekly() {
+  await auth.ready()
+  if (!auth.isAuthenticated) {
+    loading.value = false
+    return
+  }
   loading.value = true
   error.value = null
   try {
@@ -201,7 +250,7 @@ onMounted(fetchDiscoverWeekly)
 const menuVisible = ref(false)
 const menuX = ref(0)
 const menuY = ref(0)
-const contextTrack = ref<TrackContextItem | null>(null)
+const contextTrack = ref<null | TrackContextItem>(null)
 
 function openContextMenu(e: MouseEvent, track: RecommendationTrack) {
   menuX.value = e.clientX
@@ -210,5 +259,5 @@ function openContextMenu(e: MouseEvent, track: RecommendationTrack) {
   menuVisible.value = true
 }
 
-const { sections, header, accentColor } = useTrackContextMenu(computed(() => contextTrack.value))
+const { accentColor, header, sections } = useTrackContextMenu(computed(() => contextTrack.value))
 </script>

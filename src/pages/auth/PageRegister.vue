@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import AuthHeroPanel from '@/components/auth/AuthHeroPanel.vue'
 import { RegisterForm } from '@/components/auth'
+import AuthHeroPanel from '@/components/auth/AuthHeroPanel.vue'
 </script>
 
 <template>

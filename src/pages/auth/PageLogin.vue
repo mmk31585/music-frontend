@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
+import { onMounted } from 'vue'
+
 import AuthHeroPanel from '@/components/auth/AuthHeroPanel.vue'
 import LoginForm from '@/components/auth/LoginForm.vue'
 
@@ -11,9 +12,9 @@ onMounted(() => {
   if (reason) {
     sessionStorage.removeItem('auth_redirect_reason')
     toast.add({
+      life: 5000,
       severity: 'info',
       summary: reason,
-      life: 5000,
     })
   }
 })

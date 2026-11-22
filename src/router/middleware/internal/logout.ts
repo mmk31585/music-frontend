@@ -1,11 +1,12 @@
-import { useUserAuthStore, usePlayerStore } from '@/stores'
-import { isValidInternalRedirectLink } from '@/utils'
-import { wsClient } from '@/services/socket/client'
 import type {
   NavigationGuardNext,
   RouteLocationNormalized,
   RouteLocationNormalizedLoaded,
 } from 'vue-router'
+
+import { wsClient } from '@/services/socket/client'
+import { usePlayerStore, useUserAuthStore } from '@/stores'
+import { isValidInternalRedirectLink } from '@/utils'
 
 export const logoutMiddleware = async (
   to: RouteLocationNormalized,

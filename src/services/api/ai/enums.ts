@@ -1,8 +1,8 @@
 export enum AIApiRoutes {
-  GENERATE_EMBEDDING = '/ai/embeddings',
   ANALYZE_MOOD = '/ai/moods',
-  GET_MOOD = '/ai/moods/:trackId',
+  GENERATE_EMBEDDING = '/ai/embeddings',
   GENERATE_PLAYLIST = '/ai/playlists/generate',
-  SIMILAR_BY_MOOD = '/ai/similar/mood/:trackId',
+  GET_MOOD = '/ai/moods/:trackId',
   SIMILAR_BY_EMBEDDING = '/ai/similar/embedding/:trackId',
+  SIMILAR_BY_MOOD = '/ai/similar/mood/:trackId',
 }
