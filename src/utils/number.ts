@@ -1,4 +1,4 @@
-export function formatCount(count?: number | null, locale?: string): string {
+export function formatCount(count?: null | number, locale?: string): string {
   const loc = locale || (typeof navigator !== 'undefined' ? navigator.language : 'en')
   if (!count && count !== 0) return new Intl.NumberFormat(loc).format(0)
   if (count >= 1_000_000) return `${new Intl.NumberFormat(loc).format(count / 1_000_000)}M`
@@ -16,8 +16,6 @@ export const numberUtil = {
     return Math.min(max, Math.max(min, n))
   },
 
-  normDeg: (d: number) => ((d % 360) + 360) % 360,
-
   formatBytes: (n?: number) => {
     if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return '—'
 
@@ -31,4 +29,6 @@ export const numberUtil = {
 
     return `${v.toFixed(i === 0 ? 0 : 1)} ${units[i]}`
   },
+
+  normDeg: (d: number) => ((d % 360) + 360) % 360,
 }

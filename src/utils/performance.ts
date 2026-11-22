@@ -1,4 +1,4 @@
-export type PerformanceTier = 'low' | 'medium' | 'high'
+export type PerformanceTier = 'high' | 'low' | 'medium'
 
 export function detectPerformanceTier(): PerformanceTier {
   let score = 0
