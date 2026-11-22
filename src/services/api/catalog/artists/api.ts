@@ -1,10 +1,12 @@
-import { useRequest } from '@/composables'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables'
+
 import { ArtistApiRoutes } from './enums'
 import {
-  ArtistSchema,
   type Artist,
   type ArtistCreatePayload,
+  ArtistSchema,
   type ArtistUpdatePayload,
 } from './types'
 
@@ -23,7 +25,7 @@ export const useArtistsApi = () => {
     )
   }
 
-  const getArtist = async (id: string | number, config?: UseRequestConfig<Artist>) => {
+  const getArtist = async (id: number | string, config?: UseRequestConfig<Artist>) => {
     return useRequest<Artist>(
       ArtistApiRoutes.GET.replace(':artistId', String(id)),
       { method: 'GET' },
@@ -68,17 +70,17 @@ export const useArtistsApi = () => {
     return useRequest<Artist>(
       ArtistApiRoutes.ADMIN_CREATE,
       {
-        method: 'POST',
         data: {
-          name: payload.name,
-          bio: payload.bio ?? null,
-          image_url: payload.image_url ?? null,
           avatar_media_id: payload.avatar_media_id ?? null,
           banner_media_id: payload.banner_media_id ?? null,
+          bio: payload.bio ?? null,
           country: payload.country ?? null,
+          image_url: payload.image_url ?? null,
           is_verified: payload.is_verified ?? null,
           monthly_listeners: payload.monthly_listeners ?? null,
+          name: payload.name,
         },
+        method: 'POST',
       },
       {
         schema: ArtistSchema,
@@ -89,24 +91,24 @@ export const useArtistsApi = () => {
   }
 
   const adminUpdateArtist = async (
-    id: string | number,
+    id: number | string,
     payload: ArtistUpdatePayload,
     config?: UseRequestConfig<Artist>,
   ) => {
     return useRequest<Artist>(
       ArtistApiRoutes.ADMIN_UPDATE.replace(':artistId', String(id)),
       {
-        method: 'PATCH',
         data: {
-          name: payload.name ?? null,
-          bio: payload.bio ?? null,
-          image_url: payload.image_url ?? null,
           avatar_media_id: payload.avatar_media_id ?? null,
           banner_media_id: payload.banner_media_id ?? null,
+          bio: payload.bio ?? null,
           country: payload.country ?? null,
+          image_url: payload.image_url ?? null,
           is_verified: payload.is_verified ?? null,
           monthly_listeners: payload.monthly_listeners ?? null,
+          name: payload.name ?? null,
         },
+        method: 'PATCH',
       },
       {
         schema: ArtistSchema,
@@ -116,7 +118,7 @@ export const useArtistsApi = () => {
     )
   }
 
-  const adminDeleteArtist = async (id: string | number, config?: UseRequestConfig<void>) => {
+  const adminDeleteArtist = async (id: number | string, config?: UseRequestConfig<void>) => {
     return useRequest<void>(
       ArtistApiRoutes.ADMIN_DELETE.replace(':artistId', String(id)),
       { method: 'DELETE' },
@@ -128,7 +130,7 @@ export const useArtistsApi = () => {
   }
 
   const adminEnrichArtist = async (
-    id: string | number,
+    id: number | string,
     config?: UseRequestConfig<{ data: Artist }>,
   ) => {
     return useRequest<{ data: Artist }>(
@@ -142,15 +144,15 @@ export const useArtistsApi = () => {
   }
 
   return {
-    // Public
-    getArtists,
-    getArtist,
-    searchArtists,
-    // Admin
-    adminGetArtists,
     adminCreateArtist,
-    adminUpdateArtist,
     adminDeleteArtist,
     adminEnrichArtist,
+    // Admin
+    adminGetArtists,
+    adminUpdateArtist,
+    getArtist,
+    // Public
+    getArtists,
+    searchArtists,
   }
 }

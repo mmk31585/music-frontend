@@ -1,7 +1,9 @@
-import { useRequest } from '@/composables'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables'
+
 import { GenreApiRoutes } from './enums'
-import { GenreSchema, type Genre, type GenreCreatePayload, type GenreUpdatePayload } from './types'
+import { type Genre, type GenreCreatePayload, GenreSchema, type GenreUpdatePayload } from './types'
 
 export const useGenresApi = () => {
   // ==================== PUBLIC ====================
@@ -18,7 +20,7 @@ export const useGenresApi = () => {
     )
   }
 
-  const getGenre = async (id: string | number, config?: UseRequestConfig<Genre>) => {
+  const getGenre = async (id: number | string, config?: UseRequestConfig<Genre>) => {
     return useRequest<Genre>(
       GenreApiRoutes.GET.replace(':genreId', String(id)),
       { method: 'GET' },
@@ -51,8 +53,8 @@ export const useGenresApi = () => {
     return useRequest<Genre>(
       GenreApiRoutes.ADMIN_CREATE,
       {
-        method: 'POST',
         data: { name: payload.name },
+        method: 'POST',
       },
       {
         schema: GenreSchema,
@@ -63,15 +65,15 @@ export const useGenresApi = () => {
   }
 
   const adminUpdateGenre = async (
-    id: string | number,
+    id: number | string,
     payload: GenreUpdatePayload,
     config?: UseRequestConfig<Genre>,
   ) => {
     return useRequest<Genre>(
       GenreApiRoutes.ADMIN_UPDATE.replace(':genreId', String(id)),
       {
-        method: 'PATCH',
         data: { name: payload.name },
+        method: 'PATCH',
       },
       {
         schema: GenreSchema,
@@ -81,7 +83,7 @@ export const useGenresApi = () => {
     )
   }
 
-  const adminDeleteGenre = async (id: string | number, config?: UseRequestConfig<void>) => {
+  const adminDeleteGenre = async (id: number | string, config?: UseRequestConfig<void>) => {
     return useRequest<void>(
       GenreApiRoutes.ADMIN_DELETE.replace(':genreId', String(id)),
       { method: 'DELETE' },
@@ -93,13 +95,13 @@ export const useGenresApi = () => {
   }
 
   return {
-    // Public
-    getGenres,
-    getGenre,
+    adminCreateGenre,
+    adminDeleteGenre,
     // Admin
     adminGetGenres,
-    adminCreateGenre,
     adminUpdateGenre,
-    adminDeleteGenre,
+    getGenre,
+    // Public
+    getGenres,
   }
 }

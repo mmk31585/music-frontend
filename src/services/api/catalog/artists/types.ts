@@ -1,41 +1,42 @@
 import { z } from 'zod'
+
 import { IdSchema } from '../common'
 
 export const ArtistSchema = z.object({
-  id: IdSchema,
-  name: z.string(),
-  slug: z.string().optional(),
-  bio: z.string().optional().nullable(),
-  image_url: z.string().optional().nullable(),
   avatar_media_id: z.string().optional().nullable().default(null),
   banner_media_id: z.string().optional().nullable().default(null),
+  bio: z.string().optional().nullable(),
   country: z.string().optional().nullable().default(null),
+  created_at: z.string().optional().nullable().default(null),
+  id: IdSchema,
+  image_url: z.string().optional().nullable(),
   is_verified: z.boolean().default(false),
   monthly_listeners: z.number().default(0),
-  created_at: z.string().optional().nullable().default(null),
+  name: z.string(),
+  slug: z.string().optional(),
   updated_at: z.string().optional().nullable().default(null),
 })
 
 export type Artist = z.infer<typeof ArtistSchema>
 
 export interface ArtistCreatePayload {
-  name: string
-  bio?: string | null
-  image_url?: string | null
-  avatar_media_id?: string | null
-  banner_media_id?: string | null
-  country?: string | null
+  avatar_media_id?: null | string
+  banner_media_id?: null | string
+  bio?: null | string
+  country?: null | string
+  image_url?: null | string
   is_verified?: boolean | null
-  monthly_listeners?: number | null
+  monthly_listeners?: null | number
+  name: string
 }
 
 export interface ArtistUpdatePayload {
-  name?: string | null
-  bio?: string | null
-  image_url?: string | null
-  avatar_media_id?: string | null
-  banner_media_id?: string | null
-  country?: string | null
+  avatar_media_id?: null | string
+  banner_media_id?: null | string
+  bio?: null | string
+  country?: null | string
+  image_url?: null | string
   is_verified?: boolean | null
-  monthly_listeners?: number | null
+  monthly_listeners?: null | number
+  name?: null | string
 }

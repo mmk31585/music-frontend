@@ -1,13 +1,16 @@
-import { useRequest } from '@/composables/useRequest'
-import type { UseRequestConfig } from '@/plugins/client/types'
 import type { AxiosRequestConfig } from 'axios'
-import { UploadResponseSchema, type UploadResponse } from '@/services/api/media'
+
+import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+import { type UploadResponse, UploadResponseSchema } from '@/services/api/media'
+
 import { TrackApiRoutes } from './enums'
-import { TrackSchema, type Track, type TrackCreatePayload, type TrackUpdatePayload } from './types'
+import { type Track, type TrackCreatePayload, TrackSchema, type TrackUpdatePayload } from './types'
 
 export const useTracksApi = () => {
   const getTracks = async (
-    params?: Record<string, string | number>,
+    params?: Record<string, number | string>,
     config?: UseRequestConfig<Track[]>,
   ) => {
     return useRequest<Track, true>(
@@ -21,7 +24,7 @@ export const useTracksApi = () => {
     )
   }
 
-  const getTrack = async (id: string | number, config?: UseRequestConfig<Track>) => {
+  const getTrack = async (id: number | string, config?: UseRequestConfig<Track>) => {
     return useRequest<Track>(
       TrackApiRoutes.GET.replace(':trackId', String(id)),
       { method: 'GET' },
@@ -52,8 +55,8 @@ export const useTracksApi = () => {
     return useRequest<Track>(
       TrackApiRoutes.ADMIN_CREATE,
       {
-        method: 'POST',
         data: payload,
+        method: 'POST',
       },
       {
         schema: TrackSchema,
@@ -74,8 +77,8 @@ export const useTracksApi = () => {
     return useRequest<UploadResponse>(
       TrackApiRoutes.ADMIN_UPLOAD,
       {
-        method: 'POST',
         data: formData,
+        method: 'POST',
         ...requestConfig,
       },
       {
@@ -97,8 +100,8 @@ export const useTracksApi = () => {
     return useRequest<UploadResponse>(
       TrackApiRoutes.ADMIN_UPLOAD,
       {
-        method: 'POST',
         data: formData,
+        method: 'POST',
         ...requestConfig,
       },
       {
@@ -110,15 +113,15 @@ export const useTracksApi = () => {
   }
 
   const adminUpdateTrack = async (
-    id: string | number,
+    id: number | string,
     payload: TrackUpdatePayload,
     config?: UseRequestConfig<Track>,
   ) => {
     return useRequest<Track>(
       TrackApiRoutes.ADMIN_UPDATE.replace(':trackId', String(id)),
       {
-        method: 'PATCH',
         data: payload,
+        method: 'PATCH',
       },
       {
         schema: TrackSchema,
@@ -128,7 +131,7 @@ export const useTracksApi = () => {
     )
   }
 
-  const adminDeleteTrack = async (id: string | number, config?: UseRequestConfig<void>) => {
+  const adminDeleteTrack = async (id: number | string, config?: UseRequestConfig<void>) => {
     return useRequest<void>(
       TrackApiRoutes.ADMIN_DELETE.replace(':trackId', String(id)),
       { method: 'DELETE' },
@@ -155,12 +158,12 @@ export const useTracksApi = () => {
   }
 
   const adminEnrichTrack = async (
-    id: string | number,
-    scope?: 'all' | 'lyrics' | 'cover' | 'artist',
-    config?: UseRequestConfig<any>,
+    id: number | string,
+    scope?: 'all' | 'artist' | 'cover' | 'lyrics',
+    config?: UseRequestConfig<unknown>,
   ) => {
     const query = scope && scope !== 'all' ? `?scope=${scope}` : ''
-    return useRequest<any>(
+    return useRequest<unknown>(
       `${TrackApiRoutes.ADMIN_ENRICH.replace(':trackId', String(id))}${query}`,
       { method: 'POST' },
       {
@@ -170,8 +173,8 @@ export const useTracksApi = () => {
     )
   }
 
-  const adminEnrichAllTracks = async (config?: UseRequestConfig<any>) => {
-    return useRequest<any>(
+  const adminEnrichAllTracks = async (config?: UseRequestConfig<unknown>) => {
+    return useRequest<unknown>(
       TrackApiRoutes.ADMIN_ENRICH_ALL,
       { method: 'POST' },
       {
@@ -182,16 +185,16 @@ export const useTracksApi = () => {
   }
 
   return {
-    getTracks,
-    getTrack,
-    getRandomTracks,
-    adminGetTracks,
     adminCreateTrack,
+    adminDeleteTrack,
+    adminEnrichAllTracks,
+    adminEnrichTrack,
+    adminGetTracks,
+    adminUpdateTrack,
     adminUploadTrackAudio,
     adminUploadTrackCover,
-    adminUpdateTrack,
-    adminDeleteTrack,
-    adminEnrichTrack,
-    adminEnrichAllTracks,
+    getRandomTracks,
+    getTrack,
+    getTracks,
   }
 }

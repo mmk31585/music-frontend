@@ -1,19 +1,20 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
 
 import { AuthApiRoutes } from './enums'
 import {
-  AuthResponseSchema,
-  CurrentUserResponseSchema,
-  AdminUserSchema,
-  type AuthResponse,
-  type CurrentUserResponse,
-  type RegisterPayload,
-  type LoginPayload,
-  type LogoutPayload,
   type AdminUser,
   type AdminUserListResponse,
+  AdminUserSchema,
   type AdminUserUpdatePayload,
+  type AuthResponse,
+  AuthResponseSchema,
+  type CurrentUserResponse,
+  CurrentUserResponseSchema,
+  type LoginPayload,
+  type LogoutPayload,
+  type RegisterPayload,
 } from './types'
 
 export const useAuthApi = () => {
@@ -21,8 +22,8 @@ export const useAuthApi = () => {
     return useRequest<AuthResponse>(
       AuthApiRoutes.LOGIN,
       {
-        method: 'POST',
         data: payload,
+        method: 'POST',
       },
       {
         schema: AuthResponseSchema,
@@ -35,8 +36,8 @@ export const useAuthApi = () => {
     return useRequest<AuthResponse>(
       AuthApiRoutes.REGISTER,
       {
-        method: 'POST',
         data: payload,
+        method: 'POST',
       },
       {
         schema: AuthResponseSchema,
@@ -49,8 +50,8 @@ export const useAuthApi = () => {
     return useRequest<AuthResponse>(
       AuthApiRoutes.REFRESH,
       {
-        method: 'POST',
         data: { refreshToken },
+        method: 'POST',
       },
       {
         schema: AuthResponseSchema,
@@ -63,8 +64,8 @@ export const useAuthApi = () => {
     return useRequest(
       AuthApiRoutes.LOGOUT,
       {
-        method: 'POST',
         data: payload,
+        method: 'POST',
       },
       {
         ...config,
@@ -126,8 +127,8 @@ export const useAuthApi = () => {
     return useRequest<AdminUser>(
       AuthApiRoutes.ADMIN_USER.replace(':id', String(id)),
       {
-        method: 'PATCH',
         data: payload,
+        method: 'PATCH',
       },
       {
         schema: AdminUserSchema,
@@ -147,14 +148,14 @@ export const useAuthApi = () => {
   }
 
   return {
+    adminDeleteUser,
+    adminGetUser,
+    adminListUsers,
+    adminUpdateUser,
     login,
-    register,
-    refresh,
     logout,
     me,
-    adminListUsers,
-    adminGetUser,
-    adminUpdateUser,
-    adminDeleteUser,
+    refresh,
+    register,
   }
 }

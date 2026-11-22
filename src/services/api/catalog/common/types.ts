@@ -5,18 +5,18 @@ export const IdSchema = z.union([z.string(), z.number()])
 
 export type Id = z.infer<typeof IdSchema>
 
-// Common pagination types
-export interface PaginationParams {
-  page?: number
-  limit?: number
-  sort?: string
-  order?: 'asc' | 'desc'
-}
-
 export interface PaginatedResponse<T> {
   data: T[]
-  total: number
-  page: number
   limit: number
+  page: number
+  total: number
   totalPages: number
+}
+
+// Common pagination types
+export interface PaginationParams {
+  limit?: number
+  order?: 'asc' | 'desc'
+  page?: number
+  sort?: string
 }

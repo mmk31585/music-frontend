@@ -1,7 +1,9 @@
-import { useRequest } from '@/composables'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables'
+
 import { SearchApiRoutes } from './enums'
-import { SearchResultSchema, type SearchResult, type SearchParams } from './types'
+import { type SearchParams, type SearchResult, SearchResultSchema } from './types'
 
 export const useSearchApi = () => {
   const searchCatalog = async (params: SearchParams, config?: UseRequestConfig<SearchResult>) => {

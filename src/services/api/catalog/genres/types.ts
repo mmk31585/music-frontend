@@ -1,11 +1,12 @@
 import { z } from 'zod'
+
 import { IdSchema } from '../common'
 
 export const GenreSchema = z.object({
+  created_at: z.string().optional().nullable().default(null),
   id: IdSchema,
   name: z.string(),
   slug: z.string(),
-  created_at: z.string().optional().nullable().default(null),
 })
 
 export type Genre = z.infer<typeof GenreSchema>

@@ -1,68 +1,69 @@
 import { z } from 'zod'
+
 import { IdSchema } from '../common'
 
 const AlbumArtistSchema = z.object({
   artist_id: IdSchema.optional().nullable().default(null),
   name: z.string(),
-  slug: z.string().optional(),
-  role: z.string().optional(),
   position: z.number().optional(),
+  role: z.string().optional(),
+  slug: z.string().optional(),
 })
 
 export const AlbumSchema = z.object({
-  id: IdSchema,
-  title: z.string(),
-  slug: z.string().optional(),
-  cover_url: z.string().optional().nullable().default(null),
-  cover_media_id: z.string().optional().nullable().default(null),
+  album_type: z.string().optional().nullable().default(null),
   artist_id: IdSchema.optional().nullable().default(null),
   artist_name: z.string().optional().nullable().default(null),
-  release_date: z.string().optional().nullable().default(null),
-  album_type: z.string().optional().nullable().default(null),
   artists: z.array(AlbumArtistSchema).optional().nullable().default([]),
-  track_count: z.number().default(0),
+  cover_media_id: z.string().optional().nullable().default(null),
+  cover_url: z.string().optional().nullable().default(null),
   created_at: z.string().optional().nullable().default(null),
+  id: IdSchema,
+  release_date: z.string().optional().nullable().default(null),
+  slug: z.string().optional(),
+  title: z.string(),
+  track_count: z.number().default(0),
   updated_at: z.string().optional().nullable().default(null),
 })
 
 export type Album = {
-  id: string | number
-  title: string
+  album_type: null | string
+  artist_id: null | number | string
+  artist_name: null | string
+  cover_media_id: null | string
+  cover_url: null | string
+  created_at: null | string
+  genre?: null | string
+  id: number | string
+  release_date: null | string
   slug?: string
-  cover_url: string | null
-  cover_media_id: string | null
-  artist_id: string | number | null
-  artist_name: string | null
-  release_date: string | null
-  album_type: string | null
-  genre?: string | null
+  title: string
   track_count: number
-  created_at: string | null
-  updated_at: string | null
+  updated_at: null | string
 }
 
 export interface AlbumArtistRequest {
-  artist_id: string | number
-  role?: string
+  artist_id: number | string
   position?: number
+  role?: string
 }
 
 export interface AlbumCreatePayload {
-  title: string
-  artist_id?: string | number
+  album_type?: null | string
+  artist_id?: number | string
   artists?: AlbumArtistRequest[]
-  cover_url?: string | null
-  cover_media_id?: string | null
-  release_date?: string | null
-  album_type?: string | null
+  cover_media_id?: null | string
+  cover_url?: null | string
+  release_date?: null | string
+  title: string
 }
 
 export interface AlbumUpdatePayload {
-  title?: string | null
-  artist_id?: string | number | null
+  album_type?: null | string
+  artist_id?: null | number | string
   artists?: AlbumArtistRequest[]
-  cover_url?: string | null
-  cover_media_id?: string | null
-  release_date?: string | null
-  album_type?: string | null
+  cover_media_id?: null | string
+  cover_url?: null | string
+  release_date?: null | string
+  title?: null | string
 }

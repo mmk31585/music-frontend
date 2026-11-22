@@ -1,13 +1,13 @@
 import { z } from 'zod'
 
 export const UserSchema = z.object({
-  id: z.union([z.string(), z.number()]),
-  email: z.string().email(),
-  username: z.string().optional().nullable(),
-  displayName: z.string().optional().nullable(),
   avatarUrl: z.string().optional().nullable(),
+  displayName: z.string().optional().nullable(),
+  email: z.string().email(),
+  id: z.union([z.string(), z.number()]),
   name: z.string().optional().nullable(),
   role: z.string().optional().nullable(),
+  username: z.string().optional().nullable(),
 })
 
 export const LoginPayloadSchema = z.object({
@@ -16,10 +16,10 @@ export const LoginPayloadSchema = z.object({
 })
 
 export const RegisterPayloadSchema = z.object({
+  displayName: z.string().min(2).max(100),
   email: z.string().email(),
   password: z.string().min(8).max(72),
   username: z.string().min(3).max(50),
-  displayName: z.string().min(2).max(100),
 })
 
 export const LogoutPayloadSchema = z.object({
@@ -27,11 +27,11 @@ export const LogoutPayloadSchema = z.object({
 })
 
 const AuthDataSchema = z.object({
-  user: UserSchema,
   access_token: z.string(),
+  expires_in: z.number(),
   refresh_token: z.string(),
   token_type: z.string(),
-  expires_in: z.number(),
+  user: UserSchema,
 })
 
 /**
@@ -54,9 +54,9 @@ const AuthDataSchema = z.object({
 export const AuthResponseSchema = z
   .union([
     z.object({
-      success: z.boolean().optional(),
-      message: z.string().optional(),
       data: AuthDataSchema,
+      message: z.string().optional(),
+      success: z.boolean().optional(),
     }),
     AuthDataSchema,
   ])
@@ -93,11 +93,11 @@ export const AuthResponseSchema = z
 export const CurrentUserResponseSchema = z
   .union([
     z.object({
-      success: z.boolean().optional(),
-      message: z.string().optional(),
       data: z.object({
         user: UserSchema,
       }),
+      message: z.string().optional(),
+      success: z.boolean().optional(),
     }),
     z.object({
       user: UserSchema,
@@ -117,38 +117,38 @@ export const CurrentUserResponseSchema = z
   })
 
 export const AdminUserSchema = z.object({
-  id: z.string(),
-  email: z.string().email(),
-  username: z.string().optional(),
-  display_name: z.string().optional(),
-  role: z.string(),
-  is_active: z.boolean(),
-  email_verified: z.boolean(),
   avatar_url: z.string().optional(),
   created_at: z.string(),
+  display_name: z.string().optional(),
+  email: z.string().email(),
+  email_verified: z.boolean(),
+  id: z.string(),
+  is_active: z.boolean(),
+  role: z.string(),
   updated_at: z.string().optional(),
+  username: z.string().optional(),
 })
 
 export const AdminUserListResponseSchema = z.object({
   items: z.array(AdminUserSchema),
-  total: z.number(),
   page: z.number(),
   page_size: z.number().optional(),
+  total: z.number(),
 })
 
 export const AdminUserUpdatePayloadSchema = z.object({
-  role: z.string().optional(),
-  is_active: z.boolean().optional(),
   email_verified: z.boolean().optional(),
+  is_active: z.boolean().optional(),
+  role: z.string().optional(),
 })
 
-export type User = z.infer<typeof UserSchema>
-export type LoginPayload = z.infer<typeof LoginPayloadSchema>
-export type RegisterPayload = z.infer<typeof RegisterPayloadSchema>
-export type LogoutPayload = z.infer<typeof LogoutPayloadSchema>
-
-export type AuthResponse = z.infer<typeof AuthResponseSchema>
-export type CurrentUserResponse = z.infer<typeof CurrentUserResponseSchema>
 export type AdminUser = z.infer<typeof AdminUserSchema>
 export type AdminUserListResponse = z.infer<typeof AdminUserListResponseSchema>
 export type AdminUserUpdatePayload = z.infer<typeof AdminUserUpdatePayloadSchema>
+export type AuthResponse = z.infer<typeof AuthResponseSchema>
+
+export type CurrentUserResponse = z.infer<typeof CurrentUserResponseSchema>
+export type LoginPayload = z.infer<typeof LoginPayloadSchema>
+export type LogoutPayload = z.infer<typeof LogoutPayloadSchema>
+export type RegisterPayload = z.infer<typeof RegisterPayloadSchema>
+export type User = z.infer<typeof UserSchema>

@@ -1,13 +1,15 @@
-import { useRequest } from '@/composables'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables'
+
 import { AlbumApiRoutes } from './enums'
-import { AlbumSchema, type Album, type AlbumCreatePayload, type AlbumUpdatePayload } from './types'
+import { type Album, type AlbumCreatePayload, AlbumSchema, type AlbumUpdatePayload } from './types'
 
 export const useAlbumsApi = () => {
   // ==================== PUBLIC ====================
 
   const getAlbums = async (
-    params?: Record<string, string | number>,
+    params?: Record<string, number | string>,
     config?: UseRequestConfig<Album[]>,
   ) => {
     return useRequest<Album, true>(
@@ -21,7 +23,7 @@ export const useAlbumsApi = () => {
     )
   }
 
-  const getAlbum = async (id: string | number, config?: UseRequestConfig<Album>) => {
+  const getAlbum = async (id: number | string, config?: UseRequestConfig<Album>) => {
     return useRequest<Album>(
       AlbumApiRoutes.GET.replace(':albumId', String(id)),
       { method: 'GET' },
@@ -54,21 +56,21 @@ export const useAlbumsApi = () => {
     return useRequest<Album>(
       AlbumApiRoutes.ADMIN_CREATE,
       {
-        method: 'POST',
         data: {
-          title: payload.title,
+          album_type: payload.album_type ?? null,
           artist_id: payload.artist_id ?? null,
           artists:
             payload.artists?.map((a) => ({
               artist_id: a.artist_id,
-              role: a.role ?? 'primary',
               position: a.position ?? 0,
+              role: a.role ?? 'primary',
             })) ?? [],
-          cover_url: payload.cover_url ?? null,
           cover_media_id: payload.cover_media_id ?? null,
+          cover_url: payload.cover_url ?? null,
           release_date: payload.release_date ?? null,
-          album_type: payload.album_type ?? null,
+          title: payload.title,
         },
+        method: 'POST',
       },
       {
         schema: AlbumSchema,
@@ -79,28 +81,28 @@ export const useAlbumsApi = () => {
   }
 
   const adminUpdateAlbum = async (
-    id: string | number,
+    id: number | string,
     payload: AlbumUpdatePayload,
     config?: UseRequestConfig<Album>,
   ) => {
     return useRequest<Album>(
       AlbumApiRoutes.ADMIN_UPDATE.replace(':albumId', String(id)),
       {
-        method: 'PATCH',
         data: {
-          title: payload.title ?? null,
+          album_type: payload.album_type ?? null,
           artist_id: payload.artist_id ?? null,
           artists:
             payload.artists?.map((a) => ({
               artist_id: a.artist_id,
-              role: a.role ?? 'primary',
               position: a.position ?? 0,
+              role: a.role ?? 'primary',
             })) ?? [],
-          cover_url: payload.cover_url ?? null,
           cover_media_id: payload.cover_media_id ?? null,
+          cover_url: payload.cover_url ?? null,
           release_date: payload.release_date ?? null,
-          album_type: payload.album_type ?? null,
+          title: payload.title ?? null,
         },
+        method: 'PATCH',
       },
       {
         schema: AlbumSchema,
@@ -110,7 +112,7 @@ export const useAlbumsApi = () => {
     )
   }
 
-  const adminDeleteAlbum = async (id: string | number, config?: UseRequestConfig<void>) => {
+  const adminDeleteAlbum = async (id: number | string, config?: UseRequestConfig<void>) => {
     return useRequest<void>(
       AlbumApiRoutes.ADMIN_DELETE.replace(':albumId', String(id)),
       { method: 'DELETE' },
@@ -122,7 +124,7 @@ export const useAlbumsApi = () => {
   }
 
   const adminEnrichAlbum = async (
-    id: string | number,
+    id: number | string,
     config?: UseRequestConfig<{ data: Album }>,
   ) => {
     return useRequest<{ data: Album }>(
@@ -136,14 +138,14 @@ export const useAlbumsApi = () => {
   }
 
   return {
-    // Public
-    getAlbums,
-    getAlbum,
-    // Admin
-    adminGetAlbums,
     adminCreateAlbum,
-    adminUpdateAlbum,
     adminDeleteAlbum,
     adminEnrichAlbum,
+    // Admin
+    adminGetAlbums,
+    adminUpdateAlbum,
+    getAlbum,
+    // Public
+    getAlbums,
   }
 }
