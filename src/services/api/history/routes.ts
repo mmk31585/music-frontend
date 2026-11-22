@@ -1,20 +1,22 @@
+import type { UseRequestConfig } from '@/plugins/client/types'
+
 import { useRequest } from '@/composables/useRequest'
 import { apiReplaceParams } from '@/utils/api-replace-params'
-import type { UseRequestConfig } from '@/plugins/client/types'
+
 import { HistoryApiRoutes } from './enums'
 import {
-  HistoryItemSchema,
-  HistoryResponseSchema,
   type HistoryItem,
+  HistoryItemSchema,
   type HistoryResponse,
+  HistoryResponseSchema,
 } from './types'
 
 export interface RecordPlayPayload {
-  track_id: string
-  duration: number
   completed: boolean
+  duration: number
   session_id?: string
   track_duration_ms?: number
+  track_id: string
 }
 
 export const useHistoryApi = () => {
@@ -26,8 +28,8 @@ export const useHistoryApi = () => {
     return useRequest<HistoryItem>(
       HistoryApiRoutes.RECORD,
       {
-        method: 'POST',
         data: payload,
+        method: 'POST',
       },
       {
         schema: HistoryItemSchema,
@@ -78,9 +80,9 @@ export const useHistoryApi = () => {
   }
 
   return {
-    recordPlay,
-    getHistory,
-    deleteHistoryItem,
     clearAllHistory,
+    deleteHistoryItem,
+    getHistory,
+    recordPlay,
   }
 }

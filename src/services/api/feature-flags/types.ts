@@ -1,18 +1,18 @@
+export type FeatureFlagKey = keyof FeatureFlags
+
 export interface FeatureFlags {
+  ai: boolean
   analytics: boolean
+  contribution: boolean
+  creator: boolean
+  gamification: boolean
+  moderation: boolean
+  notification: boolean
+  reactions: boolean
   recommendation: boolean
+  redesignedPlayer: boolean
   search: boolean
   social: boolean
-  reactions: boolean
-  creator: boolean
-  moderation: boolean
-  ai: boolean
-  contribution: boolean
-  gamification: boolean
-  tips: boolean
   subscription: boolean
-  notification: boolean
-  redesignedPlayer: boolean
+  tips: boolean
 }
-
-export type FeatureFlagKey = keyof FeatureFlags

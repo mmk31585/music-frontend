@@ -1,7 +1,10 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
-import { FeatureFlagsApiRoutes } from './enums'
+
+import { useRequest } from '@/composables/useRequest'
+
 import type { FeatureFlags } from './types'
+
+import { FeatureFlagsApiRoutes } from './enums'
 
 export const useFeatureFlagsApi = () => {
   const list = async (config?: UseRequestConfig<FeatureFlags>) => {

@@ -1,29 +1,32 @@
-import { useRequest } from '@/composables/useRequest'
 import type { AxiosRequestConfig } from 'axios'
+
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
 import { IngestionApiRoutes } from './enums'
 import {
-  DraftListItemSchema,
-  UploadResponseSchema,
-  DraftDetailResponseSchema,
-  EnrichmentResultSchema,
-  ArtistSearchResultSchema,
-  AlbumSearchResultSchema,
-  FinalizeResultSchema,
-  IngestionStatsSchema,
-  IngestionConfigSchema,
-  PrepareUploadResponseSchema,
-  type UploadResponse,
-  type DraftDetailResponse,
-  type ListDraftsResponse,
-  type EnrichmentResult,
-  type SaveFinalMetadataRequest,
-  type ArtistSearchResult,
   type AlbumSearchResult,
+  AlbumSearchResultSchema,
+  type ArtistSearchResult,
+  ArtistSearchResultSchema,
+  type DraftDetailResponse,
+  DraftDetailResponseSchema,
+  DraftListItemSchema,
+  type EnrichmentResult,
+  EnrichmentResultSchema,
   type FinalizeResult,
-  type IngestionStats,
+  FinalizeResultSchema,
   type IngestionConfig,
+  IngestionConfigSchema,
+  type IngestionStats,
+  IngestionStatsSchema,
+  type ListDraftsResponse,
   type PrepareUploadResponse,
+  PrepareUploadResponseSchema,
+  type SaveFinalMetadataRequest,
+  type UploadResponse,
+  UploadResponseSchema,
 } from './types'
 
 export const useIngestionApi = () => {
@@ -38,8 +41,8 @@ export const useIngestionApi = () => {
     return useRequest<UploadResponse>(
       IngestionApiRoutes.ADMIN_UPLOAD,
       {
-        method: 'POST',
         data: formData,
+        method: 'POST',
         ...requestConfig,
       },
       {
@@ -60,8 +63,8 @@ export const useIngestionApi = () => {
     return useRequest<PrepareUploadResponse>(
       IngestionApiRoutes.ADMIN_UPLOAD_URL,
       {
+        data: { contentType, filename, size },
         method: 'POST',
-        data: { filename, contentType, size },
         ...requestConfig,
       },
       {
@@ -81,8 +84,8 @@ export const useIngestionApi = () => {
     return useRequest<UploadResponse>(
       IngestionApiRoutes.ADMIN_UPLOAD_COMPLETE,
       {
-        method: 'POST',
         data: { draftId, key },
+        method: 'POST',
         ...requestConfig,
       },
       {
@@ -94,7 +97,7 @@ export const useIngestionApi = () => {
   }
 
   const listDrafts = async (
-    params?: { status?: string; page?: number; limit?: number },
+    params?: { limit?: number; page?: number; status?: string },
     config?: UseRequestConfig<ListDraftsResponse>,
   ) => {
     const query = new URLSearchParams()
@@ -131,7 +134,7 @@ export const useIngestionApi = () => {
     const body = scope && scope.length > 0 ? { scope } : undefined
     return useRequest<any>(
       IngestionApiRoutes.ADMIN_ENRICH.replace(':id', id),
-      { method: 'POST', data: body },
+      { data: body, method: 'POST' },
       { silent: false, ...config },
     )
   }
@@ -150,12 +153,12 @@ export const useIngestionApi = () => {
 
   const updateDraftMetadata = async (
     id: string,
-    data: { title?: string; artist?: string; album?: string },
+    data: { album?: string; artist?: string; title?: string },
     config?: UseRequestConfig<any>,
   ) => {
     return useRequest<any>(
       IngestionApiRoutes.ADMIN_UPDATE_METADATA.replace(':id', id),
-      { method: 'PATCH', data },
+      { data, method: 'PATCH' },
       { silent: false, ...config },
     )
   }
@@ -167,7 +170,7 @@ export const useIngestionApi = () => {
   ) => {
     return useRequest<any>(
       IngestionApiRoutes.ADMIN_FINAL_METADATA.replace(':id', id),
-      { method: 'PATCH', data },
+      { data, method: 'PATCH' },
       { silent: false, ...config },
     )
   }
@@ -217,8 +220,8 @@ export const useIngestionApi = () => {
     return useRequest<{ url: string }>(
       IngestionApiRoutes.ADMIN_UPLOAD_IMAGE.replace(':id', draftId).replace(':entity', entity),
       {
-        method: 'POST',
         data: formData,
+        method: 'POST',
         ...requestConfig,
       },
       {
@@ -261,23 +264,23 @@ export const useIngestionApi = () => {
   }
 
   return {
-    uploadAudio,
-    prepareUpload,
     completeUpload,
-    listDrafts,
-    getDraftDetail,
-    enrichDraft,
-    getDraftSuggestions,
-    saveFinalMetadata,
-    updateDraftMetadata,
-    rejectDraft,
-    searchArtists,
-    searchAlbums,
-    finalizeDraft,
-    getIngestionStats,
-    getIngestionConfig,
-    triggerCleanup,
-    uploadDraftImage,
     deleteDraft,
+    enrichDraft,
+    finalizeDraft,
+    getDraftDetail,
+    getDraftSuggestions,
+    getIngestionConfig,
+    getIngestionStats,
+    listDrafts,
+    prepareUpload,
+    rejectDraft,
+    saveFinalMetadata,
+    searchAlbums,
+    searchArtists,
+    triggerCleanup,
+    updateDraftMetadata,
+    uploadAudio,
+    uploadDraftImage,
   }
 }

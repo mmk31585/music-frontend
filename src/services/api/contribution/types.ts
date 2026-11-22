@@ -1,74 +1,65 @@
-export type ContributionType =
-  'lyrics' | 'translation' | 'credits' | 'metadata' | 'album_art' | 'bio'
-export type TargetType = 'track' | 'album' | 'artist'
-export type ContributionStatus = 'pending' | 'approved' | 'rejected' | 'needs_review'
-export type ReviewAction = 'approve' | 'reject'
-
-export interface Contribution {
-  id: string
-  contributor_id: string
-  contributor_username?: string | null
-  contributor_avatar_url?: string | null
-  contribution_type: ContributionType
-  target_type: TargetType
-  target_id: string
-  locale: string | null
-  data: Record<string, any>
-  summary: string | null
-  status: ContributionStatus
-  ai_verdict: string | null
-  ai_confidence: number | null
-  version: number
-  is_minor: boolean
-  xp_awarded: number
-  created_at: string
-  decided_at: string | null
-  applied_at: string | null
-  moderator_note?: string | null
-}
-
-export interface ContributionHistoryItem {
-  id: string
-  data: Record<string, any>
-  previous: Record<string, any> | null
-  changed_by: string
-  change_type: string
-  created_at: string
-}
-
 export interface ContentVersion {
-  id: string
-  version: number
-  data: Record<string, any>
   applied_by: string
   created_at: string
+  data: Record<string, any>
+  id: string
+  version: number
 }
+export interface Contribution {
+  ai_confidence: null | number
+  ai_verdict: null | string
+  applied_at: null | string
+  contribution_type: ContributionType
+  contributor_avatar_url?: null | string
+  contributor_id: string
+  contributor_username?: null | string
+  created_at: string
+  data: Record<string, any>
+  decided_at: null | string
+  id: string
+  is_minor: boolean
+  locale: null | string
+  moderator_note?: null | string
+  status: ContributionStatus
+  summary: null | string
+  target_id: string
+  target_type: TargetType
+  version: number
+  xp_awarded: number
+}
+export interface ContributionHistoryItem {
+  change_type: string
+  changed_by: string
+  created_at: string
+  data: Record<string, any>
+  id: string
+  previous: null | Record<string, any>
+}
+export type ContributionStatus = 'approved' | 'needs_review' | 'pending' | 'rejected'
+
+export type ContributionType =
+  'album_art' | 'bio' | 'credits' | 'lyrics' | 'metadata' | 'translation'
 
 export interface ContributorStats {
+  approved_count: number
+  avatar_url: string
+  pending_count: number
+  rank: number
+  rejected_count: number
+  total_contributions: number
   user_id: string
   username: string
-  avatar_url: string
-  total_contributions: number
-  approved_count: number
-  pending_count: number
-  rejected_count: number
   xp_earned: number
-  rank: number
 }
 
 export interface CreateContributionPayload {
   contribution_type: ContributionType
-  target_type: TargetType
-  target_id: string
-  locale?: string
   data: Record<string, any>
-  summary?: string
   is_minor?: boolean
-}
-
-export interface ReviewContributionPayload {
-  action: ReviewAction
-  note?: string
+  locale?: string
+  summary?: string
+  target_id: string
+  target_type: TargetType
 }
 
 export interface PaginatedResponse<T> {
@@ -79,3 +70,12 @@ export interface PaginatedResponse<T> {
     total: number
   }
 }
+
+export type ReviewAction = 'approve' | 'reject'
+
+export interface ReviewContributionPayload {
+  action: ReviewAction
+  note?: string
+}
+
+export type TargetType = 'album' | 'artist' | 'track'

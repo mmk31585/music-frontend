@@ -1,23 +1,25 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
 import { LibraryApiRoutes } from './enums'
 import {
-  AddPlayHistoryPayloadSchema,
-  LibraryAlbumLikePayloadSchema,
-  LibraryAlbumSchema,
-  LibraryArtistFollowPayloadSchema,
-  LibraryArtistSchema,
-  LibraryTrackLikePayloadSchema,
-  LibraryTrackSchema,
-  PlayHistoryItemSchema,
   type AddPlayHistoryPayload,
+  AddPlayHistoryPayloadSchema,
   type LibraryAlbum,
   type LibraryAlbumLikePayload,
+  LibraryAlbumLikePayloadSchema,
+  LibraryAlbumSchema,
   type LibraryArtist,
   type LibraryArtistFollowPayload,
+  LibraryArtistFollowPayloadSchema,
+  LibraryArtistSchema,
   type LibraryTrack,
   type LibraryTrackLikePayload,
+  LibraryTrackLikePayloadSchema,
+  LibraryTrackSchema,
   type PlayHistoryItem,
+  PlayHistoryItemSchema,
 } from './types'
 
 export const useLibraryApi = () => {
@@ -39,8 +41,8 @@ export const useLibraryApi = () => {
     return useRequest<void>(
       LibraryApiRoutes.LIKE_TRACK,
       {
-        method: 'POST',
         data: payload,
+        method: 'POST',
       },
       {
         silent: false,
@@ -49,7 +51,7 @@ export const useLibraryApi = () => {
     )
   }
 
-  const unlikeTrack = async (trackId: string | number, config?: UseRequestConfig<void>) => {
+  const unlikeTrack = async (trackId: number | string, config?: UseRequestConfig<void>) => {
     return useRequest<void>(
       LibraryApiRoutes.UNLIKE_TRACK.replace(':trackId', String(trackId)),
       {
@@ -80,8 +82,8 @@ export const useLibraryApi = () => {
     return useRequest<void>(
       LibraryApiRoutes.LIKE_ALBUM,
       {
-        method: 'POST',
         data: payload,
+        method: 'POST',
       },
       {
         silent: false,
@@ -90,7 +92,7 @@ export const useLibraryApi = () => {
     )
   }
 
-  const unlikeAlbum = async (albumId: string | number, config?: UseRequestConfig<void>) => {
+  const unlikeAlbum = async (albumId: number | string, config?: UseRequestConfig<void>) => {
     return useRequest<void>(
       LibraryApiRoutes.UNLIKE_ALBUM.replace(':albumId', String(albumId)),
       {
@@ -124,8 +126,8 @@ export const useLibraryApi = () => {
     return useRequest<void>(
       LibraryApiRoutes.FOLLOW_ARTIST,
       {
-        method: 'POST',
         data: payload,
+        method: 'POST',
       },
       {
         silent: false,
@@ -134,7 +136,7 @@ export const useLibraryApi = () => {
     )
   }
 
-  const unfollowArtist = async (artistId: string | number, config?: UseRequestConfig<void>) => {
+  const unfollowArtist = async (artistId: number | string, config?: UseRequestConfig<void>) => {
     return useRequest<void>(
       LibraryApiRoutes.UNFOLLOW_ARTIST.replace(':artistId', String(artistId)),
       {
@@ -156,8 +158,8 @@ export const useLibraryApi = () => {
     return useRequest<void>(
       LibraryApiRoutes.HISTORY,
       {
-        method: 'POST',
         data: payload,
+        method: 'POST',
       },
       {
         silent: true,
@@ -191,20 +193,20 @@ export const useLibraryApi = () => {
   }
 
   return {
-    getLikedTracks,
-    likeTrack,
-    unlikeTrack,
+    addPlayHistory,
+    followArtist,
+    getFollowedArtists,
 
     getLikedAlbums,
-    likeAlbum,
-    unlikeAlbum,
-
-    getFollowedArtists,
-    followArtist,
-    unfollowArtist,
-
-    addPlayHistory,
+    getLikedTracks,
     getPlayHistory,
+
     getRecentlyPlayed,
+    likeAlbum,
+    likeTrack,
+
+    unfollowArtist,
+    unlikeAlbum,
+    unlikeTrack,
   }
 }

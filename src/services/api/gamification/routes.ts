@@ -1,13 +1,16 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
-import { GamificationApiRoutes } from './enums'
+
+import { useRequest } from '@/composables/useRequest'
+
 import type {
-  GamificationProfile,
+  Badge,
   BadgesResponse,
   ChallengesResponse,
+  GamificationProfile,
   LeaderboardResponse,
-  Badge,
 } from './types'
+
+import { GamificationApiRoutes } from './enums'
 
 export const useGamificationApi = () => {
   const getProfile = async (config?: UseRequestConfig<GamificationProfile>) => {
@@ -25,7 +28,7 @@ export const useGamificationApi = () => {
   ) => {
     return useRequest<{ new_balance: number }>(
       GamificationApiRoutes.ADD_XP,
-      { method: 'POST', data: { amount, source } },
+      { data: { amount, source }, method: 'POST' },
       { silent: true, ...config },
     )
   }
@@ -47,7 +50,7 @@ export const useGamificationApi = () => {
   }
 
   const getLeaderboard = async (
-    params?: { type?: string; limit?: number },
+    params?: { limit?: number; type?: string },
     config?: UseRequestConfig<LeaderboardResponse>,
   ) => {
     return useRequest<LeaderboardResponse>(
@@ -65,5 +68,5 @@ export const useGamificationApi = () => {
     )
   }
 
-  return { getProfile, addXP, getBadges, getChallenges, getLeaderboard, checkBadges }
+  return { addXP, checkBadges, getBadges, getChallenges, getLeaderboard, getProfile }
 }

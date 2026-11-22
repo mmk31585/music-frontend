@@ -1,15 +1,18 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
-import { ContributionApiRoutes } from './enums'
+
+import { useRequest } from '@/composables/useRequest'
+
 import type {
+  ContentVersion,
   Contribution,
   ContributionHistoryItem,
-  ContentVersion,
   ContributorStats,
   CreateContributionPayload,
-  ReviewContributionPayload,
   PaginatedResponse,
+  ReviewContributionPayload,
 } from './types'
+
+import { ContributionApiRoutes } from './enums'
 
 export const useContributionApi = () => {
   const create = async (
@@ -18,7 +21,7 @@ export const useContributionApi = () => {
   ) => {
     return useRequest<Contribution>(
       ContributionApiRoutes.CREATE,
-      { method: 'POST', data: payload },
+      { data: payload, method: 'POST' },
       { silent: false, ...config },
     )
   }
@@ -60,7 +63,7 @@ export const useContributionApi = () => {
   ) => {
     return useRequest<Contribution>(
       ContributionApiRoutes.REVIEW.replace(':id', id),
-      { method: 'POST', data: payload },
+      { data: payload, method: 'POST' },
       { silent: false, ...config },
     )
   }
@@ -123,7 +126,7 @@ export const useContributionApi = () => {
   }
 
   const adminListContributions = async (
-    params?: { page?: number; page_size?: number; status?: string; type?: string; q?: string },
+    params?: { page?: number; page_size?: number; q?: string; status?: string; type?: string },
     config?: UseRequestConfig<PaginatedResponse<Contribution>>,
   ) => {
     return useRequest<PaginatedResponse<Contribution>>(
@@ -134,16 +137,16 @@ export const useContributionApi = () => {
   }
 
   return {
-    create,
-    listMy,
-    listPending,
-    getById,
-    review,
-    apply,
     adminListContributions,
+    apply,
+    create,
+    getById,
+    getByTarget,
     getHistory,
     getLeaderboard,
-    getByTarget,
     getVersions,
+    listMy,
+    listPending,
+    review,
   }
 }

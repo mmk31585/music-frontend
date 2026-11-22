@@ -1,25 +1,27 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
 import { CreatorApiRoutes } from './enums'
 import {
-  CreatorStatsSchema,
-  CreatorDailyStatSchema,
-  TrackStatsSchema,
-  EarningsBreakdownSchema,
-  PayoutSchema,
-  PayoutMethodSchema,
+  type AlbumUpdateRequest,
+  type AudienceData,
   AudienceDataSchema,
+  type CreatorContentData,
   CreatorContentDataSchema,
-  type CreatorStats,
   type CreatorDailyStat,
-  type TrackStats,
+  CreatorDailyStatSchema,
+  type CreatorStats,
+  CreatorStatsSchema,
   type EarningsBreakdown,
+  EarningsBreakdownSchema,
   type Payout,
   type PayoutMethod,
-  type AudienceData,
-  type CreatorContentData,
+  PayoutMethodSchema,
+  PayoutSchema,
+  type TrackStats,
+  TrackStatsSchema,
   type TrackUpdateRequest,
-  type AlbumUpdateRequest,
 } from './types'
 
 export const useCreatorApi = () => {
@@ -32,7 +34,7 @@ export const useCreatorApi = () => {
   }
 
   const getDailyStats = async (
-    params?: { from?: string; to?: string; limit?: number },
+    params?: { from?: string; limit?: number; to?: string },
     config?: UseRequestConfig<CreatorDailyStat[]>,
   ) => {
     return useRequest<CreatorDailyStat, true>(
@@ -119,7 +121,7 @@ export const useCreatorApi = () => {
   ) => {
     return useRequest<void>(
       CreatorApiRoutes.UPDATE_TRACK.replace(':trackId', trackId),
-      { method: 'PUT', data },
+      { data, method: 'PUT' },
       config,
     )
   }
@@ -131,7 +133,7 @@ export const useCreatorApi = () => {
   ) => {
     return useRequest<void>(
       CreatorApiRoutes.UPDATE_ALBUM.replace(':albumId', albumId),
-      { method: 'PUT', data },
+      { data, method: 'PUT' },
       config,
     )
   }
@@ -153,19 +155,19 @@ export const useCreatorApi = () => {
   }
 
   return {
-    getOverview,
-    getDailyStats,
-    getTrackStats,
-    refreshStats,
-    isCreator,
-    getEarnings,
-    getPayouts,
-    getPayoutMethods,
+    deleteAlbum,
+    deleteTrack,
     getAudience,
     getContent,
-    updateTrack,
+    getDailyStats,
+    getEarnings,
+    getOverview,
+    getPayoutMethods,
+    getPayouts,
+    getTrackStats,
+    isCreator,
+    refreshStats,
     updateAlbum,
-    deleteTrack,
-    deleteAlbum,
+    updateTrack,
   }
 }

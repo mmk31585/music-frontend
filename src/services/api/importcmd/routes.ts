@@ -1,12 +1,13 @@
 import { useRequest } from '@/composables/useRequest'
+
 import type {
-  SearchResult,
-  ImportResponse,
-  ProgressResponse,
   ArtistSearchResponse,
   BatchImportItem,
   BatchImportResponse,
   BatchProgressResponse,
+  ImportResponse,
+  ProgressResponse,
+  SearchResult,
 } from './types'
 
 const BASE = '/admin/import'
@@ -24,14 +25,14 @@ export const useImportApi = () => {
     track:
       | SearchResult
       | {
-          title: string
           artist: string
-          source?: string
           duration?: number
           external_ids?: Record<string, string>
+          source?: string
+          title: string
         },
   ) => {
-    const data: Record<string, string | number | Record<string, string>> = {}
+    const data: Record<string, number | Record<string, string> | string> = {}
     if ('url' in track && track.url) {
       data.url = track.url
     }
@@ -49,7 +50,7 @@ export const useImportApi = () => {
 
     return useRequest<ImportResponse>(
       `${BASE}/import`,
-      { method: 'POST', data: data as Record<string, unknown> },
+      { data: data as Record<string, unknown>, method: 'POST' },
       { silent: false },
     )
   }
@@ -77,7 +78,7 @@ export const useImportApi = () => {
   const batchImport = async (tracks: BatchImportItem[]) => {
     return useRequest<BatchImportResponse>(
       `${BASE}/batch`,
-      { method: 'POST', data: { tracks } },
+      { data: { tracks }, method: 'POST' },
       { silent: false },
     )
   }
@@ -90,5 +91,5 @@ export const useImportApi = () => {
     )
   }
 
-  return { search, importTrack, getProgress, searchArtist, batchImport, getBatchProgress }
+  return { batchImport, getBatchProgress, getProgress, importTrack, search, searchArtist }
 }
