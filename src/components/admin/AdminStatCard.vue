@@ -35,16 +35,16 @@ import { computed } from 'vue'
 
 const props = withDefaults(
   defineProps<{
-    label: string
-    value: number
+    color?: 'amber' | 'blue' | 'emerald' | 'purple'
     hint?: string
     icon?: string
-    color?: 'emerald' | 'blue' | 'purple' | 'amber'
+    label: string
     loading?: boolean
+    value: number
   }>(),
   {
-    icon: 'pi pi-chart-bar',
     color: 'emerald',
+    icon: 'pi pi-chart-bar',
     loading: false,
   },
 )
@@ -54,32 +54,31 @@ const formattedValue = computed(() =>
 )
 
 const colorMap = {
-  emerald: {
-    glow: 'bg-emerald-500/20',
-    iconBg: 'bg-emerald-500/10 group-hover:bg-emerald-500/15',
-    iconColor: 'text-emerald-400',
+  amber: {
+    glow: 'bg-amber-500/20',
+    iconBg: 'bg-amber-500/10 group-hover:bg-amber-500/15',
+    iconColor: 'text-amber-400',
   },
   blue: {
     glow: 'bg-blue-500/20',
     iconBg: 'bg-blue-500/10 group-hover:bg-blue-500/15',
     iconColor: 'text-blue-400',
   },
+  emerald: {
+    glow: 'bg-emerald-500/20',
+    iconBg: 'bg-emerald-500/10 group-hover:bg-emerald-500/15',
+    iconColor: 'text-emerald-400',
+  },
   purple: {
     glow: 'bg-purple-500/20',
     iconBg: 'bg-purple-500/10 group-hover:bg-purple-500/15',
     iconColor: 'text-purple-400',
-  },
-  amber: {
-    glow: 'bg-amber-500/20',
-    iconBg: 'bg-amber-500/10 group-hover:bg-amber-500/15',
-    iconColor: 'text-amber-400',
   },
 }
 
 const glowColor = computed(() => colorMap[props.color].glow)
 const iconBgClass = computed(() => colorMap[props.color].iconBg)
 const iconColorClass = computed(() => colorMap[props.color].iconColor)
-
 </script>
 
 <style scoped>

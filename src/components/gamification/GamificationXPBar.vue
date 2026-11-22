@@ -69,8 +69,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { onImgError } from '@/utils/helpers'
+
 import type { GamificationProfile } from '@/services/api/gamification'
+
+import { onImgError } from '@/utils/helpers'
 
 const props = defineProps<{
   profile: GamificationProfile | null

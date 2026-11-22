@@ -1,23 +1,28 @@
 <template>
-  <div
-    class="auth-card w-full animate-reveal rounded-2xl border border-white/10 surface-card p-8 shadow-2xl"
-  >
-    <div class="mb-8 text-center">
-      <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-spotify/10">
-        <Headphones aria-hidden="true" class="text-2xl text-spotify" />
+  <div class="auth-card surface-card w-full rounded-2xl border border-white/10 p-8 shadow-2xl">
+    <div class="animate-fade-up mb-8 text-center">
+      <div class="bg-spotify/10 mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl">
+        <Headphones aria-hidden="true" class="text-spotify text-2xl" />
       </div>
-      <h1 class="font-display text-2xl font-bold text-white tracking-tight">{{ $t('auth.login_title') }}</h1>
-      <p class="mt-1.5 text-sm text-white/40">Log in to continue your music journey</p>
+      <h1 class="font-display text-2xl font-bold tracking-tight text-white">
+        {{ $t('auth.login_title') }}
+      </h1>
     </div>
 
     <form class="space-y-5" @submit.prevent="onSubmit">
       <!-- Email -->
       <div class="group">
-        <label for="login-email" class="mb-1.5 block text-sm font-medium text-white/60 group-focus-within:text-spotify transition-colors duration-200">
+        <label
+          for="login-email"
+          class="group-focus-within:text-spotify mb-1.5 block text-sm font-medium text-white/60 transition-colors duration-200"
+        >
           {{ $t('auth.email') }}
         </label>
         <span class="relative block">
-          <Mail aria-hidden="true" class="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-white/30" />
+          <Mail
+            aria-hidden="true"
+            class="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-white/30"
+          />
           <InputText
             id="login-email"
             v-model="form.email"
@@ -45,16 +50,18 @@
 
       <!-- Password -->
       <div class="group">
-        <label for="login-password" class="mb-1.5 block text-sm font-medium text-white/60 group-focus-within:text-spotify transition-colors duration-200">
+        <label
+          for="login-password"
+          class="group-focus-within:text-spotify mb-1.5 block text-sm font-medium text-white/60 transition-colors duration-200"
+        >
           {{ $t('auth.password') }}
         </label>
         <span class="relative block">
-          <Lock aria-hidden="true" class="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-white/30 z-10" />
           <Password
             id="login-password"
             v-model="form.password"
             autocomplete="current-password"
-            placeholder="Enter password"
+            :placeholder="$t('auth.password_placeholder_login')"
             class="w-full"
             input-class="auth-input w-full pl-10"
             :feedback="false"
@@ -78,26 +85,13 @@
       </div>
 
       <!-- Forgot password -->
-      <div class="flex justify-end -mt-3">
+      <div class="-mt-3 flex justify-end">
         <RouterLink
           to="/auth/forgot-password"
-          class="text-xs text-white/40 transition hover:text-spotify"
+          class="hover:text-spotify text-xs text-white/40 transition"
         >
           {{ $t('auth.forgot_password') }}
         </RouterLink>
-      </div>
-
-      <!-- Remember me -->
-      <div class="flex items-center gap-2">
-        <Checkbox
-          id="login-remember"
-          v-model="rememberMe"
-          :binary="true"
-          input-id="login-remember-input"
-        />
-        <label for="login-remember-input" class="cursor-pointer text-sm text-white/50 select-none hover:text-white/70 transition-colors">
-          Remember me for 30 days
-        </label>
       </div>
 
       <!-- API error -->
@@ -108,7 +102,7 @@
           role="alert"
         >
           <AlertCircle aria-hidden="true" class="mt-0.5 shrink-0 text-red-400" />
-          <span>{{ apiError }} Please check your credentials and try again.</span>
+          <span>{{ apiError }} {{ $t('auth.please_check_credentials') }}</span>
         </div>
       </Transition>
 
@@ -119,7 +113,7 @@
         icon="pi pi-arrow-right"
         icon-pos="right"
         :loading="loading"
-        class="auth-btn w-full border-0 bg-spotify text-black font-semibold hover:bg-spotify-hover transition: background-color 150ms ease, box-shadow 150ms ease"
+        class="auth-btn bg-spotify hover:bg-spotify-hover w-full border-0 font-semibold text-black transition-[background-color,box-shadow,transform] duration-150 ease-out"
       />
 
       <!-- Divider -->
@@ -132,19 +126,13 @@
         </div>
       </div>
 
-      <!-- Guest link -->
-      <RouterLink
-        to="/"
-        class="flex items-center justify-center gap-2 rounded-xl border border-white/8 px-4 py-2.5 text-sm text-white/50 transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease hover:border-white/20 hover:text-white/80 hover:bg-white/3"
-      >
-        <User aria-hidden="true" class="text-xs" />
-        Continue as guest
-      </RouterLink>
-
       <!-- Switch to register -->
       <p class="text-center text-sm text-white/40">
         {{ $t('auth.no_account') }}
-        <RouterLink to="/auth/register" class="font-medium text-spotify transition-colors duration-200 hover:text-spotify-hover">
+        <RouterLink
+          to="/auth/register"
+          class="text-spotify hover:text-spotify-hover font-medium transition-colors duration-200"
+        >
           {{ $t('nav.register') }}
         </RouterLink>
       </p>
@@ -153,10 +141,11 @@
 </template>
 
 <script setup lang="ts">
-import { AlertCircle, Headphones, Lock, Mail, User } from 'lucide-vue-next'
+import { AlertCircle, Headphones, Mail } from 'lucide-vue-next'
+
 import { useLoginForm } from '@/composables/auth/useLoginForm.ts'
 
-const { form, errors, apiError, loading, rememberMe, validateField, onSubmit } = useLoginForm()
+const { apiError, errors, form, loading, onSubmit, validateField } = useLoginForm()
 </script>
 
 <style scoped>
@@ -183,10 +172,12 @@ const { form, errors, apiError, loading, rememberMe, validateField, onSubmit } =
   padding-top: 10px !important;
   padding-bottom: 10px !important;
   font-size: 0.875rem !important;
-  transition: background-color 150ms ease, border-color 150ms ease !important;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease !important;
 }
 
-:deep(.auth-input:focus) {
+:deep(.auth-input:focus-visible) {
   background: var(--surface-active) !important;
   border-color: var(--accent) !important;
   box-shadow: 0 0 0 3px var(--accent-muted) !important;
@@ -224,10 +215,11 @@ const { form, errors, apiError, loading, rememberMe, validateField, onSubmit } =
   font-size: 0.875rem !important;
 }
 
-:deep(.p-password .p-inputtext:focus) {
+:deep(.p-password .p-inputtext:focus-visible) {
   background: var(--surface-active) !important;
   border-color: var(--accent) !important;
   box-shadow: 0 0 0 3px var(--accent-muted) !important;
+  outline: none !important;
 }
 
 :deep(.p-password .p-input-icon) {
@@ -253,12 +245,37 @@ const { form, errors, apiError, loading, rememberMe, validateField, onSubmit } =
 
 .fade-slide-enter-active,
 .fade-slide-leave-active {
-  transition: opacity 150ms ease, transform 150ms ease;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
 }
 
 .fade-slide-enter-from,
 .fade-slide-leave-to {
   opacity: 0;
   transform: translateY(-4px);
+}
+
+.animate-fade-up {
+  animation: fade-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
 }
 </style>

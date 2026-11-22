@@ -25,15 +25,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import { ArrowDown, ArrowUp } from 'lucide-vue-next'
+import { computed } from 'vue'
 
 const props = defineProps<{
-  label: string
-  value: number
-  icon: string
-  prefix?: string
   change?: number
+  icon: string
+  label: string
+  prefix?: string
+  value: number
 }>()
 
 const formattedValue = computed(() => {

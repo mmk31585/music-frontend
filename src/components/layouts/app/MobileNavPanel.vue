@@ -9,8 +9,11 @@
     >
       <!-- Safe-area respecting panel -->
       <div
-        class="fixed inset-y-0 right-0 z-50 w-80 max-w-[90vw] surface-sidebar border-l border-border-default shadow-2xl flex flex-col"
-        style="padding-top: max(0.75rem, env(safe-area-inset-top, 0.75rem)); padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem))"
+        class="surface-sidebar border-border-default fixed inset-y-0 right-0 z-50 flex w-80 max-w-[90vw] flex-col border-l shadow-2xl"
+        style="
+          padding-top: max(0.75rem, env(safe-area-inset-top, 0.75rem));
+          padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));
+        "
         @click.stop
       >
         <div class="flex h-12 items-center justify-between px-4">
@@ -19,16 +22,18 @@
             class="flex items-center gap-2.5"
             @click="emit('update:modelValue', false)"
           >
-            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-3 text-primary border border-border-default">
+            <div
+              class="bg-surface-3 text-primary border-border-default flex h-9 w-9 items-center justify-center rounded-xl border"
+            >
               <Volume2 aria-hidden="true" class="h-5 w-5" />
             </div>
-            <span class="font-black text-primary tracking-tight">Music App</span>
+            <span class="text-primary font-black tracking-tight">Music App</span>
           </RouterLink>
 
           <button
             type="button"
             aria-label="Close navigation menu"
-            class="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-3 text-primary border border-border-default"
+            class="bg-surface-3 text-primary border-border-default flex h-9 w-9 items-center justify-center rounded-xl border"
             @click="emit('update:modelValue', false)"
           >
             <X aria-hidden="true" class="h-5 w-5" />
@@ -42,7 +47,7 @@
           style="scrollbar-width: none"
         >
           <!-- Browse -->
-          <p class="px-3 pb-1 pt-3 text-[10px] font-bold tracking-[0.15em] text-muted uppercase">
+          <p class="text-muted px-3 pt-3 pb-1 text-[10px] font-bold tracking-[0.15em] uppercase">
             Browse
           </p>
           <RouterLink
@@ -52,7 +57,7 @@
             class="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors"
             :class="
               activeNavBase === item.to
-                ? 'bg-accent/10 text-primary border-r-2 border-accent'
+                ? 'bg-accent/10 text-primary border-accent border-r-2'
                 : 'text-secondary hover:bg-surface-hover hover:text-primary'
             "
             @click="emit('update:modelValue', false)"
@@ -62,7 +67,7 @@
           </RouterLink>
 
           <!-- Library -->
-          <p class="px-3 pb-1 pt-3 text-[10px] font-bold tracking-[0.15em] text-muted uppercase">
+          <p class="text-muted px-3 pt-3 pb-1 text-[10px] font-bold tracking-[0.15em] uppercase">
             Library
           </p>
           <RouterLink
@@ -72,7 +77,7 @@
             class="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors"
             :class="
               activeNavBase === item.to
-                ? 'bg-accent/10 text-primary border-r-2 border-accent'
+                ? 'bg-accent/10 text-primary border-accent border-r-2'
                 : 'text-secondary hover:bg-surface-hover hover:text-primary'
             "
             @click="emit('update:modelValue', false)"
@@ -82,7 +87,7 @@
           </RouterLink>
 
           <!-- Social -->
-          <p class="px-3 pb-1 pt-3 text-[10px] font-bold tracking-[0.15em] text-muted uppercase">
+          <p class="text-muted px-3 pt-3 pb-1 text-[10px] font-bold tracking-[0.15em] uppercase">
             Social
           </p>
           <RouterLink
@@ -92,7 +97,7 @@
             class="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors"
             :class="
               activeNavBase === item.to
-                ? 'bg-accent/10 text-primary border-r-2 border-accent'
+                ? 'bg-accent/10 text-primary border-accent border-r-2'
                 : 'text-secondary hover:bg-surface-hover hover:text-primary'
             "
             @click="emit('update:modelValue', false)"
@@ -102,7 +107,7 @@
           </RouterLink>
 
           <!-- More -->
-          <p class="px-3 pb-1 pt-3 text-[10px] font-bold tracking-[0.15em] text-muted uppercase">
+          <p class="text-muted px-3 pt-3 pb-1 text-[10px] font-bold tracking-[0.15em] uppercase">
             More
           </p>
           <RouterLink
@@ -112,7 +117,7 @@
             class="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors"
             :class="
               activeNavBase === item.to
-                ? 'bg-accent/10 text-primary border-r-2 border-accent'
+                ? 'bg-accent/10 text-primary border-accent border-r-2'
                 : 'text-secondary hover:bg-surface-hover hover:text-primary'
             "
             @click="emit('update:modelValue', false)"
@@ -122,20 +127,22 @@
           </RouterLink>
         </nav>
 
-        <div class="mt-auto space-y-2 pt-4 px-3 border-t border-border-default">
+        <div class="border-border-default mt-auto space-y-2 border-t px-3 pt-4">
           <template v-if="store.isAuthenticated">
             <!-- User profile card -->
-            <div class="flex items-center gap-3 rounded-xl px-3 py-2 bg-surface-2 border border-border-default">
-              <Avatar :src="store.user?.avatarUrl" :name="displayName" size="md" />
+            <div
+              class="bg-surface-2 border-border-default flex items-center gap-3 rounded-xl border px-3 py-2"
+            >
+              <AppAvatar :src="store.user?.avatarUrl" :fullName="displayName" size="md" />
               <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-bold text-primary">{{ displayName }}</p>
-                <p class="text-[10px] text-muted">{{ isAdmin ? 'مدیر' : 'گذارنده' }}</p>
+                <p class="text-primary truncate text-sm font-bold">{{ displayName }}</p>
+                <p class="text-muted text-[10px]">{{ isAdmin ? 'مدیر' : 'گذارنده' }}</p>
               </div>
             </div>
 
             <button
               type="button"
-              class="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold text-secondary transition-colors hover:bg-surface-hover hover:text-danger"
+              class="text-secondary hover:bg-surface-hover hover:text-danger flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold transition-colors"
               @click="handleLogout"
             >
               <LogOut aria-hidden="true" class="h-5 w-5" />
@@ -146,7 +153,7 @@
           <template v-else>
             <RouterLink
               to="/auth/login"
-              class="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-bold text-accent-text transition-colors hover:bg-accent-hover"
+              class="bg-accent text-accent-text hover:bg-accent-hover flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-colors"
               @click="emit('update:modelValue', false)"
             >
               <LogIn aria-hidden="true" class="h-5 w-5" />
@@ -155,7 +162,7 @@
 
             <RouterLink
               to="/auth/register"
-              class="flex w-full items-center justify-center gap-2 rounded-xl border border-border-default px-4 py-3 text-sm font-bold text-primary transition-colors hover:bg-surface-hover"
+              class="border-border-default text-primary hover:bg-surface-hover flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-bold transition-colors"
               @click="emit('update:modelValue', false)"
             >
               <span>ثبت‌نام در میوز</span>
@@ -171,10 +178,11 @@
 import { LogIn, LogOut, Volume2, X } from 'lucide-vue-next'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { useUserAuthStore } from '@/stores'
+
+import AppAvatar from '@/components/common/AppAvatar.vue'
 import { useAuth } from '@/composables/auth/useAuth'
 import { usePageMeta } from '@/composables/usePageMeta'
-import Avatar from '@/components/common/Avatar.vue'
+import { useUserAuthStore } from '@/stores'
 
 defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
@@ -182,7 +190,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 const route = useRoute()
 const store = useUserAuthStore()
 const { logout } = useAuth()
-const { activeNavBase, browseItems, libraryItems, socialItems, moreItems } = usePageMeta(route)
+const { activeNavBase, browseItems, libraryItems, moreItems, socialItems } = usePageMeta(route)
 
 const isAdmin = computed(() => store.isAdmin)
 const displayName = computed(
@@ -205,7 +213,9 @@ function handleLogout() {
 <style scoped>
 .slide-fade-enter-active,
 .slide-fade-leave-active {
-  transition: background-color 250ms cubic-bezier(0.4, 0, 0.2, 1), color 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    background-color 250ms cubic-bezier(0.4, 0, 0.2, 1),
+    color 250ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 .slide-fade-enter-from {
   opacity: 0;

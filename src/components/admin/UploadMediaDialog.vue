@@ -33,17 +33,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
 import FileUpload, { type FileUploadUploaderEvent } from 'primevue/fileupload'
 import { useToast } from 'primevue/usetoast'
-import { useMediaApi, type UploadResponse } from '@/services/api/media'
+import { computed, ref, watch } from 'vue'
+
 import type { UploadFieldName } from '@/services/api/media/routes'
 
-type UploadKind = 'track-audio' | 'track-cover' | 'album-cover' | 'artist-image'
+import { type UploadResponse, useMediaApi } from '@/services/api/media'
+
+type UploadKind = 'album-cover' | 'artist-image' | 'track-audio' | 'track-cover'
 
 const props = defineProps<{
-  modelValue: boolean
   kind: UploadKind
+  modelValue: boolean
 }>()
 
 const emit = defineEmits<{
@@ -64,14 +66,14 @@ const visibleInternal = computed({
 
 const fieldName = computed(() => {
   switch (props.kind) {
-    case 'track-audio':
-      return 'trackAudio'
-    case 'track-cover':
-      return 'trackCover'
     case 'album-cover':
       return 'albumCover'
     case 'artist-image':
       return 'artistImage'
+    case 'track-audio':
+      return 'trackAudio'
+    case 'track-cover':
+      return 'trackCover'
     default:
       return ''
   }
@@ -99,14 +101,14 @@ const chooseLabel = computed(() => {
 
 const dialogTitle = computed(() => {
   switch (props.kind) {
-    case 'track-audio':
-      return 'Upload track audio'
-    case 'track-cover':
-      return 'Upload track cover'
     case 'album-cover':
       return 'Upload album cover'
     case 'artist-image':
       return 'Upload artist image'
+    case 'track-audio':
+      return 'Upload track audio'
+    case 'track-cover':
+      return 'Upload track cover'
     default:
       return 'Upload media'
   }
@@ -114,14 +116,14 @@ const dialogTitle = computed(() => {
 
 const description = computed(() => {
   switch (props.kind) {
-    case 'track-audio':
-      return 'Upload an audio file for the track.'
-    case 'track-cover':
-      return 'Upload a cover image for the track.'
     case 'album-cover':
       return 'Upload a cover image for the album.'
     case 'artist-image':
       return 'Upload an image for the artist.'
+    case 'track-audio':
+      return 'Upload an audio file for the track.'
+    case 'track-cover':
+      return 'Upload a cover image for the track.'
     default:
       return ''
   }
@@ -134,6 +136,10 @@ watch(visibleInternal, (val) => {
     progress.value = 0
   }
 })
+
+function close() {
+  visibleInternal.value = false
+}
 
 async function onCustomUpload(event: FileUploadUploaderEvent) {
   const files = Array.isArray(event.files) ? event.files : event.files ? [event.files] : []
@@ -168,25 +174,21 @@ async function onCustomUpload(event: FileUploadUploaderEvent) {
     emit('uploaded', url)
 
     toast.add({
-      severity: 'success',
-      summary: response.duplicate ? 'Already uploaded' : 'Upload complete',
       detail: file.name,
       life: 2500,
+      severity: 'success',
+      summary: response.duplicate ? 'Already uploaded' : 'Upload complete',
     })
   } catch {
     toast.add({
-      severity: 'error',
-      summary: 'Upload failed',
       detail: 'Could not upload file',
       life: 3000,
+      severity: 'error',
+      summary: 'Upload failed',
     })
   } finally {
     uploading.value = false
     progress.value = progress.value === 0 ? 0 : 100
   }
-}
-
-function close() {
-  visibleInternal.value = false
 }
 </script>

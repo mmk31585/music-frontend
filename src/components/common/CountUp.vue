@@ -3,29 +3,25 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, computed } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+
 import { useLocaleStore } from '@/stores/locale'
 
 const props = withDefaults(
   defineProps<{
-    to: number
     duration?: number
+    to: number
   }>(),
   { duration: 1000 },
 )
 
 const localeStore = useLocaleStore()
 const current = ref(0)
-let animationId: number | null = null
+let animationId: null | number = null
 
 const formattedValue = computed(() =>
   current.value.toLocaleString(localeStore.locale === 'fa' ? 'fa-IR' : 'en-US'),
 )
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 
 function animate() {
   if (prefersReducedMotion()) {
@@ -49,6 +45,11 @@ function animate() {
   }
 
   animationId = requestAnimationFrame(step)
+}
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 watch(

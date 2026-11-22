@@ -33,34 +33,34 @@ import { Music } from 'lucide-vue-next'
 import { ref } from 'vue'
 
 interface Props {
-  src?: string | null
   alt?: string
-  lazy?: boolean
-  fallbackIcon?: string
   containerClass?: string
   containerStyle?: string
-  imgClass?: string
-  iconSize?: string
-  width?: number
+  fallbackIcon?: string
   height?: number
+  iconSize?: string
+  imgClass?: string
+  lazy?: boolean
+  src?: null | string
+  width?: number
 }
 
 withDefaults(defineProps<Props>(), {
-  src: '',
   alt: '',
-  lazy: true,
-  fallbackIcon: 'pi pi-music',
   containerClass: '',
   containerStyle: '',
-  imgClass: '',
-  iconSize: '1.5rem',
-  width: 400,
+  fallbackIcon: 'pi pi-music',
   height: 400,
+  iconSize: '1.5rem',
+  imgClass: '',
+  lazy: true,
+  src: '',
+  width: 400,
 })
 
 const emit = defineEmits<{
-  load: []
   error: []
+  load: []
 }>()
 
 const hasError = ref(false)

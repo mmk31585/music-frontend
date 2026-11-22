@@ -260,45 +260,47 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import {
-  Heart,
-  Download,
-  Play,
-  SkipForward,
-  ListMusic,
-  Radio,
-  PlusCircle,
-  UserRound,
-  Disc3,
-  Music2,
-  Share2,
-  Link2,
-  Info,
-  Flag,
-  Monitor,
-  Clock,
-  Settings2,
-  MoreHorizontal,
   Check,
+  Clock,
   type Component,
+  Disc3,
+  Download,
+  Flag,
+  Heart,
+  Info,
+  Link2,
+  ListMusic,
+  Monitor,
+  MoreHorizontal,
+  Music2,
+  Play,
+  PlusCircle,
+  Radio,
+  Settings2,
+  Share2,
+  SkipForward,
+  UserRound,
 } from 'lucide-vue-next'
-import type { ContextMenuSection, ContextMenuHeader, ContextMenuAction } from '@/types/context-menu'
-import { useContextMenuState } from '@/composables/useContextMenuState'
-import { useContextMenuPosition } from '@/composables/useContextMenuPosition'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+
+import type { ContextMenuAction, ContextMenuHeader, ContextMenuSection } from '@/types/context-menu'
+
 import { useContextMenuKeyboard } from '@/composables/useContextMenuKeyboard'
+import { useContextMenuPosition } from '@/composables/useContextMenuPosition'
+import { useContextMenuState } from '@/composables/useContextMenuState'
 
 // ── Props ───────────────────────────────────────────────────────
 
 const props = withDefaults(
   defineProps<{
-    visible: boolean
-    sections: ContextMenuSection[]
-    header?: ContextMenuHeader
-    position?: { x: number; y: number }
     accentColor?: string
     anchorEl?: HTMLElement | null
     ariaLabel?: string
+    header?: ContextMenuHeader
+    position?: { x: number; y: number }
+    sections: ContextMenuSection[]
+    visible: boolean
   }>(),
   {
     ariaLabel: 'Context menu',
@@ -306,13 +308,13 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  'update:visible': [value: boolean]
   close: []
+  'update:visible': [value: boolean]
 }>()
 
 // ── State ───────────────────────────────────────────────────────
 
-const { open, close: releaseState } = useContextMenuState()
+const { close: releaseState, open } = useContextMenuState()
 
 const menuRef = ref<HTMLElement | null>(null)
 const backdropRef = ref<HTMLElement | null>(null)
@@ -331,10 +333,10 @@ function updateMobile() {
 const positionRef = computed(() => props.position)
 const anchorRef = computed(() => props.anchorEl ?? null)
 
-const { style: positionStyle, recompute: recomputePosition } = useContextMenuPosition({
-  position: positionRef,
+const { recompute: recomputePosition, style: positionStyle } = useContextMenuPosition({
   anchorEl: anchorRef,
   menuEl: menuRef,
+  position: positionRef,
 })
 
 // ── Flattened items for keyboard nav ────────────────────────────
@@ -364,8 +366,8 @@ const activeMenuEl = computed(() => (isMobile.value ? sheetRef.value : menuRef.v
 const { focusedIndex, onKeydown } = useContextMenuKeyboard({
   items: flatItems,
   menuEl: activeMenuEl,
-  onClose: close,
   onActivate: activateItem,
+  onClose: close,
 })
 
 // ── Computed ────────────────────────────────────────────────────
@@ -396,31 +398,25 @@ const accentBorderStyle = computed(() => {
 // ── Icon registry ───────────────────────────────────────────────
 
 const iconMap: Record<string, typeof Component> = {
-  Play,
-  SkipForward,
-  ListMusic,
-  Radio,
-  Heart,
-  PlusCircle,
-  UserRound,
-  Disc3,
-  Music2,
-  Share2,
-  Link2,
-  Download,
-  Info,
-  Flag,
-  Monitor,
   Clock,
-  Settings2,
+  Disc3,
+  Download,
+  Flag,
+  Heart,
+  Info,
+  Link2,
+  ListMusic,
+  Monitor,
   MoreHorizontal,
+  Music2,
+  Play,
+  PlusCircle,
+  Radio,
+  Settings2,
+  Share2,
+  SkipForward,
+  UserRound,
 }
-
-function resolveIcon(name: string): typeof Component {
-  return iconMap[name] ?? MoreHorizontal
-}
-
-// ── Actions ─────────────────────────────────────────────────────
 
 function activateItem(action: ContextMenuAction) {
   if (action.disabled) return
@@ -428,10 +424,16 @@ function activateItem(action: ContextMenuAction) {
   close()
 }
 
+// ── Actions ─────────────────────────────────────────────────────
+
 function close() {
   emit('update:visible', false)
   emit('close')
   releaseState()
+}
+
+function resolveIcon(name: string): typeof Component {
+  return iconMap[name] ?? MoreHorizontal
 }
 
 // ── Mobile sheet touch handling (swipe down to dismiss) ──────────
@@ -440,8 +442,17 @@ let sheetStartY = 0
 let sheetDelta = 0
 const sheetTransform = ref(0)
 
-function onSheetTouchStart(e: TouchEvent) {
-  sheetStartY = e.touches[0]!.clientY
+function formatDuration(seconds: number): string {
+  const m = Math.floor(seconds / 60)
+  const s = Math.floor(seconds % 60)
+  return `${m}:${s.toString().padStart(2, '0')}`
+}
+
+function onSheetTouchEnd() {
+  if (sheetDelta > 100) {
+    close()
+  }
+  sheetTransform.value = 0
   sheetDelta = 0
 }
 
@@ -453,20 +464,11 @@ function onSheetTouchMove(e: TouchEvent) {
   }
 }
 
-function onSheetTouchEnd() {
-  if (sheetDelta > 100) {
-    close()
-  }
-  sheetTransform.value = 0
-  sheetDelta = 0
-}
-
 // ── Format duration ─────────────────────────────────────────────
 
-function formatDuration(seconds: number): string {
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${m}:${s.toString().padStart(2, '0')}`
+function onSheetTouchStart(e: TouchEvent) {
+  sheetStartY = e.touches[0]!.clientY
+  sheetDelta = 0
 }
 
 // ── Watch visibility ────────────────────────────────────────────

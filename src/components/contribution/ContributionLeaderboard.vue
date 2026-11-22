@@ -89,8 +89,10 @@
 
 <script setup lang="ts">
 import { Star, Trophy } from 'lucide-vue-next'
-import { onImgError } from '@/utils/helpers'
+
 import type { ContributorStats } from '@/services/api/contribution'
+
+import { onImgError } from '@/utils/helpers'
 
 defineProps<{
   contributors: ContributorStats[]
@@ -103,7 +105,6 @@ function rankClass(idx: number) {
   if (idx === 2) return 'bg-[#cd7f32]/15'
   return 'bg-white/5 text-white/30'
 }
-
 </script>
 
 <style scoped>

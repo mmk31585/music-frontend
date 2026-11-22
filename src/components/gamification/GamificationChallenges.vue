@@ -73,17 +73,18 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+
 import type { DailyChallenge, UserChallenge } from '@/services/api/gamification'
 
 const props = defineProps<{
   challenges: DailyChallenge[]
-  progress: UserChallenge[]
   earnedXP: number
+  progress: UserChallenge[]
 }>()
 
 interface ChallengeItem {
   challenge: DailyChallenge
-  progress: UserChallenge | undefined
+  progress: undefined | UserChallenge
 }
 
 const combined = computed<ChallengeItem[]>(() => {
@@ -94,12 +95,12 @@ const combined = computed<ChallengeItem[]>(() => {
 })
 
 const CHALLENGE_ICONS: Record<string, string> = {
-  streams: '🎵',
-  likes: '❤️',
-  shares: '🔗',
-  upload: '📤',
-  publish: '📢',
   contribute: '✏️',
+  likes: '❤️',
+  publish: '📢',
+  shares: '🔗',
+  streams: '🎵',
+  upload: '📤',
 }
 
 function challengeIcon(type: string): string {

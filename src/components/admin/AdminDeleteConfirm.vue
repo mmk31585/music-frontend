@@ -47,7 +47,8 @@
           severity="danger"
           class="rounded-xl! bg-red-500/10! text-red-400! ring-1! ring-red-500/20! hover:bg-red-500/20!"
           @click="$emit('confirm')"
-         aria-label="Delete" />
+          aria-label="Delete"
+        />
       </div>
     </template>
   </Dialog>
@@ -59,9 +60,9 @@ import { Trash2 } from 'lucide-vue-next'
 const visible = defineModel<boolean>({ default: false })
 
 defineProps<{
-  title?: string
-  itemName?: string
   deleting?: boolean
+  itemName?: string
+  title?: string
 }>()
 
 defineEmits<{

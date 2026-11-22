@@ -69,6 +69,7 @@
 <script setup lang="ts">
 import { ChevronRight, History } from 'lucide-vue-next'
 import { ref } from 'vue'
+
 import type { ContributionHistoryItem } from '@/services/api/contribution'
 
 defineProps<{
@@ -76,20 +77,16 @@ defineProps<{
   loading?: boolean
 }>()
 
-const expanded = ref<number | null>(null)
-
-function toggleExpand(idx: number) {
-  expanded.value = expanded.value === idx ? null : idx
-}
+const expanded = ref<null | number>(null)
 
 function badgeClass(changeType: string) {
   switch (changeType) {
     case 'approve':
       return 'bg-spotify/15 text-spotify'
-    case 'reject':
-      return 'bg-red-500/15 text-red-400'
     case 'create':
       return 'bg-aurora-blue/15 text-aurora-blue'
+    case 'reject':
+      return 'bg-red-500/15 text-red-400'
     case 'revert':
       return 'bg-amber-500/15 text-amber-500'
     default:
@@ -97,45 +94,19 @@ function badgeClass(changeType: string) {
   }
 }
 
-function iconClass(changeType: string) {
-  switch (changeType) {
-    case 'approve':
-      return 'pi pi-check'
-    case 'reject':
-      return 'pi pi-times'
-    case 'create':
-      return 'pi pi-plus'
-    case 'revert':
-      return 'pi pi-undo'
-    default:
-      return 'pi pi-circle'
-  }
-}
-
 function changeLabel(changeType: string) {
   switch (changeType) {
     case 'approve':
       return 'Approved'
-    case 'reject':
-      return 'Rejected'
     case 'create':
       return 'Created'
+    case 'reject':
+      return 'Rejected'
     case 'revert':
       return 'Reverted'
     default:
       return changeType
   }
-}
-
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr)
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }
 
 function formatData(data: unknown): string {
@@ -149,6 +120,35 @@ function formatData(data: unknown): string {
   return JSON.stringify(data, null, 2)
 }
 
+function formatDate(dateStr: string) {
+  const d = new Date(dateStr)
+  return d.toLocaleDateString('en-US', {
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+function iconClass(changeType: string) {
+  switch (changeType) {
+    case 'approve':
+      return 'pi pi-check'
+    case 'create':
+      return 'pi pi-plus'
+    case 'reject':
+      return 'pi pi-times'
+    case 'revert':
+      return 'pi pi-undo'
+    default:
+      return 'pi pi-circle'
+  }
+}
+
+function toggleExpand(idx: number) {
+  expanded.value = expanded.value === idx ? null : idx
+}
 </script>
 
 <style scoped>

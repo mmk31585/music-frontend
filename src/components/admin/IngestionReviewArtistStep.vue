@@ -131,6 +131,10 @@
                       : 'ring-transparent'
                   "
                   @click="artist.imageUrl = ctx.enrichment.value.spotify.artistImageUrl"
+                  @keydown.enter="artist.imageUrl = ctx.enrichment.value.spotify.artistImageUrl"
+                  @keydown.space.prevent="artist.imageUrl = ctx.enrichment.value.spotify.artistImageUrl"
+                  tabindex="0"
+                  role="button"
                   @error="($event.target as HTMLImageElement).style.display = 'none'"
                 />
               </div>
@@ -151,6 +155,10 @@
                       : 'ring-transparent'
                   "
                   @click="artist.imageUrl = ctx.enrichment.value.lastfm.artistImageUrl"
+                  @keydown.enter="artist.imageUrl = ctx.enrichment.value.lastfm.artistImageUrl"
+                  @keydown.space.prevent="artist.imageUrl = ctx.enrichment.value.lastfm.artistImageUrl"
+                  tabindex="0"
+                  role="button"
                   @error="($event.target as HTMLImageElement).style.display = 'none'"
                 />
               </div>
@@ -171,6 +179,10 @@
                       : 'ring-transparent'
                   "
                   @click="artist.imageUrl = ctx.enrichment.value.ml.artistImageUrl"
+                  @keydown.enter="artist.imageUrl = ctx.enrichment.value.ml.artistImageUrl"
+                  @keydown.space.prevent="artist.imageUrl = ctx.enrichment.value.ml.artistImageUrl"
+                  tabindex="0"
+                  role="button"
                   @error="($event.target as HTMLImageElement).style.display = 'none'"
                 />
               </div>
@@ -186,7 +198,7 @@
                 class="flex flex-col items-center gap-1"
               >
                 <p class="flex items-center gap-1 text-[10px] font-medium text-green-400">
-                  <CheckCircle aria-hidden="true" class=""></CheckCircle>
+                  <CheckCircle class=""></CheckCircle>
                 </p>
                 <img
                   :src="artist.imageUrl"
@@ -197,6 +209,7 @@
               </div>
               <label
                 class="flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-white/6 bg-white/3 text-slate-500 transition-colors hover:border-emerald-500/50 hover:text-emerald-400"
+                :for="`upload-artist-${aIdx}`"
               >
                 <Upload aria-hidden="true" class="text-sm"></Upload>
                 <span class="mt-0.5 text-[9px]">Upload</span>
@@ -204,6 +217,7 @@
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   class="hidden"
+                  :id="`upload-artist-${aIdx}`"
                   @change="ctx.uploadArtistImage($event, aIdx)"
                 />
               </label>
@@ -228,20 +242,23 @@
                 size="small"
                 @click="artist.action = 'link'"
               >
-                <Link aria-hidden="true" class="mr-1"></Link>Use Existing
+                <Link class="mr-1"></Link>Use Existing
               </Button>
             </div>
           </div>
 
           <!-- Search existing (when linking) -->
           <div v-if="artist.action === 'link'" class="mb-4">
+            <!-- eslint-disable-next-line vuejs-accessibility/label-has-for -->
             <label class="mb-1.5 block text-xs font-medium text-slate-500"
-              >Search Existing Artists</label
+              :for="`artist-search-${aIdx}`"
+            >Search Existing Artists</label
             >
             <div class="relative">
               <IconField>
                 <InputIcon><Search aria-hidden="true" class=""></Search></InputIcon>
                 <InputText
+                  :id="`artist-search-${aIdx}`"
                   :model-value="ctx.artistSearchQuery.value"
                   @update:model-value="
                     (v: string | undefined) => {
@@ -266,10 +283,16 @@
                 class="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-white/6"
                 :class="{ 'bg-emerald-500/20': ctx.selectedArtistId.value === a.id }"
                 @click="ctx.selectExistingArtist(a, aIdx)"
+                @keydown.enter="ctx.selectExistingArtist(a, aIdx)"
+                @keydown.space.prevent="ctx.selectExistingArtist(a, aIdx)"
+                tabindex="0"
+                role="button"
+                :aria-label="`Select ${a.name}`"
               >
                 <img
                   v-if="a.imageUrl"
                   :src="a.imageUrl"
+                  :alt="`${a.name} artist image`"
                   class="h-7 w-7 rounded-full object-cover"
                 />
                 <div
@@ -295,7 +318,10 @@
           <!-- Fields grid -->
           <div class="grid gap-3 md:grid-cols-2">
             <div>
-              <label class="mb-1 block text-xs font-medium text-slate-500">
+              <!-- eslint-disable-next-line vuejs-accessibility/label-has-for -->
+              <label class="mb-1 block text-xs font-medium text-slate-500"
+                :for="`artist-name-${aIdx}`"
+              >
                 Name
                 <template v-if="aIdx === 0 && ctx.findSuggestion('artist')">
                   <Badge
@@ -306,6 +332,7 @@
                 </template>
               </label>
               <InputText
+                :id="`artist-name-${aIdx}`"
                 :model-value="artist.name"
                 @update:model-value="
                   (v: string | undefined) => {
@@ -321,8 +348,12 @@
               />
             </div>
             <div>
-              <label class="mb-1 block text-xs font-medium text-slate-500">Country</label>
+              <!-- eslint-disable-next-line vuejs-accessibility/label-has-for -->
+              <label class="mb-1 block text-xs font-medium text-slate-500"
+                :for="`artist-country-${aIdx}`"
+              >Country</label>
               <InputText
+                :id="`artist-country-${aIdx}`"
                 :model-value="artist.country"
                 @update:model-value="
                   (v: string | undefined) => {
@@ -339,8 +370,12 @@
             </div>
           </div>
           <div class="mt-3">
-            <label class="mb-1 block text-xs font-medium text-slate-500">Bio</label>
+            <!-- eslint-disable-next-line vuejs-accessibility/label-has-for -->
+            <label class="mb-1 block text-xs font-medium text-slate-500"
+              :for="`artist-bio-${aIdx}`"
+            >Bio</label>
             <Textarea
+              :id="`artist-bio-${aIdx}`"
               :model-value="artist.bio"
               @update:model-value="
                 (v: string | undefined) => {
@@ -358,8 +393,12 @@
             />
           </div>
           <div class="mt-3">
-            <label class="mb-1 block text-xs font-medium text-slate-500">Image URL</label>
+            <!-- eslint-disable-next-line vuejs-accessibility/label-has-for -->
+            <label class="mb-1 block text-xs font-medium text-slate-500"
+              :for="`artist-image-url-${aIdx}`"
+            >Image URL</label>
             <InputText
+              :id="`artist-image-url-${aIdx}`"
               :model-value="artist.imageUrl"
               @update:model-value="
                 (v: string | undefined) => {
@@ -374,9 +413,13 @@
             />
           </div>
           <div v-if="aIdx === 0 && ctx.enrichment.value?.musicbrainz?.artistMbid" class="mt-3">
-            <label class="mb-1 block text-xs font-medium text-slate-500">MusicBrainz MBID</label>
+            <!-- eslint-disable-next-line vuejs-accessibility/label-has-for -->
+            <label class="mb-1 block text-xs font-medium text-slate-500"
+              :for="`artist-mbid-${aIdx}`"
+            >MusicBrainz MBID</label>
             <div class="flex items-center gap-2">
               <InputText
+                :id="`artist-mbid-${aIdx}`"
                 :model-value="ctx.enrichment.value.musicbrainz.artistMbid"
                 class="flex-1 font-mono text-xs text-slate-400"
                 disabled

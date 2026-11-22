@@ -23,7 +23,8 @@
         size="small"
         class="rounded-xl! bg-emerald-500! px-4! text-black! hover:bg-emerald-400!"
         @click="openCreate"
-       aria-label="Add artist" />
+        aria-label="Add artist"
+      />
     </div>
 
     <!-- Content -->
@@ -53,7 +54,8 @@
             size="small"
             class="rounded-xl! bg-emerald-500! px-4! text-black! hover:bg-emerald-400!"
             @click="openCreate"
-           aria-label="Add artist" />
+            aria-label="Add artist"
+          />
         </template>
       </AdminEmptyState>
 
@@ -181,28 +183,31 @@
 
 <script setup lang="ts">
 import { BadgeCheck, Search } from 'lucide-vue-next'
-import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+import type { Artist } from '@/services/api/catalog/artists'
+
+import { type ArtistFormPayload, useAdminArtists } from '@/composables/admin/useAdminArtists'
+import { useArtistsApi } from '@/services/api/catalog/artists'
+
+import AdminDeleteConfirm from './AdminDeleteConfirm.vue'
 import AdminEmptyState from './AdminEmptyState.vue'
 import ArtistFormDialog from './ArtistFormDialog.vue'
-import AdminDeleteConfirm from './AdminDeleteConfirm.vue'
-import { useAdminArtists, type ArtistFormPayload } from '@/composables/admin/useAdminArtists'
-import { useArtistsApi } from '@/services/api/catalog/artists'
-import type { Artist } from '@/services/api/catalog/artists'
 
 const router = useRouter()
 const toast = useToast()
 const artistsApi = useArtistsApi()
 const {
   artists,
-  loading,
-  saving,
+  createArtist,
+  deleteArtist,
   deleting,
   fetchArtists,
-  createArtist,
+  loading,
+  saving,
   updateArtist,
-  deleteArtist,
 } = useAdminArtists()
 
 const searchQuery = ref('')
@@ -210,7 +215,7 @@ const showForm = ref(false)
 const showDelete = ref(false)
 const selectedArtist = ref<Artist | null>(null)
 const deleteTarget = ref<Artist | null>(null)
-const enrichingId = ref<string | number | null>(null)
+const enrichingId = ref<null | number | string>(null)
 
 const filteredArtists = computed(() => {
   const q = searchQuery.value.toLowerCase().trim()
@@ -222,19 +227,22 @@ const filteredArtists = computed(() => {
 
 onMounted(fetchArtists)
 
-function openCreate() {
-  selectedArtist.value = null
-  showForm.value = true
+function formatListeners(count: number): string {
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`
+  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`
+  return String(count)
 }
 
-function openEdit(artist: Artist) {
-  selectedArtist.value = artist
-  showForm.value = true
-}
-
-function openDeleteConfirm(artist: Artist) {
-  deleteTarget.value = artist
-  showDelete.value = true
+async function handleDelete() {
+  if (!deleteTarget.value) return
+  try {
+    await deleteArtist(deleteTarget.value.id)
+    toast.add({ life: 2500, severity: 'success', summary: 'Artist deleted' })
+    showDelete.value = false
+    deleteTarget.value = null
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Delete failed' })
+  }
 }
 
 async function handleEnrich(artist: Artist) {
@@ -242,18 +250,18 @@ async function handleEnrich(artist: Artist) {
   try {
     await artistsApi.adminEnrichArtist(artist.id)
     toast.add({
-      severity: 'success',
-      summary: 'Artist enriched',
       detail: 'Data fetched and updated from external sources',
       life: 3000,
+      severity: 'success',
+      summary: 'Artist enriched',
     })
     await fetchArtists()
   } catch {
     toast.add({
-      severity: 'error',
-      summary: 'Enrich failed',
       detail: 'Could not enrich artist. Check external service connectivity.',
       life: 4000,
+      severity: 'error',
+      summary: 'Enrich failed',
     })
   } finally {
     enrichingId.value = null
@@ -264,35 +272,31 @@ async function handleSubmit(payload: ArtistFormPayload) {
   try {
     if (selectedArtist.value) {
       await updateArtist(selectedArtist.value.id, payload)
-      toast.add({ severity: 'success', summary: 'Artist updated', life: 2500 })
+      toast.add({ life: 2500, severity: 'success', summary: 'Artist updated' })
     } else {
       await createArtist(payload)
-      toast.add({ severity: 'success', summary: 'Artist created', life: 2500 })
+      toast.add({ life: 2500, severity: 'success', summary: 'Artist created' })
     }
     showForm.value = false
   } catch {
-    toast.add({ severity: 'error', summary: 'Operation failed', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Operation failed' })
   }
 }
 
-async function handleDelete() {
-  if (!deleteTarget.value) return
-  try {
-    await deleteArtist(deleteTarget.value.id)
-    toast.add({ severity: 'success', summary: 'Artist deleted', life: 2500 })
-    showDelete.value = false
-    deleteTarget.value = null
-  } catch {
-    toast.add({ severity: 'error', summary: 'Delete failed', life: 3000 })
-  }
+function openCreate() {
+  selectedArtist.value = null
+  showForm.value = true
 }
 
-function formatListeners(count: number): string {
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`
-  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`
-  return String(count)
+function openDeleteConfirm(artist: Artist) {
+  deleteTarget.value = artist
+  showDelete.value = true
 }
 
+function openEdit(artist: Artist) {
+  selectedArtist.value = artist
+  showForm.value = true
+}
 </script>
 
 <style scoped>

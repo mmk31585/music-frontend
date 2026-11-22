@@ -54,8 +54,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { onImgError } from '@/utils/helpers'
+
 import type { Badge, UserBadge } from '@/services/api/gamification'
+
+import { onImgError } from '@/utils/helpers'
 
 const props = defineProps<{
   allBadges: Badge[]
@@ -72,11 +74,11 @@ const earnedBadgeMap = computed(() => {
 
 const rarityColors: Record<string, string> = {
   common: 'bg-white/5 text-white/50',
-  uncommon: 'bg-green-500/10 text-green-400',
-  rare: 'bg-blue-500/10 text-blue-400',
   epic: 'bg-purple-500/10 text-purple-400',
   legendary: 'bg-amber-500/10 text-amber-400',
+  rare: 'bg-blue-500/10 text-blue-400',
   special: 'bg-pink-500/10 text-pink-400',
+  uncommon: 'bg-green-500/10 text-green-400',
 }
 
 function rarityClass(rarity: string): string {
@@ -85,11 +87,11 @@ function rarityClass(rarity: string): string {
 
 const rarityBadgeColors: Record<string, string> = {
   common: 'bg-white/5 text-white/30',
-  uncommon: 'bg-green-500/10 text-green-400',
-  rare: 'bg-blue-500/10 text-blue-400',
   epic: 'bg-purple-500/10 text-purple-300',
   legendary: 'bg-amber-500/10 text-amber-300',
+  rare: 'bg-blue-500/10 text-blue-400',
   special: 'bg-pink-500/10 text-pink-300',
+  uncommon: 'bg-green-500/10 text-green-400',
 }
 
 function rarityBadge(rarity: string): string {

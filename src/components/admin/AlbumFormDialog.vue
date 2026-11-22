@@ -157,7 +157,8 @@
           :loading="enriching"
           class="mr-auto text-slate-500! hover:text-emerald-400!"
           @click="handleEnrich"
-         aria-label="Enrich data" />
+          aria-label="Enrich data"
+        />
         <Button
           label="Cancel"
           text
@@ -171,7 +172,8 @@
           :loading="saving"
           class="rounded-xl! bg-emerald-500! text-black! hover:bg-emerald-400!"
           @click="handleSubmit"
-         :aria-label="isEditing ? 'Save changes' : 'Create album'" />
+          :aria-label="isEditing ? 'Save changes' : 'Create album'"
+        />
       </div>
     </template>
   </Dialog>
@@ -179,25 +181,27 @@
 
 <script setup lang="ts">
 import { Book, Loader2, User } from 'lucide-vue-next'
-import { reactive, computed, watch, ref } from 'vue'
-import Dialog from 'primevue/dialog'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
 import AutoComplete from 'primevue/autocomplete'
+import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import { useToast } from 'primevue/usetoast'
-import { useMediaApi } from '@/services/api/media/routes'
-import { useArtistsApi } from '@/services/api/catalog/artists'
-import { useAlbumsApi } from '@/services/api/catalog/albums'
-import type { Album } from '@/services/api/catalog/albums'
+import { computed, reactive, ref, watch } from 'vue'
+
 import type { AlbumFormPayload } from '@/composables/admin/useAdminAlbums'
+import type { Album } from '@/services/api/catalog/albums'
+
+import { useAlbumsApi } from '@/services/api/catalog/albums'
+import { useArtistsApi } from '@/services/api/catalog/artists'
+import { useMediaApi } from '@/services/api/media/routes'
 
 const visible = defineModel<boolean>({ default: false })
 
 const props = defineProps<{
   album?: Album | null
-  saving?: boolean
   prefillTitle?: string
+  saving?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -214,18 +218,18 @@ const uploading = ref(false)
 const enriching = ref(false)
 
 // ── Artist search ──
-const filteredArtists = ref<Array<{ id: string | number; name: string }>>([])
-const artistModels = ref<Array<{ id: string | number; name: string }>>([])
+const filteredArtists = ref<Array<{ id: number | string; name: string }>>([])
+const artistModels = ref<Array<{ id: number | string; name: string }>>([])
 const artistSearchLoading = ref(false)
-let artistSearchTimer: ReturnType<typeof setTimeout> | null = null
+let artistSearchTimer: null | ReturnType<typeof setTimeout> = null
 let lastSearchTerm = ''
 
 // ── Form state ──
 const form = reactive({
+  album_type: null as null | string,
+  cover_url: null as null | string,
+  release_date: null as null | string,
   title: '',
-  cover_url: null as string | null,
-  release_date: null as string | null,
-  album_type: null as string | null,
 })
 
 const errors = reactive<Record<string, string>>({})
@@ -295,6 +299,96 @@ function clearErrors() {
   Object.keys(errors).forEach((key) => delete errors[key])
 }
 
+// ── Enrich from external source ──
+async function handleEnrich() {
+  if (!props.album?.id) return
+  enriching.value = true
+  try {
+    await albumsApi.adminEnrichAlbum(props.album.id)
+    // Refetch the album from the API to sync the form with persisted state
+    const refreshed = await albumsApi.getAlbum(props.album.id)
+    if (refreshed) {
+      form.title = refreshed.title
+      form.cover_url = refreshed.cover_url
+      form.release_date = refreshed.release_date ?? null
+      form.album_type = refreshed.album_type ?? null
+      if (refreshed.artist_name) {
+        searchArtistByName(refreshed.artist_name)
+      }
+    }
+    toast.add({
+      detail: 'Album data fetched from external sources',
+      life: 3000,
+      severity: 'success',
+      summary: 'Enriched',
+    })
+  } catch {
+    toast.add({
+      detail: 'Could not fetch album data. Check external service connectivity.',
+      life: 4000,
+      severity: 'error',
+      summary: 'Enrich failed',
+    })
+  } finally {
+    enriching.value = false
+  }
+}
+
+async function handleFileUpload(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+
+  uploading.value = true
+  try {
+    const res = await mediaApi.uploadAdminMedia('albumCover', file)
+    if (res?.url) {
+      form.cover_url = res.url
+      toast.add({
+        detail: 'Cover uploaded successfully',
+        life: 3000,
+        severity: 'success',
+        summary: 'Uploaded',
+      })
+    }
+  } catch {
+    toast.add({
+      detail: 'Could not upload cover',
+      life: 4000,
+      severity: 'error',
+      summary: 'Upload failed',
+    })
+  } finally {
+    uploading.value = false
+    input.value = ''
+  }
+}
+
+// ── Submit ──
+function handleSubmit() {
+  clearErrors()
+  if (!form.title?.trim()) {
+    errors.title = 'Title is required'
+    return
+  }
+
+  const payload: AlbumFormPayload = {
+    album_type: form.album_type || null,
+    artists: artistModels.value.length
+      ? artistModels.value.map((artist, index) => ({
+          artist_id: artist.id,
+          position: index,
+          role: index === 0 ? 'primary' : 'featured',
+        }))
+      : [],
+    cover_url: form.cover_url?.trim() || null,
+    release_date: form.release_date?.trim() || null,
+    title: form.title.trim(),
+  }
+
+  emit('submit', payload)
+}
+
 // ── Search artist by name and populate artistModels ──
 async function searchArtistByName(name: string) {
   const trimmed = name.trim()
@@ -330,66 +424,6 @@ async function searchArtistByName(name: string) {
   }
 }
 
-// ── Submit ──
-function handleSubmit() {
-  clearErrors()
-  if (!form.title?.trim()) {
-    errors.title = 'Title is required'
-    return
-  }
-
-  const payload: AlbumFormPayload = {
-    title: form.title.trim(),
-    artists: artistModels.value.length
-      ? artistModels.value.map((artist, index) => ({
-          artist_id: artist.id,
-          role: index === 0 ? 'primary' : 'featured',
-          position: index,
-        }))
-      : [],
-    cover_url: form.cover_url?.trim() || null,
-    release_date: form.release_date?.trim() || null,
-    album_type: form.album_type || null,
-  }
-
-  emit('submit', payload)
-}
-
-// ── Cover upload ──
-function triggerFileInput() {
-  fileInput.value?.click()
-}
-
-async function handleFileUpload(e: Event) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-
-  uploading.value = true
-  try {
-    const res = await mediaApi.uploadAdminMedia('albumCover', file)
-    if (res?.url) {
-      form.cover_url = res.url
-      toast.add({
-        severity: 'success',
-        summary: 'Uploaded',
-        detail: 'Cover uploaded successfully',
-        life: 3000,
-      })
-    }
-  } catch {
-    toast.add({
-      severity: 'error',
-      summary: 'Upload failed',
-      detail: 'Could not upload cover',
-      life: 4000,
-    })
-  } finally {
-    uploading.value = false
-    input.value = ''
-  }
-}
-
 // ── Artist search (API-backed) ──
 function searchArtists(event: { query: string }) {
   const q = (event.query || '').trim()
@@ -416,7 +450,7 @@ function searchArtists(event: { query: string }) {
             if (id == null || !name) return null
             return { id, name }
           })
-          .filter(Boolean) as Array<{ id: string | number; name: string }>
+          .filter(Boolean) as Array<{ id: number | string; name: string }>
       }
     } catch (err) {
       console.error('[AlbumFormDialog] artist search failed', err)
@@ -426,41 +460,10 @@ function searchArtists(event: { query: string }) {
   }, 300)
 }
 
-// ── Enrich from external source ──
-async function handleEnrich() {
-  if (!props.album?.id) return
-  enriching.value = true
-  try {
-    await albumsApi.adminEnrichAlbum(props.album.id)
-    // Refetch the album from the API to sync the form with persisted state
-    const refreshed = await albumsApi.getAlbum(props.album.id)
-    if (refreshed) {
-      form.title = refreshed.title
-      form.cover_url = refreshed.cover_url
-      form.release_date = refreshed.release_date ?? null
-      form.album_type = refreshed.album_type ?? null
-      if (refreshed.artist_name) {
-        searchArtistByName(refreshed.artist_name)
-      }
-    }
-    toast.add({
-      severity: 'success',
-      summary: 'Enriched',
-      detail: 'Album data fetched from external sources',
-      life: 3000,
-    })
-  } catch {
-    toast.add({
-      severity: 'error',
-      summary: 'Enrich failed',
-      detail: 'Could not fetch album data. Check external service connectivity.',
-      life: 4000,
-    })
-  } finally {
-    enriching.value = false
-  }
+// ── Cover upload ──
+function triggerFileInput() {
+  fileInput.value?.click()
 }
-
 </script>
 
 <style scoped>

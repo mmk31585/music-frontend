@@ -37,16 +37,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 const props = defineProps<{
-  src: string | null
+  src: null | string
 }>()
 
 const emit = defineEmits<{
   loaded: [duration: number]
-  timeupdate: [currentTime: number]
   playstate: [playing: boolean]
+  timeupdate: [currentTime: number]
 }>()
 
 /** Exposed for external seek control (e.g. synced lyrics) */
@@ -77,21 +77,11 @@ watch(
   { immediate: true },
 )
 
-function onAudioLoaded() {
-  duration.value = audio.duration
-  emit('loaded', audio.duration)
-}
-
-function onAudioPlay() {
-  playing.value = true
-  emit('playstate', true)
-  animFrameId = requestAnimationFrame(onAudioTime)
-}
-
-function onAudioPause() {
-  playing.value = false
-  emit('playstate', false)
-  cancelAnimationFrame(animFrameId)
+function formatTime(seconds: number): string {
+  if (!seconds || !Number.isFinite(seconds)) return '0:00'
+  const m = Math.floor(seconds / 60)
+  const s = Math.floor(seconds % 60)
+  return `${m}:${s.toString().padStart(2, '0')}`
 }
 
 function onAudioEnded() {
@@ -101,18 +91,27 @@ function onAudioEnded() {
   emit('timeupdate', 0)
 }
 
+function onAudioLoaded() {
+  duration.value = audio.duration
+  emit('loaded', audio.duration)
+}
+
+function onAudioPause() {
+  playing.value = false
+  emit('playstate', false)
+  cancelAnimationFrame(animFrameId)
+}
+
+function onAudioPlay() {
+  playing.value = true
+  emit('playstate', true)
+  animFrameId = requestAnimationFrame(onAudioTime)
+}
+
 function onAudioTime() {
   currentTime.value = audio.currentTime
   emit('timeupdate', audio.currentTime)
   animFrameId = requestAnimationFrame(onAudioTime)
-}
-
-function toggle() {
-  if (playing.value) {
-    audio.pause()
-  } else {
-    audio.play()
-  }
 }
 
 function seek(e: MouseEvent) {
@@ -129,11 +128,12 @@ function skip(seconds: number) {
   currentTime.value = audio.currentTime
 }
 
-function formatTime(seconds: number): string {
-  if (!seconds || !Number.isFinite(seconds)) return '0:00'
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${m}:${s.toString().padStart(2, '0')}`
+function toggle() {
+  if (playing.value) {
+    audio.pause()
+  } else {
+    audio.play()
+  }
 }
 
 onMounted(() => {

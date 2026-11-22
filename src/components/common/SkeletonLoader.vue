@@ -65,22 +65,22 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-type SkeletonVariant = 'lines' | 'card' | 'track' | 'hero'
+type SkeletonVariant = 'card' | 'hero' | 'lines' | 'track'
 
 const props = withDefaults(
   defineProps<{
-    variant?: SkeletonVariant
-    lines?: number
-    width?: string | string[]
-    height?: string | string[]
     class?: string
+    height?: string | string[]
+    lines?: number
+    variant?: SkeletonVariant
+    width?: string | string[]
   }>(),
   {
-    variant: 'lines',
-    lines: 3,
-    width: '100%',
-    height: '16px',
     class: '',
+    height: '16px',
+    lines: 3,
+    variant: 'lines',
+    width: '100%',
   },
 )
 

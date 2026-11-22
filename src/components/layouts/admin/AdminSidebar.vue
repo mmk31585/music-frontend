@@ -1,6 +1,6 @@
 <template>
   <aside
-    class="border-border-default bg-surface-raised fixed start-0 top-0 z-40 flex h-screen flex-col border-e transition-transform duration-300 lg:static lg:h-screen"
+    class="border-border-default bg-surface-800 fixed inset-s-0 top-0 z-40 flex h-screen flex-col border-e transition-transform duration-300 lg:static lg:h-screen"
     :class="collapsed ? 'w-17' : 'w-72'"
   >
     <div
@@ -70,6 +70,7 @@
 <script setup lang="ts">
 import { Home, LogOut, Shield } from 'lucide-vue-next'
 import { useRoute } from 'vue-router'
+
 import { useAuth } from '@/composables/auth/useAuth'
 
 const props = defineProps<{
@@ -77,69 +78,73 @@ const props = defineProps<{
 }>()
 
 defineEmits<{
-  toggle: []
   close: []
+  toggle: []
 }>()
 
 const route = useRoute()
 const { logout } = useAuth()
 
 interface NavItem {
-  label: string
-  icon: string
-  to: string
   exact?: boolean
+  icon: string
+  label: string
+  to: string
 }
 
 interface NavSection {
-  label?: string
   items: NavItem[]
+  label?: string
 }
 
 const navSections: NavSection[] = [
   {
+    items: [{ exact: true, icon: 'pi pi-th-large', label: 'Dashboard', to: '/admin' }],
     label: 'Overview',
-    items: [{ label: 'Dashboard', icon: 'pi pi-th-large', to: '/admin', exact: true }],
   },
   {
+    items: [
+      { icon: 'pi pi-database', label: 'Catalog', to: '/admin/catalog' },
+      { icon: 'pi pi-play-circle', label: 'Tracks', to: '/admin/tracks' },
+      { icon: 'pi pi-users', label: 'Artists', to: '/admin/artists' },
+      { icon: 'pi pi-images', label: 'Albums', to: '/admin/albums' },
+      { icon: 'pi pi-tags', label: 'Genres', to: '/admin/genres' },
+    ],
     label: 'Catalog',
-    items: [
-      { label: 'Catalog', icon: 'pi pi-database', to: '/admin/catalog' },
-      { label: 'Tracks', icon: 'pi pi-play-circle', to: '/admin/tracks' },
-      { label: 'Artists', icon: 'pi pi-users', to: '/admin/artists' },
-      { label: 'Albums', icon: 'pi pi-images', to: '/admin/albums' },
-      { label: 'Genres', icon: 'pi pi-tags', to: '/admin/genres' },
-    ],
   },
   {
+    items: [
+      { icon: 'pi pi-user', label: 'Users', to: '/admin/users' },
+      { icon: 'pi pi-upload', label: 'Media', to: '/admin/media' },
+      { icon: 'pi pi-video', label: 'Videos', to: '/admin/videos' },
+      { icon: 'pi pi-cloud-upload', label: 'Video Upload', to: '/admin/video-upload' },
+      { icon: 'pi pi-globe', label: 'Import from Internet', to: '/admin/import' },
+      { icon: 'pi pi-user-plus', label: 'Import by Artist', to: '/admin/import/artist' },
+      { icon: 'pi pi-cloud-upload', label: 'Music Ingestion', to: '/admin/ingestion' },
+      { icon: 'pi pi-shield', label: 'Moderation', to: '/admin/moderation' },
+      { icon: 'pi pi-lock', label: 'Permissions', to: '/admin/permissions' },
+    ],
     label: 'Management',
-    items: [
-      { label: 'Users', icon: 'pi pi-user', to: '/admin/users' },
-      { label: 'Media', icon: 'pi pi-upload', to: '/admin/media' },
-      { label: 'Videos', icon: 'pi pi-video', to: '/admin/videos' },
-      { label: 'Video Upload', icon: 'pi pi-cloud-upload', to: '/admin/video-upload' },
-      { label: 'Import from Internet', icon: 'pi pi-globe', to: '/admin/import' },
-      { label: 'Import by Artist', icon: 'pi pi-user-plus', to: '/admin/import/artist' },
-      { label: 'Music Ingestion', icon: 'pi pi-cloud-upload', to: '/admin/ingestion' },
-      { label: 'Moderation', icon: 'pi pi-shield', to: '/admin/moderation' },
-      { label: 'Permissions', icon: 'pi pi-lock', to: '/admin/permissions' },
-    ],
   },
   {
+    items: [
+      { icon: 'pi pi-credit-card', label: 'Subscriptions', to: '/admin/subscriptions' },
+      { icon: 'pi pi-heart', label: 'Contributions', to: '/admin/contributions' },
+    ],
     label: 'Finance',
-    items: [
-      { label: 'Subscriptions', icon: 'pi pi-credit-card', to: '/admin/subscriptions' },
-      { label: 'Contributions', icon: 'pi pi-heart', to: '/admin/contributions' },
-    ],
   },
   {
-    label: 'Insights',
     items: [
-      { label: 'Analytics', icon: 'pi pi-chart-bar', to: '/admin/analytics' },
-      { label: 'Cache', icon: 'pi pi-database', to: '/admin/cache' },
+      { icon: 'pi pi-chart-bar', label: 'Analytics', to: '/admin/analytics' },
+      { icon: 'pi pi-database', label: 'Cache', to: '/admin/cache' },
     ],
+    label: 'Insights',
   },
 ]
+
+function handleLogout() {
+  void logout()
+}
 
 function isActive(item: NavItem): boolean {
   if (item.exact) {
@@ -159,9 +164,5 @@ function navItemClass(item: NavItem): string {
   ]
     .filter(Boolean)
     .join(' ')
-}
-
-function handleLogout() {
-  void logout()
 }
 </script>

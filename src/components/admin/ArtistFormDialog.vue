@@ -118,7 +118,8 @@
           :loading="enriching"
           class="mr-auto text-slate-500! hover:text-emerald-400!"
           @click="handleEnrich"
-         aria-label="Enrich data" />
+          aria-label="Enrich data"
+        />
         <Button
           label="Cancel"
           text
@@ -132,7 +133,8 @@
           :loading="saving"
           class="rounded-xl! bg-emerald-500! text-black! hover:bg-emerald-400!"
           @click="handleSubmit"
-         :aria-label="isEditing ? 'Save changes' : 'Create artist'" />
+          :aria-label="isEditing ? 'Save changes' : 'Create artist'"
+        />
       </div>
     </template>
   </Dialog>
@@ -140,19 +142,21 @@
 
 <script setup lang="ts">
 import { Image, User } from 'lucide-vue-next'
-import { reactive, computed, watch, ref } from 'vue'
 import { useToast } from 'primevue/usetoast'
-import { useMediaApi } from '@/services/api/media/routes'
-import { useArtistsApi } from '@/services/api/catalog/artists'
-import type { Artist } from '@/services/api/catalog/artists'
+import { computed, reactive, ref, watch } from 'vue'
+
 import type { ArtistFormPayload } from '@/composables/admin/useAdminArtists'
+import type { Artist } from '@/services/api/catalog/artists'
+
+import { useArtistsApi } from '@/services/api/catalog/artists'
+import { useMediaApi } from '@/services/api/media/routes'
 
 const visible = defineModel<boolean>({ default: false })
 
 const props = defineProps<{
   artist?: Artist | null
-  saving?: boolean
   prefillName?: string
+  saving?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -168,9 +172,9 @@ const uploading = ref(false)
 const enriching = ref(false)
 
 const form = reactive<ArtistFormPayload>({
-  name: '',
   bio: null,
   image_url: null,
+  name: '',
 })
 
 const errors = reactive<Record<string, string>>({})
@@ -202,59 +206,6 @@ function clearErrors() {
   Object.keys(errors).forEach((key) => delete errors[key])
 }
 
-function validate(): boolean {
-  clearErrors()
-  if (!form.name?.trim()) {
-    errors.name = 'Name is required'
-    return false
-  }
-  return true
-}
-
-function handleSubmit() {
-  if (!validate()) return
-  emit('submit', { ...form })
-}
-
-function onImageError(e: Event) {
-  const img = e.target as HTMLImageElement
-  img.style.display = 'none'
-}
-
-function triggerFileInput() {
-  fileInput.value?.click()
-}
-
-async function handleFileUpload(e: Event) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-
-  uploading.value = true
-  try {
-    const res = await mediaApi.uploadAdminMedia('artistImage', file)
-    if (res?.url) {
-      form.image_url = res.url
-      toast.add({
-        severity: 'success',
-        summary: 'Uploaded',
-        detail: 'Image uploaded successfully',
-        life: 3000,
-      })
-    }
-  } catch {
-    toast.add({
-      severity: 'error',
-      summary: 'Upload failed',
-      detail: 'Could not upload image',
-      life: 4000,
-    })
-  } finally {
-    uploading.value = false
-    input.value = ''
-  }
-}
-
 // ── Enrich from external source ──
 async function handleEnrich() {
   if (!props.artist?.id) return
@@ -273,20 +224,73 @@ async function handleEnrich() {
       }
     }
     toast.add({
-      severity: 'success',
-      summary: 'Enriched',
       detail: 'Artist data fetched from external sources',
       life: 3000,
+      severity: 'success',
+      summary: 'Enriched',
     })
   } catch {
     toast.add({
-      severity: 'error',
-      summary: 'Enrich failed',
       detail: 'Could not enrich artist. Check external service connectivity.',
       life: 4000,
+      severity: 'error',
+      summary: 'Enrich failed',
     })
   } finally {
     enriching.value = false
   }
+}
+
+async function handleFileUpload(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+
+  uploading.value = true
+  try {
+    const res = await mediaApi.uploadAdminMedia('artistImage', file)
+    if (res?.url) {
+      form.image_url = res.url
+      toast.add({
+        detail: 'Image uploaded successfully',
+        life: 3000,
+        severity: 'success',
+        summary: 'Uploaded',
+      })
+    }
+  } catch {
+    toast.add({
+      detail: 'Could not upload image',
+      life: 4000,
+      severity: 'error',
+      summary: 'Upload failed',
+    })
+  } finally {
+    uploading.value = false
+    input.value = ''
+  }
+}
+
+function handleSubmit() {
+  if (!validate()) return
+  emit('submit', { ...form })
+}
+
+function onImageError(e: Event) {
+  const img = e.target as HTMLImageElement
+  img.style.display = 'none'
+}
+
+function triggerFileInput() {
+  fileInput.value?.click()
+}
+
+function validate(): boolean {
+  clearErrors()
+  if (!form.name?.trim()) {
+    errors.name = 'Name is required'
+    return false
+  }
+  return true
 }
 </script>

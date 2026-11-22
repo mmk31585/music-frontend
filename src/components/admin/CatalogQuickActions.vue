@@ -32,27 +32,27 @@
 <script setup lang="ts">
 const actions = [
   {
-    label: 'Manage Tracks',
     description: 'View & edit tracks',
     icon: 'pi pi-play-circle',
+    label: 'Manage Tracks',
     to: '/admin/tracks',
   },
   {
-    label: 'Manage Artists',
     description: 'View & edit artists',
     icon: 'pi pi-users',
+    label: 'Manage Artists',
     to: '/admin/artists',
   },
   {
-    label: 'Manage Albums',
     description: 'View & edit albums',
     icon: 'pi pi-book',
+    label: 'Manage Albums',
     to: '/admin/albums',
   },
   {
-    label: 'Manage Genres',
     description: 'View & edit genres',
     icon: 'pi pi-tags',
+    label: 'Manage Genres',
     to: '/admin/genres',
   },
 ]

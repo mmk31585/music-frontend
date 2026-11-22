@@ -44,17 +44,17 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
-    icon?: string
-    title?: string
-    description?: string
-    iconClass?: string
     bordered?: boolean
+    description?: string
+    icon?: string
+    iconClass?: string
+    title?: string
     variant?: 'empty' | 'error' | 'offline'
   }>(),
   {
+    bordered: false,
     icon: 'pi pi-inbox',
     iconClass: 'text-2xl text-slate-500',
-    bordered: false,
     variant: 'empty',
   },
 )

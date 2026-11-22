@@ -46,7 +46,6 @@
               ? 'ring-primary scale-105 ring-2'
               : 'opacity-85 hover:opacity-100',
           ]"
-          :style="{ backgroundColor: theme.primaryPalettes[color]?.[500] }"
           @click="theme.setPrimary(color)"
         >
           <Check
@@ -79,6 +78,12 @@
             class="ring-border-default h-3.5 w-3.5 shrink-0 rounded-full ring-1"
             :style="{ backgroundColor: theme.surfacePalettes[surface][700] }"
           />
+          <!--
+            Inline backgroundColor is redundant — the button's conditional classes
+            (bg-surface-active / bg-surface-hover-60) already handle the visual state.
+            The CSS variable --s-700 is set by useTheme.applyTheme() and propagates
+            to the rest of the app automatically.
+          -->
           <span class="truncate capitalize">{{ surface }}</span>
         </button>
       </div>

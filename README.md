@@ -16,14 +16,14 @@ npm run dev            # Vite dev server → :5173
 
 ## Scripts
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Vite dev server with HMR |
-| `npm run build` | Type-check + production build |
-| `npm run lint` | ESLint check |
-| `npm run type-check` | vue-tsc type check |
-| `npm run test:unit` | Vitest unit tests |
-| `npm run audit:ci` | Production-only npm audit |
+| Command              | Description                   |
+| -------------------- | ----------------------------- |
+| `npm run dev`        | Vite dev server with HMR      |
+| `npm run build`      | Type-check + production build |
+| `npm run lint`       | ESLint check                  |
+| `npm run type-check` | vue-tsc type check            |
+| `npm run test:unit`  | Vitest unit tests             |
+| `npm run audit:ci`   | Production-only npm audit     |
 
 ## Directory Structure
 

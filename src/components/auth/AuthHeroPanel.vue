@@ -1,44 +1,48 @@
 <template>
   <div
-    class="relative hidden min-h-screen overflow-hidden bg-surface-900 p-10 text-primary lg:flex lg:flex-col lg:justify-between"
+    class="bg-surface-900 text-primary relative hidden h-screen overflow-hidden p-10 lg:flex lg:flex-col lg:justify-between"
   >
-    <!-- Solid decorative accents -->
-    <div class="absolute -top-24 -right-20 h-80 w-80 rounded-full bg-accent/10" />
-    <div class="absolute top-1/3 -left-10 h-64 w-64 rounded-full bg-accent/5" style="animation-delay: 2.5s" />
-    <div class="absolute -bottom-16 right-1/4 h-72 w-72 rounded-full bg-accent/5" style="animation-delay: 5s" />
-
-    <!-- Equalizer bars -->
-    <div class="absolute right-10 top-1/4 z-10 flex items-end gap-0.75 opacity-40">
-      <div v-for="i in 18" :key="i" class="equalizer-bar w-0.75 rounded-full bg-accent" />
+    <!-- Smooth wave background -->
+    <div class="wave-bg pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      <svg class="absolute inset-0 block h-full w-full opacity-60" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M0 60 Q 25 80 50 60 Q 75 40 100 60 L 100 0 L 0 0 Z" fill="var(--accent)" />
+        <path
+          d="M0 50 Q 30 70 50 50 Q 70 30 100 50 L 100 0 L 0 0 Z"
+          fill="var(--accent)"
+          style="animation: wave 8s ease-in-out infinite alternate-reverse; opacity: 0.3"
+        />
+        <path
+          d="M0 70 Q 40 50 50 70 Q 60 90 100 70 L 100 0 L 0 0 Z"
+          fill="var(--accent)"
+          style="animation: wave 12s ease-in-out infinite alternate-reverse; opacity: 0.15"
+        />
+      </svg>
     </div>
 
     <!-- Main content -->
     <div class="relative z-10 flex h-full flex-col justify-between p-6 lg:p-10">
-
       <!-- Brand -->
       <div class="flex items-center gap-3">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-lg font-extrabold text-accent-text shadow-lg" :style="{ boxShadow: '0 8px 32px var(--accent-glow)' }">
+        <div
+          class="bg-accent text-accent-text flex h-10 w-10 items-center justify-center rounded-xl text-lg font-extrabold shadow-lg"
+          :style="{ boxShadow: '0 8px 32px var(--accent-glow)' }"
+        >
           M
         </div>
         <h1 class="text-lg font-bold tracking-tight">{{ $t('app.name') }}</h1>
       </div>
 
       <!-- Hero text -->
-      <div class="mt-auto mb-10">
+      <div class="animate-fade-up mb-10">
         <h2 class="font-display max-w-md text-5xl leading-[1.1] font-extrabold tracking-tight">
           <span class="text-gradient">Feel every beat</span>
         </h2>
-        <p class="mt-4 max-w-sm text-base text-secondary leading-relaxed">
-          Discover tracks, artists, albums, and genres in a smooth streaming experience.
-        </p>
-        <p class="mt-2 text-sm text-tertiary">
-          هر نت یک داستان، هر آهنگ یک خاطره
-        </p>
+        <p class="text-tertiary mt-2 text-sm">هر نت یک داستان، هر آهنگ یک خاطره</p>
       </div>
 
       <!-- Footer -->
-      <div class="flex items-center gap-2 text-xs text-tertiary mt-6">
-        <span class="inline-block h-1 w-1 rounded-full bg-accent" />
+      <div class="text-tertiary mt-6 flex items-center gap-2 text-xs">
+        <span class="bg-accent inline-block h-1 w-1 animate-pulse rounded-full" />
         <span>© 2026 Musicify — Music streaming reimagined</span>
       </div>
     </div>
@@ -53,52 +57,54 @@
   background-clip: text;
 }
 
-
-@keyframes aurora-pulse {
-  0%   { transform: scale(1); opacity: 0.4; }
-  50%  { transform: scale(1.15); opacity: 0.6; }
-  100% { transform: scale(1); opacity: 0.4; }
+.wave-bg path {
+  filter: blur(40px);
 }
 
-.equalizer-bar {
-  animation: eq-bounce 0.8s ease-in-out infinite alternate;
-  animation-delay: calc(var(--i, 0) * 0.05s);
-  height: calc(8px + (var(--bar-height, 20) * 1px));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .equalizer-bar {
-    animation: none !important;
+@keyframes wave {
+  0% {
+    transform: translateX(-100px) translateY(0);
+  }
+  100% {
+    transform: translateX(100px) translateY(-20px);
   }
 }
 
-.equalizer-bar:nth-child(1)  { --bar-height: 12; --i: 0; }
-.equalizer-bar:nth-child(2)  { --bar-height: 28; --i: 1; }
-.equalizer-bar:nth-child(3)  { --bar-height: 8;  --i: 2; }
-.equalizer-bar:nth-child(4)  { --bar-height: 36; --i: 3; }
-.equalizer-bar:nth-child(5)  { --bar-height: 18; --i: 4; }
-.equalizer-bar:nth-child(6)  { --bar-height: 42; --i: 5; }
-.equalizer-bar:nth-child(7)  { --bar-height: 14; --i: 6; }
-.equalizer-bar:nth-child(8)  { --bar-height: 32; --i: 7; }
-.equalizer-bar:nth-child(9)  { --bar-height: 24; --i: 8; }
-.equalizer-bar:nth-child(10) { --bar-height: 38; --i: 9; }
-.equalizer-bar:nth-child(11) { --bar-height: 10; --i: 10; }
-.equalizer-bar:nth-child(12) { --bar-height: 30; --i: 11; }
-.equalizer-bar:nth-child(13) { --bar-height: 22; --i: 12; }
-.equalizer-bar:nth-child(14) { --bar-height: 40; --i: 13; }
-.equalizer-bar:nth-child(15) { --bar-height: 16; --i: 14; }
-.equalizer-bar:nth-child(16) { --bar-height: 34; --i: 15; }
-.equalizer-bar:nth-child(17) { --bar-height: 26; --i: 16; }
-.equalizer-bar:nth-child(18) { --bar-height: 44; --i: 17; }
-.equalizer-bar:nth-child(19) { --bar-height: 10; --i: 18; }
-.equalizer-bar:nth-child(20) { --bar-height: 28; --i: 19; }
-.equalizer-bar:nth-child(21) { --bar-height: 38; --i: 20; }
-.equalizer-bar:nth-child(22) { --bar-height: 14; --i: 21; }
-.equalizer-bar:nth-child(23) { --bar-height: 32; --i: 22; }
-.equalizer-bar:nth-child(24) { --bar-height: 20; --i: 23; }
+.animate-fade-up {
+  animation: fade-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 
-@keyframes eq-bounce {
-  0%   { transform: scaleY(0.4); opacity: 0.5; }
-  100% { transform: scaleY(1);   opacity: 1; }
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes aurora-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
 }
 </style>

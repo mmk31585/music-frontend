@@ -95,16 +95,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { onImgError } from '@/utils/helpers'
+import { computed, ref, watch } from 'vue'
+
 import type { LeaderboardEntry } from '@/services/api/gamification'
+
+import { onImgError } from '@/utils/helpers'
 
 const props = defineProps<{
   entries: LeaderboardEntry[]
-  type?: string
-  userRank?: number | null
-  userId?: string | null
   onTypeChange?: (type: string) => void
+  type?: string
+  userId?: null | string
+  userRank?: null | number
 }>()
 
 const tabs = [

@@ -29,13 +29,13 @@ const visible = defineModel<boolean>('visible', { default: false })
 withDefaults(
   defineProps<{
     loading?: boolean
-    width?: string
     maxWidth?: string
+    width?: string
   }>(),
   {
     loading: false,
-    width: '520px',
     maxWidth: '',
+    width: '520px',
   },
 )
 </script>

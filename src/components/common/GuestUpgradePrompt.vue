@@ -52,10 +52,11 @@
 <script setup lang="ts">
 import { Headphones } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
+
 import { useGuestSession } from '@/composables/useGuestSession'
 
 const router = useRouter()
-const { remainingPlays, GUEST_PLAY_LIMIT } = useGuestSession()
+const { GUEST_PLAY_LIMIT, remainingPlays } = useGuestSession()
 
 const visible = defineModel<boolean>('visible', { default: false })
 </script>

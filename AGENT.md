@@ -23,19 +23,19 @@ Audio is played straight from the Blob URL stored on each track. Uploads go stra
 
 ## 3. Stack (decided; changes need an ADR in `docs/decisions/`)
 
-| Concern | Choice |
-|---|---|
-| Framework | Vue 3, `<script setup lang="ts">` only (no Options API), Vite, TypeScript strict |
-| Routing / state | Vue Router, Pinia |
-| API client | `openapi-typescript` + `openapi-fetch`, types generated from `music-api`'s `openapi.json` |
-| i18n | `vue-i18n`, locales `fa` (default) and `en` |
-| Tags + audio info | `music-metadata` (`parseBlob`) in the browser |
-| Upload | `@vercel/blob` client (`upload`) |
-| Styling | Plain CSS with design tokens (CSS variables), scoped styles, logical properties; no CSS framework |
-| Fonts | Vazirmatn + one Latin font, self-hosted via `@fontsource` packages (no Google Fonts requests: they can be blocked) |
-| Tests | Vitest + Vue Test Utils; Playwright for e2e; axe for accessibility checks |
-| Scaffold | `npm create vue@latest` with TypeScript, Router, Pinia, Vitest, Playwright, ESLint, Prettier |
-| Package manager | npm |
+| Concern           | Choice                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Framework         | Vue 3, `<script setup lang="ts">` only (no Options API), Vite, TypeScript strict                                   |
+| Routing / state   | Vue Router, Pinia                                                                                                  |
+| API client        | `openapi-typescript` + `openapi-fetch`, types generated from `music-api`'s `openapi.json`                          |
+| i18n              | `vue-i18n`, locales `fa` (default) and `en`                                                                        |
+| Tags + audio info | `music-metadata` (`parseBlob`) in the browser                                                                      |
+| Upload            | `@vercel/blob` client (`upload`)                                                                                   |
+| Styling           | Plain CSS with design tokens (CSS variables), scoped styles, logical properties; no CSS framework                  |
+| Fonts             | Vazirmatn + one Latin font, self-hosted via `@fontsource` packages (no Google Fonts requests: they can be blocked) |
+| Tests             | Vitest + Vue Test Utils; Playwright for e2e; axe for accessibility checks                                          |
+| Scaffold          | `npm create vue@latest` with TypeScript, Router, Pinia, Vitest, Playwright, ESLint, Prettier                       |
+| Package manager   | npm                                                                                                                |
 
 Never guess package versions or APIs: run `npm view <pkg> version`, install, read the installed types. Installed types win over memory.
 
@@ -73,10 +73,10 @@ music-web/
 
 ## 6. Environment variables
 
-| Name | Notes |
-|---|---|
-| `VITE_API_URL` | base URL of music-api, no trailing slash. Default for dev: `http://localhost:3000` |
-| `E2E_BASE_URL`, `E2E_EMAIL`, `E2E_PASSWORD` | only for Playwright, never committed |
+| Name                                        | Notes                                                                              |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `VITE_API_URL`                              | base URL of music-api, no trailing slash. Default for dev: `http://localhost:3000` |
+| `E2E_BASE_URL`, `E2E_EMAIL`, `E2E_PASSWORD` | only for Playwright, never committed                                               |
 
 Scripts that must exist: `dev`, `build`, `check` (= lint + typecheck + test:unit + build), `test:unit`, `test:e2e`, `api:types` (regenerates `src/api/schema.d.ts` from `contracts/openapi.json`), `api:pull` (downloads `$VITE_API_URL/openapi.json` into `contracts/openapi.json`, then runs `api:types`).
 
@@ -100,14 +100,14 @@ Prefer CSS logical properties (`margin-inline-start`, `padding-block`, `inset-in
 
 ## 8. Routes and screens
 
-| Route | Screen | Auth |
-|---|---|---|
-| `/login`, `/register` | forms; register has an invite code field | public |
-| `/` | Library: search box, sort, infinite scroll list/grid, favorite toggle | yes |
-| `/upload` | drag-drop multi-file upload queue with per-file progress, usage meter | yes |
-| `/now-playing` | big cover, controls, queue, lyrics | yes |
-| `/playlists`, `/playlists/:id` | list, detail, reorder, add/remove | yes |
-| `/settings` | language (fa/en), usage, logout | yes |
+| Route                          | Screen                                                                | Auth   |
+| ------------------------------ | --------------------------------------------------------------------- | ------ |
+| `/login`, `/register`          | forms; register has an invite code field                              | public |
+| `/`                            | Library: search box, sort, infinite scroll list/grid, favorite toggle | yes    |
+| `/upload`                      | drag-drop multi-file upload queue with per-file progress, usage meter | yes    |
+| `/now-playing`                 | big cover, controls, queue, lyrics                                    | yes    |
+| `/playlists`, `/playlists/:id` | list, detail, reorder, add/remove                                     | yes    |
+| `/settings`                    | language (fa/en), usage, logout                                       | yes    |
 
 A persistent `PlayerBar` is mounted once in `App.vue` so audio never stops on navigation. Mobile first: bottom player bar, tap targets at least 44px.
 
@@ -181,6 +181,7 @@ Concurrency: at most 2 files at a time. Each item shows queued / reading / uploa
 Tick every box before moving on. Report progress in `docs/STATUS.md`. The backend phases are in `music-api/AGENTS.md`; F1 and later need the backend's matching phase deployed, until then use a mock server (MSW) driven by `contracts/openapi.json`.
 
 **Phase F0 — Scaffold and deploy**
+
 - [ ] Vite + Vue 3 + TS + Router + Pinia + Vitest + Playwright + ESLint/Prettier scaffold, `npm run check` green, GitHub Action runs it
 - [ ] `tokens.css`, `base.css`, `rtl.css`, self-hosted fonts, `ui/` primitives with a hidden `/_kit` page showing all of them
 - [ ] i18n fa/en with RTL switch and key-parity test
@@ -188,32 +189,39 @@ Tick every box before moving on. Report progress in `docs/STATUS.md`. The backen
 - [ ] Deployed preview URL loads, deep links work (SPA rewrite), `dir="rtl"` in fa
 
 **Phase F1 — Auth and API client**
+
 - [ ] `contracts/openapi.json` pinned from the backend, `api:types` works, typed client
 - [ ] Login/register (with invite code), token store, route guards, 401 handling, logout
 - [ ] Errors from the API shown with translated messages per error code
 
 **Phase F2 — Upload**
+
 - [ ] Pipeline from section 10 with unit tests, UploadView with queue and usage meter
 - [ ] Verified once against the real deployed API with `tests/fixtures/tiny.mp3`; note results in `docs/LEARNINGS.md`
 
 **Phase F3 — Library and player**
+
 - [ ] Library list with search, sort, infinite scroll, favorites, delete with confirmation
 - [ ] Player engine, queue, PlayerBar, Media Session, resume, keyboard shortcuts, error snackbars
 - [ ] A track plays from its Blob URL on desktop and on a phone
 
 **Phase F4 — Now playing and lyrics**
+
 - [ ] NowPlayingView, LyricsView per section 11 (synced and plain), find-again dialog, .lrc import, timing nudge
 
 **Phase F5 — Playlists**
+
 - [ ] CRUD, add/remove from the track menu, reorder (drag or move up/down buttons), play a playlist
 
 **Phase F6 — Polish seams**
+
 - [ ] Dominant color from the normalized cover sets `--c-*` roles at runtime (smooth transition)
 - [ ] Visualizer behind a flag, enabled only if CORS was confirmed
 - [ ] Web app manifest + service worker that caches only the app shell, never audio
 - [ ] Skeletons, empty states, error boundary
 
 **Phase F7 — E2E and accessibility**
+
 - [ ] Playwright suite and axe checks green in CI against a preview deployment
 
 ## 17. Working agreement (for every agent session)

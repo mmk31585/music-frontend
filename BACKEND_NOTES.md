@@ -11,6 +11,7 @@ These are production issues observed on Vercel that require backend/infrastructu
 **Frontend workaround applied:** `PageAdminIngestion.vue` now falls back to the backend multipart upload route (`/admin/ingestion/upload`) when the direct S3 `PUT` fails (CORS/any error). The backend proxies to S3 server-side, bypassing CORS.
 
 **Backend/infrastructure fix needed:** Configure the S3 bucket CORS to allow:
+
 - Origins: `https://music-frontend-umber-delta.vercel.app` (and `https://music-three-coral.vercel.app` API origin if needed)
 - Methods: `PUT`, `GET`, `HEAD`, `POST`
 - Allowed headers: `*`

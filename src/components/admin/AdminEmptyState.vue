@@ -18,13 +18,13 @@
 <script setup lang="ts">
 withDefaults(
   defineProps<{
+    description?: string
     icon?: string
     title: string
-    description?: string
   }>(),
   {
-    icon: 'pi pi-inbox',
     description: '',
+    icon: 'pi pi-inbox',
   },
 )
 </script>

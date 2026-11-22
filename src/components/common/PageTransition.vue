@@ -10,7 +10,7 @@
 
 <script setup lang="ts">
 defineProps<{
-  keepAliveMax?: number
   keepAliveInclude?: string[]
+  keepAliveMax?: number
 }>()
 </script>

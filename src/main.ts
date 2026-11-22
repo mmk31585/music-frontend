@@ -1,22 +1,23 @@
-import { createApp } from 'vue'
+import { Buffer } from 'buffer'
 import { createPinia } from 'pinia'
+
 import './assets/css/main.css'
 
-import App from './App.vue'
-import router from './router'
+import PrimeVue from 'primevue/config'
+import ToastService from 'primevue/toastservice'
+import { createApp } from 'vue'
 
+import { AppPreset } from '@/utils'
+
+import App from './App.vue'
 import LayoutEmpty from './components/layouts/LayoutEmpty.vue'
 import LayoutMusicApp from './layouts/LayoutMusicApp.vue'
-
-import PrimeVue from 'primevue/config'
-import { AppPreset } from '@/utils'
-import ToastService from 'primevue/toastservice'
-import { Buffer } from 'buffer'
+import router from './router'
 ;(globalThis as Record<string, any>).Buffer = Buffer
 
+import { useTheme } from '@/composables/useTheme'
 import i18n from '@/locales'
 import { getPrimeLocale, useLocaleStore } from '@/stores/locale'
-import { useTheme } from '@/composables/useTheme'
 
 // Preload local fonts (paths resolved by Vite for content-hashed filenames)
 const fontUrls = [
@@ -37,6 +38,16 @@ for (const href of fontUrls) {
 const app = createApp(App)
 const pinia = createPinia()
 
+// Dev-only: unregister stale service workers to eliminate console noise and dev server conflicts
+if (import.meta.env.DEV) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.getRegistrations().then((regs) => {
+      regs.forEach((r) => r.unregister())
+      console.log('[Muse Dev] Unregistered stale service worker to clear console noise')
+    })
+  })
+}
+
 // Expose Pinia globally so the PiP controller (which mounts a separate
 // Vue app into the Document Picture-in-Picture window) can share the
 // same reactive store instances.
@@ -56,16 +67,16 @@ void (async () => {
     .use(PrimeVue, {
       ripple: true,
       theme: {
-        rtl: initialLocale === 'fa',
-        preset: AppPreset,
+        locale: getPrimeLocale(initialLocale),
         options: {
-          darkModeSelector: '.app-dark',
           cssLayer: {
             name: 'primevue',
             order: 'theme, base, primevue',
           },
+          darkModeSelector: '.app-dark',
         },
-        locale: getPrimeLocale(initialLocale),
+        preset: AppPreset,
+        rtl: initialLocale === 'fa',
       },
     })
     .use(ToastService)

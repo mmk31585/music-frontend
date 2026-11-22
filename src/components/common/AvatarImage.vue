@@ -12,13 +12,10 @@
       v-if="src && !hasError"
       :src="src"
       :alt="alt"
-      class="h-full w-full object-cover rounded-full"
+      class="h-full w-full rounded-full object-cover"
       @error="onError"
     />
-    <span
-      v-else
-      class="flex items-center justify-center text-sm font-medium text-white"
-    >
+    <span v-else class="flex items-center justify-center text-sm font-medium text-white">
       {{ initials }}
     </span>
   </div>
@@ -28,20 +25,21 @@
 import { computed, ref } from 'vue'
 
 interface Props {
-  src?: string | null
-  name?: string
   alt?: string
-  size?: 'sm' | 'md' | 'lg' | 'xl'
+  fullName?: string
+  size?: 'lg' | 'md' | 'sm' | 'xl'
+  src?: null | string
 }
 
-withDefaults(defineProps<Props>(), {
-  src: '',
-  name: '',
+const props = withDefaults(defineProps<Props>(), {
   alt: '',
+  fullName: '',
   size: 'md',
+  src: null,
 })
 
 const initials = computed(() => {
+  const name = props.fullName
   if (!name) return '?'
   const words = name.split(/\s+/).filter(Boolean)
   if (words.length >= 2) {
@@ -51,12 +49,17 @@ const initials = computed(() => {
 })
 
 const sizeClass = computed(() => {
-  switch (size) {
-    case 'sm': return 'h-6 w-6'
-    case 'md': return 'h-8 w-8'
-    case 'lg': return 'h-10 w-10'
-    case 'xl': return 'h-12 w-12'
-    default: return 'h-8 w-8'
+  switch (props.size) {
+    case 'lg':
+      return 'h-10 w-10'
+    case 'md':
+      return 'h-8 w-8'
+    case 'sm':
+      return 'h-6 w-6'
+    case 'xl':
+      return 'h-12 w-12'
+    default:
+      return 'h-8 w-8'
   }
 })
 

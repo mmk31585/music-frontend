@@ -14,7 +14,8 @@
         size="small"
         class="rounded-xl! bg-emerald-500! px-4! text-black! hover:bg-emerald-400!"
         @click="openCreate"
-       aria-label="Add genre" />
+        aria-label="Add genre"
+      />
     </div>
 
     <!-- Content -->
@@ -45,7 +46,8 @@
             size="small"
             class="rounded-xl! bg-emerald-500! px-4! text-black! hover:bg-emerald-400!"
             @click="openCreate"
-           aria-label="Add genre" />
+            aria-label="Add genre"
+          />
         </template>
       </AdminEmptyState>
 
@@ -112,14 +114,16 @@
       </template>
 
       <div class="mt-4">
-        <label class="mb-1.5 block text-xs font-medium text-slate-400">
+        <label for="genre-name-input" class="mb-1.5 block text-xs font-medium text-slate-400">
           Name <span class="text-red-400">*</span>
         </label>
         <InputText
+          id="genre-name-input"
+          inputId="genre-name-input"
+          aria-label="Genre name"
           v-model="genreName"
           placeholder="e.g. Hip-Hop, Jazz, Electronic"
           class="w-full rounded-xl! border-white/8! bg-white/3! text-white! placeholder:text-slate-600! focus:border-emerald-500/40!"
-          autofocus
           @keydown.enter="handleSubmitGenre"
         />
       </div>
@@ -156,15 +160,18 @@
 
 <script setup lang="ts">
 import { Tag } from 'lucide-vue-next'
-import { ref, onMounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
-import AdminEmptyState from './AdminEmptyState.vue'
-import AdminDeleteConfirm from './AdminDeleteConfirm.vue'
-import { useAdminGenres } from '@/composables/admin/useAdminGenres'
+import { onMounted, ref } from 'vue'
+
 import type { Genre } from '@/services/api/catalog/genres'
 
+import { useAdminGenres } from '@/composables/admin/useAdminGenres'
+
+import AdminDeleteConfirm from './AdminDeleteConfirm.vue'
+import AdminEmptyState from './AdminEmptyState.vue'
+
 const toast = useToast()
-const { genres, loading, saving, deleting, fetchGenres, createGenre, updateGenre, deleteGenre } =
+const { createGenre, deleteGenre, deleting, fetchGenres, genres, loading, saving, updateGenre } =
   useAdminGenres()
 
 const showForm = ref(false)
@@ -175,21 +182,16 @@ const genreName = ref('')
 
 onMounted(fetchGenres)
 
-function openCreate() {
-  selectedGenre.value = null
-  genreName.value = ''
-  showForm.value = true
-}
-
-function openEdit(genre: Genre) {
-  selectedGenre.value = genre
-  genreName.value = genre.name
-  showForm.value = true
-}
-
-function openDeleteConfirm(genre: Genre) {
-  deleteTarget.value = genre
-  showDelete.value = true
+async function handleDelete() {
+  if (!deleteTarget.value) return
+  try {
+    await deleteGenre(deleteTarget.value.id)
+    toast.add({ life: 2500, severity: 'success', summary: 'Genre deleted' })
+    showDelete.value = false
+    deleteTarget.value = null
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Delete failed' })
+  }
 }
 
 async function handleSubmitGenre() {
@@ -198,29 +200,33 @@ async function handleSubmitGenre() {
   try {
     if (selectedGenre.value) {
       await updateGenre(selectedGenre.value.id, { name: genreName.value.trim() })
-      toast.add({ severity: 'success', summary: 'Genre updated', life: 2500 })
+      toast.add({ life: 2500, severity: 'success', summary: 'Genre updated' })
     } else {
       await createGenre({ name: genreName.value.trim() })
-      toast.add({ severity: 'success', summary: 'Genre created', life: 2500 })
+      toast.add({ life: 2500, severity: 'success', summary: 'Genre created' })
     }
     showForm.value = false
   } catch {
-    toast.add({ severity: 'error', summary: 'Operation failed', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Operation failed' })
   }
 }
 
-async function handleDelete() {
-  if (!deleteTarget.value) return
-  try {
-    await deleteGenre(deleteTarget.value.id)
-    toast.add({ severity: 'success', summary: 'Genre deleted', life: 2500 })
-    showDelete.value = false
-    deleteTarget.value = null
-  } catch {
-    toast.add({ severity: 'error', summary: 'Delete failed', life: 3000 })
-  }
+function openCreate() {
+  selectedGenre.value = null
+  genreName.value = ''
+  showForm.value = true
 }
 
+function openDeleteConfirm(genre: Genre) {
+  deleteTarget.value = genre
+  showDelete.value = true
+}
+
+function openEdit(genre: Genre) {
+  selectedGenre.value = genre
+  genreName.value = genre.name
+  showForm.value = true
+}
 </script>
 
 <style scoped>

@@ -1,37 +1,41 @@
 <template>
   <Transition name="fade-slide">
-    <div
+    <button
       v-if="isOpen"
       ref="floatingRef"
-      class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center justify-center gap-2 bg-white dark:bg-neutral-900 shadow-xl ring-1 ring-border-default rounded-full px-3 py-2 transition-all duration-200 hover:bg-accent hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-spotify/60 focus-visible:ring-offset-2"
+      data-floating-nav
+      type="button"
+      class="ring-border-default hover:bg-accent hover:text-accent-text focus-visible:ring-spotify/60 fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center justify-center gap-2 rounded-full bg-white px-3 py-2 shadow-xl ring-1 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none dark:bg-neutral-900"
       aria-label="Navigate"
       @click="toggleNav"
+      @keydown.enter="toggleNav"
+      @keydown.space.prevent="toggleNav"
     >
-      <Home class="h-5 w-5 text-primary" aria-hidden="true" />
+      <Home class="text-primary h-5 w-5" aria-hidden="true" />
 
-      <span class="text-xs text-primary/80 hidden sm:block">Navigate</span>
+      <span class="text-primary/80 hidden text-xs sm:block">Navigate</span>
 
       <!-- Indicator for active section -->
       <div
         v-if="activeIndex >= 0 && activeIndex < itemCount"
-        class="absolute -bottom-1 -right-1 w-2 h-2 rounded-full bg-accent shadow-md animate-pulse"
+        class="bg-accent absolute -right-1 -bottom-1 h-2 w-2 animate-pulse rounded-full shadow-md"
       />
-    </div>
+    </button>
   </Transition>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { Home, Search, Bell, User, Bookmark, Settings } from 'lucide-vue-next'
+import { Bell, Bookmark, Home, Search, Settings, User } from 'lucide-vue-next'
+import { onMounted, onUnmounted, ref } from 'vue'
 
 // Default items for the floating nav
 const items = [
-  { id: 0, icon: Home, label: 'Home' },
-  { id: 1, icon: Search, label: 'Search' },
-  { id: 2, icon: Bell, label: 'Alerts' },
-  { id: 3, icon: User, label: 'Profile' },
-  { id: 4, icon: Bookmark, label: 'Saved' },
-  { id: 5, icon: Settings, label: 'Settings' },
+  { icon: Home, id: 0, label: 'Home' },
+  { icon: Search, id: 1, label: 'Search' },
+  { icon: Bell, id: 2, label: 'Alerts' },
+  { icon: User, id: 3, label: 'Profile' },
+  { icon: Bookmark, id: 4, label: 'Saved' },
+  { icon: Settings, id: 5, label: 'Settings' },
 ]
 
 // State
@@ -42,6 +46,24 @@ const containerRef = ref<HTMLElement | null>(null)
 // Item count (exclude the last duplicate Profile from React version)
 const itemCount = items.length
 
+// Close on outside click / Escape. Handlers are declared at module scope so
+// the matching onUnmounted can actually remove them (declaring them inside
+// onMounted made them unreachable here and left listeners attached).
+function handleClick(e: MouseEvent) {
+  const target = e.target as HTMLElement
+  const shouldClose = !target.closest('[data-floating-nav]') && target !== containerRef.value
+
+  if (shouldClose) {
+    isOpen.value = false
+  }
+}
+
+function handleKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && isOpen.value) {
+    isOpen.value = false
+  }
+}
+
 // Toggle nav open/close
 function toggleNav() {
   isOpen.value = !isOpen.value
@@ -51,37 +73,13 @@ function toggleNav() {
   }
 }
 
-// Close on outside click
 onMounted(() => {
-  const handleClick = (e: MouseEvent) => {
-    const target = e.target as HTMLElement
-    const shouldClose =
-      !target.closest('[ref="floatingRef"]') &&
-      target !== containerRef.value
-
-    if (shouldClose) {
-      isOpen.value = false
-    }
-  }
-
   document.addEventListener('click', handleClick)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('click', handleClick)
-})
-
-// Close on esc
-onMounted(() => {
-  const handleKeydown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && isOpen.value) {
-      isOpen.value = false
-    }
-  }
   document.addEventListener('keydown', handleKeydown)
 })
 
 onUnmounted(() => {
+  document.removeEventListener('click', handleClick)
   document.removeEventListener('keydown', handleKeydown)
 })
 </script>
@@ -89,10 +87,14 @@ onUnmounted(() => {
 <style scoped>
 /* Fade + slide transition for accessibility */
 .fade-slide-enter-active {
-  transition: opacity 150ms ease, transform 150ms ease;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
 }
 .fade-slide-leave-active {
-  transition: opacity 150ms ease, transform 150ms ease;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
 }
 .fade-slide-enter-from {
   opacity: 0;
@@ -105,8 +107,15 @@ onUnmounted(() => {
 
 /* Pulse animation for active indicator */
 @keyframes pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.5; transform: scale(1.2); }
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.2);
+  }
 }
 
 .animate-pulse {

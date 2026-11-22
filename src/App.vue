@@ -1,18 +1,19 @@
 <script setup lang="ts">
+import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
 import PwaInstallPrompt from '@/components/common/pwa/PwaInstallPrompt.vue'
 import PwaUpdateToast from '@/components/common/pwa/PwaUpdateToast.vue'
-import { useRoute, useRouter } from 'vue-router'
 import { ThemeProvider } from '@/components/layouts'
 import PageProgressBar from '@/components/widgets/page-progressbar/PageProgressBar.vue'
 import { registerRouter, registerToast } from '@/composables'
-import { useToast } from 'primevue/usetoast'
-import { useMaintenanceStore, useUserAuthStore, usePlayerStore } from '@/stores'
+import { pendingPlaylistRemoveData } from '@/composables/catalog/usePlaylistDetail'
+import { pendingUnlikeTrackId } from '@/composables/player/useTrackLike'
 import { useFeatureFlags } from '@/composables/useFeatureFlags'
 import { useLibraryApi } from '@/services/api/library'
-import { pendingUnlikeTrackId } from '@/composables/player/useTrackLike'
-import { pendingPlaylistRemoveData } from '@/composables/catalog/usePlaylistDetail'
 import { usePlaylistsApi } from '@/services/api/playlist'
+import { useMaintenanceStore, usePlayerStore, useUserAuthStore } from '@/stores'
 
 const route = useRoute()
 const maintenanceStore = useMaintenanceStore()
@@ -43,10 +44,10 @@ watch(
   (hasError) => {
     if (hasError) {
       toast.add({
-        severity: 'warn',
-        summary: 'Session expired',
         detail: 'Your session has expired. Please log in again.',
         life: 5000,
+        severity: 'warn',
+        summary: 'Session expired',
       })
     }
   },
@@ -54,18 +55,6 @@ watch(
 
 const libraryApi = useLibraryApi()
 const undoToast = useToast()
-async function undoUnlike() {
-  const trackId = pendingUnlikeTrackId.value
-  if (!trackId) return
-  pendingUnlikeTrackId.value = null
-  try {
-    await libraryApi.likeTrack({ track_id: trackId })
-    undoToast.add({ severity: 'success', summary: 'Track re-added to library', life: 3000 })
-  } catch {
-    undoToast.add({ severity: 'error', summary: 'Failed to undo', life: 3000 })
-  }
-}
-
 async function undoPlaylistRemove() {
   const data = pendingPlaylistRemoveData.value
   if (!data) return
@@ -74,12 +63,24 @@ async function undoPlaylistRemove() {
     const api = usePlaylistsApi()
     await api.addTrack(data.playlistId, { track_id: data.trackId })
     undoToast.add({
+      life: 3000,
       severity: 'success',
       summary: `Track re-added to ${data.playlistName}`,
-      life: 3000,
     })
   } catch {
-    undoToast.add({ severity: 'error', summary: 'Failed to undo', life: 3000 })
+    undoToast.add({ life: 3000, severity: 'error', summary: 'Failed to undo' })
+  }
+}
+
+async function undoUnlike() {
+  const trackId = pendingUnlikeTrackId.value
+  if (!trackId) return
+  pendingUnlikeTrackId.value = null
+  try {
+    await libraryApi.likeTrack({ track_id: trackId })
+    undoToast.add({ life: 3000, severity: 'success', summary: 'Track re-added to library' })
+  } catch {
+    undoToast.add({ life: 3000, severity: 'error', summary: 'Failed to undo' })
   }
 }
 
