@@ -181,24 +181,37 @@
 
 <script setup lang="ts">
 import { Book, Clock, Headphones, Image, Play, Tag, User } from 'lucide-vue-next'
-import { ref, computed, onMounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import type { TrackFormPayload } from '@/components/admin/TrackFormDialog.vue'
+import type { Album } from '@/services/api/catalog/albums'
+import type { Artist } from '@/services/api/catalog/artists'
+import type { Track } from '@/services/api/catalog/tracks'
+
+import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
 import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
 import TrackFormDialog from '@/components/admin/TrackFormDialog.vue'
-import type { TrackFormPayload } from '@/components/admin/TrackFormDialog.vue'
-import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
-import { useTracksApi, type TrackArtistRequest } from '@/services/api/catalog/tracks'
-import { useArtistsApi } from '@/services/api/catalog/artists'
-import { useAlbumsApi } from '@/services/api/catalog/albums'
-import { useLyricsApi } from '@/services/api/lyrics'
-import { useAdminArtists } from '@/composables/admin/useAdminArtists'
 import { useAdminAlbums } from '@/composables/admin/useAdminAlbums'
+import { useAdminArtists } from '@/composables/admin/useAdminArtists'
 import { useAdminGenres } from '@/composables/admin/useAdminGenres'
-import type { Track } from '@/services/api/catalog/tracks'
-import type { Artist } from '@/services/api/catalog/artists'
-import type { Album } from '@/services/api/catalog/albums'
+import { useAlbumsApi } from '@/services/api/catalog/albums'
+import { useArtistsApi } from '@/services/api/catalog/artists'
+import { type TrackArtistRequest, useTracksApi } from '@/services/api/catalog/tracks'
+import { useLyricsApi } from '@/services/api/lyrics'
 import { formatDuration } from '@/utils/format'
+
+type CatalogId = number | string
+
+type CatalogOption = {
+  avatar_url?: null | string
+  cover_url?: null | string
+  id: CatalogId
+  image_url?: null | string
+  name: string
+  slug?: string
+}
 
 /**
  * Extended track type used when hydrating the edit form.
@@ -211,17 +224,6 @@ interface EditingTrack extends Track {
   lyrics_type?: 'plain' | 'synced'
 }
 
-type CatalogId = string | number
-
-type CatalogOption = {
-  id: CatalogId
-  name: string
-  slug?: string
-  image_url?: string | null
-  avatar_url?: string | null
-  cover_url?: string | null
-}
-
 const router = useRouter()
 const route = useRoute()
 const toast = useToast()
@@ -232,9 +234,9 @@ const lyricsApi = useLyricsApi()
 
 const { artists, fetchArtists } = useAdminArtists()
 const { albums, fetchAlbums } = useAdminAlbums()
-const { genres, fetchGenres } = useAdminGenres()
+const { fetchGenres, genres } = useAdminGenres()
 
-const track = ref<Track | null>(null)
+const track = ref<null | Track>(null)
 const artist = ref<Artist | null>(null)
 const allAlbums = ref<Album[]>([])
 const loading = ref(true)
@@ -275,56 +277,34 @@ onMounted(() => {
   Promise.allSettled([fetchArtists(), fetchAlbums(), fetchGenres()])
 })
 
-async function loadTrack() {
-  const id = route.params.id as string
-  loading.value = true
-  error.value = ''
-  try {
-    track.value = await tracksApi.getTrack(id)
-    const [artistData, albumsData] = await Promise.all([
-      track.value.artist_id
-        ? artistsApi.getArtist(String(track.value.artist_id))
-        : Promise.resolve(null),
-      albumsApi.getAlbums(),
-    ])
-    artist.value = artistData
-    allAlbums.value = albumsData
-  } catch (err: unknown) {
-    error.value = err instanceof Error ? err.message : 'Failed to load track.'
-  } finally {
-    loading.value = false
-  }
-}
-
-async function openEdit() {
-  if (!track.value) return
-
-  // Start with the track data from the detail page
-  const augmented: EditingTrack = { ...track.value }
-
-  // Fetch lyrics — they aren't included in getTrack response
-  try {
-    const lyrics = await lyricsApi.getTrackLyrics(track.value.id, undefined, { silent: true })
-    if (lyrics?.content) {
-      augmented.lyrics = lyrics.content
-      augmented.lyrics_language = lyrics.language || 'en'
-      augmented.lyrics_type = lyrics.type === 'synced' ? 'synced' : 'plain'
-    }
-  } catch {
-    // No lyrics stored yet — that's fine
-  }
-
-  editingTrack.value = augmented
-  showForm.value = true
-}
-
 function closeForm() {
   showForm.value = false
   editingTrack.value = null
 }
 
-function openDeleteConfirm() {
-  showDelete.value = true
+function formatPlayCount(count: number): string {
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`
+  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`
+  return String(count)
+}
+
+async function handleDelete() {
+  if (!track.value) return
+  deleting.value = true
+  try {
+    await tracksApi.adminDeleteTrack(track.value.id)
+    toast.add({ life: 2500, severity: 'success', summary: 'Track deleted' })
+    router.push({ name: 'admin.tracks' })
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : 'Unknown error',
+      life: 3000,
+      severity: 'error',
+      summary: 'Delete failed',
+    })
+  } finally {
+    deleting.value = false
+  }
 }
 
 async function handleEditSubmit(payload: TrackFormPayload) {
@@ -336,20 +316,20 @@ async function handleEditSubmit(payload: TrackFormPayload) {
     if (payload.credits?.length) {
       artists = payload.credits.map((credit, index) => ({
         artist_id: credit.artist_id,
-        role: credit.role,
         position: index,
+        role: credit.role,
       }))
     } else {
       const primaryId = payload.artist_ids?.[0]
       if (primaryId) {
-        artists = [{ artist_id: primaryId, role: 'primary', position: 0 }]
+        artists = [{ artist_id: primaryId, position: 0, role: 'primary' }]
         // Add featured artists
         if (payload.featured_artist_ids?.length) {
           artists.push(
             ...payload.featured_artist_ids.map((id, index) => ({
               artist_id: id,
-              role: 'featured' as const,
               position: index + 1,
+              role: 'featured' as const,
             })),
           )
         }
@@ -365,12 +345,12 @@ async function handleEditSubmit(payload: TrackFormPayload) {
     if (payload.cover_url === null && track.value.cover_url) clearFields.push('coverUrl')
 
     const updatePayload: Record<string, unknown> = {
-      title: payload.title,
       artist_id: payload.artist_ids?.[0] ?? null,
       artists,
-      genre_ids: payload.genre_ids ?? [],
       explicit: payload.explicit ?? false,
+      genre_ids: payload.genre_ids ?? [],
       is_public: true,
+      title: payload.title,
     }
     // Only include nullable fields if they have a value or are explicitly being cleared
     if (payload.album_id !== null || clearFields.includes('albumId'))
@@ -393,7 +373,7 @@ async function handleEditSubmit(payload: TrackFormPayload) {
       const type = payload.lyrics_type || 'plain'
 
       // Find if there's already a lyric row for this track (of any language)
-      let existingId: string | number | null = null
+      let existingId: null | number | string = null
       try {
         const allLyrics = await lyricsApi.getLyricsByTrackID(track.value.id, { silent: true })
         // Prefer a lyric with the target language; fall back to the first one
@@ -406,13 +386,13 @@ async function handleEditSubmit(payload: TrackFormPayload) {
       if (existingId) {
         // Update the existing row with new language, content, and type
         await lyricsApi.adminUpdateLyrics(existingId, {
-          track_id: track.value.id,
           content,
           language,
+          track_id: track.value.id,
           type,
         })
       } else {
-        await lyricsApi.adminCreateLyrics({ track_id: track.value.id, content, language, type })
+        await lyricsApi.adminCreateLyrics({ content, language, track_id: track.value.id, type })
       }
     } else if (content === '') {
       // Lyrics cleared — delete all existing lyrics
@@ -427,16 +407,35 @@ async function handleEditSubmit(payload: TrackFormPayload) {
     }
 
     showForm.value = false
-    toast.add({ severity: 'success', summary: 'Track updated', life: 2500 })
+    toast.add({ life: 2500, severity: 'success', summary: 'Track updated' })
   } catch (err) {
     toast.add({
-      severity: 'error',
-      summary: 'Update failed',
       detail: err instanceof Error ? err.message : 'Unknown error',
       life: 3000,
+      severity: 'error',
+      summary: 'Update failed',
     })
   } finally {
     saving.value = false
+  }
+}
+
+async function handleEnrichTrack() {
+  if (!track.value) return
+  enriching.value = true
+  try {
+    await tracksApi.adminEnrichTrack(track.value.id)
+    toast.add({ life: 3000, severity: 'success', summary: 'Track enrichment complete' })
+    await loadTrack()
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : 'Unknown error',
+      life: 3000,
+      severity: 'error',
+      summary: 'Enrichment failed',
+    })
+  } finally {
+    enriching.value = false
   }
 }
 
@@ -447,13 +446,13 @@ async function handleFetchLRC() {
     // Use fetch-or-generate pipeline: LRCLIB first, then AI fallback
     const result = await lyricsApi.fetchOrGenerateLyrics(String(track.value.id))
     if (result.source === 'lrclib') {
-      toast.add({ severity: 'success', summary: 'Lyrics found on LRCLIB and saved', life: 3000 })
+      toast.add({ life: 3000, severity: 'success', summary: 'Lyrics found on LRCLIB and saved' })
     } else if (result.source === 'ai') {
       toast.add({
-        severity: 'info',
-        summary: 'AI lyrics generation started',
         detail: 'No internet lyrics found. AI is generating from audio... This may take a minute.',
         life: 5000,
+        severity: 'info',
+        summary: 'AI lyrics generation started',
       })
       // Poll until done
       let attempts = 0
@@ -462,16 +461,16 @@ async function handleFetchLRC() {
         attempts++
         const status = await lyricsApi.aiStatus(String(track.value!.id))
         if (status.status === 'completed') {
-          toast.add({ severity: 'success', summary: 'AI lyrics generated and saved!', life: 3000 })
+          toast.add({ life: 3000, severity: 'success', summary: 'AI lyrics generated and saved!' })
           await loadTrack()
           return
         }
         if (status.status === 'failed') {
           toast.add({
-            severity: 'warn',
-            summary: 'AI lyrics generation failed',
             detail: status.message || 'Unknown error',
             life: 5000,
+            severity: 'warn',
+            summary: 'AI lyrics generation failed',
           })
           return
         }
@@ -479,75 +478,58 @@ async function handleFetchLRC() {
           setTimeout(poll, 3000)
         } else {
           toast.add({
-            severity: 'warn',
-            summary: 'AI lyrics generation still in progress',
             detail: 'Check back later',
             life: 5000,
+            severity: 'warn',
+            summary: 'AI lyrics generation still in progress',
           })
         }
       }
       await poll()
     } else {
       toast.add({
-        severity: 'warn',
-        summary: 'No lyrics found',
         detail: result.message || 'Neither LRCLIB nor AI had results',
         life: 3000,
+        severity: 'warn',
+        summary: 'No lyrics found',
       })
     }
     await loadTrack()
   } catch (err) {
     toast.add({
-      severity: 'error',
-      summary: 'Failed to fetch lyrics',
       detail: err instanceof Error ? err.message : 'Unknown error',
       life: 3000,
+      severity: 'error',
+      summary: 'Failed to fetch lyrics',
     })
   } finally {
     fetchingLrc.value = false
   }
 }
 
-async function handleEnrichTrack() {
-  if (!track.value) return
-  enriching.value = true
+async function loadTrack() {
+  const id = route.params.id as string
+  loading.value = true
+  error.value = ''
   try {
-    await tracksApi.adminEnrichTrack(track.value.id)
-    toast.add({ severity: 'success', summary: 'Track enrichment complete', life: 3000 })
-    await loadTrack()
-  } catch (err) {
-    toast.add({
-      severity: 'error',
-      summary: 'Enrichment failed',
-      detail: err instanceof Error ? err.message : 'Unknown error',
-      life: 3000,
-    })
+    track.value = await tracksApi.getTrack(id)
+    const [artistData, albumsData] = await Promise.all([
+      track.value.artist_id
+        ? artistsApi.getArtist(String(track.value.artist_id))
+        : Promise.resolve(null),
+      albumsApi.getAlbums(),
+    ])
+    artist.value = artistData
+    allAlbums.value = albumsData
+  } catch (err: unknown) {
+    error.value = err instanceof Error ? err.message : 'Failed to load track.'
   } finally {
-    enriching.value = false
-  }
-}
-
-async function handleDelete() {
-  if (!track.value) return
-  deleting.value = true
-  try {
-    await tracksApi.adminDeleteTrack(track.value.id)
-    toast.add({ severity: 'success', summary: 'Track deleted', life: 2500 })
-    router.push({ name: 'admin.tracks' })
-  } catch (err) {
-    toast.add({
-      severity: 'error',
-      summary: 'Delete failed',
-      detail: err instanceof Error ? err.message : 'Unknown error',
-      life: 3000,
-    })
-  } finally {
-    deleting.value = false
+    loading.value = false
   }
 }
 
 function normalizeCatalogOptions(
-  items: Array<Record<string, unknown>> | undefined | null,
+  items: Array<Record<string, unknown>> | null | undefined,
   _type?: string,
 ) {
   if (!Array.isArray(items)) return []
@@ -556,19 +538,39 @@ function normalizeCatalogOptions(
     const name = item.name ?? item.title ?? item.artist_name ?? item.album_title ?? item.genre_name
     if (id === undefined || id === null || !name) return null
     return {
-      id,
-      name,
-      slug: item.slug,
-      image_url: item.image_url ?? item.avatar_url ?? item.cover_url ?? null,
       avatar_url: item.avatar_url ?? item.image_url ?? null,
       cover_url: item.cover_url ?? item.image_url ?? null,
+      id,
+      image_url: item.image_url ?? item.avatar_url ?? item.cover_url ?? null,
+      name,
+      slug: item.slug,
     } as CatalogOption
   })
 }
 
-function formatPlayCount(count: number): string {
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`
-  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`
-  return String(count)
+function openDeleteConfirm() {
+  showDelete.value = true
+}
+
+async function openEdit() {
+  if (!track.value) return
+
+  // Start with the track data from the detail page
+  const augmented: EditingTrack = { ...track.value }
+
+  // Fetch lyrics — they aren't included in getTrack response
+  try {
+    const lyrics = await lyricsApi.getTrackLyrics(track.value.id, undefined, { silent: true })
+    if (lyrics?.content) {
+      augmented.lyrics = lyrics.content
+      augmented.lyrics_language = lyrics.language || 'en'
+      augmented.lyrics_type = lyrics.type === 'synced' ? 'synced' : 'plain'
+    }
+  } catch {
+    // No lyrics stored yet — that's fine
+  }
+
+  editingTrack.value = augmented
+  showForm.value = true
 }
 </script>

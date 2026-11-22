@@ -12,7 +12,7 @@ export const handlers = [
     return HttpResponse.json({
       access_token: 'mock-access-token',
       refresh_token: 'mock-refresh-token',
-      user: { id: 'u1', email: body.email, username: 'mockuser', role: 'listener' },
+      user: { email: body.email, id: 'u1', role: 'listener', username: 'mockuser' },
     })
   }),
   http.post('/api/v1/auth/register', async ({ request }) => {
@@ -27,6 +27,11 @@ export const handlers = [
     HttpResponse.json({ access_token: 'mock-access-token-2', refresh_token: 'mock-refresh-2' }),
   ),
   http.get('/api/v1/auth/me', () =>
-    HttpResponse.json({ id: 'u1', email: 'mock@example.com', username: 'mockuser', role: 'listener' }),
+    HttpResponse.json({
+      email: 'mock@example.com',
+      id: 'u1',
+      role: 'listener',
+      username: 'mockuser',
+    }),
   ),
 ]

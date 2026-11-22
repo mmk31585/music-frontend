@@ -57,9 +57,9 @@ export function useRecentSearches() {
   }
 
   return {
-    recentSearches,
     addRecentSearch,
-    removeRecentSearch,
     clearRecentSearches,
+    recentSearches,
+    removeRecentSearch,
   }
 }

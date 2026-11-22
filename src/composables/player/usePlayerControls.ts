@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+
 import { usePlayer } from './usePlayer'
 
 export function usePlayerControls() {
@@ -33,8 +34,8 @@ export function usePlayerControls() {
   return {
     ...player,
     playIcon,
-    volumeIcon,
-    togglePlayPause,
     speedLabel,
+    togglePlayPause,
+    volumeIcon,
   }
 }

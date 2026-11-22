@@ -225,29 +225,19 @@
 
 <script setup lang="ts">
 import { BarChart3, Music, Star, TrendingUp, Users } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
-import Select from 'primevue/select'
 import Button from 'primevue/button'
+import Select from 'primevue/select'
+import { computed, onMounted, ref } from 'vue'
+
 import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
 import AdminStatCard from '@/components/admin/AdminStatCard.vue'
 import { client } from '@/composables/useRequest'
 
-interface DailyPlay {
-  label: string
-  count: number
-}
-
-interface MonthlyGrowth {
-  label: string
-  count: number
-}
-
-interface TopTrack {
-  id: number
-  title: string
-  artist_name: string
-  cover_url: string | null
-  play_count: number
+interface AnalyticsStats {
+  activeUsers: number
+  newTracks: number
+  revenue: number
+  totalPlays: number
 }
 
 interface ChartData {
@@ -255,15 +245,26 @@ interface ChartData {
   userGrowth: MonthlyGrowth[]
 }
 
-interface AnalyticsStats {
-  totalPlays: number
-  activeUsers: number
-  newTracks: number
-  revenue: number
+interface DailyPlay {
+  count: number
+  label: string
+}
+
+interface MonthlyGrowth {
+  count: number
+  label: string
+}
+
+interface TopTrack {
+  artist_name: string
+  cover_url: null | string
+  id: number
+  play_count: number
+  title: string
 }
 
 const loading = ref(false)
-const period = ref<'7d' | '30d' | '90d' | '1y'>('30d')
+const period = ref<'1y' | '7d' | '30d' | '90d'>('30d')
 
 const periodOptions = [
   { label: 'Last 7 days', value: '7d' },
@@ -273,10 +274,10 @@ const periodOptions = [
 ]
 
 const stats = ref<AnalyticsStats>({
-  totalPlays: 0,
   activeUsers: 0,
   newTracks: 0,
   revenue: 0,
+  totalPlays: 0,
 })
 
 const chartData = ref<ChartData>({
@@ -288,11 +289,6 @@ const topTracks = ref<TopTrack[]>([])
 
 const maxPlayCount = computed(() => Math.max(...chartData.value.dailyPlays.map((d) => d.count), 1))
 const maxUserGrowth = computed(() => Math.max(...chartData.value.userGrowth.map((m) => m.count), 1))
-
-function hideBrokenImage(event: Event) {
-  const image = event.target as HTMLImageElement | null
-  if (image) image.style.display = 'none'
-}
 
 async function fetchAnalytics() {
   loading.value = true
@@ -323,6 +319,11 @@ async function fetchAnalytics() {
   } finally {
     loading.value = false
   }
+}
+
+function hideBrokenImage(event: Event) {
+  const image = event.target as HTMLImageElement | null
+  if (image) image.style.display = 'none'
 }
 
 onMounted(() => {

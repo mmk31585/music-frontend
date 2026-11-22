@@ -161,12 +161,14 @@
 
 <script setup lang="ts">
 import { Cloud, CloudDownload, Info, Loader2, Music, Search, Youtube } from 'lucide-vue-next'
-import { ref, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
+import { onUnmounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+import type { SearchResult } from '@/services/api/importcmd'
+
 import { AdminSectionHeader } from '@/components/admin'
 import { useImportApi } from '@/services/api/importcmd'
-import type { SearchResult } from '@/services/api/importcmd'
 import { formatDuration } from '@/utils/format'
 
 const router = useRouter()
@@ -183,21 +185,52 @@ const importJobId = ref('')
 const importProgress = ref(0)
 const importStage = ref('')
 const importError = ref('')
-let progressTimer: ReturnType<typeof setInterval> | null = null
+let progressTimer: null | ReturnType<typeof setInterval> = null
 
-function sourceBadge(source: string): string {
-  const map: Record<string, string> = {
-    spotify: 'bg-emerald-500/20! text-emerald-400!',
-    deezer: 'bg-purple-500/20! text-purple-400!',
-    musicbrainz: 'bg-blue-500/20! text-blue-400!',
-    lastfm: 'bg-red-500/20! text-red-400!',
-    local: 'bg-slate-500/20! text-slate-400!',
-    bandcamp: 'bg-cyan-500/20! text-cyan-400!',
-    soundcloud: 'bg-orange-500/20! text-orange-400!',
-    youtube: 'bg-rose-500/20! text-rose-400!',
-    archiveorg: 'bg-amber-500/20! text-amber-400!',
+async function doImport(r: SearchResult) {
+  importingUrl.value = r.url || r.title
+  importError.value = ''
+  try {
+    const res = await importApi.importTrack(r)
+    if (res.jobId) {
+      importJobId.value = res.jobId
+      importProgress.value = 0
+      importStage.value = 'Queued...'
+      startProgressPolling(res.jobId)
+      toast.add({
+        detail: `Track added to import queue.`,
+        life: 3000,
+        severity: 'info',
+        summary: 'Import queued',
+      })
+    } else if (res.draftId) {
+      toast.add({
+        detail: `${res.title} added to ingestion.`,
+        life: 4000,
+        severity: 'success',
+        summary: 'Import complete',
+      })
+      router.push({ name: 'admin.ingestion.review', params: { id: res.draftId } })
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Could not import track.'
+    const isNoSourceError =
+      /could not find.*downloadable|no downloadable source|no suitable source|unable to find.*source/i.test(
+        msg,
+      )
+    if (isNoSourceError) {
+      importError.value = msg
+    } else {
+      toast.add({
+        detail: msg,
+        life: 5000,
+        severity: 'error',
+        summary: 'Import failed',
+      })
+    }
+  } finally {
+    importingUrl.value = ''
   }
-  return map[source.toLowerCase()] || 'bg-slate-500/20! text-slate-400!'
 }
 
 async function doSearch() {
@@ -219,61 +252,30 @@ async function doSearch() {
   }
 }
 
-async function doImport(r: SearchResult) {
-  importingUrl.value = r.url || r.title
-  importError.value = ''
-  try {
-    const res = await importApi.importTrack(r)
-    if (res.jobId) {
-      importJobId.value = res.jobId
-      importProgress.value = 0
-      importStage.value = 'Queued...'
-      startProgressPolling(res.jobId)
-      toast.add({
-        severity: 'info',
-        summary: 'Import queued',
-        detail: `Track added to import queue.`,
-        life: 3000,
-      })
-    } else if (res.draftId) {
-      toast.add({
-        severity: 'success',
-        summary: 'Import complete',
-        detail: `${res.title} added to ingestion.`,
-        life: 4000,
-      })
-      router.push({ name: 'admin.ingestion.review', params: { id: res.draftId } })
-    }
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Could not import track.'
-    const isNoSourceError =
-      /could not find.*downloadable|no downloadable source|no suitable source|unable to find.*source/i.test(
-        msg,
-      )
-    if (isNoSourceError) {
-      importError.value = msg
-    } else {
-      toast.add({
-        severity: 'error',
-        summary: 'Import failed',
-        detail: msg,
-        life: 5000,
-      })
-    }
-  } finally {
-    importingUrl.value = ''
+function sourceBadge(source: string): string {
+  const map: Record<string, string> = {
+    archiveorg: 'bg-amber-500/20! text-amber-400!',
+    bandcamp: 'bg-cyan-500/20! text-cyan-400!',
+    deezer: 'bg-purple-500/20! text-purple-400!',
+    lastfm: 'bg-red-500/20! text-red-400!',
+    local: 'bg-slate-500/20! text-slate-400!',
+    musicbrainz: 'bg-blue-500/20! text-blue-400!',
+    soundcloud: 'bg-orange-500/20! text-orange-400!',
+    spotify: 'bg-emerald-500/20! text-emerald-400!',
+    youtube: 'bg-rose-500/20! text-rose-400!',
   }
+  return map[source.toLowerCase()] || 'bg-slate-500/20! text-slate-400!'
 }
 
 function stageLabel(stage: string): string {
   const labels: Record<string, string> = {
-    queued: 'Waiting in queue...',
-    resolving: 'Searching for a downloadable source...',
+    complete: 'Import complete!',
     downloading: 'Downloading track...',
     extracting: 'Extracting metadata...',
-    uploading: 'Uploading...',
-    complete: 'Import complete!',
     failed: 'Import failed',
+    queued: 'Waiting in queue...',
+    resolving: 'Searching for a downloadable source...',
+    uploading: 'Uploading...',
   }
   return labels[stage] || stage || 'Processing...'
 }
@@ -288,10 +290,10 @@ function startProgressPolling(jobId: string) {
       if (progress.status === 'complete') {
         stopProgressPolling()
         toast.add({
-          severity: 'success',
-          summary: 'Import complete',
           detail: 'Track added to ingestion. Redirecting to review...',
           life: 3000,
+          severity: 'success',
+          summary: 'Import complete',
         })
         if (progress.draftId) {
           setTimeout(() => {
@@ -310,10 +312,10 @@ function startProgressPolling(jobId: string) {
           importJobId.value = ''
         } else {
           toast.add({
-            severity: 'error',
-            summary: 'Import failed',
             detail: errorMsg,
             life: 5000,
+            severity: 'error',
+            summary: 'Import failed',
           })
           importJobId.value = ''
         }

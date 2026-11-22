@@ -11,6 +11,6 @@
 </template>
 
 <script setup lang="ts">
-import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
 import AdminAlbumsCard from '@/components/admin/AdminAlbumsCard.vue'
+import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
 </script>

@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
-import { usePermissionsApi } from '@/services/api/permissions'
-import { useAuthApi } from '@/services/api/auth'
-import type {
-  RoleWithPermissions,
-  Permission,
-  UserPermissionOverride,
-  UserAccess,
-} from '@/services/api/permissions/types'
+import { onMounted, ref, watch } from 'vue'
+
 import type { AdminUser } from '@/services/api/auth/types'
+import type {
+  Permission,
+  RoleWithPermissions,
+  UserAccess,
+  UserPermissionOverride,
+} from '@/services/api/permissions/types'
+
+import { useAuthApi } from '@/services/api/auth'
+import { usePermissionsApi } from '@/services/api/permissions'
 
 const api = usePermissionsApi()
 const authApi = useAuthApi()
@@ -18,7 +20,7 @@ const loading = ref(true)
 const activeSection = ref<'roles' | 'users'>('roles')
 
 // Role editing
-const editingRole = ref<RoleWithPermissions | null>(null)
+const editingRole = ref<null | RoleWithPermissions>(null)
 const editingPermissions = ref<string[]>([])
 const saving = ref(false)
 
@@ -27,9 +29,14 @@ const searchQuery = ref('')
 const userSuggestions = ref<AdminUser[]>([])
 const showSuggestions = ref(false)
 const selectedUser = ref<AdminUser | null>(null)
-const userAccess = ref<UserAccess | null>(null)
+const userAccess = ref<null | UserAccess>(null)
 const userOverrides = ref<UserPermissionOverride[]>([])
 const searchLoading = ref(false)
+
+function cancelEdit() {
+  editingRole.value = null
+  editingPermissions.value = []
+}
 
 async function loadData() {
   loading.value = true
@@ -42,16 +49,6 @@ async function loadData() {
   }
 }
 
-function startEditRole(role: RoleWithPermissions) {
-  editingRole.value = role
-  editingPermissions.value = [...role.permissions]
-}
-
-function cancelEdit() {
-  editingRole.value = null
-  editingPermissions.value = []
-}
-
 async function saveRolePermissions() {
   if (!editingRole.value) return
   saving.value = true
@@ -62,6 +59,11 @@ async function saveRolePermissions() {
   } finally {
     saving.value = false
   }
+}
+
+function startEditRole(role: RoleWithPermissions) {
+  editingRole.value = role
+  editingPermissions.value = [...role.permissions]
 }
 
 function togglePermission(slug: string) {
@@ -87,11 +89,10 @@ watch(searchQuery, async (val) => {
   }
 })
 
-function selectUser(user: AdminUser) {
-  selectedUser.value = user
-  searchQuery.value = `${user.display_name || user.username} (${user.email})`
-  showSuggestions.value = false
-  loadUserPerms(user.id)
+function closeSuggestions() {
+  setTimeout(() => {
+    showSuggestions.value = false
+  }, 200)
 }
 
 async function loadUserPerms(userId: string) {
@@ -108,16 +109,17 @@ async function loadUserPerms(userId: string) {
   }
 }
 
-function closeSuggestions() {
-  setTimeout(() => {
-    showSuggestions.value = false
-  }, 200)
-}
-
 async function revokeOverride(permSlug: string) {
   if (!userAccess.value) return
   await api.revokePermission(userAccess.value.userId, permSlug)
   await loadUserPerms(userAccess.value.userId)
+}
+
+function selectUser(user: AdminUser) {
+  selectedUser.value = user
+  searchQuery.value = `${user.display_name || user.username} (${user.email})`
+  showSuggestions.value = false
+  loadUserPerms(user.id)
 }
 
 onMounted(loadData)
@@ -191,7 +193,7 @@ onMounted(loadData)
     <Teleport to="body">
       <div
         v-if="editingRole"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 surface-card"
+        class="surface-card fixed inset-0 z-50 flex items-center justify-center bg-black/60"
         @click.self="cancelEdit"
       >
         <div class="mx-4 w-full max-w-2xl rounded-2xl bg-slate-900 p-6 shadow-2xl">

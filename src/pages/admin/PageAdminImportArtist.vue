@@ -282,16 +282,14 @@
 
 <script setup lang="ts">
 import { CloudDownload, Disc3, Filter, Loader2, Search, User } from 'lucide-vue-next'
-import { ref, computed, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
+import { computed, onUnmounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+import type { AlbumGroup, BatchJobResult, TrackResult } from '@/services/api/importcmd'
+
 import { AdminSectionHeader } from '@/components/admin'
 import { useImportApi } from '@/services/api/importcmd'
-import type {
-  AlbumGroup,
-  TrackResult,
-  BatchJobResult,
-} from '@/services/api/importcmd'
 import { formatDuration } from '@/utils/format'
 
 const router = useRouter()
@@ -303,10 +301,10 @@ const artistName = ref('')
 const searching = ref(false)
 const searchError = ref('')
 const searched = ref(false)
-const discography = ref<{
-  artist_info: { name: string; image: string }
+const discography = ref<null | {
   albums: AlbumGroup[]
-} | null>(null)
+  artist_info: { image: string; name: string }
+}>(null)
 
 // Filter state
 const filterQuery = ref('')
@@ -328,17 +326,17 @@ const sourceOptions = computed(() => {
 
 const hasActiveFilter = computed(() => filterQuery.value || filterSource.value)
 
+function albumHasVisibleTracks(albumIdx: number): boolean {
+  const album = discography.value?.albums[albumIdx]
+  if (!album) return false
+  return album.tracks.some((t) => trackMatchesFilter(t))
+}
+
 function trackMatchesFilter(track: TrackResult): boolean {
   const q = filterQuery.value.toLowerCase().trim()
   if (q && track.title.toLowerCase!().includes(q)) return false
   if (filterSource.value && track.source?.toLowerCase() !== filterSource.value) return false
   return true
-}
-
-function albumHasVisibleTracks(albumIdx: number): boolean {
-  const album = discography.value?.albums[albumIdx]
-  if (!album) return false
-  return album.tracks.some((t) => trackMatchesFilter(t))
 }
 
 function visibleAlbumTrackCount(albumIdx: number): number {
@@ -399,7 +397,7 @@ const batchCompleted = ref(0)
 const batchFailed = ref(0)
 const batchProgressPct = ref(0)
 const batchJobs = ref<BatchJobResult[]>([])
-let progressTimer: ReturnType<typeof setInterval> | null = null
+let progressTimer: null | ReturnType<typeof setInterval> = null
 
 const totalTracks = computed(() => {
   if (!discography.value) return 0
@@ -417,23 +415,15 @@ const someTracksSelected = computed(() => {
   return visibleSelectedCount.value > 0 && allTracksSelected.value!
 })
 
-function trackKey(albumIdx: number, trackIdx: number): string {
-  return `${albumIdx}:${trackIdx}`
-}
-
-function isTrackSelected(albumIdx: number, trackIdx: number): boolean {
-  return selectedTracks.value.has(trackKey(albumIdx, trackIdx))
-}
-
-function toggleTrack(albumIdx: number, trackIdx: number, val: boolean) {
-  const key = trackKey(albumIdx, trackIdx)
-  if (val) {
-    selectedTracks.value.add(key)
-  } else {
-    selectedTracks.value.delete(key)
+function albumPartiallySelected(albumIdx: number): boolean {
+  if (!discography.value) return false
+  const album = discography.value.albums[albumIdx]
+  if (!album) return false
+  let count = 0
+  for (let ti = 0; ti < album.tracks.length; ti++) {
+    if (isTrackSelected(albumIdx, ti)) count++
   }
-  // Trigger reactivity
-  selectedTracks.value = new Set(selectedTracks.value)
+  return count > 0 && count < album.tracks.length
 }
 
 function albumTracksSelected(albumIdx: number): boolean {
@@ -446,65 +436,68 @@ function albumTracksSelected(albumIdx: number): boolean {
   return album.tracks.length > 0
 }
 
-function albumPartiallySelected(albumIdx: number): boolean {
-  if (!discography.value) return false
-  const album = discography.value.albums[albumIdx]
-  if (!album) return false
-  let count = 0
-  for (let ti = 0; ti < album.tracks.length; ti++) {
-    if (isTrackSelected(albumIdx, ti)) count++
-  }
-  return count > 0 && count < album.tracks.length
-}
+async function doBatchImport() {
+  if (!discography.value || selectedCount.value === 0) return
 
-function toggleAlbumTracks(albumIdx: number, val: boolean) {
-  if (!discography.value) return
-  const album = discography.value.albums[albumIdx]
-  if (!album) return
-  for (let ti = 0; ti < album.tracks.length; ti++) {
-    const key = trackKey(albumIdx, ti)
-    if (val) {
-      selectedTracks.value.add(key)
-    } else {
-      selectedTracks.value.delete(key)
+  const tracks: Array<{
+    album: string | undefined
+    artist: string
+    duration: number
+    external_ids: Record<string, string> | undefined
+    source: string
+    title: string
+  }> = []
+
+  for (const key of selectedTracks.value) {
+    const parts = key.split(':').map(Number)
+    const ai = parts[0]
+    const ti = parts[1]
+    if (ai === undefined || ti === undefined) continue
+    const album = discography.value.albums[ai]
+    const track = album?.tracks[ti]
+    if (album && track) {
+      tracks.push({
+        album: album.title,
+        artist: discography.value.artist_info.name,
+        duration: track.duration,
+        external_ids: track.external_ids,
+        source: track.source || 'deezer',
+        title: track.title,
+      })
     }
   }
-  selectedTracks.value = new Set(selectedTracks.value)
-}
 
-function toggleSelectAll(val: boolean) {
-  if (!discography.value) return
-  selectedTracks.value = new Set()
-  if (val) {
-    for (let ai = 0; ai < discography.value.albums.length; ai++) {
-      const album = discography.value.albums[ai]
-      if (!album) continue
-      for (let ti = 0; ti < album.tracks.length; ti++) {
-        const track = album.tracks[ti]
-        if (track && trackMatchesFilter(track)) {
-          selectedTracks.value.add(trackKey(ai, ti))
-        }
-      }
-    }
+  if (tracks.length === 0) return
+
+  importing.value = true
+
+  try {
+    const res = await importApi.batchImport(tracks)
+    batchId.value = res.batchId
+    batchTotal.value = tracks.length
+    batchCompleted.value = 0
+    batchFailed.value = 0
+    batchProgressPct.value = 0
+    batchJobs.value = res.jobs
+
+    toast.add({
+      detail: `Importing ${tracks.length} track${tracks.length !== 1 ? 's' : ''}.`,
+      life: 3000,
+      severity: 'info',
+      summary: 'Batch import started',
+    })
+
+    // Start progress polling
+    startBatchProgressPolling(res.batchId)
+  } catch (err: unknown) {
+    importing.value = false
+    toast.add({
+      detail: err instanceof Error ? err.message : 'Could not start batch import.',
+      life: 5000,
+      severity: 'error',
+      summary: 'Batch import failed',
+    })
   }
-}
-
-function isAlbumOpen(ai: number): boolean {
-  return openAlbums.value[ai] ?? false
-}
-
-function toggleAlbum(ai: number) {
-  openAlbums.value[ai] = isAlbumOpen!(ai)
-  openAlbums.value = { ...openAlbums.value }
-}
-
-function sourceBadge(source: string): string {
-  const map: Record<string, string> = {
-    deezer: 'bg-purple-500/20! text-purple-400!',
-    musicbrainz: 'bg-blue-500/20! text-blue-400!',
-    spotify: 'bg-emerald-500/20! text-emerald-400!',
-  }
-  return map[source?.toLowerCase()] || 'bg-slate-500/20! text-slate-400!'
 }
 
 async function doSearch() {
@@ -535,68 +528,21 @@ async function doSearch() {
   }
 }
 
-async function doBatchImport() {
-  if (!discography.value || selectedCount.value === 0) return
+function isAlbumOpen(ai: number): boolean {
+  return openAlbums.value[ai] ?? false
+}
 
-  const tracks: Array<{
-    title: string
-    artist: string
-    album: string | undefined
-    duration: number
-    source: string
-    external_ids: Record<string, string> | undefined
-  }> = []
+function isTrackSelected(albumIdx: number, trackIdx: number): boolean {
+  return selectedTracks.value.has(trackKey(albumIdx, trackIdx))
+}
 
-  for (const key of selectedTracks.value) {
-    const parts = key.split(':').map(Number)
-    const ai = parts[0]
-    const ti = parts[1]
-    if (ai === undefined || ti === undefined) continue
-    const album = discography.value.albums[ai]
-    const track = album?.tracks[ti]
-    if (album && track) {
-      tracks.push({
-        title: track.title,
-        artist: discography.value.artist_info.name,
-        album: album.title,
-        duration: track.duration,
-        source: track.source || 'deezer',
-        external_ids: track.external_ids,
-      })
-    }
+function sourceBadge(source: string): string {
+  const map: Record<string, string> = {
+    deezer: 'bg-purple-500/20! text-purple-400!',
+    musicbrainz: 'bg-blue-500/20! text-blue-400!',
+    spotify: 'bg-emerald-500/20! text-emerald-400!',
   }
-
-  if (tracks.length === 0) return
-
-  importing.value = true
-
-  try {
-    const res = await importApi.batchImport(tracks)
-    batchId.value = res.batchId
-    batchTotal.value = tracks.length
-    batchCompleted.value = 0
-    batchFailed.value = 0
-    batchProgressPct.value = 0
-    batchJobs.value = res.jobs
-
-    toast.add({
-      severity: 'info',
-      summary: 'Batch import started',
-      detail: `Importing ${tracks.length} track${tracks.length !== 1 ? 's' : ''}.`,
-      life: 3000,
-    })
-
-    // Start progress polling
-    startBatchProgressPolling(res.batchId)
-  } catch (err: unknown) {
-    importing.value = false
-    toast.add({
-      severity: 'error',
-      summary: 'Batch import failed',
-      detail: err instanceof Error ? err.message : 'Could not start batch import.',
-      life: 5000,
-    })
-  }
+  return map[source?.toLowerCase()] || 'bg-slate-500/20! text-slate-400!'
 }
 
 function startBatchProgressPolling(batchIdVal: string) {
@@ -638,17 +584,17 @@ function startBatchProgressPolling(batchIdVal: string) {
         const failed = progress.failed
         if (failed === 0) {
           toast.add({
-            severity: 'success',
-            summary: 'All tracks imported!',
             detail: `${progress.completed} track${progress.completed !== 1 ? 's' : ''} added to ingestion.`,
             life: 6000,
+            severity: 'success',
+            summary: 'All tracks imported!',
           })
         } else {
           toast.add({
-            severity: 'warn',
-            summary: 'Import completed with errors',
             detail: `${progress.completed} succeeded, ${failed} failed.`,
             life: 6000,
+            severity: 'warn',
+            summary: 'Import completed with errors',
           })
         }
       }
@@ -663,6 +609,58 @@ function stopProgressPolling() {
     clearInterval(progressTimer)
     progressTimer = null
   }
+}
+
+function toggleAlbum(ai: number) {
+  openAlbums.value[ai] = isAlbumOpen!(ai)
+  openAlbums.value = { ...openAlbums.value }
+}
+
+function toggleAlbumTracks(albumIdx: number, val: boolean) {
+  if (!discography.value) return
+  const album = discography.value.albums[albumIdx]
+  if (!album) return
+  for (let ti = 0; ti < album.tracks.length; ti++) {
+    const key = trackKey(albumIdx, ti)
+    if (val) {
+      selectedTracks.value.add(key)
+    } else {
+      selectedTracks.value.delete(key)
+    }
+  }
+  selectedTracks.value = new Set(selectedTracks.value)
+}
+
+function toggleSelectAll(val: boolean) {
+  if (!discography.value) return
+  selectedTracks.value = new Set()
+  if (val) {
+    for (let ai = 0; ai < discography.value.albums.length; ai++) {
+      const album = discography.value.albums[ai]
+      if (!album) continue
+      for (let ti = 0; ti < album.tracks.length; ti++) {
+        const track = album.tracks[ti]
+        if (track && trackMatchesFilter(track)) {
+          selectedTracks.value.add(trackKey(ai, ti))
+        }
+      }
+    }
+  }
+}
+
+function toggleTrack(albumIdx: number, trackIdx: number, val: boolean) {
+  const key = trackKey(albumIdx, trackIdx)
+  if (val) {
+    selectedTracks.value.add(key)
+  } else {
+    selectedTracks.value.delete(key)
+  }
+  // Trigger reactivity
+  selectedTracks.value = new Set(selectedTracks.value)
+}
+
+function trackKey(albumIdx: number, trackIdx: number): string {
+  return `${albumIdx}:${trackIdx}`
 }
 
 onUnmounted(() => {

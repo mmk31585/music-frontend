@@ -1,26 +1,28 @@
-import { ref, readonly, onMounted, onUnmounted } from 'vue'
-import { wsClient } from '@/services/socket'
-import { useUserApi } from '@/services/api/users'
-import { useAppToast } from '@/composables/useAppToast'
-import {
-  getStageState,
-  raiseHand,
-  lowerHand,
-  approveHand,
-  denyHand,
-  removeFromStage,
-  leaveStage,
-  toggleMute,
-} from '@/services/api/social/stage'
+import { onMounted, onUnmounted, readonly, ref } from 'vue'
+
 import type {
-  StageState,
-  StageMember,
   HandRaiseData,
+  StageMember,
+  StageState,
   StageStateResponse,
 } from '@/services/api/social/stage'
 
+import { useAppToast } from '@/composables/useAppToast'
+import {
+  approveHand,
+  denyHand,
+  getStageState,
+  leaveStage,
+  lowerHand,
+  raiseHand,
+  removeFromStage,
+  toggleMute,
+} from '@/services/api/social/stage'
+import { useUserApi } from '@/services/api/users'
+import { wsClient } from '@/services/socket'
+
 export function useStageSocket(roomId: string, currentUserId: string) {
-  const stageState = ref<StageState | null>(null)
+  const stageState = ref<null | StageState>(null)
   const toast = useAppToast()
 
   let unsubHandRaised: (() => void) | null = null
@@ -29,16 +31,16 @@ export function useStageSocket(roomId: string, currentUserId: string) {
   let unsubHandDenied: (() => void) | null = null
 
   // Cache resolved usernames
-  const userNames = ref<Record<string, { username: string; avatar_url?: string }>>({})
+  const userNames = ref<Record<string, { avatar_url?: string; username: string }>>({})
 
-  async function resolveUser(userId: string): Promise<{ username: string; avatar_url?: string }> {
+  async function resolveUser(userId: string): Promise<{ avatar_url?: string; username: string }> {
     if (userNames.value[userId]) return userNames.value[userId]
     try {
       const profile = (await useUserApi().getPublicUserProfile(userId)) as Record<string, any>
       const username = String(profile.full_name || profile.username || userId.slice(0, 8))
       const avatar_url = profile.avatar_url as string | undefined
-      userNames.value[userId] = { username, avatar_url }
-      return { username, avatar_url }
+      userNames.value[userId] = { avatar_url, username }
+      return { avatar_url, username }
     } catch {
       const fallback = { username: userId.slice(0, 8) }
       userNames.value[userId] = fallback
@@ -53,31 +55,31 @@ export function useStageSocket(roomId: string, currentUserId: string) {
 
   function enrichState(
     raw: StageStateResponse,
-    myRole: 'host' | 'speaker' | 'listener',
+    myRole: 'host' | 'listener' | 'speaker',
     handRaised: boolean,
   ): StageState {
-    const host: StageMember & { username?: string; avatar_url?: string } = {
+    const host: StageMember & { avatar_url?: string; username?: string } = {
       ...raw.host,
-      username: userNames.value[raw.host.user_id]?.username || raw.host.user_id.slice(0, 8),
       avatar_url: userNames.value[raw.host.user_id]?.avatar_url,
+      username: userNames.value[raw.host.user_id]?.username || raw.host.user_id.slice(0, 8),
     }
     const speakers = raw.speakers.map((s) => ({
       ...s,
-      username: userNames.value[s.user_id]?.username || s.user_id.slice(0, 8),
       avatar_url: userNames.value[s.user_id]?.avatar_url,
+      username: userNames.value[s.user_id]?.username || s.user_id.slice(0, 8),
     }))
     const pending_hand_raises = raw.pending_requests.map((hr: HandRaiseData) => ({
       ...hr,
-      username: userNames.value[hr.user_id]?.username || hr.user_id.slice(0, 8),
       avatar_url: userNames.value[hr.user_id]?.avatar_url,
+      username: userNames.value[hr.user_id]?.username || hr.user_id.slice(0, 8),
     }))
 
     return {
       host,
-      speakers,
-      pending_hand_raises,
-      my_role: myRole,
       my_hand_raised: handRaised,
+      my_role: myRole,
+      pending_hand_raises,
+      speakers,
     }
   }
 
@@ -91,7 +93,7 @@ export function useStageSocket(roomId: string, currentUserId: string) {
       await resolveUsers(userIds)
 
       // Determine my role
-      let myRole: 'host' | 'speaker' | 'listener' = 'listener'
+      let myRole: 'host' | 'listener' | 'speaker' = 'listener'
       if (raw.host.user_id === currentUserId) {
         myRole = 'host'
       } else if (raw.speakers.some((s) => s.user_id === currentUserId)) {
@@ -117,13 +119,13 @@ export function useStageSocket(roomId: string, currentUserId: string) {
         if (uid) {
           const info = await resolveUser(uid)
           stageState.value?.pending_hand_raises.push({
+            avatar_url: info.avatar_url,
+            created_at: new Date().toISOString(),
             id: '',
             room_id: roomId,
-            user_id: uid,
             status: 'pending',
-            created_at: new Date().toISOString(),
+            user_id: uid,
             username: info.username,
-            avatar_url: info.avatar_url,
           })
           // Only show toast to host
           if (currentUserId && stageState.value?.my_role === 'host') {
@@ -185,14 +187,14 @@ export function useStageSocket(roomId: string, currentUserId: string) {
   })
 
   return {
-    stageState: readonly(stageState),
-    refresh: fetchAndSet,
-    raiseHand: () => raiseHand(roomId),
-    lowerHand: () => lowerHand(roomId),
     approveHand: (userId: string) => approveHand(roomId, userId),
     denyHand: (userId: string) => denyHand(roomId, userId),
-    removeFromStage: (userId: string) => removeFromStage(roomId, userId),
     leaveStage: () => leaveStage(roomId),
+    lowerHand: () => lowerHand(roomId),
+    raiseHand: () => raiseHand(roomId),
+    refresh: fetchAndSet,
+    removeFromStage: (userId: string) => removeFromStage(roomId, userId),
+    stageState: readonly(stageState),
     toggleMute: (userId: string, muted: boolean) => toggleMute(roomId, userId, muted),
   }
 }

@@ -310,15 +310,17 @@ import {
   Upload,
 } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
+
+import type { IngestionStats } from '@/services/api/ingestion/types'
+
 import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
 import AdminStatCard from '@/components/admin/AdminStatCard.vue'
 import CatalogQuickActions from '@/components/admin/CatalogQuickActions.vue'
-import { useTracksApi, type Track } from '@/services/api/catalog/tracks'
-import { useIngestionApi } from '@/services/api/ingestion/routes'
-import type { IngestionStats } from '@/services/api/ingestion/types'
 import { usePlayer } from '@/composables/player'
-import { buildPlaybackTrack } from '@/factories/playbackTrack'
 import { client } from '@/composables/useRequest'
+import { buildPlaybackTrack } from '@/factories/playbackTrack'
+import { type Track, useTracksApi } from '@/services/api/catalog/tracks'
+import { useIngestionApi } from '@/services/api/ingestion/routes'
 import { formatDuration } from '@/utils/format'
 
 const { adminGetTracks } = useTracksApi()
@@ -326,8 +328,13 @@ const ingestionApi = useIngestionApi()
 
 const loading = ref(false)
 const error = ref<unknown>(null)
-const loadingTrackId = ref<string | null>(null)
+const loadingTrackId = ref<null | string>(null)
 const player = usePlayer()
+
+function getTrackPlayButtonIcon(track: Track): string {
+  if (isTrackPlaying(track) && player.isPlaying.value) return 'pi pi-pause-fill'
+  return 'pi pi-play-fill'
+}
 
 async function handlePlayTrack(track: Track) {
   loadingTrackId.value = String(track.id)
@@ -342,19 +349,14 @@ function isTrackPlaying(track: Track): boolean {
   return player.currentTrack.value?.id === String(track.id)
 }
 
-function getTrackPlayButtonIcon(track: Track): string {
-  if (isTrackPlaying(track) && player.isPlaying.value) return 'pi pi-pause-fill'
-  return 'pi pi-play-fill'
-}
-
 const tracks = ref<Track[]>([])
 const ingestionStats = ref<IngestionStats | null>(null)
-const stats = ref<{
-  track_count: number
-  artist_count: number
+const stats = ref<null | {
   album_count: number
+  artist_count: number
   genre_count: number
-} | null>(null)
+  track_count: number
+}>(null)
 
 const trackCount = computed(() => stats.value?.track_count ?? tracks.value.length)
 const artistCount = computed(() => stats.value?.artist_count ?? 0)
@@ -369,60 +371,26 @@ const recentTracks = computed(() => tracks.value.slice(0, 8))
 
 const tips = computed(() => [
   {
-    label: 'Upload audio files',
     description: 'Use the media upload page to add audio.',
     done: trackCount.value > 0,
+    label: 'Upload audio files',
   },
   {
-    label: 'Add artists',
     description: 'Create artist profiles for your catalog.',
     done: artistCount.value > 0,
+    label: 'Add artists',
   },
   {
-    label: 'Organize into albums',
     description: 'Group tracks into album collections.',
     done: albumCount.value > 0,
+    label: 'Organize into albums',
   },
   {
-    label: 'Categorize with genres',
     description: 'Add genre tags for better discovery.',
     done: genreCount.value > 0,
+    label: 'Categorize with genres',
   },
 ])
-
-function toArray<T>(value: unknown): T[] {
-  if (Array.isArray(value)) {
-    return value as T[]
-  }
-
-  if (
-    value &&
-    typeof value === 'object' &&
-    'data' in value &&
-    Array.isArray((value as Record<string, unknown>).data)
-  ) {
-    return (value as Record<string, unknown>).data as T[]
-  }
-
-  if (
-    value &&
-    typeof value === 'object' &&
-    'items' in value &&
-    Array.isArray((value as Record<string, unknown>).items)
-  ) {
-    return (value as Record<string, unknown>).items as T[]
-  }
-
-  return []
-}
-
-function hideBrokenImage(event: Event) {
-  const image = event.target as HTMLImageElement | null
-
-  if (image) {
-    image.style.display = 'none'
-  }
-}
 
 async function fetchDashboard(): Promise<void> {
   loading.value = true
@@ -466,6 +434,40 @@ async function fetchDashboard(): Promise<void> {
   } finally {
     loading.value = false
   }
+}
+
+function hideBrokenImage(event: Event) {
+  const image = event.target as HTMLImageElement | null
+
+  if (image) {
+    image.style.display = 'none'
+  }
+}
+
+function toArray<T>(value: unknown): T[] {
+  if (Array.isArray(value)) {
+    return value as T[]
+  }
+
+  if (
+    value &&
+    typeof value === 'object' &&
+    'data' in value &&
+    Array.isArray((value as Record<string, unknown>).data)
+  ) {
+    return (value as Record<string, unknown>).data as T[]
+  }
+
+  if (
+    value &&
+    typeof value === 'object' &&
+    'items' in value &&
+    Array.isArray((value as Record<string, unknown>).items)
+  ) {
+    return (value as Record<string, unknown>).items as T[]
+  }
+
+  return []
 }
 
 onMounted(() => {

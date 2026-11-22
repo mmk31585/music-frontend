@@ -1,18 +1,20 @@
 import { ref, watch } from 'vue'
-import { usePlayer } from '@/composables/player'
-import { useRadioApi, type RadioSession } from '@/services/api/recommendation/radio'
-import { useAppToast } from '@/composables/useAppToast'
+
 import type { PlaybackTrack } from '@/services/api/player'
+
+import { usePlayer } from '@/composables/player'
+import { useAppToast } from '@/composables/useAppToast'
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
+import { type RadioSession, useRadioApi } from '@/services/api/recommendation/radio'
 
 const REFILL_THRESHOLD = 3
 const BATCH_SIZE = 10
 
-const currentSession = ref<RadioSession | null>(null)
+const currentSession = ref<null | RadioSession>(null)
 const isRadioActive = ref(false)
 const isLoadingBatch = ref(false)
 const radioSeedLabel = ref('')
-const radioSeedType = ref<'track' | 'artist' | 'album' | 'genre'>('track')
+const radioSeedType = ref<'album' | 'artist' | 'genre' | 'track'>('track')
 
 let refillWatcherInitialized = false
 
@@ -41,7 +43,7 @@ export function useRadio() {
     try {
       isLoadingBatch.value = true
       const result = await radioApi.startRadio(trackId)
-      currentSession.value = { session_id: result.session_id, seed_track_id: trackId }
+      currentSession.value = { seed_track_id: trackId, session_id: result.session_id }
       isRadioActive.value = true
       radioSeedLabel.value = trackName || ''
       radioSeedType.value = 'track'
@@ -88,12 +90,12 @@ export function useRadio() {
 
   return {
     currentSession,
-    isRadioActive,
+    endRadio,
+    fetchNextBatch,
     isLoadingBatch,
+    isRadioActive,
     radioSeedLabel,
     radioSeedType,
     startFromTrack,
-    fetchNextBatch,
-    endRadio,
   }
 }

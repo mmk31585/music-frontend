@@ -1,20 +1,22 @@
-import { ref, readonly, onMounted, onUnmounted } from 'vue'
-import { wsClient } from '@/services/socket'
-import {
-  getQueueState,
-  suggestTrack,
-  castVote,
-  removeVote,
-  reportTrackEnded,
-} from '@/services/api/social/room-queue'
+import { onMounted, onUnmounted, readonly, ref } from 'vue'
+
 import type { QueueState } from '@/services/api/social/room-queue'
 
+import {
+  castVote,
+  getQueueState,
+  removeVote,
+  reportTrackEnded,
+  suggestTrack,
+} from '@/services/api/social/room-queue'
+import { wsClient } from '@/services/socket'
+
 export function useRoomQueueSocket(roomId: string) {
-  const queueState = ref<QueueState | null>(null)
+  const queueState = ref<null | QueueState>(null)
   const isConnected = ref(false)
   // Track the playback context so we only report track-ended for this room
-  const playbackContext = ref<{ type: 'room'; roomId: string } | null>(null)
-  const partyStatus = ref<string | null>(null)
+  const playbackContext = ref<null | { roomId: string; type: 'room' }>(null)
+  const partyStatus = ref<null | string>(null)
 
   let unsubQueueUpdated: (() => void) | null = null
   let unsubTrackChanged: (() => void) | null = null
@@ -78,14 +80,14 @@ export function useRoomQueueSocket(roomId: string) {
   })
 
   return {
-    queueState: readonly(queueState),
     isConnected: readonly(isConnected),
-    playbackContext,
     partyStatus: readonly(partyStatus),
+    playbackContext,
+    queueState: readonly(queueState),
     refresh: fetchState,
-    suggest: (trackId: string) => suggestTrack(roomId, trackId),
-    vote: (candidateId: string) => castVote(roomId, candidateId),
-    unvote: (candidateId: string) => removeVote(roomId, candidateId),
     reportEnded: (trackId: string) => reportTrackEnded(roomId, trackId),
+    suggest: (trackId: string) => suggestTrack(roomId, trackId),
+    unvote: (candidateId: string) => removeVote(roomId, candidateId),
+    vote: (candidateId: string) => castVote(roomId, candidateId),
   }
 }

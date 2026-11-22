@@ -15,5 +15,5 @@
 </template>
 
 <script setup lang="ts">
-import { AdminSectionHeader, AdminEmptyState } from '@/components/admin'
+import { AdminEmptyState, AdminSectionHeader } from '@/components/admin'
 </script>

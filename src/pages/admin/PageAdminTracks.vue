@@ -277,7 +277,7 @@
             <div class="absolute top-2 left-2 flex flex-wrap gap-1">
               <span
                 v-if="isExplicit(track)"
-                class="rounded-sm surface-card px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                class="surface-card rounded-sm px-1.5 py-0.5 text-[10px] font-semibold text-white"
               >
                 E
               </span>
@@ -314,7 +314,7 @@
                 icon="pi pi-pencil"
                 rounded
                 size="small"
-                class="h-7! w-7! surface-card! text-white! hover:bg-white/30!"
+                class="surface-card! h-7! w-7! text-white! hover:bg-white/30!"
                 @click="openEdit(track)"
               />
 
@@ -322,7 +322,7 @@
                 icon="pi pi-trash"
                 rounded
                 size="small"
-                class="h-7! w-7! surface-card! text-white! hover:bg-red-500/60!"
+                class="surface-card! h-7! w-7! text-white! hover:bg-red-500/60!"
                 @click="openDeleteConfirm(track)"
               />
             </div>
@@ -410,40 +410,28 @@
 
 <script setup lang="ts">
 import { Clock, Headphones, Loader2, Play } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
 import { useToast } from 'primevue/usetoast'
+import { computed, onMounted, ref } from 'vue'
 
-import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
-import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
-import TrackFormDialog from '@/components/admin/TrackFormDialog.vue'
-import ArtistFormDialog from '@/components/admin/ArtistFormDialog.vue'
-import AlbumFormDialog from '@/components/admin/AlbumFormDialog.vue'
+import type { AlbumFormPayload } from '@/composables/admin/useAdminAlbums'
+import type { ArtistFormPayload } from '@/composables/admin/useAdminArtists'
+import type { Track } from '@/services/api/catalog/tracks'
+
 import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
-
-import { useAdminTracks, type TrackFormPayload } from '@/composables/admin/useAdminTracks'
-import { useTracksApi } from '@/services/api/catalog/tracks'
-import { useLyricsApi } from '@/services/api/lyrics'
-import { useAdminArtists } from '@/composables/admin/useAdminArtists'
+import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
+import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
+import AlbumFormDialog from '@/components/admin/AlbumFormDialog.vue'
+import ArtistFormDialog from '@/components/admin/ArtistFormDialog.vue'
+import TrackFormDialog from '@/components/admin/TrackFormDialog.vue'
 import { useAdminAlbums } from '@/composables/admin/useAdminAlbums'
+import { useAdminArtists } from '@/composables/admin/useAdminArtists'
 import { useAdminGenres } from '@/composables/admin/useAdminGenres'
+import { type TrackFormPayload, useAdminTracks } from '@/composables/admin/useAdminTracks'
 import { usePlayer } from '@/composables/player'
 import { buildPlaybackTrack as factoryBuildPlaybackTrack } from '@/factories/playbackTrack'
-
-import type { Track } from '@/services/api/catalog/tracks'
-import type { ArtistFormPayload } from '@/composables/admin/useAdminArtists'
-import type { AlbumFormPayload } from '@/composables/admin/useAdminAlbums'
+import { useTracksApi } from '@/services/api/catalog/tracks'
+import { useLyricsApi } from '@/services/api/lyrics'
 import { formatDuration } from '@/utils/format'
-
-type CatalogId = string | number
-
-type CatalogOption = {
-  id: CatalogId
-  name: string
-  slug?: string
-  image_url?: string | null
-  avatar_url?: string | null
-  cover_url?: string | null
-}
 
 /**
  * Admin-specific Track type that extends the base Track with all the
@@ -451,62 +439,73 @@ type CatalogOption = {
  * Replace AnyTrack with this proper interface for type safety.
  */
 interface AdminTrack extends Track {
-  // Cover art fallback shapes
-  cover?: { url?: string | null }
-  cover_media?: { url?: string | null }
-  cover_media_url?: string | null
-  media?: { cover_url?: string | null }
-  album_cover_url?: string | null
-
   // Album-related shapes
-  album?: { title?: string; name?: string }
-  album_name?: string | null
+  album?: { name?: string; title?: string }
+  // Search / metadata
+  album_artist?: string | { name?: string }
+  album_artist_name?: null | string
+  album_cover_url?: null | string
+  album_name?: null | string
 
   // Artist shapes
   artist?: { name?: string }
-  primary_artist_name?: string | null
-  primary_artists?: Array<Record<string, unknown>>
-  featured_artists?: Array<Record<string, unknown>>
   artists?: Array<{
-    artist_id: string | number | null
+    artist?: Record<string, unknown>
+    artist_id: null | number | string
+    is_primary?: boolean
     name: string
     role?: string
-    is_primary?: boolean
-    artist?: Record<string, unknown>
-  }>
-  credits?: Array<{
-    role?: string
-    name?: string
-    artist_name?: string
-    artist?: Record<string, unknown>
   }>
 
+  composer?: null | string
+  // Cover art fallback shapes
+  cover?: { url?: null | string }
+  cover_media?: { url?: null | string }
+  cover_media_url?: null | string
+  credits?: Array<{
+    artist?: Record<string, unknown>
+    artist_name?: string
+    name?: string
+    role?: string
+  }>
+  featured_artists?: Array<Record<string, unknown>>
+
+  genre?: null | string
+  genre_name?: null | string
   // Genre shapes
   genre_names?: string[]
-  genre_name?: string | null
-  genre?: string | null
 
-  // ISRC / explicit
-  isrc?: string | null
   is_explicit?: boolean
+  // ISRC / explicit
+  isrc?: null | string
 
+  label?: null | string
+  language?: null | string
   // Lyrics
-  lyrics?: string | null
-  lyrics_language?: string | null
-  lyrics_type?: 'plain' | 'synced' | null
+  lyrics?: null | string
 
-  // Search / metadata
-  album_artist?: string | { name?: string }
-  album_artist_name?: string | null
-  composer?: string | null
-  label?: string | null
-  language?: string | null
-  release_date?: string | null
+  lyrics_language?: null | string
+  lyrics_type?: 'plain' | 'synced' | null
+  media?: { cover_url?: null | string }
+  primary_artist_name?: null | string
+  primary_artists?: Array<Record<string, unknown>>
+  release_date?: null | string
+}
+
+type CatalogId = number | string
+
+type CatalogOption = {
+  avatar_url?: null | string
+  cover_url?: null | string
+  id: CatalogId
+  image_url?: null | string
+  name: string
+  slug?: string
 }
 
 const toast = useToast()
 
-const { tracks, loading, saving, deleting, fetchTracks, createTrack, updateTrack, deleteTrack } =
+const { createTrack, deleteTrack, deleting, fetchTracks, loading, saving, tracks, updateTrack } =
   useAdminTracks()
 
 /**
@@ -520,31 +519,26 @@ const { tracks, loading, saving, deleting, fetchTracks, createTrack, updateTrack
  */
 const {
   artists: adminArtistsList,
-  fetchArtists,
   createArtist,
+  fetchArtists,
   saving: artistSaving,
 } = useAdminArtists()
 
-const {
-  albums: adminAlbumsList,
-  fetchAlbums,
-  createAlbum,
-  saving: albumSaving,
-} = useAdminAlbums()
+const { albums: adminAlbumsList, createAlbum, fetchAlbums, saving: albumSaving } = useAdminAlbums()
 
-const { genres, fetchGenres } = useAdminGenres()
+const { fetchGenres, genres } = useAdminGenres()
 
 const tracksApi = useTracksApi()
 const { getTrackLyrics } = useLyricsApi()
 const player = usePlayer()
-const loadingTrackId = ref<string | null>(null)
+const loadingTrackId = ref<null | string>(null)
 const searchQuery = ref('')
-const viewMode = ref<'table' | 'card'>('table')
+const viewMode = ref<'card' | 'table'>('table')
 const showForm = ref(false)
 const showDelete = ref(false)
 const enrichingAll = ref(false)
-const selectedTrack = ref<Track | null>(null)
-const deleteTarget = ref<Track | null>(null)
+const selectedTrack = ref<null | Track>(null)
+const deleteTarget = ref<null | Track>(null)
 const showArtistForm = ref(false)
 const showAlbumForm = ref(false)
 const artistPrefill = ref('')
@@ -552,12 +546,17 @@ const albumPrefill = ref('')
 
 function buildPlaybackTrack(track: Track) {
   return factoryBuildPlaybackTrack({
-    id: String(track.id),
-    title: track.title || 'Untitled',
     artist_name: getTrackPrimaryArtistDisplay(track) || 'Unknown artist',
     cover_url: getTrackCoverUrl(track),
     duration_seconds: track.duration_seconds ?? null,
+    id: String(track.id),
+    title: track.title || 'Untitled',
   })
+}
+
+function getTrackPlayButtonIcon(track: Track): string {
+  if (isTrackPlaying(track) && player.isPlaying.value) return 'pi pi-pause'
+  return 'pi pi-play'
 }
 
 async function handlePlayTrack(track: Track) {
@@ -569,17 +568,12 @@ async function handlePlayTrack(track: Track) {
   }
 }
 
-function isTrackPlaying(track: Track): boolean {
-  return player.currentTrack.value?.id === String(track.id)
-}
-
 function isTrackLoading(track: Track): boolean {
   return loadingTrackId.value === String(track.id)
 }
 
-function getTrackPlayButtonIcon(track: Track): string {
-  if (isTrackPlaying(track) && player.isPlaying.value) return 'pi pi-pause'
-  return 'pi pi-play'
+function isTrackPlaying(track: Track): boolean {
+  return player.currentTrack.value?.id === String(track.id)
 }
 
 const artistOptions = computed(() => {
@@ -610,247 +604,15 @@ onMounted(async () => {
   await Promise.allSettled([fetchTracks(), fetchArtists(), fetchAlbums(), fetchGenres()])
 })
 
-function openCreate() {
-  selectedTrack.value = null
-  showForm.value = true
-}
-
-async function openEdit(track: Track) {
-  // Start with the track data from the list
-  const augmented: AdminTrack = { ...track }
-
-  // Fetch lyrics from the backend — they aren't included in the tracks list
-  try {
-    const lyrics = await getTrackLyrics(track.id, undefined, { silent: true })
-    if (lyrics?.content) {
-      augmented.lyrics = lyrics.content
-      augmented.lyrics_language = lyrics.language || 'en'
-      augmented.lyrics_type = lyrics.type === 'synced' ? 'synced' : 'plain'
-    }
-  } catch (err) {
-    console.error('Failed to fetch lyrics:', err)
-  }
-
-  selectedTrack.value = augmented as Track
-  showForm.value = true
-}
-
 function closeForm() {
   showForm.value = false
   selectedTrack.value = null
 }
 
-function openDeleteConfirm(track: Track) {
-  deleteTarget.value = track
-  showDelete.value = true
-}
-
-async function handleSubmit(payload: TrackFormPayload) {
-  try {
-    if (selectedTrack.value) {
-      await updateTrack(selectedTrack.value.id, payload, selectedTrack.value)
-
-      toast.add({
-        severity: 'success',
-        summary: 'Track updated',
-        detail: payload.lyrics ? 'Track and lyrics were updated.' : 'Track updated successfully.',
-        life: 2500,
-      })
-    } else {
-      await createTrack(payload)
-
-      toast.add({
-        severity: 'success',
-        summary: 'Track created',
-        detail: payload.lyrics ? 'Track and lyrics were created.' : 'Track created successfully.',
-        life: 2500,
-      })
-    }
-
-    showForm.value = false
-    selectedTrack.value = null
-
-    await fetchTracks()
-  } catch (err) {
-    console.error('Track operation failed:', err)
-
-    toast.add({
-      severity: 'error',
-      summary: selectedTrack.value ? 'Update failed' : 'Create failed',
-      detail: err instanceof Error ? err.message : 'Unknown error',
-      life: 3000,
-    })
-  }
-}
-
-function handleCreateArtist(name: string) {
-  artistPrefill.value = name
-  showArtistForm.value = true
-}
-
-function handleCreateAlbum(title: string) {
-  albumPrefill.value = title
-  showAlbumForm.value = true
-}
-
-async function handleArtistSubmit(payload: ArtistFormPayload) {
-  try {
-    await createArtist(payload)
-    showArtistForm.value = false
-    artistPrefill.value = ''
-
-    toast.add({
-      severity: 'success',
-      summary: 'Artist created',
-      life: 2000,
-    })
-
-    await fetchArtists()
-  } catch (err) {
-    console.error('Create artist failed:', err)
-    toast.add({
-      severity: 'error',
-      summary: 'Create artist failed',
-      detail: err instanceof Error ? err.message : 'Unknown error',
-      life: 3000,
-    })
-  }
-}
-
-async function handleAlbumSubmit(payload: AlbumFormPayload) {
-  try {
-    await createAlbum(payload)
-    showAlbumForm.value = false
-    albumPrefill.value = ''
-
-    toast.add({
-      severity: 'success',
-      summary: 'Album created',
-      life: 2000,
-    })
-
-    await fetchAlbums()
-  } catch (err) {
-    console.error('Create album failed:', err)
-    toast.add({
-      severity: 'error',
-      summary: 'Create album failed',
-      detail: err instanceof Error ? err.message : 'Unknown error',
-      life: 3000,
-    })
-  }
-}
-
-async function handleDelete() {
-  if (!deleteTarget.value) return
-
-  try {
-    await deleteTrack(deleteTarget.value.id)
-
-    toast.add({
-      severity: 'success',
-      summary: 'Track deleted',
-      life: 2500,
-    })
-
-    showDelete.value = false
-    deleteTarget.value = null
-
-    await fetchTracks()
-  } catch (err) {
-    console.error('Delete track failed:', err)
-
-    toast.add({
-      severity: 'error',
-      summary: 'Delete failed',
-      detail: err instanceof Error ? err.message : 'Unknown error',
-      life: 3000,
-    })
-  }
-}
-
-async function handleEnrichAll() {
-  enrichingAll.value = true
-  try {
-    await tracksApi.adminEnrichAllTracks()
-    toast.add({
-      severity: 'success',
-      summary: 'Enrichment started',
-      detail: 'All tracks are being enriched in the background.',
-      life: 4000,
-    })
-  } catch (err) {
-    toast.add({
-      severity: 'error',
-      summary: 'Enrichment failed to start',
-      detail: err instanceof Error ? err.message : 'Unknown error',
-      life: 3000,
-    })
-  } finally {
-    enrichingAll.value = false
-  }
-}
-
-function normalizeCatalogOptions(
-  items: Array<Record<string, unknown>> | undefined | null,
-  _type?: string,
-) {
-  if (!Array.isArray(items)) return []
-
-  return (items ?? []).map((item) => {
-    const id = item.id ?? item.artist_id ?? item.album_id ?? item.genre_id
-
-    const name = item.name ?? item.title ?? item.artist_name ?? item.album_title ?? item.genre_name
-
-    if (id === undefined || id === null || !name) return null
-
-    const opt: CatalogOption = {
-      id: id as CatalogId,
-      name: name as string,
-      slug: (item.slug as string | undefined) ?? undefined,
-      image_url: (item.image_url as string | null | undefined) ?? null,
-      avatar_url: (item.avatar_url as string | null | undefined) ?? null,
-      cover_url: (item.cover_url as string | null | undefined) ?? null,
-    }
-    return opt
-  })
-}
-
-function normalizeSearch(value: string) {
-  return value.toLowerCase().trim().replace(/\s+/g, ' ')
-}
-
-function compactStrings(values: (string | null | undefined)[]) {
+function compactStrings(values: (null | string | undefined)[]) {
   return values
     .filter((value) => value !== null && value !== undefined && String(value).trim().length > 0)
     .map((value) => String(value).trim())
-}
-
-function uniqStrings(values: string[]) {
-  const seen = new Set<string>()
-
-  return values.filter((value) => {
-    const key = normalizeSearch(value)
-
-    if (seen.has(key)) return false
-
-    seen.add(key)
-    return true
-  })
-}
-
-function getTrackCoverUrl(track: Track) {
-  const t = track as AdminTrack
-
-  return (
-    t.cover_url ??
-    t.cover?.url ??
-    t.cover_media?.url ??
-    t.cover_media_url ??
-    t.media?.cover_url ??
-    t.album_cover_url ??
-    undefined
-  )
 }
 
 function getTrackAlbumTitle(track: Track) {
@@ -859,14 +621,13 @@ function getTrackAlbumTitle(track: Track) {
   return t.album_title ?? t.album?.title ?? t.album?.name ?? t.album_name ?? '—'
 }
 
-function getTrackIsrc(track: Track) {
-  const t = track as AdminTrack
-  return t.isrc ?? null
-}
+function getTrackArtistDisplay(track: Track) {
+  const primary = getTrackPrimaryArtistDisplay(track)
+  const featured = getTrackFeaturedArtistDisplay(track)
 
-function isExplicit(track: Track) {
-  const t = track as AdminTrack
-  return Boolean(t.explicit ?? t.is_explicit)
+  if (!featured) return primary
+
+  return `${primary} feat. ${featured}`
 }
 
 function getTrackArtistNamesByRole(track: Track, roles: string[]) {
@@ -905,6 +666,85 @@ function getTrackArtistNamesByRole(track: Track, roles: string[]) {
   return uniqStrings(compactStrings([...fromArtists, ...fromCredits]))
 }
 
+function getTrackCoverUrl(track: Track) {
+  const t = track as AdminTrack
+
+  return (
+    t.cover_url ??
+    t.cover?.url ??
+    t.cover_media?.url ??
+    t.cover_media_url ??
+    t.media?.cover_url ??
+    t.album_cover_url ??
+    undefined
+  )
+}
+
+function getTrackCreditNames(track: Track) {
+  const t = track as AdminTrack
+
+  if (!Array.isArray(t.credits)) return []
+
+  return uniqStrings(
+    compactStrings(
+      t.credits.map((item: Record<string, unknown>) => {
+        const artist = item.artist as Record<string, unknown> | undefined
+        return String(item.name ?? item.artist_name ?? artist?.name ?? '')
+      }),
+    ),
+  )
+}
+
+function getTrackFeaturedArtistDisplay(track: Track) {
+  return getTrackFeaturedArtistNames(track).join(', ')
+}
+
+function getTrackFeaturedArtistNames(track: Track) {
+  const t = track as AdminTrack
+
+  const names = getTrackArtistNamesByRole(track, ['featured'])
+
+  if (names.length) return names
+
+  return uniqStrings(
+    compactStrings([
+      ...(Array.isArray(t.featured_artists)
+        ? t.featured_artists.map((item: Record<string, unknown>) => {
+            const artist = item.artist as Record<string, unknown> | undefined
+            return String(item.name ?? item.artist_name ?? artist?.name ?? '')
+          })
+        : []),
+    ]),
+  )
+}
+
+function getTrackGenreNames(track: Track) {
+  const t = track as AdminTrack
+
+  const fromGenres = Array.isArray(t.genres)
+    ? t.genres.map((item: Record<string, unknown>) => {
+        const genre = item.genre as Record<string, unknown> | undefined
+        return String(item.name ?? item.genre_name ?? genre?.name ?? '')
+      })
+    : []
+
+  const fromGenreNames = Array.isArray(t.genre_names) ? t.genre_names : []
+
+  const legacy = compactStrings([t.genre_name, String(t.genre ?? '')])
+
+  return uniqStrings(compactStrings([...fromGenres, ...fromGenreNames, ...legacy]))
+}
+
+function getTrackIsrc(track: Track) {
+  const t = track as AdminTrack
+  return t.isrc ?? null
+}
+
+function getTrackPrimaryArtistDisplay(track: Track) {
+  const names = getTrackPrimaryArtistNames(track)
+  return names.length ? names.join(', ') : 'Unknown artist'
+}
+
 function getTrackPrimaryArtistNames(track: Track) {
   const t = track as AdminTrack
 
@@ -927,75 +767,6 @@ function getTrackPrimaryArtistNames(track: Track) {
   )
 }
 
-function getTrackFeaturedArtistNames(track: Track) {
-  const t = track as AdminTrack
-
-  const names = getTrackArtistNamesByRole(track, ['featured'])
-
-  if (names.length) return names
-
-  return uniqStrings(
-    compactStrings([
-      ...(Array.isArray(t.featured_artists)
-        ? t.featured_artists.map((item: Record<string, unknown>) => {
-            const artist = item.artist as Record<string, unknown> | undefined
-            return String(item.name ?? item.artist_name ?? artist?.name ?? '')
-          })
-        : []),
-    ]),
-  )
-}
-
-function getTrackPrimaryArtistDisplay(track: Track) {
-  const names = getTrackPrimaryArtistNames(track)
-  return names.length ? names.join(', ') : 'Unknown artist'
-}
-
-function getTrackFeaturedArtistDisplay(track: Track) {
-  return getTrackFeaturedArtistNames(track).join(', ')
-}
-
-function getTrackArtistDisplay(track: Track) {
-  const primary = getTrackPrimaryArtistDisplay(track)
-  const featured = getTrackFeaturedArtistDisplay(track)
-
-  if (!featured) return primary
-
-  return `${primary} feat. ${featured}`
-}
-
-function getTrackGenreNames(track: Track) {
-  const t = track as AdminTrack
-
-  const fromGenres = Array.isArray(t.genres)
-    ? t.genres.map((item: Record<string, unknown>) => {
-        const genre = item.genre as Record<string, unknown> | undefined
-        return String(item.name ?? item.genre_name ?? genre?.name ?? '')
-      })
-    : []
-
-  const fromGenreNames = Array.isArray(t.genre_names) ? t.genre_names : []
-
-  const legacy = compactStrings([t.genre_name, String(t.genre ?? '')])
-
-  return uniqStrings(compactStrings([...fromGenres, ...fromGenreNames, ...legacy]))
-}
-
-function getTrackCreditNames(track: Track) {
-  const t = track as AdminTrack
-
-  if (!Array.isArray(t.credits)) return []
-
-  return uniqStrings(
-    compactStrings(
-      t.credits.map((item: Record<string, unknown>) => {
-        const artist = item.artist as Record<string, unknown> | undefined
-        return String(item.name ?? item.artist_name ?? artist?.name ?? '')
-      }),
-    ),
-  )
-}
-
 function getTrackSearchText(track: Track) {
   const t = track as AdminTrack
 
@@ -1015,6 +786,229 @@ function getTrackSearchText(track: Track) {
   ])
 
   return normalizeSearch(parts.join(' '))
+}
+
+async function handleAlbumSubmit(payload: AlbumFormPayload) {
+  try {
+    await createAlbum(payload)
+    showAlbumForm.value = false
+    albumPrefill.value = ''
+
+    toast.add({
+      life: 2000,
+      severity: 'success',
+      summary: 'Album created',
+    })
+
+    await fetchAlbums()
+  } catch (err) {
+    console.error('Create album failed:', err)
+    toast.add({
+      detail: err instanceof Error ? err.message : 'Unknown error',
+      life: 3000,
+      severity: 'error',
+      summary: 'Create album failed',
+    })
+  }
+}
+
+async function handleArtistSubmit(payload: ArtistFormPayload) {
+  try {
+    await createArtist(payload)
+    showArtistForm.value = false
+    artistPrefill.value = ''
+
+    toast.add({
+      life: 2000,
+      severity: 'success',
+      summary: 'Artist created',
+    })
+
+    await fetchArtists()
+  } catch (err) {
+    console.error('Create artist failed:', err)
+    toast.add({
+      detail: err instanceof Error ? err.message : 'Unknown error',
+      life: 3000,
+      severity: 'error',
+      summary: 'Create artist failed',
+    })
+  }
+}
+
+function handleCreateAlbum(title: string) {
+  albumPrefill.value = title
+  showAlbumForm.value = true
+}
+
+function handleCreateArtist(name: string) {
+  artistPrefill.value = name
+  showArtistForm.value = true
+}
+
+async function handleDelete() {
+  if (!deleteTarget.value) return
+
+  try {
+    await deleteTrack(deleteTarget.value.id)
+
+    toast.add({
+      life: 2500,
+      severity: 'success',
+      summary: 'Track deleted',
+    })
+
+    showDelete.value = false
+    deleteTarget.value = null
+
+    await fetchTracks()
+  } catch (err) {
+    console.error('Delete track failed:', err)
+
+    toast.add({
+      detail: err instanceof Error ? err.message : 'Unknown error',
+      life: 3000,
+      severity: 'error',
+      summary: 'Delete failed',
+    })
+  }
+}
+
+async function handleEnrichAll() {
+  enrichingAll.value = true
+  try {
+    await tracksApi.adminEnrichAllTracks()
+    toast.add({
+      detail: 'All tracks are being enriched in the background.',
+      life: 4000,
+      severity: 'success',
+      summary: 'Enrichment started',
+    })
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : 'Unknown error',
+      life: 3000,
+      severity: 'error',
+      summary: 'Enrichment failed to start',
+    })
+  } finally {
+    enrichingAll.value = false
+  }
+}
+
+async function handleSubmit(payload: TrackFormPayload) {
+  try {
+    if (selectedTrack.value) {
+      await updateTrack(selectedTrack.value.id, payload, selectedTrack.value)
+
+      toast.add({
+        detail: payload.lyrics ? 'Track and lyrics were updated.' : 'Track updated successfully.',
+        life: 2500,
+        severity: 'success',
+        summary: 'Track updated',
+      })
+    } else {
+      await createTrack(payload)
+
+      toast.add({
+        detail: payload.lyrics ? 'Track and lyrics were created.' : 'Track created successfully.',
+        life: 2500,
+        severity: 'success',
+        summary: 'Track created',
+      })
+    }
+
+    showForm.value = false
+    selectedTrack.value = null
+
+    await fetchTracks()
+  } catch (err) {
+    console.error('Track operation failed:', err)
+
+    toast.add({
+      detail: err instanceof Error ? err.message : 'Unknown error',
+      life: 3000,
+      severity: 'error',
+      summary: selectedTrack.value ? 'Update failed' : 'Create failed',
+    })
+  }
+}
+
+function isExplicit(track: Track) {
+  const t = track as AdminTrack
+  return Boolean(t.explicit ?? t.is_explicit)
+}
+
+function normalizeCatalogOptions(
+  items: Array<Record<string, unknown>> | null | undefined,
+  _type?: string,
+) {
+  if (!Array.isArray(items)) return []
+
+  return (items ?? []).map((item) => {
+    const id = item.id ?? item.artist_id ?? item.album_id ?? item.genre_id
+
+    const name = item.name ?? item.title ?? item.artist_name ?? item.album_title ?? item.genre_name
+
+    if (id === undefined || id === null || !name) return null
+
+    const opt: CatalogOption = {
+      avatar_url: (item.avatar_url as null | string | undefined) ?? null,
+      cover_url: (item.cover_url as null | string | undefined) ?? null,
+      id: id as CatalogId,
+      image_url: (item.image_url as null | string | undefined) ?? null,
+      name: name as string,
+      slug: (item.slug as string | undefined) ?? undefined,
+    }
+    return opt
+  })
+}
+
+function normalizeSearch(value: string) {
+  return value.toLowerCase().trim().replace(/\s+/g, ' ')
+}
+
+function openCreate() {
+  selectedTrack.value = null
+  showForm.value = true
+}
+
+function openDeleteConfirm(track: Track) {
+  deleteTarget.value = track
+  showDelete.value = true
+}
+
+async function openEdit(track: Track) {
+  // Start with the track data from the list
+  const augmented: AdminTrack = { ...track }
+
+  // Fetch lyrics from the backend — they aren't included in the tracks list
+  try {
+    const lyrics = await getTrackLyrics(track.id, undefined, { silent: true })
+    if (lyrics?.content) {
+      augmented.lyrics = lyrics.content
+      augmented.lyrics_language = lyrics.language || 'en'
+      augmented.lyrics_type = lyrics.type === 'synced' ? 'synced' : 'plain'
+    }
+  } catch (err) {
+    console.error('Failed to fetch lyrics:', err)
+  }
+
+  selectedTrack.value = augmented as Track
+  showForm.value = true
+}
+
+function uniqStrings(values: string[]) {
+  const seen = new Set<string>()
+
+  return values.filter((value) => {
+    const key = normalizeSearch(value)
+
+    if (seen.has(key)) return false
+
+    seen.add(key)
+    return true
+  })
 }
 
 // TODO MEDIUM: formatDuration treats 0 as falsy — 0-second tracks show '—'.

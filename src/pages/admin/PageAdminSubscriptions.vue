@@ -118,25 +118,22 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
 import { useToast } from 'primevue/usetoast'
-import { useSubscriptionApi } from '@/services/api/subscription'
-import type { Plan, Subscription, Payment } from '@/services/api/subscription'
+import { onMounted, ref } from 'vue'
+
+import type { Payment, Plan, Subscription } from '@/services/api/subscription'
+
 import { AdminSectionHeader } from '@/components/admin'
+import { useSubscriptionApi } from '@/services/api/subscription'
 
 const toast = useToast()
 
 const subApi = useSubscriptionApi()
 
 const plans = ref<Plan[]>([])
-const currentSub = ref<Subscription | null>(null)
+const currentSub = ref<null | Subscription>(null)
 const payments = ref<Payment[]>([])
 const loading = ref(true)
-
-function formatCents(cents: number | undefined | null): string {
-  if (cents == null) return '$0.00'
-  return `$${(cents / 100).toFixed(2)}`
-}
 
 async function fetchData() {
   loading.value = true
@@ -150,10 +147,15 @@ async function fetchData() {
     currentSub.value = subResult ?? null
     payments.value = paymentsResult?.payments ?? []
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to load subscriptions', life: 5000 })
+    toast.add({ life: 5000, severity: 'error', summary: 'Failed to load subscriptions' })
   } finally {
     loading.value = false
   }
+}
+
+function formatCents(cents: null | number | undefined): string {
+  if (cents == null) return '$0.00'
+  return `$${(cents / 100).toFixed(2)}`
 }
 
 onMounted(fetchData)

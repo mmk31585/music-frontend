@@ -1,11 +1,11 @@
 import { useToast } from 'primevue/usetoast'
 
 interface Shareable {
-  id: string | number
+  artistName?: null | string
+  coverUrl?: null | string
+  id: number | string
   title: string
-  type: 'track' | 'album' | 'artist' | 'playlist' | 'video'
-  artistName?: string | null
-  coverUrl?: string | null
+  type: 'album' | 'artist' | 'playlist' | 'track' | 'video'
 }
 
 export function useSocialShare() {
@@ -14,14 +14,14 @@ export function useSocialShare() {
   function getShareUrl(item: Shareable): string {
     const base = window.location.origin
     switch (item.type) {
-      case 'track':
-        return `${base}/track/${item.id}`
       case 'album':
         return `${base}/album/${item.id}`
       case 'artist':
         return `${base}/artist/${item.id}`
       case 'playlist':
         return `${base}/playlists/${item.id}`
+      case 'track':
+        return `${base}/track/${item.id}`
       case 'video':
         return `${base}/video/${item.id}`
     }
@@ -30,14 +30,14 @@ export function useSocialShare() {
 
   function getShareText(item: Shareable): string {
     switch (item.type) {
-      case 'track':
-        return `🎵 ${item.title}${item.artistName ? ` — ${item.artistName}` : ''}`
       case 'album':
         return `💿 ${item.title}${item.artistName ? ` — ${item.artistName}` : ''}`
       case 'artist':
         return `🎤 ${item.title}`
       case 'playlist':
         return `📋 ${item.title}`
+      case 'track':
+        return `🎵 ${item.title}${item.artistName ? ` — ${item.artistName}` : ''}`
       case 'video':
         return `🎬 ${item.title}`
     }
@@ -49,18 +49,18 @@ export function useSocialShare() {
     try {
       await navigator.clipboard.writeText(url)
       toast.add({
-        severity: 'success',
-        summary: 'Link copied',
         detail: `${item.title} link copied to clipboard`,
         life: 2500,
+        severity: 'success',
+        summary: 'Link copied',
       })
       return true
     } catch {
       toast.add({
-        severity: 'error',
-        summary: 'Failed to copy',
         detail: 'Could not copy link to clipboard',
         life: 3000,
+        severity: 'error',
+        summary: 'Failed to copy',
       })
       return false
     }
@@ -70,11 +70,11 @@ export function useSocialShare() {
     const url = getShareUrl(item)
     const text = getShareText(item)
     if (navigator.share) {
-      navigator.share({ title: item.title, text, url }).catch(() => {})
+      navigator.share({ text, title: item.title, url }).catch(() => {})
     } else {
       copyLink(item)
     }
   }
 
-  return { copyLink, shareNative, getShareUrl, getShareText }
+  return { copyLink, getShareText, getShareUrl, shareNative }
 }

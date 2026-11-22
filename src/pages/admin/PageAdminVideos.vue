@@ -535,29 +535,31 @@
 
 <script setup lang="ts">
 import { CheckCircle, Clock, MessageCircle, PlayCircle } from 'lucide-vue-next'
+import { useToast } from 'primevue/usetoast'
 import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useToast } from 'primevue/usetoast'
+
+import type { VideoItem } from '@/services/api/video/types'
+
+import { AdminDeleteConfirm, AdminEmptyState, AdminSectionHeader } from '@/components/admin'
 import { useAdminVideos } from '@/composables/admin'
 import { useVideoApi } from '@/services/api/video'
-import type { VideoItem } from '@/services/api/video/types'
-import { AdminSectionHeader, AdminEmptyState, AdminDeleteConfirm } from '@/components/admin'
 import { formatCount } from '@/utils/number'
 
 const router = useRouter()
 const toast = useToast()
 const videoApi = useVideoApi()
 const {
-  videos,
-  loading,
-  saving,
-  deleting,
-  hasMore,
-  fetchVideos,
-  loadMore,
-  updateVideo,
-  deleteVideo,
   approveVideo,
+  deleteVideo,
+  deleting,
+  fetchVideos,
+  hasMore,
+  loading,
+  loadMore,
+  saving,
+  updateVideo,
+  videos,
 } = useAdminVideos()
 
 const searchQuery = ref('')
@@ -570,14 +572,14 @@ const filteredVideos = computed(() => {
 
 // ── Edit dialog state ──
 const editDialogVisible = ref(false)
-const editingVideo = ref<VideoItem | null>(null)
+const editingVideo = ref<null | VideoItem>(null)
 const editForm = reactive({
-  title: '',
   description: '',
-  type: 'official_mv' as string,
-  status: 'ready' as string,
   is_approved: false,
   is_public: false,
+  status: 'ready' as string,
+  title: '',
+  type: 'official_mv' as string,
 })
 
 const typeOptions = [
@@ -591,6 +593,24 @@ const statusOptions = [
   { label: 'Failed', value: 'failed' },
 ]
 
+async function handleSaveEdit() {
+  if (!editingVideo.value) return
+  try {
+    await updateVideo(String(editingVideo.value.id), {
+      description: editForm.description,
+      is_approved: editForm.is_approved,
+      is_public: editForm.is_public,
+      status: editForm.status,
+      title: editForm.title,
+      type: editForm.type,
+    })
+    editDialogVisible.value = false
+    editingVideo.value = null
+  } catch {
+    // Toast handled by API layer
+  }
+}
+
 function openEdit(v: VideoItem) {
   editingVideo.value = v
   editForm.title = v.title
@@ -602,27 +622,20 @@ function openEdit(v: VideoItem) {
   editDialogVisible.value = true
 }
 
-async function handleSaveEdit() {
-  if (!editingVideo.value) return
-  try {
-    await updateVideo(String(editingVideo.value.id), {
-      title: editForm.title,
-      description: editForm.description,
-      type: editForm.type,
-      status: editForm.status,
-      is_approved: editForm.is_approved,
-      is_public: editForm.is_public,
-    })
-    editDialogVisible.value = false
-    editingVideo.value = null
-  } catch {
-    // Toast handled by API layer
-  }
-}
-
 // ── Delete state ──
 const deleteDialogVisible = ref(false)
-const deleteTarget = ref<VideoItem | null>(null)
+const deleteTarget = ref<null | VideoItem>(null)
+
+// ── Comments dialog ──
+interface AdminCommentItem {
+  author_name: string
+  content: string
+  created_at: string
+  id: string
+  updated_at: string
+  user_id: string
+  video_id: string
+}
 
 function confirmDelete(v: VideoItem) {
   deleteTarget.value = v
@@ -640,6 +653,10 @@ async function handleDelete() {
   }
 }
 
+function handleRefresh() {
+  fetchVideos(true)
+}
+
 // ── Approve toggle ──
 async function handleToggleApprove(v: VideoItem) {
   try {
@@ -654,38 +671,52 @@ async function handleToggleApprove(v: VideoItem) {
   }
 }
 
+function openUpload() {
+  router.push('/admin/video-upload')
+}
+
 // ── Actions ──
 function watchVideo(v: VideoItem) {
   window.open(`/music-video/${v.id}`, '_blank')
 }
 
-function openUpload() {
-  router.push('/admin/video-upload')
-}
-
-function handleRefresh() {
-  fetchVideos(true)
-}
-
-// ── Comments dialog ──
-interface AdminCommentItem {
-  id: string
-  video_id: string
-  user_id: string
-  author_name: string
-  content: string
-  created_at: string
-  updated_at: string
-}
-
 const commentsDialogVisible = ref(false)
-const commentsVideo = ref<VideoItem | null>(null)
+const commentsVideo = ref<null | VideoItem>(null)
 const commentItems = ref<AdminCommentItem[]>([])
 const loadingComments = ref(false)
-const editingCommentId = ref<string | null>(null)
+const editingCommentId = ref<null | string>(null)
 const editingCommentContent = ref('')
 const savingComment = ref(false)
-const deletingCommentId = ref<string | null>(null)
+const deletingCommentId = ref<null | string>(null)
+
+async function handleDeleteComment(commentId: string) {
+  deletingCommentId.value = commentId
+  try {
+    await videoApi.adminDeleteComment(commentId)
+    commentItems.value = commentItems.value.filter((c) => c.id !== commentId)
+    toast.add({ life: 3000, severity: 'success', summary: 'Comment deleted' })
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to delete comment' })
+  } finally {
+    deletingCommentId.value = null
+  }
+}
+
+async function handleSaveComment(commentId: string) {
+  if (editingCommentContent.value.trim!()) return
+  savingComment.value = true
+  try {
+    await videoApi.adminUpdateComment(commentId, { content: editingCommentContent.value.trim() })
+    const idx = commentItems.value.findIndex((c) => c.id === commentId)
+    if (idx !== -1) commentItems.value[idx]!.content = editingCommentContent.value.trim()
+    editingCommentId.value = null
+    toast.add({ life: 3000, severity: 'success', summary: 'Comment updated' })
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to update comment' })
+  } finally {
+    savingComment.value = false
+  }
+}
 
 async function openComments(v: VideoItem) {
   commentsVideo.value = v
@@ -707,32 +738,17 @@ function startEditComment(cm: AdminCommentItem) {
   editingCommentContent.value = cm.content
 }
 
-async function handleSaveComment(commentId: string) {
-  if (editingCommentContent.value.trim!()) return
-  savingComment.value = true
-  try {
-    await videoApi.adminUpdateComment(commentId, { content: editingCommentContent.value.trim() })
-    const idx = commentItems.value.findIndex((c) => c.id === commentId)
-    if (idx !== -1) commentItems.value[idx]!.content = editingCommentContent.value.trim()
-    editingCommentId.value = null
-    toast.add({ severity: 'success', summary: 'Comment updated', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Failed to update comment', life: 3000 })
-  } finally {
-    savingComment.value = false
-  }
-}
-
-async function handleDeleteComment(commentId: string) {
-  deletingCommentId.value = commentId
-  try {
-    await videoApi.adminDeleteComment(commentId)
-    commentItems.value = commentItems.value.filter((c) => c.id !== commentId)
-    toast.add({ severity: 'success', summary: 'Comment deleted', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Failed to delete comment', life: 3000 })
-  } finally {
-    deletingCommentId.value = null
+// ── Helpers ──
+function statusClass(status?: string): string {
+  switch (status) {
+    case 'failed':
+      return 'bg-red-500/15 text-red-400'
+    case 'processing':
+      return 'bg-yellow-500/15 text-yellow-400'
+    case 'ready':
+      return 'bg-emerald-500/15 text-emerald-400'
+    default:
+      return 'bg-slate-500/10 text-slate-500'
   }
 }
 
@@ -744,20 +760,6 @@ function timeAgo(dateStr: string): string {
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
   return `${Math.floor(diff / 86400)}d ago`
-}
-
-// ── Helpers ──
-function statusClass(status?: string): string {
-  switch (status) {
-    case 'ready':
-      return 'bg-emerald-500/15 text-emerald-400'
-    case 'processing':
-      return 'bg-yellow-500/15 text-yellow-400'
-    case 'failed':
-      return 'bg-red-500/15 text-red-400'
-    default:
-      return 'bg-slate-500/10 text-slate-500'
-  }
 }
 
 // Initial fetch

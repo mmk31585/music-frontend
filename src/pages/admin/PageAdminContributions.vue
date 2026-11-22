@@ -252,7 +252,7 @@
               <button
                 title="View"
                 class="rounded-lg bg-white/5 p-2 text-xs text-white/30 transition hover:bg-white/10 hover:text-white"
-                @click="selected = c; showDetail = true"
+                @click="selected =c; showDetail = true"
               >
                 <Eye aria-hidden="true" class="" />
               </button>
@@ -308,7 +308,7 @@
             <button
               title="View"
               class="rounded-lg bg-white/5 p-2 text-xs text-white/30 transition hover:bg-white/10 hover:text-white"
-              @click="selected = c; showDetail = true"
+              @click="selected =c; showDetail = true"
             >
               <Eye aria-hidden="true" class="" />
             </button>
@@ -433,27 +433,29 @@
 
 <script setup lang="ts">
 import { Check, CheckCircle, Eye, Loader2, RefreshCw, Search, SquarePen } from 'lucide-vue-next'
-import { ref, computed, onMounted, watch } from 'vue'
-import { useContributionApi } from '@/services/api/contribution'
 import { useToast } from 'primevue/usetoast'
+import { computed, onMounted, ref, watch } from 'vue'
+
 import type { Contribution } from '@/services/api/contribution'
-import { AdminSectionHeader, AdminEmptyState } from '@/components/admin'
+
+import { AdminEmptyState, AdminSectionHeader } from '@/components/admin'
+import { useContributionApi } from '@/services/api/contribution'
 
 const api = useContributionApi()
 const toast = useToast()
 
 const activeTab = ref('pending')
 const loading = ref(true)
-const reviewingId = ref<string | null>(null)
+const reviewingId = ref<null | string>(null)
 const reviewNote = ref('')
-const applyingId = ref<string | null>(null)
+const applyingId = ref<null | string>(null)
 const selected = ref<Contribution | null>(null)
 const showDetail = ref(false)
 
 // Filters
 const searchQuery = ref('')
 const typeFilter = ref('')
-let searchTimer: ReturnType<typeof setTimeout> | null = null
+let searchTimer: null | ReturnType<typeof setTimeout> = null
 
 function onSearchInput() {
   if (searchTimer) clearTimeout(searchTimer)
@@ -472,62 +474,12 @@ const approvedItems = ref<Contribution[]>([])
 const rejectedItems = ref<Contribution[]>([])
 
 const tabs = computed(() => [
-  { key: 'pending', label: 'Pending', icon: 'pi pi-inbox', badge: pendingCount.value || undefined },
-  { key: 'approved', label: 'Approved', icon: 'pi pi-check' },
-  { key: 'rejected', label: 'Rejected', icon: 'pi pi-times' },
+  { badge: pendingCount.value || undefined, icon: 'pi pi-inbox', key: 'pending', label: 'Pending' },
+  { icon: 'pi pi-check', key: 'approved', label: 'Approved' },
+  { icon: 'pi pi-times', key: 'rejected', label: 'Rejected' },
 ])
 
 const pendingCount = computed(() => pendingTotal.value)
-
-function shortId(id: string): string {
-  return id.length > 8 ? id.slice(0, 8) + '\u2026' : id
-}
-
-function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
-}
-
-function formatDate(dateStr: string): string {
-  try {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return dateStr
-  }
-}
-
-function formatJSON(data: unknown): string {
-  try {
-    const obj = typeof data === 'string' ? JSON.parse(data) : data
-    return JSON.stringify(obj, null, 2)
-  } catch {
-    return String(data)
-  }
-}
-
-function contributionTypeClass(type: string): string {
-  const map: Record<string, string> = {
-    lyrics: 'bg-purple-500/10 text-purple-400',
-    translation: 'bg-cyan-500/10 text-cyan-400',
-    credits: 'bg-amber-500/10 text-amber-400',
-    metadata: 'bg-pink-500/10 text-pink-400',
-    album_art: 'bg-orange-500/10 text-orange-400',
-    bio: 'bg-green-500/10 text-green-400',
-  }
-  return map[type] || 'bg-white/10 text-white/50'
-}
 
 function aiVerdictClass(verdict: string): string {
   const v = verdict?.toLowerCase()
@@ -536,14 +488,59 @@ function aiVerdictClass(verdict: string): string {
   return 'text-yellow-400'
 }
 
-function startReview(id: string) {
-  reviewingId.value = id
-  reviewNote.value = ''
+function contributionTypeClass(type: string): string {
+  const map: Record<string, string> = {
+    album_art: 'bg-orange-500/10 text-orange-400',
+    bio: 'bg-green-500/10 text-green-400',
+    credits: 'bg-amber-500/10 text-amber-400',
+    lyrics: 'bg-purple-500/10 text-purple-400',
+    metadata: 'bg-pink-500/10 text-pink-400',
+    translation: 'bg-cyan-500/10 text-cyan-400',
+  }
+  return map[type] || 'bg-white/10 text-white/50'
 }
 
-function viewDetails(c: Contribution) {
-  selected.value = c
-  showDetail.value = true
+async function doApply(id: string) {
+  applyingId.value = id
+  try {
+    await api.apply(id)
+    toast.add({ life: 2000, severity: 'success', summary: 'Contribution applied to target' })
+    // RefreshCw both tabs
+    await Promise.all([fetchPending(), fetchApproved()])
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to apply contribution' })
+  } finally {
+    applyingId.value = null
+  }
+}
+
+async function doReview(id: string, action: 'approve' | 'reject') {
+  try {
+    await api.review(id, { action, note: reviewNote.value || undefined })
+    pendingItems.value = pendingItems.value.filter((c) => c.id !== id)
+    pendingTotal.value--
+    reviewingId.value = null
+    reviewNote.value = ''
+    toast.add({ life: 2000, severity: 'success', summary: `Contribution ${action}d` })
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to review contribution' })
+  }
+}
+
+async function fetchApproved() {
+  try {
+    const params: { page: number; page_size: number; q?: string; status: string; type?: string } = {
+      page: 1,
+      page_size: 50,
+      status: 'approved',
+    }
+    if (typeFilter.value) params.type = typeFilter.value
+    if (searchQuery.value) params.q = searchQuery.value
+    const res = await api.adminListContributions(params)
+    approvedItems.value = res?.data || []
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load approved contributions' })
+  }
 }
 
 async function fetchCurrentTab() {
@@ -567,29 +564,13 @@ async function fetchPending() {
     }
     pendingTotal.value = res?.meta.total || 0
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to load pending contributions', life: 3000 })
-  }
-}
-
-async function fetchApproved() {
-  try {
-    const params: { page: number; page_size: number; status: string; type?: string; q?: string } = {
-      page: 1,
-      page_size: 50,
-      status: 'approved',
-    }
-    if (typeFilter.value) params.type = typeFilter.value
-    if (searchQuery.value) params.q = searchQuery.value
-    const res = await api.adminListContributions(params)
-    approvedItems.value = res?.data || []
-  } catch {
-    toast.add({ severity: 'error', summary: 'Failed to load approved contributions', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load pending contributions' })
   }
 }
 
 async function fetchRejected() {
   try {
-    const params: { page: number; page_size: number; status: string; type?: string; q?: string } = {
+    const params: { page: number; page_size: number; q?: string; status: string; type?: string } = {
       page: 1,
       page_size: 50,
       status: 'rejected',
@@ -599,34 +580,30 @@ async function fetchRejected() {
     const res = await api.adminListContributions(params)
     rejectedItems.value = res?.data || []
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to load rejected contributions', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load rejected contributions' })
   }
 }
 
-async function doReview(id: string, action: 'approve' | 'reject') {
+function formatDate(dateStr: string): string {
   try {
-    await api.review(id, { action, note: reviewNote.value || undefined })
-    pendingItems.value = pendingItems.value.filter((c) => c.id !== id)
-    pendingTotal.value--
-    reviewingId.value = null
-    reviewNote.value = ''
-    toast.add({ severity: 'success', summary: `Contribution ${action}d`, life: 2000 })
+    return new Date(dateStr).toLocaleDateString('en-US', {
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    })
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to review contribution', life: 3000 })
+    return dateStr
   }
 }
 
-async function doApply(id: string) {
-  applyingId.value = id
+function formatJSON(data: unknown): string {
   try {
-    await api.apply(id)
-    toast.add({ severity: 'success', summary: 'Contribution applied to target', life: 2000 })
-    // RefreshCw both tabs
-    await Promise.all([fetchPending(), fetchApproved()])
+    const obj = typeof data === 'string' ? JSON.parse(data) : data
+    return JSON.stringify(obj, null, 2)
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to apply contribution', life: 3000 })
-  } finally {
-    applyingId.value = null
+    return String(data)
   }
 }
 
@@ -634,6 +611,31 @@ async function refreshAll() {
   loading.value = true
   await Promise.all([fetchPending(), fetchApproved(), fetchRejected()])
   loading.value = false
+}
+
+function shortId(id: string): string {
+  return id.length > 8 ? id.slice(0, 8) + '\u2026' : id
+}
+
+function startReview(id: string) {
+  reviewingId.value = id
+  reviewNote.value = ''
+}
+
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const mins = Math.floor(diff / 60000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins}m ago`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(hours / 24)
+  return `${days}d ago`
+}
+
+function viewDetails(c: Contribution) {
+  selected.value = c
+  showDetail.value = true
 }
 
 watch(activeTab, () => fetchCurrentTab())

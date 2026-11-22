@@ -21,6 +21,11 @@
           @dragleave.prevent="isDragOver = false"
           @drop.prevent="handleDrop"
           @click="triggerFileInput"
+          @keydown.enter="triggerFileInput"
+          @keydown.space.prevent="triggerFileInput"
+          tabindex="0"
+          role="button"
+          aria-label="Drag and drop an audio file or click to browse"
         >
           <div v-if="!uploading" class="flex flex-col items-center gap-3">
             <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/6">
@@ -67,6 +72,7 @@
             accept=".mp3,.flac,.ogg,.m4a,.aac,audio/mpeg,audio/flac,audio/ogg,audio/mp4,audio/aac"
             class="hidden"
             @change="handleFileSelect"
+            aria-label="Select audio file"
           />
         </div>
 
@@ -245,7 +251,7 @@
             <div v-if="lyricsSnippet" class="mt-5 border-t border-white/8 pt-5">
               <h4 class="mb-2 text-sm font-medium text-white/60">Lyrics Snippet</h4>
               <pre
-                class="max-h-32 overflow-y-auto rounded-lg bg-white/5 p-3 text-xs leading-relaxed break-words whitespace-pre-wrap text-slate-400"
+                class="max-h-32 overflow-y-auto rounded-lg bg-white/5 p-3 text-xs leading-relaxed wrap-break-word whitespace-pre-wrap text-slate-400"
                 >{{ lyricsSnippet }}</pre>
             </div>
           </template>
@@ -272,7 +278,6 @@
             outlined
             @click="goBulkReview"
           />
-          />
           <SelectButton
             v-model="statusFilter"
             :options="statusOptions"
@@ -294,7 +299,13 @@
                 draftsInReview > 1 ? 's' : ''
               }}
               pending review.
-              <a class="cursor-pointer underline" @click="goBulkReview">Review all pending</a>
+              <button
+                class="cursor-pointer underline"
+                @click="goBulkReview"
+                aria-label="Review all pending drafts"
+              >
+                Review all pending
+              </button>
               to process them sequentially.
             </span>
           </div>

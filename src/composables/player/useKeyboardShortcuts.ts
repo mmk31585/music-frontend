@@ -1,18 +1,19 @@
 import { computed, onMounted, onUnmounted } from 'vue'
-import { usePlayerStore } from '@/stores/player'
+
 import { useTrackLike } from '@/composables/player'
+import { usePlayerStore } from '@/stores/player'
 
 export interface KeyboardShortcutsOptions {
   /** Opens/closes fullscreen player */
   onToggleFullscreen?: () => void
-  /** Opens/closes queue panel */
-  onToggleQueue?: () => void
   /** Opens/closes lyrics view */
   onToggleLyrics?: () => void
-  /** Toggles the ? shortcuts help panel */
-  onToggleShortcuts?: () => void
   /** Opens/closes mobile bottom sheet */
   onToggleMobileSheet?: () => void
+  /** Opens/closes queue panel */
+  onToggleQueue?: () => void
+  /** Toggles the ? shortcuts help panel */
+  onToggleShortcuts?: () => void
 }
 
 /**
@@ -72,12 +73,34 @@ export function useKeyboardShortcuts(options: KeyboardShortcutsOptions = {}) {
         store.resume().catch(() => {})
         break
 
-      case 'n':
-        store.playNext()
+      case '?':
+        e.preventDefault()
+        options.onToggleShortcuts?.()
         break
 
-      case 'p':
-        store.playPrevious()
+      case 'arrowdown':
+        e.preventDefault()
+        store.setVolume(Math.max(0, store.volume - 0.1))
+        break
+
+      case 'arrowleft':
+        e.preventDefault()
+        store.seek(Math.max(store.currentTime - 5, 0))
+        break
+
+      // ── Arrow keys ──
+      case 'arrowright':
+        e.preventDefault()
+        store.seek(Math.min(store.currentTime + 5, store.duration))
+        break
+
+      case 'arrowup':
+        e.preventDefault()
+        store.setVolume(Math.min(1, store.volume + 0.1))
+        break
+
+      case 'f':
+        options.onToggleFullscreen?.()
         break
 
       case 'l':
@@ -88,46 +111,24 @@ export function useKeyboardShortcuts(options: KeyboardShortcutsOptions = {}) {
         store.toggleMute()
         break
 
-      case 's':
-        store.toggleShuffle()
+      case 'n':
+        store.playNext()
         break
 
-      case 'r':
-        store.toggleRepeat()
-        break
-
-      case 'f':
-        options.onToggleFullscreen?.()
+      case 'p':
+        store.playPrevious()
         break
 
       case 'q':
         options.onToggleQueue?.()
         break
 
-      case '?':
-        e.preventDefault()
-        options.onToggleShortcuts?.()
+      case 'r':
+        store.toggleRepeat()
         break
 
-      // ── Arrow keys ──
-      case 'arrowright':
-        e.preventDefault()
-        store.seek(Math.min(store.currentTime + 5, store.duration))
-        break
-
-      case 'arrowleft':
-        e.preventDefault()
-        store.seek(Math.max(store.currentTime - 5, 0))
-        break
-
-      case 'arrowup':
-        e.preventDefault()
-        store.setVolume(Math.min(1, store.volume + 0.1))
-        break
-
-      case 'arrowdown':
-        e.preventDefault()
-        store.setVolume(Math.max(0, store.volume - 0.1))
+      case 's':
+        store.toggleShuffle()
         break
     }
   }

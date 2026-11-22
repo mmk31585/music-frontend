@@ -180,21 +180,23 @@
 
 <script setup lang="ts">
 import { Calendar, ChevronRight, Image, Loader2, Music } from 'lucide-vue-next'
-import { ref, computed, onMounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
-import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
-import AlbumFormDialog from '@/components/admin/AlbumFormDialog.vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
 import type { AlbumFormPayload } from '@/composables/admin/useAdminAlbums'
-import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
-import { useAlbumsApi } from '@/services/api/catalog/albums'
-import { useArtistsApi } from '@/services/api/catalog/artists'
-import { useTracksApi } from '@/services/api/catalog/tracks'
-import { usePlayer } from '@/composables/player'
-import { buildPlaybackTrack as factoryBuildPlaybackTrack } from '@/factories/playbackTrack'
 import type { Album } from '@/services/api/catalog/albums'
 import type { Artist } from '@/services/api/catalog/artists'
 import type { Track } from '@/services/api/catalog/tracks'
+
+import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
+import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
+import AlbumFormDialog from '@/components/admin/AlbumFormDialog.vue'
+import { usePlayer } from '@/composables/player'
+import { buildPlaybackTrack as factoryBuildPlaybackTrack } from '@/factories/playbackTrack'
+import { useAlbumsApi } from '@/services/api/catalog/albums'
+import { useArtistsApi } from '@/services/api/catalog/artists'
+import { useTracksApi } from '@/services/api/catalog/tracks'
 import { formatDuration } from '@/utils/format'
 
 const router = useRouter()
@@ -217,17 +219,22 @@ const saving = ref(false)
 const showDelete = ref(false)
 const deleting = ref(false)
 const enriching = ref(false)
-const loadingTrackId = ref<string | null>(null)
+const loadingTrackId = ref<null | string>(null)
 const player = usePlayer()
 
 function buildPlaybackTrack(track: Track) {
   return factoryBuildPlaybackTrack({
-    id: String(track.id),
-    title: track.title || 'Untitled',
     artist_name: track.artist_name || 'Unknown artist',
     cover_url: album.value?.cover_url || null,
     duration_seconds: track.duration_seconds ?? null,
+    id: String(track.id),
+    title: track.title || 'Untitled',
   })
+}
+
+function getTrackPlayButtonIcon(track: Track): string {
+  if (isTrackPlaying(track) && player.isPlaying.value) return 'pi pi-pause-fill'
+  return 'pi pi-play-fill'
 }
 
 async function handlePlayTrack(track: Track) {
@@ -243,16 +250,64 @@ function isTrackPlaying(track: Track): boolean {
   return player.currentTrack.value?.id === String(track.id)
 }
 
-function getTrackPlayButtonIcon(track: Track): string {
-  if (isTrackPlaying(track) && player.isPlaying.value) return 'pi pi-pause-fill'
-  return 'pi pi-play-fill'
-}
-
 const albumTracks = computed(() =>
   allTracks.value.filter((t) => String(t.album_id) === route.params.id),
 )
 
 onMounted(loadAlbum)
+
+async function handleDelete() {
+  if (!album.value) return
+  deleting.value = true
+  try {
+    await albumsApi.adminDeleteAlbum(album.value.id)
+    toast.add({ life: 2500, severity: 'success', summary: 'Album deleted' })
+    router.push({ name: 'admin.albums' })
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Delete failed' })
+  } finally {
+    deleting.value = false
+  }
+}
+
+async function handleEditSubmit(payload: AlbumFormPayload) {
+  if (!album.value) return
+  saving.value = true
+  try {
+    const updated = await albumsApi.adminUpdateAlbum(album.value.id, payload)
+    album.value = updated
+    showForm.value = false
+    toast.add({ life: 2500, severity: 'success', summary: 'Album updated' })
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Update failed' })
+  } finally {
+    saving.value = false
+  }
+}
+
+async function handleEnrich() {
+  if (!album.value) return
+  enriching.value = true
+  try {
+    await albumsApi.adminEnrichAlbum(album.value.id)
+    toast.add({
+      detail: 'Cover art fetched from external sources',
+      life: 3000,
+      severity: 'success',
+      summary: 'Album enriched',
+    })
+    await loadAlbum()
+  } catch {
+    toast.add({
+      detail: 'Could not fetch album cover',
+      life: 4000,
+      severity: 'error',
+      summary: 'Enrich failed',
+    })
+  } finally {
+    enriching.value = false
+  }
+}
 
 async function loadAlbum() {
   const id = route.params.id as string
@@ -275,65 +330,12 @@ async function loadAlbum() {
   }
 }
 
-function openEdit() {
-  editingAlbum.value = album.value
-  showForm.value = true
-}
-
 function openDeleteConfirm() {
   showDelete.value = true
 }
 
-async function handleEnrich() {
-  if (!album.value) return
-  enriching.value = true
-  try {
-    await albumsApi.adminEnrichAlbum(album.value.id)
-    toast.add({
-      severity: 'success',
-      summary: 'Album enriched',
-      detail: 'Cover art fetched from external sources',
-      life: 3000,
-    })
-    await loadAlbum()
-  } catch {
-    toast.add({
-      severity: 'error',
-      summary: 'Enrich failed',
-      detail: 'Could not fetch album cover',
-      life: 4000,
-    })
-  } finally {
-    enriching.value = false
-  }
-}
-
-async function handleEditSubmit(payload: AlbumFormPayload) {
-  if (!album.value) return
-  saving.value = true
-  try {
-    const updated = await albumsApi.adminUpdateAlbum(album.value.id, payload)
-    album.value = updated
-    showForm.value = false
-    toast.add({ severity: 'success', summary: 'Album updated', life: 2500 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Update failed', life: 3000 })
-  } finally {
-    saving.value = false
-  }
-}
-
-async function handleDelete() {
-  if (!album.value) return
-  deleting.value = true
-  try {
-    await albumsApi.adminDeleteAlbum(album.value.id)
-    toast.add({ severity: 'success', summary: 'Album deleted', life: 2500 })
-    router.push({ name: 'admin.albums' })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Delete failed', life: 3000 })
-  } finally {
-    deleting.value = false
-  }
+function openEdit() {
+  editingAlbum.value = album.value
+  showForm.value = true
 }
 </script>

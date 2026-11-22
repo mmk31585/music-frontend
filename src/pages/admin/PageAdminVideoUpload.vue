@@ -327,6 +327,8 @@
 </template>
 
 <script setup lang="ts">
+import type { AxiosRequestConfig } from 'axios'
+
 import {
   Check,
   CheckCircle,
@@ -338,14 +340,15 @@ import {
   Music,
   Search,
 } from 'lucide-vue-next'
-import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+import type { Track } from '@/services/api/catalog/tracks'
+
+import { AdminSectionHeader } from '@/components/admin'
 import { useRequest } from '@/composables/useRequest'
 import { useTracksApi } from '@/services/api/catalog/tracks/routes'
-import { AdminSectionHeader } from '@/components/admin'
-import type { Track } from '@/services/api/catalog/tracks'
-import type { AxiosRequestConfig } from 'axios'
 
 const tracksApi = useTracksApi()
 
@@ -354,9 +357,9 @@ const toast = useToast()
 
 // ── Steps ──
 const steps = [
-  { label: 'Select Track', key: 'track' },
-  { label: 'Upload Video', key: 'upload' },
-  { label: 'Submit', key: 'submit' },
+  { key: 'track', label: 'Select Track' },
+  { key: 'upload', label: 'Upload Video' },
+  { key: 'submit', label: 'Submit' },
 ]
 
 const currentStep = computed(() => {
@@ -380,8 +383,8 @@ function stepComplete(i: number) {
 const searchQuery = ref('')
 const searching = ref(false)
 const searchResults = ref<Track[]>([])
-const selectedTrack = ref<Track | null>(null)
-let searchTimer: ReturnType<typeof setTimeout> | null = null
+const selectedTrack = ref<null | Track>(null)
+let searchTimer: null | ReturnType<typeof setTimeout> = null
 
 function onSearchInput() {
   if (searchTimer) clearTimeout(searchTimer)
@@ -393,7 +396,7 @@ function onSearchInput() {
   searching.value = true
   searchTimer = setTimeout(async () => {
     try {
-      const tracks = await tracksApi.getTracks({ q, limit: 10 })
+      const tracks = await tracksApi.getTracks({ limit: 10, q })
       searchResults.value = tracks || []
     } catch {
       searchResults.value = []
@@ -435,8 +438,10 @@ const dropZoneClass = computed(() => {
   return 'border-white/8 hover:border-spotify/30 hover:bg-white/2'
 })
 
-function triggerFileInput() {
-  fileInputRef.value?.click()
+function handleFile(file: File) {
+  uploadedFile.value = file
+  uploadedFileUrl.value = ''
+  uploadToMedia(file)
 }
 
 function onFileChange(e: Event) {
@@ -451,10 +456,8 @@ function onFileDrop(e: DragEvent) {
   if (file) handleFile(file)
 }
 
-function handleFile(file: File) {
-  uploadedFile.value = file
-  uploadedFileUrl.value = ''
-  uploadToMedia(file)
+function triggerFileInput() {
+  fileInputRef.value?.click()
 }
 
 async function uploadToMedia(file: File) {
@@ -464,9 +467,9 @@ async function uploadToMedia(file: File) {
     const formData = new FormData()
     formData.append('video', file)
 
-    const result = await useRequest<{ url: string; mediaId: string }>('/admin/media/upload', {
-      method: 'POST',
+    const result = await useRequest<{ mediaId: string; url: string }>('/admin/media/upload', {
       data: formData,
+      method: 'POST',
       onUploadProgress: (e) => {
         if (e.total) {
           uploadProgress.value = Math.round((e.loaded / e.total) * 100)
@@ -474,10 +477,10 @@ async function uploadToMedia(file: File) {
       },
     } satisfies AxiosRequestConfig)
     uploadedFileUrl.value = result.url
-    toast.add({ severity: 'success', summary: 'Video uploaded', life: 3000 })
+    toast.add({ life: 3000, severity: 'success', summary: 'Video uploaded' })
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Upload failed'
-    toast.add({ severity: 'error', summary: msg, life: 5000 })
+    toast.add({ life: 5000, severity: 'error', summary: msg })
     uploadedFile.value = null
   } finally {
     uploading.value = false
@@ -490,6 +493,10 @@ const submittedVideoId = ref('')
 const statusMessage = ref('')
 const statusError = ref(false)
 
+function goToTracks() {
+  router.push('/admin/tracks')
+}
+
 async function submitMV() {
   if (!selectedTrack.value || !uploadedFileUrl.value) return
   submitting.value = true
@@ -497,21 +504,21 @@ async function submitMV() {
   statusError.value = false
   try {
     const result = await useRequest<{ id: string }>(`/admin/tracks/${selectedTrack.value.id}/mv`, {
-      method: 'POST',
       data: {
         raw_video_url: uploadedFileUrl.value,
         title: `${selectedTrack.value.title} - Official Music Video`,
-        track_start_ms: trackStartMs.value,
         track_end_ms: trackEndMs.value,
+        track_start_ms: trackStartMs.value,
       },
+      method: 'POST',
     })
     submittedVideoId.value = result.id
     statusMessage.value = 'MV submitted for processing!'
-    toast.add({ severity: 'success', summary: 'MV uploaded successfully', life: 4000 })
+    toast.add({ life: 4000, severity: 'success', summary: 'MV uploaded successfully' })
   } catch (err: unknown) {
     statusError.value = true
     statusMessage.value = err instanceof Error ? err.message : 'Failed to submit MV'
-    toast.add({ severity: 'error', summary: statusMessage.value, life: 5000 })
+    toast.add({ life: 5000, severity: 'error', summary: statusMessage.value })
   } finally {
     submitting.value = false
   }
@@ -522,19 +529,19 @@ function viewVideo() {
     router.push(`/music-video/${submittedVideoId.value}`)
   }
 }
-
-function goToTracks() {
-  router.push('/admin/tracks')
-}
 </script>
 
 <style scoped>
 /* Track list transitions */
 .track-list-enter-active {
-  transition: opacity 0.25s ease-out, transform 0.25s ease-out;
+  transition:
+    opacity 0.25s ease-out,
+    transform 0.25s ease-out;
 }
 .track-list-leave-active {
-  transition: opacity 0.2s ease-in, transform 0.2s ease-in;
+  transition:
+    opacity 0.2s ease-in,
+    transform 0.2s ease-in;
 }
 .track-list-enter-from {
   opacity: 0;
@@ -547,10 +554,14 @@ function goToTracks() {
 
 /* Fade + slide transitions */
 .fade-slide-enter-active {
-  transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+  transition:
+    opacity 0.3s ease-out,
+    transform 0.3s ease-out;
 }
 .fade-slide-leave-active {
-  transition: opacity 0.2s ease-in, transform 0.2s ease-in;
+  transition:
+    opacity 0.2s ease-in,
+    transform 0.2s ease-in;
 }
 .fade-slide-enter-from {
   opacity: 0;

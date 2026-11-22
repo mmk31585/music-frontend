@@ -299,14 +299,15 @@
 <script setup lang="ts">
 import { BadgeCheck, Book, Image, Loader2, Music, PlayCircle, Tags, Users } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
+
 import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
 import AdminStatCard from '@/components/admin/AdminStatCard.vue'
-import { useTracksApi, type Track } from '@/services/api/catalog/tracks'
-import { useArtistsApi, type Artist } from '@/services/api/catalog/artists'
-import { useAlbumsApi, type Album } from '@/services/api/catalog/albums'
-import { useGenresApi, type Genre } from '@/services/api/catalog/genres'
 import { usePlayer } from '@/composables/player'
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
+import { type Album, useAlbumsApi } from '@/services/api/catalog/albums'
+import { type Artist, useArtistsApi } from '@/services/api/catalog/artists'
+import { type Genre, useGenresApi } from '@/services/api/catalog/genres'
+import { type Track, useTracksApi } from '@/services/api/catalog/tracks'
 import { formatDuration } from '@/utils/format'
 
 const { getTracks } = useTracksApi()
@@ -315,30 +316,12 @@ const { getAlbums } = useAlbumsApi()
 const { getGenres } = useGenresApi()
 
 const loading = ref(false)
-const loadingTrackId = ref<string | null>(null)
+const loadingTrackId = ref<null | string>(null)
 const tracks = ref<Track[]>([])
 const artists = ref<Artist[]>([])
 const albums = ref<Album[]>([])
 const genres = ref<Genre[]>([])
 const player = usePlayer()
-
-async function handlePlayTrack(track: Track) {
-  loadingTrackId.value = String(track.id)
-  try {
-    await player.toggleTrack(buildPlaybackTrack(track))
-  } finally {
-    loadingTrackId.value = null
-  }
-}
-
-function isTrackPlaying(track: Track): boolean {
-  return player.currentTrack.value?.id === String(track.id)
-}
-
-function getTrackPlayButtonIcon(track: Track): string {
-  if (isTrackPlaying(track) && player.isPlaying.value) return 'pi pi-pause-fill'
-  return 'pi pi-play-fill'
-}
 
 // TODO HIGH: Fetching ALL catalog items just for preview counts is wasteful.
 // Use a dedicated stats endpoint when available. Also, Promise.all will crash all on single failure — use Promise.allSettled instead.
@@ -358,6 +341,24 @@ async function fetchCatalog() {
   } finally {
     loading.value = false
   }
+}
+
+function getTrackPlayButtonIcon(track: Track): string {
+  if (isTrackPlaying(track) && player.isPlaying.value) return 'pi pi-pause-fill'
+  return 'pi pi-play-fill'
+}
+
+async function handlePlayTrack(track: Track) {
+  loadingTrackId.value = String(track.id)
+  try {
+    await player.toggleTrack(buildPlaybackTrack(track))
+  } finally {
+    loadingTrackId.value = null
+  }
+}
+
+function isTrackPlaying(track: Track): boolean {
+  return player.currentTrack.value?.id === String(track.id)
 }
 
 // TODO MEDIUM: formatDuration treats 0 as falsy — 0-second tracks show '—' instead of '0:00'.

@@ -13,7 +13,12 @@
             :disabled="refreshing"
             @click="refreshAll"
           >
-            <component :is="refreshing ? Loader2 : RefreshCw"<i aria-hidden="true"  class="text-xs" /> :class="refreshing ? 'animate-spin' : ''" />
+            <component
+              :is="refreshing ? Loader2 : RefreshCw"
+              aria-hidden="true"
+              class="text-xs"
+              :class="refreshing ? 'animate-spin' : ''"
+            />
             {{ refreshing ? 'Loading...' : 'RefreshCw' }}
           </button>
         </div>
@@ -108,7 +113,7 @@
               <input
                 type="checkbox"
                 :checked="selectedIds.includes(report.id)"
-                class="h-4 w-4 rounded border-white/20 bg-white/5 accent-accent"
+                class="accent-accent h-4 w-4 rounded border-white/20 bg-white/5"
                 @change="toggleSelect(report.id)"
               />
             </label>
@@ -177,14 +182,14 @@
                 class="rounded-lg bg-white/5 p-2 text-xs text-white/30 transition hover:bg-green-500/10 hover:text-green-400"
                 @click="resolvingId = report.id; resolveNote = ''"
               >
-                <Check aria-hidden="true" class=""  />
+                <Check aria-hidden="true" class="" />
               </button>
               <button
                 title="Flag content"
                 class="rounded-lg bg-white/5 p-2 text-xs text-white/30 transition hover:bg-red-500/10 hover:text-red-400"
                 @click="openFlagDialog(report)"
               >
-                <Flag aria-hidden="true" class=""  />
+                <Flag aria-hidden="true" class="" />
               </button>
             </div>
           </div>
@@ -199,7 +204,7 @@
           <input
             v-model="includeExpiredFlags"
             type="checkbox"
-            class="h-4 w-4 rounded border-white/20 bg-white/5 accent-accent"
+            class="accent-accent h-4 w-4 rounded border-white/20 bg-white/5"
             @change="fetchFlags"
           />
           Include expired
@@ -225,7 +230,7 @@
           :class="{ 'opacity-40': isExpired(flag) }"
         >
           <div class="flex min-w-0 items-center gap-3">
-            <Flag aria-hidden="true" class="text-sm text-red-400/60"  />
+            <Flag aria-hidden="true" class="text-sm text-red-400/60" />
             <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <span
@@ -328,9 +333,7 @@
       <template v-else>
         <!-- Metric cards -->
         <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <div
-            class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6"
-          >
+          <div class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6">
             <p class="text-[10px] font-medium tracking-wider text-white/30 uppercase">
               Total Reports
             </p>
@@ -338,17 +341,13 @@
               {{ n(stats.total_reports) }}
             </p>
           </div>
-          <div
-            class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6"
-          >
+          <div class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6">
             <p class="text-[10px] font-medium tracking-wider text-white/30 uppercase">Pending</p>
             <p class="mt-2 text-3xl font-black text-red-400 tabular-nums">
               {{ n(stats.pending_reports) }}
             </p>
           </div>
-          <div
-            class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6"
-          >
+          <div class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6">
             <p class="text-[10px] font-medium tracking-wider text-white/30 uppercase">
               Resolved Today
             </p>
@@ -356,9 +355,7 @@
               {{ n(stats.resolved_today) }}
             </p>
           </div>
-          <div
-            class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6"
-          >
+          <div class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6">
             <p class="text-[10px] font-medium tracking-wider text-white/30 uppercase">
               Flagged Content
             </p>
@@ -369,9 +366,7 @@
         </div>
 
         <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
-          <div
-            class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6"
-          >
+          <div class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6">
             <p class="text-[10px] font-medium tracking-wider text-white/30 uppercase">
               Unique Reporters
             </p>
@@ -379,9 +374,7 @@
               {{ n(stats.unique_reporters) }}
             </p>
           </div>
-          <div
-            class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6"
-          >
+          <div class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6">
             <p class="text-[10px] font-medium tracking-wider text-white/30 uppercase">
               Avg Resolution
             </p>
@@ -456,12 +449,14 @@
       <template #header>
         <div class="flex items-center gap-3">
           <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-500/10">
-            <Flag aria-hidden="true" class="text-red-400"  />
+            <Flag aria-hidden="true" class="text-red-400" />
           </div>
           <div>
             <h3 class="text-base font-semibold text-white">Flag Content</h3>
             <p class="text-xs text-slate-500">
-              Add a flag to {{ flagTarget?.target_type || '' }} #{{ shortId(flagTarget?.target_id || '') }}
+              Add a flag to {{ flagTarget?.target_type || '' }} #{{
+                shortId(flagTarget?.target_id || '')
+              }}
             </p>
           </div>
         </div>
@@ -519,11 +514,13 @@
 
 <script setup lang="ts">
 import { Check, Flag, Loader2, RefreshCw } from 'lucide-vue-next'
-import { ref, reactive, computed, onMounted } from 'vue'
-import { useModerationApi } from '@/services/api/moderation'
 import { useToast } from 'primevue/usetoast'
-import type { ContentReport, ContentFlag, ModerationStats } from '@/services/api/moderation/types'
-import { AdminSectionHeader, AdminEmptyState } from '@/components/admin'
+import { computed, onMounted, reactive, ref } from 'vue'
+
+import type { ContentFlag, ContentReport, ModerationStats } from '@/services/api/moderation/types'
+
+import { AdminEmptyState, AdminSectionHeader } from '@/components/admin'
+import { useModerationApi } from '@/services/api/moderation'
 
 const moderationApi = useModerationApi()
 const toast = useToast()
@@ -537,13 +534,13 @@ const queueLoading = ref(true)
 const typeFilter = ref('all')
 const typeFilters = ['all', 'track', 'album', 'artist', 'playlist', 'comment', 'user']
 const selectedIds = ref<string[]>([])
-const resolvingId = ref<string | null>(null)
+const resolvingId = ref<null | string>(null)
 const resolveNote = ref('')
 
 // Flag state
 const showFlagDialog = ref(false)
 const flagTarget = ref<ContentReport | null>(null)
-const flagForm = reactive({ flag_type: 'inappropriate', expires_in_hours: 0 })
+const flagForm = reactive({ expires_in_hours: 0, flag_type: 'inappropriate' })
 
 // Flags state
 const flagItems = ref<ContentFlag[]>([])
@@ -559,31 +556,31 @@ const historyStatusFilters = ['all', 'resolved', 'dismissed']
 // Stats state
 const statsLoading = ref(true)
 const stats = reactive<ModerationStats>({
-  total_reports: 0,
-  pending_reports: 0,
-  resolved_today: 0,
-  flagged_content: 0,
-  unique_reporters: 0,
   avg_resolution_hours: 0,
   by_reason: {},
   by_target_type: {},
+  flagged_content: 0,
+  pending_reports: 0,
+  resolved_today: 0,
+  total_reports: 0,
+  unique_reporters: 0,
 })
 
 const tabs = computed(() => [
   {
+    badge: queueItems.value.length || undefined,
+    icon: 'pi pi-inbox',
     key: 'queue',
     label: 'Queue',
-    icon: 'pi pi-inbox',
-    badge: queueItems.value.length || undefined,
   },
   {
+    badge: flagItems.value.length || undefined,
+    icon: 'pi pi-flag',
     key: 'flagged',
     label: 'Flagged',
-    icon: 'pi pi-flag',
-    badge: flagItems.value.length || undefined,
   },
-  { key: 'history', label: 'History', icon: 'pi pi-history' },
-  { key: 'stats', label: 'Stats', icon: 'pi pi-chart-bar' },
+  { icon: 'pi pi-history', key: 'history', label: 'History' },
+  { icon: 'pi pi-chart-bar', key: 'stats', label: 'Stats' },
 ])
 
 const filteredQueue = computed(() => {
@@ -598,72 +595,58 @@ const typeEntries = computed(() =>
   Object.entries(stats.by_target_type ?? {}).sort((a, b) => (b[1] as number) - (a[1] as number)),
 )
 
-function isHighPriority(r: ContentReport): boolean {
-  return ['copyright', 'hate_speech', 'explicit'].includes(r.reason)
-}
-
-function shortId(id: string): string {
-  return id.length > 8 ? id.slice(0, 8) + '…' : id
-}
-
-function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
-}
-
-function isExpired(flag: ContentFlag): boolean {
-  if (!flag.expires_at) return false
-  return new Date(flag.expires_at) < new Date()
-}
-
-function n(v: number): string {
-  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`
-  if (v >= 1_000) return `${(v / 1_000).toFixed(1)}K`
-  return String(v)
-}
-
-function formatHours(h: number): string {
-  if (h < 1) return `${Math.round(h * 60)}m`
-  return `${h.toFixed(1)}h`
-}
-
-function reasonPercent(count: number): number {
-  const total = stats.total_reports || 1
-  return (count / total) * 100
-}
-
-function toggleSelect(id: string) {
-  const idx = selectedIds.value.indexOf(id)
-  if (idx >= 0) selectedIds.value.splice(idx, 1)
-  else selectedIds.value.push(id)
-}
-
-async function fetchQueue() {
-  queueLoading.value = true
+async function bulkResolve(action: string) {
+  if (selectedIds.value.length === 0) return
   try {
-    const data = await moderationApi.getPendingReports({ limit: 50 })
-    queueItems.value = data?.items ?? []
-  } catch (err) {
-    console.error('Failed to load queue:', err)
-    toast.add({ severity: 'error', summary: 'Failed to load queue', life: 3000 })
-  } finally {
-    queueLoading.value = false
+    await moderationApi.bulkAction(selectedIds.value, action)
+    queueItems.value = queueItems.value.filter((r) => selectedIds.value.includes!(r.id))
+    toast.add({
+      life: 2000,
+      severity: 'success',
+      summary: `${selectedIds.value.length} reports ${action}`,
+    })
+    selectedIds.value = []
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Bulk action failed' })
+  }
+}
+
+async function confirmFlag() {
+  if (!flagTarget.value) return
+  try {
+    await moderationApi.flagContent({
+      expires_in_hours: flagForm.expires_in_hours > 0 ? flagForm.expires_in_hours : undefined,
+      flag_type: flagForm.flag_type,
+      target_id: flagTarget.value.target_id,
+      target_type: flagTarget.value.target_type,
+    })
+    showFlagDialog.value = false
+    toast.add({ life: 2000, severity: 'success', summary: 'Content flagged' })
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to flag content' })
+  }
+}
+
+async function confirmResolve(id: string, status: string) {
+  try {
+    await moderationApi.resolveReport(id, status, resolveNote.value)
+    queueItems.value = queueItems.value.filter((r) => r.id !== id)
+    selectedIds.value = selectedIds.value.filter((s) => s !== id)
+    resolvingId.value = null
+    resolveNote.value = ''
+    toast.add({ life: 2000, severity: 'success', summary: `Report ${status}` })
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to resolve' })
   }
 }
 
 async function fetchFlags() {
   flagsLoading.value = true
   try {
-    const data = await moderationApi.getFlags({ limit: 50, expired: includeExpiredFlags.value })
+    const data = await moderationApi.getFlags({ expired: includeExpiredFlags.value, limit: 50 })
     flagItems.value = data?.items ?? []
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to load flags', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load flags' })
   } finally {
     flagsLoading.value = false
   }
@@ -687,9 +670,22 @@ async function fetchHistory() {
       historyItems.value = data?.items ?? []
     }
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to load history', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load history' })
   } finally {
     historyLoading.value = false
+  }
+}
+
+async function fetchQueue() {
+  queueLoading.value = true
+  try {
+    const data = await moderationApi.getPendingReports({ limit: 50 })
+    queueItems.value = data?.items ?? []
+  } catch (err) {
+    console.error('Failed to load queue:', err)
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load queue' })
+  } finally {
+    queueLoading.value = false
   }
 }
 
@@ -699,39 +695,30 @@ async function fetchStats() {
     const data = await moderationApi.getStats()
     if (data?.stats) Object.assign(stats, data.stats)
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to load stats', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load stats' })
   } finally {
     statsLoading.value = false
   }
 }
 
-async function confirmResolve(id: string, status: string) {
-  try {
-    await moderationApi.resolveReport(id, status, resolveNote.value)
-    queueItems.value = queueItems.value.filter((r) => r.id !== id)
-    selectedIds.value = selectedIds.value.filter((s) => s !== id)
-    resolvingId.value = null
-    resolveNote.value = ''
-    toast.add({ severity: 'success', summary: `Report ${status}`, life: 2000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Failed to resolve', life: 3000 })
-  }
+function formatHours(h: number): string {
+  if (h < 1) return `${Math.round(h * 60)}m`
+  return `${h.toFixed(1)}h`
 }
 
-async function bulkResolve(action: string) {
-  if (selectedIds.value.length === 0) return
-  try {
-    await moderationApi.bulkAction(selectedIds.value, action)
-    queueItems.value = queueItems.value.filter((r) => selectedIds.value.includes!(r.id))
-    toast.add({
-      severity: 'success',
-      summary: `${selectedIds.value.length} reports ${action}`,
-      life: 2000,
-    })
-    selectedIds.value = []
-  } catch {
-    toast.add({ severity: 'error', summary: 'Bulk action failed', life: 3000 })
-  }
+function isExpired(flag: ContentFlag): boolean {
+  if (!flag.expires_at) return false
+  return new Date(flag.expires_at) < new Date()
+}
+
+function isHighPriority(r: ContentReport): boolean {
+  return ['copyright', 'explicit', 'hate_speech'].includes(r.reason)
+}
+
+function n(v: number): string {
+  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`
+  if (v >= 1_000) return `${(v / 1_000).toFixed(1)}K`
+  return String(v)
 }
 
 function openFlagDialog(report: ContentReport) {
@@ -741,26 +728,36 @@ function openFlagDialog(report: ContentReport) {
   showFlagDialog.value = true
 }
 
-async function confirmFlag() {
-  if (!flagTarget.value) return
-  try {
-    await moderationApi.flagContent({
-      target_id: flagTarget.value.target_id,
-      target_type: flagTarget.value.target_type,
-      flag_type: flagForm.flag_type,
-      expires_in_hours: flagForm.expires_in_hours > 0 ? flagForm.expires_in_hours : undefined,
-    })
-    showFlagDialog.value = false
-    toast.add({ severity: 'success', summary: 'Content flagged', life: 2000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Failed to flag content', life: 3000 })
-  }
+function reasonPercent(count: number): number {
+  const total = stats.total_reports || 1
+  return (count / total) * 100
 }
 
 async function refreshAll() {
   refreshing.value = true
   await Promise.all([fetchQueue(), fetchFlags(), fetchHistory(), fetchStats()])
   refreshing.value = false
+}
+
+function shortId(id: string): string {
+  return id.length > 8 ? id.slice(0, 8) + '…' : id
+}
+
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const mins = Math.floor(diff / 60000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins}m ago`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(hours / 24)
+  return `${days}d ago`
+}
+
+function toggleSelect(id: string) {
+  const idx = selectedIds.value.indexOf(id)
+  if (idx >= 0) selectedIds.value.splice(idx, 1)
+  else selectedIds.value.push(id)
 }
 
 onMounted(async () => {

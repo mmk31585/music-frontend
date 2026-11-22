@@ -1,4 +1,5 @@
 import { storeToRefs } from 'pinia'
+
 import { usePlayerStore } from '@/stores/player'
 
 export function usePlayer() {
@@ -6,39 +7,40 @@ export function usePlayer() {
   const state = storeToRefs(player)
 
   player.initialize()
+    console.log("[usePlayer] initialize called")
 
   return {
     ...state,
 
+    addToQueue: player.addToQueue,
+    appendQueueAndPlay: player.appendQueueAndPlay,
+    clearSleepTimer: player.clearSleepTimer,
+    pause: player.pause,
+
+    playNext: player.playNext,
+    playNextInQueue: player.playNextInQueue,
+    playPrevious: player.playPrevious,
+
     playTrack: player.playTrack,
     playTrackById: player.playTrackById,
-    setQueueAndPlay: player.setQueueAndPlay,
-    toggleTrack: player.toggleTrack,
 
+    remainingShuffledQueue: player.remainingShuffledQueue,
     resume: player.resume,
-    pause: player.pause,
-    stop: player.stop,
 
     seek: player.seek,
     seekPercent: player.seekPercent,
 
-    setVolume: player.setVolume,
-    toggleMute: player.toggleMute,
-
-    playNext: player.playNext,
-    playPrevious: player.playPrevious,
-
-    remainingShuffledQueue: player.remainingShuffledQueue,
-    setShuffleMode: player.setShuffleMode,
-    toggleShuffle: player.toggleShuffle,
-    toggleRepeat: player.toggleRepeat,
-    setPlaybackRate: player.setPlaybackRate,
-    updateQueue: player.updateQueue,
-    addToQueue: player.addToQueue,
-    playNextInQueue: player.playNextInQueue,
-    appendQueueAndPlay: player.appendQueueAndPlay,
     setCrossfadeDuration: player.setCrossfadeDuration,
+    setPlaybackRate: player.setPlaybackRate,
+    setQueueAndPlay: player.setQueueAndPlay,
+    setShuffleMode: player.setShuffleMode,
     setSleepTimer: player.setSleepTimer,
-    clearSleepTimer: player.clearSleepTimer,
+    setVolume: player.setVolume,
+    stop: player.stop,
+    toggleMute: player.toggleMute,
+    toggleRepeat: player.toggleRepeat,
+    toggleShuffle: player.toggleShuffle,
+    toggleTrack: player.toggleTrack,
+    updateQueue: player.updateQueue,
   }
 }

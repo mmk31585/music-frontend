@@ -130,60 +130,62 @@
 
 <script setup lang="ts">
 import { Image, Upload } from 'lucide-vue-next'
-// TODO MEDIUM: Media from ingestion flow (uploaded audio/covers) don't appear here — they're in ingestion_drafts, not media table.
-import { ref, computed, onMounted } from 'vue'
-import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
-import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
-import { useToast } from 'primevue/usetoast'
-import { AdminSectionHeader } from '@/components/admin'
-import UploadMediaDialog from '@/components/admin/UploadMediaDialog.vue'
 import Paginator from 'primevue/paginator'
-import { useMediaApi } from '@/services/api/media'
+import { useToast } from 'primevue/usetoast'
+// TODO MEDIUM: Media from ingestion flow (uploaded audio/covers) don't appear here — they're in ingestion_drafts, not media table.
+import { computed, onMounted, ref } from 'vue'
+
 import type { Media } from '@/services/api/media'
 
-type UploadKind = 'track-audio' | 'track-cover' | 'album-cover' | 'artist-image'
+import { AdminSectionHeader } from '@/components/admin'
+import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
+import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
+import UploadMediaDialog from '@/components/admin/UploadMediaDialog.vue'
+import { useMediaApi } from '@/services/api/media'
+
+type UploadKind = 'album-cover' | 'artist-image' | 'track-audio' | 'track-cover'
 
 interface UploadTypeConfig {
-  kind: UploadKind
-  title: string
-  subtitle: string
   icon: string
   iconBg: string
   iconColor: string
+  kind: UploadKind
+  subtitle: string
+  title: string
 }
 
 const uploadTypes: UploadTypeConfig[] = [
   {
-    kind: 'track-audio',
-    title: 'Track Audio',
-    subtitle: 'MP3, FLAC, OGG, WAV up to 30MB',
     icon: 'pi pi-music',
     iconBg: 'bg-blue-500/10',
     iconColor: 'text-blue-400',
+    kind: 'track-audio',
+    subtitle: 'MP3, FLAC, OGG, WAV up to 30MB',
+    title: 'Track Audio',
   },
   {
-    kind: 'track-cover',
-    title: 'Track Cover',
-    subtitle: 'JPEG, PNG, WebP up to 5MB',
     icon: 'pi pi-image',
     iconBg: 'bg-emerald-500/10',
     iconColor: 'text-emerald-400',
+    kind: 'track-cover',
+    subtitle: 'JPEG, PNG, WebP up to 5MB',
+    title: 'Track Cover',
   },
   {
-    kind: 'album-cover',
-    title: 'Album Cover',
-    subtitle: 'JPEG, PNG, WebP up to 5MB',
     icon: 'pi pi-book',
     iconBg: 'bg-purple-500/10',
     iconColor: 'text-purple-400',
+    kind: 'album-cover',
+    subtitle: 'JPEG, PNG, WebP up to 5MB',
+    title: 'Album Cover',
   },
   {
-    kind: 'artist-image',
-    title: 'Artist Image',
-    subtitle: 'JPEG, PNG, WebP up to 5MB',
     icon: 'pi pi-user',
     iconBg: 'bg-amber-500/10',
     iconColor: 'text-amber-400',
+    kind: 'artist-image',
+    subtitle: 'JPEG, PNG, WebP up to 5MB',
+    title: 'Artist Image',
   },
 ]
 
@@ -224,18 +226,21 @@ async function fetchMediaList() {
 
 onMounted(fetchMediaList)
 
-function openUpload(kind: UploadKind) {
-  selectedKind.value = kind
-  showUploadDialog.value = true
-}
-
-function onUploaded() {
-  fetchMediaList()
-}
-
 function confirmDelete(item: Media) {
   deleteTarget.value = item
   showDeleteConfirm.value = true
+}
+
+function formatDate(dateStr?: null | string): string {
+  if (!dateStr) return '—'
+  return new Date(dateStr).toLocaleDateString()
+}
+
+function formatFileSize(bytes?: null | number): string {
+  if (bytes == null) return '—'
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${bytes} B`
 }
 
 async function handleDelete() {
@@ -243,30 +248,27 @@ async function handleDelete() {
   deleting.value = true
   try {
     await mediaApi.deleteAdminMedia(String(deleteTarget.value.id))
-    toast.add({ severity: 'success', summary: 'Media deleted', life: 2500 })
+    toast.add({ life: 2500, severity: 'success', summary: 'Media deleted' })
     showDeleteConfirm.value = false
     deleteTarget.value = null
     fetchMediaList()
   } catch {
-    toast.add({ severity: 'error', summary: 'Delete failed', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Delete failed' })
   } finally {
     deleting.value = false
   }
 }
 
-function openUrl(url?: string | null) {
+function onUploaded() {
+  fetchMediaList()
+}
+
+function openUpload(kind: UploadKind) {
+  selectedKind.value = kind
+  showUploadDialog.value = true
+}
+
+function openUrl(url?: null | string) {
   if (url) window.open(url, '_blank')
-}
-
-function formatFileSize(bytes?: number | null): string {
-  if (bytes == null) return '—'
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${bytes} B`
-}
-
-function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return '—'
-  return new Date(dateStr).toLocaleDateString()
 }
 </script>

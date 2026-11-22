@@ -183,31 +183,32 @@
 
 <script setup lang="ts">
 import { Layers, Server } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
 import Button from 'primevue/button'
+import { useToast } from 'primevue/usetoast'
+import { onMounted, ref } from 'vue'
+
 import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
 import AdminStatCard from '@/components/admin/AdminStatCard.vue'
 import { client } from '@/composables/useRequest'
-import { useToast } from 'primevue/usetoast'
 
 interface CacheGroup {
   key: string
-  label: string
   keys: number
+  label: string
 }
 
 interface CacheStats {
-  redisMemoryMB: number
-  redisMaxMemoryMB: number
-  totalKeys: number
+  connectedClients: number
   hitRatePercent: number
   missRatePercent: number
-  connectedClients: number
+  redisMaxMemoryMB: number
+  redisMemoryMB: number
+  totalKeys: number
 }
 
 const loading = ref(false)
 const clearing = ref(false)
-const clearingKey = ref<string | null>(null)
+const clearingKey = ref<null | string>(null)
 const warming = ref(false)
 const flushing = ref(false)
 const serverOnline = ref(true)
@@ -217,21 +218,47 @@ const cacheVersion = ref('1.0')
 const toast = useToast()
 
 const cacheStats = ref<CacheStats>({
-  redisMemoryMB: 0,
-  redisMaxMemoryMB: 0,
-  totalKeys: 0,
+  connectedClients: 0,
   hitRatePercent: 0,
   missRatePercent: 0,
-  connectedClients: 0,
+  redisMaxMemoryMB: 0,
+  redisMemoryMB: 0,
+  totalKeys: 0,
 })
 
 const cacheGroups = ref<CacheGroup[]>([
-  { key: 'catalog', label: 'Catalog (tracks, albums, artists)', keys: 0 },
-  { key: 'session', label: 'User sessions', keys: 0 },
-  { key: 'search', label: 'Search results', keys: 0 },
-  { key: 'media', label: 'Media metadata', keys: 0 },
-  { key: 'player', label: 'Player queue & state', keys: 0 },
+  { key: 'catalog', keys: 0, label: 'Catalog (tracks, albums, artists)' },
+  { key: 'session', keys: 0, label: 'User sessions' },
+  { key: 'search', keys: 0, label: 'Search results' },
+  { key: 'media', keys: 0, label: 'Media metadata' },
+  { key: 'player', keys: 0, label: 'Player queue & state' },
 ])
+
+async function clearAll() {
+  clearing.value = true
+  try {
+    await client.post('/admin/cache/clear-all')
+    toast.add({ life: 3000, severity: 'success', summary: 'All caches cleared' })
+    await fetchCacheStats()
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to clear all caches' })
+  } finally {
+    clearing.value = false
+  }
+}
+
+async function clearGroup(key: string) {
+  clearingKey.value = key
+  try {
+    await client.post(`/admin/cache/clear/${key}`)
+    toast.add({ life: 3000, severity: 'success', summary: `Cleared "${key}" cache` })
+    await fetchCacheStats()
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to clear cache group' })
+  } finally {
+    clearingKey.value = null
+  }
+}
 
 async function fetchCacheStats() {
   loading.value = true
@@ -253,51 +280,13 @@ async function fetchCacheStats() {
   } catch {
     serverOnline.value = false
     toast.add({
-      severity: 'warn',
-      summary: 'Cache server unavailable',
       detail: 'Could not reach Redis. Showing placeholder data.',
       life: 5000,
+      severity: 'warn',
+      summary: 'Cache server unavailable',
     })
   } finally {
     loading.value = false
-  }
-}
-
-async function clearGroup(key: string) {
-  clearingKey.value = key
-  try {
-    await client.post(`/admin/cache/clear/${key}`)
-    toast.add({ severity: 'success', summary: `Cleared "${key}" cache`, life: 3000 })
-    await fetchCacheStats()
-  } catch {
-    toast.add({ severity: 'error', summary: 'Failed to clear cache group', life: 3000 })
-  } finally {
-    clearingKey.value = null
-  }
-}
-
-async function clearAll() {
-  clearing.value = true
-  try {
-    await client.post('/admin/cache/clear-all')
-    toast.add({ severity: 'success', summary: 'All caches cleared', life: 3000 })
-    await fetchCacheStats()
-  } catch {
-    toast.add({ severity: 'error', summary: 'Failed to clear all caches', life: 3000 })
-  } finally {
-    clearing.value = false
-  }
-}
-
-async function warmCache() {
-  warming.value = true
-  try {
-    await client.post('/admin/cache/warm')
-    toast.add({ severity: 'success', summary: 'Cache warm initiated', life: 3000 })
-  } catch {
-    toast.add({ severity: 'error', summary: 'Failed to warm cache', life: 3000 })
-  } finally {
-    warming.value = false
   }
 }
 
@@ -305,12 +294,24 @@ async function flushRedis() {
   flushing.value = true
   try {
     await client.post('/admin/cache/flush')
-    toast.add({ severity: 'success', summary: 'Redis flushed successfully', life: 3000 })
+    toast.add({ life: 3000, severity: 'success', summary: 'Redis flushed successfully' })
     await fetchCacheStats()
   } catch {
-    toast.add({ severity: 'error', summary: 'Failed to flush Redis', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to flush Redis' })
   } finally {
     flushing.value = false
+  }
+}
+
+async function warmCache() {
+  warming.value = true
+  try {
+    await client.post('/admin/cache/warm')
+    toast.add({ life: 3000, severity: 'success', summary: 'Cache warm initiated' })
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to warm cache' })
+  } finally {
+    warming.value = false
   }
 }
 
