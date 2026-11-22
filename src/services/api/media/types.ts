@@ -18,37 +18,37 @@ const optionalBoolean = z.preprocess((value) => {
 }, z.boolean().optional())
 
 export const UploadResponseSchema = z.object({
-  mediaId: z.union([z.string(), z.number()]).optional(),
-  url: z.string().optional(),
+  duplicate: optionalBoolean,
+  duration_seconds: optionalNumber,
+  durationSeconds: optionalNumber,
   file_url: z.string().optional(),
-  fileUrl: z.string().optional(),
-  path: z.string().optional(),
-
   filename: z.string().optional(),
+
   fileName: z.string().optional(),
+  fileUrl: z.string().optional(),
+  mediaId: z.union([z.string(), z.number()]).optional(),
+  mime_type: z.string().optional(),
+
+  mimeType: z.string().optional(),
   original_name: z.string().optional(),
+
   originalName: z.string().optional(),
 
-  mime_type: z.string().optional(),
-  mimeType: z.string().optional(),
-
+  path: z.string().optional(),
   size: optionalNumber,
 
-  durationSeconds: optionalNumber,
-  duration_seconds: optionalNumber,
-
-  duplicate: optionalBoolean,
+  url: z.string().optional(),
 })
 
-export type UploadResponse = z.infer<typeof UploadResponseSchema>
-
 export interface Media {
-  id: string | number
+  createdAt?: null | string
+  fileSize?: null | number
+  id: number | string
+  mediaType?: null | string
+  mimeType?: null | string
   objectKey: string
-  originalFilename?: string | null
-  fileSize?: number | null
-  mimeType?: string | null
-  mediaType?: string | null
-  publicUrl?: string | null
-  createdAt?: string | null
+  originalFilename?: null | string
+  publicUrl?: null | string
 }
+
+export type UploadResponse = z.infer<typeof UploadResponseSchema>

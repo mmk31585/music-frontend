@@ -1,12 +1,14 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
 import { QueueApiRoutes } from './enums'
 import {
-  QueueResponseSchema,
+  type AddTrackPayload,
+  type AddTrackResponse,
   AddTrackResponseSchema,
   type QueueResponse,
-  type AddTrackResponse,
-  type AddTrackPayload,
+  QueueResponseSchema,
   type ReorderQueuePayload,
 } from './types'
 
@@ -25,7 +27,7 @@ export const useQueueApi = () => {
   ) => {
     return useRequest<AddTrackResponse>(
       QueueApiRoutes.ADD_TRACK,
-      { method: 'POST', data: payload },
+      { data: payload, method: 'POST' },
       { schema: AddTrackResponseSchema, silent: false, ...config },
     )
   }
@@ -41,7 +43,7 @@ export const useQueueApi = () => {
   const reorder = async (payload: ReorderQueuePayload, config?: UseRequestConfig<void>) => {
     return useRequest<void>(
       QueueApiRoutes.REORDER,
-      { method: 'PUT', data: payload },
+      { data: payload, method: 'PUT' },
       { silent: false, ...config },
     )
   }
@@ -55,10 +57,10 @@ export const useQueueApi = () => {
   }
 
   return {
-    getQueue,
     addTrack,
+    clear,
+    getQueue,
     removeTrack,
     reorder,
-    clear,
   }
 }

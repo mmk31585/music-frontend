@@ -1,19 +1,19 @@
 import { z } from 'zod'
 
 export const QueueItemSchema = z.object({
-  id: z.string(),
-  user_id: z.string(),
-  track_id: z.string(),
-  position: z.number(),
   created_at: z.string(),
+  id: z.string(),
+  position: z.number(),
+  track_id: z.string(),
   updated_at: z.string(),
+  user_id: z.string(),
 })
 
 export type QueueItem = z.infer<typeof QueueItemSchema>
 
 export const QueueResponseSchema = z.object({
-  items: z.array(QueueItemSchema),
   count: z.number(),
+  items: z.array(QueueItemSchema),
 })
 
 export type QueueResponse = z.infer<typeof QueueResponseSchema>
@@ -25,8 +25,8 @@ export const AddTrackResponseSchema = z.object({
 export type AddTrackResponse = z.infer<typeof AddTrackResponseSchema>
 
 export const AddTrackPayloadSchema = z.object({
-  track_id: z.string(),
   mode: z.enum(['next', 'later']).optional().default('later'),
+  track_id: z.string(),
 })
 
 export type AddTrackPayload = z.infer<typeof AddTrackPayloadSchema>

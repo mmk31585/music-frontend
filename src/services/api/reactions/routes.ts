@@ -1,10 +1,12 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
 import { ReactionsApiRoutes } from './enums'
 import {
+  type CountsResponse,
   CountsResponseSchema,
   type Reaction,
-  type CountsResponse,
   type ReactRequest,
 } from './types'
 
@@ -12,7 +14,7 @@ export const useReactionsApi = () => {
   const react = async (payload: ReactRequest, config?: UseRequestConfig<void>) => {
     return useRequest<void>(
       ReactionsApiRoutes.REACT,
-      { method: 'POST', data: payload },
+      { data: payload, method: 'POST' },
       { silent: false, ...config },
     )
   }
@@ -32,9 +34,9 @@ export const useReactionsApi = () => {
   const getUserReaction = async (
     targetType: string,
     targetId: string,
-    config?: UseRequestConfig<{ reaction: Reaction | null }>,
+    config?: UseRequestConfig<{ reaction: null | Reaction }>,
   ) => {
-    return useRequest<{ reaction: Reaction | null }>(
+    return useRequest<{ reaction: null | Reaction }>(
       ReactionsApiRoutes.USER_REACTION.replace(':targetType', targetType).replace(
         ':targetId',
         targetId,
@@ -57,7 +59,7 @@ export const useReactionsApi = () => {
   }
 
   const getLikedTracks = async (
-    params?: { user_id?: string; limit?: number; offset?: number },
+    params?: { limit?: number; offset?: number; user_id?: string },
     config?: UseRequestConfig<{ items: any[] }>,
   ) => {
     return useRequest<{ items: any[] }>(
@@ -68,7 +70,7 @@ export const useReactionsApi = () => {
   }
 
   const getLikedAlbums = async (
-    params?: { user_id?: string; limit?: number; offset?: number },
+    params?: { limit?: number; offset?: number; user_id?: string },
     config?: UseRequestConfig<{ items: any[] }>,
   ) => {
     return useRequest<{ items: any[] }>(
@@ -78,5 +80,5 @@ export const useReactionsApi = () => {
     )
   }
 
-  return { react, removeReaction, getUserReaction, getCounts, getLikedTracks, getLikedAlbums }
+  return { getCounts, getLikedAlbums, getLikedTracks, getUserReaction, react, removeReaction }
 }

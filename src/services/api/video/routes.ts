@@ -1,20 +1,23 @@
-import { useRequest } from '@/composables/useRequest'
+import type { AxiosRequestConfig } from 'axios'
+
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
 import { VideoApiRoutes } from './enums'
 import {
-  ExploreResponseSchema,
-  VideoJobStatusSchema,
-  UploadEditResponseSchema,
-  type ExploreResponse,
-  type MusicStatusResponse,
   type CreateEditPayload,
-  type UploadEditResponse,
-  type LikeVisibilityPayload,
+  type ExploreResponse,
+  ExploreResponseSchema,
   type LikedTrackItem,
-  type VideoJobStatus,
+  type LikeVisibilityPayload,
+  type MusicStatusResponse,
+  type UploadEditResponse,
+  UploadEditResponseSchema,
   type VideoItem,
+  type VideoJobStatus,
+  VideoJobStatusSchema,
 } from './types'
-import type { AxiosRequestConfig } from 'axios'
 
 export const useVideoApi = () => {
   // ── Admin methods ────────────────────────────────────────────────────
@@ -32,16 +35,16 @@ export const useVideoApi = () => {
   const adminUpdateVideo = async (
     id: string,
     payload: {
-      title?: string
       description?: string
-      type?: string
-      is_public?: boolean
       is_approved?: boolean
+      is_public?: boolean
       status?: string
+      title?: string
+      type?: string
     },
     config?: UseRequestConfig<VideoItem>,
   ) => {
-    return useRequest<VideoItem>(`/admin/videos/${id}`, { method: 'PUT', data: payload }, config)
+    return useRequest<VideoItem>(`/admin/videos/${id}`, { data: payload, method: 'PUT' }, config)
   }
 
   const adminDeleteVideo = async (id: string, config?: UseRequestConfig<void>) => {
@@ -54,13 +57,13 @@ export const useVideoApi = () => {
 
   // ── Admin comment methods ────────────────────────────────────────────
   interface AdminCommentItem {
-    id: string
-    video_id: string
-    user_id: string
     author_name: string
     content: string
     created_at: string
+    id: string
     updated_at: string
+    user_id: string
+    video_id: string
   }
 
   const adminGetVideoComments = async (
@@ -82,7 +85,7 @@ export const useVideoApi = () => {
   ) => {
     return useRequest<void>(
       `/admin/comments/${commentId}`,
-      { method: 'PUT', data: payload },
+      { data: payload, method: 'PUT' },
       config,
     )
   }
@@ -149,7 +152,7 @@ export const useVideoApi = () => {
   ) => {
     return useRequest<UploadEditResponse>(
       VideoApiRoutes.UPLOAD_EDIT,
-      { method: 'POST', data: payload },
+      { data: payload, method: 'POST' },
       { schema: UploadEditResponseSchema, silent: false, ...config },
     )
   }
@@ -157,11 +160,11 @@ export const useVideoApi = () => {
   const uploadVideoFile = async (
     file: File,
     metadata: {
-      track_id: string | number
-      title?: string
       description?: string
-      track_start_ms?: number
+      title?: string
       track_end_ms?: number
+      track_id: number | string
+      track_start_ms?: number
     },
     config?: UseRequestConfig<UploadEditResponse>,
     requestConfig?: Pick<AxiosRequestConfig, 'onUploadProgress' | 'signal'>,
@@ -179,8 +182,8 @@ export const useVideoApi = () => {
     return useRequest<UploadEditResponse>(
       VideoApiRoutes.UPLOAD_EDIT,
       {
-        method: 'POST',
         data: formData,
+        method: 'POST',
         ...requestConfig,
       },
       { schema: UploadEditResponseSchema, silent: false, ...config },
@@ -201,7 +204,7 @@ export const useVideoApi = () => {
   ) => {
     return useRequest<void>(
       VideoApiRoutes.MUSIC_STATUS,
-      { method: 'PUT', data: payload },
+      { data: payload, method: 'PUT' },
       { silent: true, ...config },
     )
   }
@@ -221,7 +224,7 @@ export const useVideoApi = () => {
   ) => {
     return useRequest<void>(
       VideoApiRoutes.LIKE_VISIBILITY.replace(':id', trackId),
-      { method: 'PUT', data: payload },
+      { data: payload, method: 'PUT' },
       { silent: false, ...config },
     )
   }
@@ -251,28 +254,28 @@ export const useVideoApi = () => {
   }
 
   return {
+    adminApproveVideo,
+    adminDeleteComment,
+    adminDeleteVideo,
+    adminGetVideoComments,
     // Admin
     adminGetVideos,
-    adminUpdateVideo,
-    adminDeleteVideo,
-    adminApproveVideo,
-    adminGetVideoComments,
     adminUpdateComment,
-    adminDeleteComment,
+    adminUpdateVideo,
+    clearMusicStatus,
     // Public / user
     getExploreVideos,
+    getLikedTracksPublic,
+    getMusicStatus,
     getTrackVideos,
+    getUserVideos,
     getVideoJobStatus,
     likeVideo,
+    setLikeVisibility,
     unlikeVideo,
-    viewVideo,
+    updateMusicStatus,
     uploadEdit,
     uploadVideoFile,
-    getMusicStatus,
-    updateMusicStatus,
-    clearMusicStatus,
-    setLikeVisibility,
-    getUserVideos,
-    getLikedTracksPublic,
+    viewVideo,
   }
 }

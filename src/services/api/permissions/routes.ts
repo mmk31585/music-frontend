@@ -1,15 +1,16 @@
 import { useRequest } from '@/composables/useRequest'
+
 import {
-  PermissionSchema,
-  RoleWithPermissionsSchema,
-  UserAccessSchema,
-  CheckPermissionResponseSchema,
-  UserPermissionOverrideSchema,
-  type Permission,
-  type RoleWithPermissions,
-  type UserAccess,
   type CheckPermissionResponse,
+  CheckPermissionResponseSchema,
+  type Permission,
+  PermissionSchema,
+  type RoleWithPermissions,
+  RoleWithPermissionsSchema,
+  type UserAccess,
+  UserAccessSchema,
   type UserPermissionOverride,
+  UserPermissionOverrideSchema,
 } from './types'
 
 export const usePermissionsApi = () => {
@@ -46,16 +47,16 @@ export const usePermissionsApi = () => {
   }
 
   const createRole = async (data: {
-    slug: string
-    label: string
     description?: string
     hierarchyLevel: number
+    label: string
+    slug: string
   }) => {
-    return useRequest<any>('/roles', { method: 'POST', data }, { silent: false })
+    return useRequest<any>('/roles', { data, method: 'POST' }, { silent: false })
   }
 
   const updateRole = async (id: number, data: Record<string, any>) => {
-    return useRequest<any>(`/roles/${id}`, { method: 'PUT', data }, { silent: false })
+    return useRequest<any>(`/roles/${id}`, { data, method: 'PUT' }, { silent: false })
   }
 
   const deleteRole = async (id: number) => {
@@ -65,7 +66,7 @@ export const usePermissionsApi = () => {
   const setRolePermissions = async (slug: string, permissions: string[]) => {
     return useRequest<any>(
       `/roles/${slug}/permissions`,
-      { method: 'PUT', data: { permissions } },
+      { data: { permissions }, method: 'PUT' },
       { silent: false },
     )
   }
@@ -81,7 +82,7 @@ export const usePermissionsApi = () => {
   const checkPermission = async (userId: string, permSlug: string) => {
     return useRequest<CheckPermissionResponse>(
       `/users/${userId}/access/check`,
-      { method: 'POST', data: { permSlug } },
+      { data: { permSlug }, method: 'POST' },
       { schema: CheckPermissionResponseSchema },
     )
   }
@@ -89,7 +90,7 @@ export const usePermissionsApi = () => {
   const assignUserRole = async (userId: string, roleSlug: string) => {
     return useRequest<any>(
       `/users/${userId}/roles`,
-      { method: 'POST', data: { roleSlug } },
+      { data: { roleSlug }, method: 'POST' },
       { silent: false },
     )
   }
@@ -113,7 +114,7 @@ export const usePermissionsApi = () => {
   const grantPermission = async (userId: string, permSlug: string, reason: string) => {
     return useRequest<any>(
       `/users/${userId}/overrides/grant`,
-      { method: 'POST', data: { permSlug, reason } },
+      { data: { permSlug, reason }, method: 'POST' },
       { silent: false },
     )
   }
@@ -121,26 +122,26 @@ export const usePermissionsApi = () => {
   const revokePermission = async (userId: string, permSlug: string) => {
     return useRequest<any>(
       `/users/${userId}/overrides/revoke`,
-      { method: 'POST', data: { permSlug } },
+      { data: { permSlug }, method: 'POST' },
       { silent: false },
     )
   }
 
   return {
-    getMyAccess,
-    listPermissions,
-    listRoles,
-    getRole,
-    createRole,
-    updateRole,
-    deleteRole,
-    setRolePermissions,
-    getUserAccess,
-    checkPermission,
     assignUserRole,
-    removeUserRole,
+    checkPermission,
+    createRole,
+    deleteRole,
+    getMyAccess,
+    getRole,
+    getUserAccess,
     getUserOverrides,
     grantPermission,
+    listPermissions,
+    listRoles,
+    removeUserRole,
     revokePermission,
+    setRolePermissions,
+    updateRole,
   }
 }

@@ -1,23 +1,23 @@
-export interface Tip {
-  id: string
-  sender_id: string
-  artist_id: string
-  track_id?: string | null
-  amount_cents: number
-  currency: string
-  message?: string | null
-  status: string
-  provider?: string | null
-  provider_pay_id?: string | null
-  paid_at?: string | null
-  created_at: string
-}
-
 export interface CreateTipRequest {
-  artist_id: string
-  track_id?: string
   amount_cents: number
+  artist_id: string
+  callback_url: string
   currency?: string
   message?: string
-  callback_url: string
+  track_id?: string
+}
+
+export interface Tip {
+  amount_cents: number
+  artist_id: string
+  created_at: string
+  currency: string
+  id: string
+  message?: null | string
+  paid_at?: null | string
+  provider?: null | string
+  provider_pay_id?: null | string
+  sender_id: string
+  status: string
+  track_id?: null | string
 }

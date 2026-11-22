@@ -1,9 +1,10 @@
 import { useRequest } from '@/composables/useRequest'
+
 import {
-  ReputationSummarySchema,
-  TrustTierSchema,
   type ReputationSummary,
+  ReputationSummarySchema,
   type TrustTier,
+  TrustTierSchema,
 } from './types'
 
 export const useReputationApi = () => {
@@ -32,8 +33,8 @@ export const useReputationApi = () => {
   }
 
   return {
-    getUserReputation,
-    getTrustTiers,
     getTopContributors,
+    getTrustTiers,
+    getUserReputation,
   }
 }

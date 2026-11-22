@@ -1,11 +1,17 @@
 import type { PlaybackTrack } from '@/services/api/player'
 
+export function setMediaSessionPlaybackState(state: MediaSessionPlaybackState) {
+  if (!('mediaSession' in navigator)) return
+
+  navigator.mediaSession.playbackState = state
+}
+
 export function updateMediaSession(
   track: PlaybackTrack,
   handlers: {
-    play: () => void
-    pause: () => void
     next?: () => void
+    pause: () => void
+    play: () => void
     previous?: () => void
     seek?: (time: number) => void
   },
@@ -13,18 +19,18 @@ export function updateMediaSession(
   if (!('mediaSession' in navigator)) return
 
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: track.title,
-    artist: track.artistName,
     album: track.albumTitle || '',
+    artist: track.artistName,
     artwork: track.coverUrl
       ? [
           {
-            src: track.coverUrl,
             sizes: '512x512',
+            src: track.coverUrl,
             type: 'image/jpeg',
           },
         ]
       : [],
+    title: track.title,
   })
 
   navigator.mediaSession.setActionHandler('play', handlers.play)
@@ -45,10 +51,4 @@ export function updateMediaSession(
       }
     })
   }
-}
-
-export function setMediaSessionPlaybackState(state: MediaSessionPlaybackState) {
-  if (!('mediaSession' in navigator)) return
-
-  navigator.mediaSession.playbackState = state
 }

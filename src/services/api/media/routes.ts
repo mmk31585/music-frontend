@@ -1,12 +1,15 @@
-import { useRequest } from '@/composables/useRequest'
 import type { AxiosRequestConfig } from 'axios'
+
 import type { UseRequestConfig } from '@/plugins/client/types'
-import { MediaApiRoutes } from './enums'
-import { UploadResponseSchema, type UploadResponse, type Media } from './types'
+
+import { useRequest } from '@/composables/useRequest'
 import { apiReplaceParams } from '@/utils/api-replace-params'
 
+import { MediaApiRoutes } from './enums'
+import { type Media, type UploadResponse, UploadResponseSchema } from './types'
+
 export type UploadFieldName =
-  'artistImage' | 'albumCover' | 'trackCover' | 'trackAudio' | 'playlistCover'
+  'albumCover' | 'artistImage' | 'playlistCover' | 'trackAudio' | 'trackCover'
 
 export const useMediaApi = () => {
   const uploadAdminMedia = async (
@@ -22,8 +25,8 @@ export const useMediaApi = () => {
     return useRequest<UploadResponse>(
       MediaApiRoutes.ADMIN_UPLOAD,
       {
-        method: 'POST',
         data: formData,
+        method: 'POST',
         ...requestConfig,
       },
       {
@@ -51,8 +54,8 @@ export const useMediaApi = () => {
   }
 
   return {
-    uploadAdminMedia,
-    listAdminMedia,
     deleteAdminMedia,
+    listAdminMedia,
+    uploadAdminMedia,
   }
 }

@@ -1,36 +1,39 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
-import { SocialApiRoutes } from './enums'
+
+import { useRequest } from '@/composables/useRequest'
+
 import type {
+  ClubDetailResponse,
+  ListeningParty,
   MusicClub,
   MusicClubMember,
   MusicClubPost,
-  ClubDetailResponse,
-  ListeningParty,
 } from './types'
 
+import { SocialApiRoutes } from './enums'
+
 export interface CreateClubPayload {
-  name: string
-  slug?: string
+  cover_url?: string
   description?: string
   genre?: string
-  cover_url?: string
   is_public?: boolean
   max_members?: number
+  name: string
+  slug?: string
 }
 
 export interface LaunchPartyPayload {
-  title?: string
   description?: string
   is_public?: boolean
+  title?: string
 }
 
 export const createClub = async (data: CreateClubPayload, config?: UseRequestConfig<MusicClub>) => {
-  return useRequest<MusicClub>(SocialApiRoutes.CLUBS, { method: 'POST', data }, config)
+  return useRequest<MusicClub>(SocialApiRoutes.CLUBS, { data, method: 'POST' }, config)
 }
 
 export const listClubs = async (
-  params?: { limit?: number; offset?: number; genre?: string },
+  params?: { genre?: string; limit?: number; offset?: number },
   config?: UseRequestConfig<MusicClub[]>,
 ) => {
   return useRequest<MusicClub[]>(
@@ -63,7 +66,7 @@ export const launchParty = async (
 ) => {
   return useRequest<ListeningParty>(
     SocialApiRoutes.CLUB_LAUNCH_PARTY.replace(':id', id),
-    { method: 'POST', data },
+    { data, method: 'POST' },
     config,
   )
 }

@@ -1,11 +1,11 @@
 export enum RecommendationApiRoutes {
-  POPULAR = '/recommendations/popular',
   BEST = '/recommendations/best',
-  RECENT = '/recommendations/recent',
+  DISCOVER_WEEKLY = '/recommendations/discover-weekly',
   FOR_YOU = '/recommendations/for-you',
   HOME = '/recommendations/home',
   PERSONALIZED = '/recommendations/personalized',
-  DISCOVER_WEEKLY = '/recommendations/discover-weekly',
-  STATS = '/recommendations/stats',
+  POPULAR = '/recommendations/popular',
+  RECENT = '/recommendations/recent',
   SIMILAR = '/recommendations/similar/:trackId',
+  STATS = '/recommendations/stats',
 }

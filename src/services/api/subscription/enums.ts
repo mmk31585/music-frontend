@@ -1,8 +1,8 @@
 export enum SubscriptionApiRoutes {
-  PLANS = '/subscription/plans',
-  ME = '/subscription/me',
-  HISTORY = '/subscription/history',
-  CHECKOUT = '/subscription/checkout',
   CANCEL = '/subscription/cancel',
+  CHECKOUT = '/subscription/checkout',
+  HISTORY = '/subscription/history',
+  ME = '/subscription/me',
   PAYMENTS = '/subscription/payments',
+  PLANS = '/subscription/plans',
 }

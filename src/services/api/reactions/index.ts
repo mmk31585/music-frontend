@@ -1,3 +1,3 @@
 export { ReactionsApiRoutes } from './enums'
-export type * from './types'
 export { useReactionsApi } from './routes'
+export type * from './types'

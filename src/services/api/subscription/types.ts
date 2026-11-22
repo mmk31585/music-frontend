@@ -1,55 +1,55 @@
-export interface Plan {
-  id: string
-  code: string
-  name: string
-  description?: string | null
-  priceCents: number
-  currency: string
-  interval: string
-  isPremium: boolean
-  isActive: boolean
-  available: boolean
-  features: string[]
-}
-
-export interface Subscription {
-  id: string
-  userId: string
-  planId: string
-  plan?: Plan
-  status: string
-  currentPeriodStart: string
-  currentPeriodEnd?: string | null
-  cancelAtPeriodEnd: boolean
-  canceledAt?: string | null
-  createdAt: string
-}
-
-export interface Payment {
-  id: string
-  userId: string
-  subscriptionId?: string | null
-  planId?: string | null
-  amountCents: number
-  currency: string
-  status: string
-  provider?: string | null
-  failureReason?: string | null
-  paidAt?: string | null
-  createdAt: string
-}
-
 export interface CheckoutRequest {
-  planId: string
   callbackUrl?: string
+  planId: string
   provider?: string
 }
 
 export interface CheckoutResponse {
-  message: string
-  available: boolean
-  redirectUrl?: string
   authority?: string
-  subscription?: Subscription
+  available: boolean
+  message: string
   payment?: Payment
+  redirectUrl?: string
+  subscription?: Subscription
+}
+
+export interface Payment {
+  amountCents: number
+  createdAt: string
+  currency: string
+  failureReason?: null | string
+  id: string
+  paidAt?: null | string
+  planId?: null | string
+  provider?: null | string
+  status: string
+  subscriptionId?: null | string
+  userId: string
+}
+
+export interface Plan {
+  available: boolean
+  code: string
+  currency: string
+  description?: null | string
+  features: string[]
+  id: string
+  interval: string
+  isActive: boolean
+  isPremium: boolean
+  name: string
+  priceCents: number
+}
+
+export interface Subscription {
+  cancelAtPeriodEnd: boolean
+  canceledAt?: null | string
+  createdAt: string
+  currentPeriodEnd?: null | string
+  currentPeriodStart: string
+  id: string
+  plan?: Plan
+  planId: string
+  status: string
+  userId: string
 }

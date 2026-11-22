@@ -1,16 +1,19 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
+import type { CreateTipRequest, Tip } from './types'
+
 import { TipsApiRoutes } from './enums'
-import type { Tip, CreateTipRequest } from './types'
 
 export const useTipsApi = () => {
   const createTip = async (
     payload: CreateTipRequest,
-    config?: UseRequestConfig<{ tip: Tip; redirect_url: string }>,
+    config?: UseRequestConfig<{ redirect_url: string; tip: Tip }>,
   ) => {
-    return useRequest<{ tip: Tip; redirect_url: string }>(
+    return useRequest<{ redirect_url: string; tip: Tip }>(
       TipsApiRoutes.CREATE,
-      { method: 'POST', data: payload },
+      { data: payload, method: 'POST' },
       { silent: false, ...config },
     )
   }
@@ -34,5 +37,5 @@ export const useTipsApi = () => {
     )
   }
 
-  return { createTip, listSent, listReceived }
+  return { createTip, listReceived, listSent }
 }

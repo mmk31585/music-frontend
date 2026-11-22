@@ -1,28 +1,33 @@
 import { useRequest } from '@/composables/useRequest'
+
 import {
-  DraftSchema,
-  CoUploaderSchema,
-  UploadSlotStatusSchema,
-  type Draft,
   type CoUploader,
+  CoUploaderSchema,
+  type Draft,
+  DraftSchema,
+  type UploadedFile,
   type UploadSlotStatus,
+  UploadSlotStatusSchema,
 } from './types'
 
 export const useUploadsApi = () => {
   const createDraft = async (filename: string, clubId?: number) => {
     return useRequest<Draft>(
       '/uploads/drafts',
-      { method: 'POST', data: { filename, clubId } },
+      { data: { clubId, filename }, method: 'POST' },
       { schema: DraftSchema, silent: false },
     )
   }
 
-  const uploadDraftFile = async (draftId: string, file: File) => {
+  const uploadDraftFile = async (draftId: string, file: File, coverFile?: File) => {
     const form = new FormData()
     form.append('audio', file)
-    return useRequest<any>(
+    if (coverFile) {
+      form.append('cover', coverFile)
+    }
+    return useRequest<UploadedFile>(
       `/uploads/drafts/${draftId}/file`,
-      { method: 'POST', data: form },
+      { data: form, method: 'POST' },
       { silent: false },
     )
   }
@@ -61,11 +66,11 @@ export const useUploadsApi = () => {
 
   const addCoUploader = async (
     trackId: number,
-    data: { userId: string; role: string; xpSharePercent: number; contributionType?: string },
+    data: { contributionType?: string; role: string; userId: string; xpSharePercent: number },
   ) => {
     return useRequest<CoUploader>(
       `/uploads/co-uploaders/${trackId}`,
-      { method: 'POST', data },
+      { data, method: 'POST' },
       { schema: CoUploaderSchema, silent: false },
     )
   }
@@ -90,21 +95,21 @@ export const useUploadsApi = () => {
   const reviewDraft = async (draftId: string, action: 'accept' | 'reject', notes?: string) => {
     return useRequest<any>(
       `/uploads/review/${draftId}`,
-      { method: 'POST', data: { action, notes } },
+      { data: { action, notes }, method: 'POST' },
       { silent: false },
     )
   }
 
   return {
-    createDraft,
-    uploadDraftFile,
-    getMyDrafts,
-    getDraft,
-    getUploadSlots,
-    getCoUploaders,
     addCoUploader,
-    removeCoUploader,
+    createDraft,
+    getCoUploaders,
+    getDraft,
+    getMyDrafts,
+    getUploadSlots,
     listPendingDrafts,
+    removeCoUploader,
     reviewDraft,
+    uploadDraftFile,
   }
 }

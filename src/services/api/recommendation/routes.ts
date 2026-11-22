@@ -1,15 +1,17 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
 import { RecommendationApiRoutes } from './enums'
 import {
-  RecommendationResponseSchema,
-  HomeFeedResponseSchema,
-  ListeningStatsSchema,
-  DiscoverWeeklyResponseSchema,
-  type RecommendationResponse,
-  type HomeFeedResponse,
-  type ListeningStats,
   type DiscoverWeeklyResponse,
+  DiscoverWeeklyResponseSchema,
+  type HomeFeedResponse,
+  HomeFeedResponseSchema,
+  type ListeningStats,
+  ListeningStatsSchema,
+  type RecommendationResponse,
+  RecommendationResponseSchema,
 } from './types'
 
 export const useRecommendationsApi = () => {
@@ -164,14 +166,14 @@ export const useRecommendationsApi = () => {
   }
 
   return {
-    getPopular,
     getBest,
-    getRecent,
-    getForYou,
-    getSimilar,
-    getHomeFeed,
-    getPersonalized,
     getDiscoverWeekly,
+    getForYou,
+    getHomeFeed,
     getListeningStats,
+    getPersonalized,
+    getPopular,
+    getRecent,
+    getSimilar,
   }
 }

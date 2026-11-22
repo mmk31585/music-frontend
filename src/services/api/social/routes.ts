@@ -1,11 +1,24 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
 import { SocialApiRoutes } from './enums'
 import {
-  FollowersResponseSchema,
-  ActivityFeedResponseSchema,
-  type FollowersResponse,
   type ActivityFeedResponse,
+  ActivityFeedResponseSchema,
+  type ClubDetailResponse,
+  type ClubDiscussion,
+  type ClubDiscussionReply,
+  type CreateClubDiscussionRequest,
+  type CreateClubRequest,
+  type CreateDiscussionRequest,
+  type CreatePartyRequest,
+  type CreateRatingRequest,
+  type CreateRoomRequest,
+  type Discussion,
+  type FollowersResponse,
+  FollowersResponseSchema,
+  type LaunchPartyPayload,
   type ListeningParty,
   type LiveRoom,
   type LiveRoomParticipant,
@@ -13,18 +26,7 @@ import {
   type MusicClub,
   type MusicClubMember,
   type MusicClubPost,
-  type ClubDetailResponse,
-  type Discussion,
-  type ClubDiscussion,
-  type ClubDiscussionReply,
   type TrackRating,
-  type CreatePartyRequest,
-  type CreateRoomRequest,
-  type CreateClubRequest,
-  type CreateDiscussionRequest,
-  type CreateClubDiscussionRequest,
-  type CreateRatingRequest,
-  type LaunchPartyPayload,
 } from './types'
 
 export const useSocialApi = () => {
@@ -80,7 +82,7 @@ export const useSocialApi = () => {
   }
 
   const getFeed = async (
-    params?: { user_id?: string; limit?: number; offset?: number; types?: string },
+    params?: { limit?: number; offset?: number; types?: string; user_id?: string },
     config?: UseRequestConfig<ActivityFeedResponse>,
   ) => {
     return useRequest<ActivityFeedResponse>(
@@ -107,7 +109,7 @@ export const useSocialApi = () => {
     data: CreatePartyRequest,
     config?: UseRequestConfig<ListeningParty>,
   ) => {
-    return useRequest<ListeningParty>(SocialApiRoutes.PARTIES, { method: 'POST', data }, config)
+    return useRequest<ListeningParty>(SocialApiRoutes.PARTIES, { data, method: 'POST' }, config)
   }
 
   const getParty = async (id: string, config?: UseRequestConfig<ListeningParty>) => {
@@ -126,7 +128,7 @@ export const useSocialApi = () => {
   ) => {
     return useRequest<void>(
       SocialApiRoutes.PARTY_STATUS.replace(':id', id),
-      { method: 'PUT', data: trackId ? { status, track_id: trackId } : { status } },
+      { data: trackId ? { status, track_id: trackId } : { status }, method: 'PUT' },
       config,
     )
   }
@@ -161,7 +163,7 @@ export const useSocialApi = () => {
   }
 
   const createRoom = async (data: CreateRoomRequest, config?: UseRequestConfig<LiveRoom>) => {
-    return useRequest<LiveRoom>(SocialApiRoutes.ROOMS, { method: 'POST', data }, config)
+    return useRequest<LiveRoom>(SocialApiRoutes.ROOMS, { data, method: 'POST' }, config)
   }
 
   const getRoom = async (id: string, config?: UseRequestConfig<LiveRoom>) => {
@@ -202,7 +204,7 @@ export const useSocialApi = () => {
   const addToRoomQueue = async (id: string, trackId: string, config?: UseRequestConfig<void>) => {
     return useRequest<void>(
       SocialApiRoutes.ROOM_QUEUE.replace(':id', id),
-      { method: 'POST', data: { track_id: trackId } },
+      { data: { track_id: trackId }, method: 'POST' },
       config,
     )
   }
@@ -218,7 +220,7 @@ export const useSocialApi = () => {
   // --- Music Clubs (Phase 5) ---
 
   const listClubs = async (
-    params?: { limit?: number; offset?: number; genre?: string },
+    params?: { genre?: string; limit?: number; offset?: number },
     config?: UseRequestConfig<MusicClub[]>,
   ) => {
     return useRequest<MusicClub[]>(
@@ -240,7 +242,7 @@ export const useSocialApi = () => {
   }
 
   const createClub = async (data: CreateClubRequest, config?: UseRequestConfig<MusicClub>) => {
-    return useRequest<MusicClub>(SocialApiRoutes.CLUBS, { method: 'POST', data }, config)
+    return useRequest<MusicClub>(SocialApiRoutes.CLUBS, { data, method: 'POST' }, config)
   }
 
   const getClub = async (id: string, config?: UseRequestConfig<MusicClub>) => {
@@ -282,7 +284,7 @@ export const useSocialApi = () => {
   ) => {
     return useRequest<ListeningParty>(
       SocialApiRoutes.CLUB_LAUNCH_PARTY.replace(':id', id),
-      { method: 'POST', data },
+      { data, method: 'POST' },
       config,
     )
   }
@@ -314,7 +316,7 @@ export const useSocialApi = () => {
   ) => {
     return useRequest<MusicClubPost>(
       SocialApiRoutes.CLUB_POSTS.replace(':id', id),
-      { method: 'POST', data: { content } },
+      { data: { content }, method: 'POST' },
       config,
     )
   }
@@ -322,7 +324,7 @@ export const useSocialApi = () => {
   // --- Discussions ---
 
   const getDiscussions = async (
-    params: { target_type: string; target_id: string; limit?: number; offset?: number },
+    params: { limit?: number; offset?: number; target_id: string; target_type: string },
     config?: UseRequestConfig<Discussion[]>,
   ) => {
     return useRequest<Discussion[]>(
@@ -336,7 +338,7 @@ export const useSocialApi = () => {
     data: CreateDiscussionRequest,
     config?: UseRequestConfig<Discussion>,
   ) => {
-    return useRequest<Discussion>(SocialApiRoutes.DISCUSSIONS, { method: 'POST', data }, config)
+    return useRequest<Discussion>(SocialApiRoutes.DISCUSSIONS, { data, method: 'POST' }, config)
   }
 
   const getDiscussionReplies = async (id: string, config?: UseRequestConfig<Discussion[]>) => {
@@ -368,7 +370,7 @@ export const useSocialApi = () => {
   ) => {
     return useRequest<ClubDiscussion>(
       SocialApiRoutes.CLUB_DISCUSSIONS.replace(':clubId', clubId),
-      { method: 'POST', data },
+      { data, method: 'POST' },
       config,
     )
   }
@@ -399,7 +401,7 @@ export const useSocialApi = () => {
   ) => {
     return useRequest<ClubDiscussionReply>(
       SocialApiRoutes.CLUB_DISCUSSION_REPLIES.replace(':id', discussionId),
-      { method: 'POST', data },
+      { data, method: 'POST' },
       config,
     )
   }
@@ -433,7 +435,7 @@ export const useSocialApi = () => {
     data: CreateRatingRequest,
     config?: UseRequestConfig<TrackRating>,
   ) => {
-    return useRequest<TrackRating>(SocialApiRoutes.RATINGS, { method: 'POST', data }, config)
+    return useRequest<TrackRating>(SocialApiRoutes.RATINGS, { data, method: 'POST' }, config)
   }
 
   const getTrackRatings = async (trackId: string, config?: UseRequestConfig<TrackRating[]>) => {
@@ -445,48 +447,48 @@ export const useSocialApi = () => {
   }
 
   return {
-    follow,
-    unfollow,
-    getFollowers,
-    getFollowing,
-    isFollowing,
-    getFeed,
-    listParties,
-    createParty,
-    getParty,
-    updatePartyStatus,
-    joinParty,
-    leaveParty,
-    listRooms,
-    createRoom,
-    getRoom,
-    joinRoom,
-    leaveRoom,
-    getRoomParticipants,
     addToRoomQueue,
-    getRoomQueue,
-    listClubs,
-    listClubsWithGenre,
     createClub,
-    getClub,
-    getClubDetail,
-    joinClub,
-    leaveClub,
-    launchParty,
-    getClubMembers,
-    getClubPosts,
-    createClubPost,
-    getDiscussions,
-    createDiscussion,
-    getDiscussionReplies,
-    listClubDiscussions,
     createClubDiscussion,
-    getClubDiscussion,
-    getClubDiscussionReplies,
     createClubDiscussionReply,
+    createClubPost,
+    createDiscussion,
+    createParty,
+    createRating,
+    createRoom,
     deleteClubDiscussion,
     deleteClubDiscussionReply,
-    createRating,
+    follow,
+    getClub,
+    getClubDetail,
+    getClubDiscussion,
+    getClubDiscussionReplies,
+    getClubMembers,
+    getClubPosts,
+    getDiscussionReplies,
+    getDiscussions,
+    getFeed,
+    getFollowers,
+    getFollowing,
+    getParty,
+    getRoom,
+    getRoomParticipants,
+    getRoomQueue,
     getTrackRatings,
+    isFollowing,
+    joinClub,
+    joinParty,
+    joinRoom,
+    launchParty,
+    leaveClub,
+    leaveParty,
+    leaveRoom,
+    listClubDiscussions,
+    listClubs,
+    listClubsWithGenre,
+    listParties,
+    listRooms,
+    unfollow,
+    updatePartyStatus,
   }
 }

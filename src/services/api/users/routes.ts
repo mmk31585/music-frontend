@@ -1,7 +1,9 @@
 import { useRequest } from '@/composables/useRequest'
 import { apiReplaceParams } from '@/utils/api-replace-params'
-import { UserApiRoutes } from './enums'
+
 import type { UserProps } from './types'
+
+import { UserApiRoutes } from './enums'
 
 export const useUserApi = () => {
   const getPublicUserProfile = async (id: string) => {

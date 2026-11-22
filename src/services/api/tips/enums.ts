@@ -1,6 +1,6 @@
 export enum TipsApiRoutes {
-  CREATE = '/tips',
   CALLBACK = '/tips/callback/:id',
-  SENT = '/tips/sent',
+  CREATE = '/tips',
   RECEIVED = '/tips/received/:artist_id',
+  SENT = '/tips/sent',
 }

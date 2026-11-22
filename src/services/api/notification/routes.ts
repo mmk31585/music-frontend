@@ -1,31 +1,18 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
 import { NotificationApiRoutes } from './enums'
 
 export const NotificationType = {
-  Welcome: 'welcome',
-  SubscriptionPurchased: 'subscription_purchased',
-  PlaylistCreated: 'playlist_created',
   ArtistPublishedTrack: 'artist_published_track',
+  PlaylistCreated: 'playlist_created',
   PlaylistShared: 'playlist_shared',
+  SubscriptionPurchased: 'subscription_purchased',
   SubscriptionRenewed: 'subscription_renewed',
   UserFollowed: 'user_followed',
+  Welcome: 'welcome',
 } as const
-
-export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]
-
-export interface NotificationResponse {
-  id: string
-  type: string
-  title: string
-  body: string
-  entityType?: string | null
-  entityId?: string | null
-  payload?: Record<string, any>
-  isRead: boolean
-  readAt?: string | null
-  createdAt: string
-}
 
 export interface ListNotificationsResponse {
   notifications: NotificationResponse[]
@@ -35,6 +22,21 @@ export interface ListNotificationsResponse {
 export interface MarkReadResponse {
   message: string
 }
+
+export interface NotificationResponse {
+  body: string
+  createdAt: string
+  entityId?: null | string
+  entityType?: null | string
+  id: string
+  isRead: boolean
+  payload?: Record<string, any>
+  readAt?: null | string
+  title: string
+  type: string
+}
+
+export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType]
 
 export const useNotificationApi = () => {
   const getNotifications = async (
@@ -65,7 +67,7 @@ export const useNotificationApi = () => {
     )
   }
 
-  return { getNotifications, markRead, markAllRead }
+  return { getNotifications, markAllRead, markRead }
 }
 
 // Legacy standalone functions — prefer useNotificationApi
@@ -79,20 +81,20 @@ export async function getNotificationsLegacy(
   return res.json()
 }
 
-export async function markReadLegacy(id: string): Promise<MarkReadResponse> {
-  const res = await fetch(`/api/v1/notifications/${id}/read`, {
-    method: 'POST',
+export async function markAllReadLegacy(): Promise<MarkReadResponse> {
+  const res = await fetch('/api/v1/notifications/read-all', {
     credentials: 'include',
+    method: 'POST',
   })
-  if (!res.ok) throw new Error('Failed to mark notification as read')
+  if (!res.ok) throw new Error('Failed to mark all as read')
   return res.json()
 }
 
-export async function markAllReadLegacy(): Promise<MarkReadResponse> {
-  const res = await fetch('/api/v1/notifications/read-all', {
-    method: 'POST',
+export async function markReadLegacy(id: string): Promise<MarkReadResponse> {
+  const res = await fetch(`/api/v1/notifications/${id}/read`, {
     credentials: 'include',
+    method: 'POST',
   })
-  if (!res.ok) throw new Error('Failed to mark all as read')
+  if (!res.ok) throw new Error('Failed to mark notification as read')
   return res.json()
 }

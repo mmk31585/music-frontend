@@ -1,24 +1,24 @@
 import { z } from 'zod'
 
 export const PermissionSchema = z.object({
-  id: z.number(),
-  slug: z.string(),
   category: z.string(),
-  label: z.string(),
   description: z.string().optional(),
+  id: z.number(),
+  label: z.string(),
+  slug: z.string(),
 })
 
 export type Permission = z.infer<typeof PermissionSchema>
 
 export const RoleSchema = z.object({
-  id: z.number(),
-  slug: z.string(),
-  label: z.string(),
+  createdAt: z.string(),
   description: z.string().optional(),
   hierarchyLevel: z.number(),
-  isSystemRole: z.boolean(),
+  id: z.number(),
   isActive: z.boolean(),
-  createdAt: z.string(),
+  isSystemRole: z.boolean(),
+  label: z.string(),
+  slug: z.string(),
   updatedAt: z.string().optional().default(''),
 })
 
@@ -31,10 +31,10 @@ export const RoleWithPermissionsSchema = RoleSchema.extend({
 export type RoleWithPermissions = z.infer<typeof RoleWithPermissionsSchema>
 
 export const UserAccessSchema = z.object({
-  userId: z.string(),
-  roleSlug: z.string(),
-  roleLevel: z.number(),
   permissions: z.array(z.string()),
+  roleLevel: z.number(),
+  roleSlug: z.string(),
+  userId: z.string(),
 })
 
 export type UserAccess = z.infer<typeof UserAccessSchema>
@@ -47,15 +47,15 @@ export const CheckPermissionResponseSchema = z.object({
 export type CheckPermissionResponse = z.infer<typeof CheckPermissionResponseSchema>
 
 export const UserPermissionOverrideSchema = z.object({
+  expiresAt: z.string().optional(),
+  granted: z.boolean(),
+  grantedAt: z.string(),
+  grantedBy: z.string().optional(),
   id: z.number(),
-  userId: z.string(),
   permissionId: z.number(),
   permSlug: z.string(),
-  granted: z.boolean(),
   reason: z.string().optional(),
-  grantedBy: z.string().optional(),
-  grantedAt: z.string(),
-  expiresAt: z.string().optional(),
+  userId: z.string(),
 })
 
 export type UserPermissionOverride = z.infer<typeof UserPermissionOverrideSchema>

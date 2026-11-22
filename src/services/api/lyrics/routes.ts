@@ -1,16 +1,18 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
 import { LyricsApiRoutes } from './enums'
 import {
-  LyricsSchema,
-  type Lyrics,
   type CreateLyricsPayload,
+  type Lyrics,
+  LyricsSchema,
   type UpdateLyricsPayload,
 } from './types'
 
 export const useLyricsApi = () => {
   const getTrackLyrics = async (
-    trackId: string | number,
+    trackId: number | string,
     lang?: string,
     config?: UseRequestConfig<Lyrics>,
   ) => {
@@ -28,7 +30,7 @@ export const useLyricsApi = () => {
   }
 
   const getLyricsByTrackID = async (
-    trackId: string | number,
+    trackId: number | string,
     config?: UseRequestConfig<Lyrics[]>,
   ) => {
     return useRequest<Lyrics, true>(
@@ -49,8 +51,8 @@ export const useLyricsApi = () => {
     return useRequest<Lyrics>(
       LyricsApiRoutes.ADMIN_CREATE,
       {
-        method: 'POST',
         data: payload,
+        method: 'POST',
       },
       {
         schema: LyricsSchema,
@@ -61,15 +63,15 @@ export const useLyricsApi = () => {
   }
 
   const adminUpdateLyrics = async (
-    id: string | number,
+    id: number | string,
     payload: UpdateLyricsPayload,
     config?: UseRequestConfig<Lyrics>,
   ) => {
     return useRequest<Lyrics>(
       LyricsApiRoutes.ADMIN_UPDATE.replace(':id', String(id)),
       {
-        method: 'PUT',
         data: payload,
+        method: 'PUT',
       },
       {
         schema: LyricsSchema,
@@ -79,7 +81,7 @@ export const useLyricsApi = () => {
     )
   }
 
-  const fetchLrcLyrics = async (trackId: string | number, config?: UseRequestConfig<Lyrics>) => {
+  const fetchLrcLyrics = async (trackId: number | string, config?: UseRequestConfig<Lyrics>) => {
     return useRequest<Lyrics>(
       LyricsApiRoutes.ADMIN_FETCH_LRC.replace(':trackId', String(trackId)),
       { method: 'POST' },
@@ -101,14 +103,14 @@ export const useLyricsApi = () => {
    * - `ai` — AI generation enqueued (poll track lyrics after ~30s)
    * - `none` — neither source had results
    */
-  const fetchOrGenerateLyrics = async (trackId: string | number, config?: UseRequestConfig) => {
+  const fetchOrGenerateLyrics = async (trackId: number | string, config?: UseRequestConfig) => {
     return useRequest<{
-      success: boolean
-      source: 'lrclib' | 'openrouter' | 'ai' | 'none'
       data?: Lyrics
       job_id?: string
-      track_id?: string
       message?: string
+      source: 'ai' | 'lrclib' | 'none' | 'openrouter'
+      success: boolean
+      track_id?: string
     }>(
       LyricsApiRoutes.ADMIN_FETCH_OR_GENERATE.replace(':trackId', String(trackId)),
       { method: 'POST' },
@@ -123,25 +125,25 @@ export const useLyricsApi = () => {
    * Polls the AI lyrics generation status for a track.
    * Returns progress info while AI is working, or completed lyrics when done.
    */
-  const aiStatus = async (trackId: string | number, config?: UseRequestConfig) => {
+  const aiStatus = async (trackId: number | string, config?: UseRequestConfig) => {
     return useRequest<{
-      success: boolean
-      status:
-        | 'queued'
-        | 'downloading'
-        | 'transcribing'
-        | 'formatting'
-        | 'callback_pending'
-        | 'completed'
-        | 'failed'
-        | 'not_found'
-        | 'unavailable'
-      source?: string
-      lyrics?: Lyrics
       job_id?: string
-      track_id?: string
+      lyrics?: Lyrics
       message?: string
       progress_pct?: number
+      source?: string
+      status:
+        | 'callback_pending'
+        | 'completed'
+        | 'downloading'
+        | 'failed'
+        | 'formatting'
+        | 'not_found'
+        | 'queued'
+        | 'transcribing'
+        | 'unavailable'
+      success: boolean
+      track_id?: string
     }>(
       LyricsApiRoutes.ADMIN_AI_STATUS.replace(':trackId', String(trackId)),
       { method: 'GET' },
@@ -152,7 +154,7 @@ export const useLyricsApi = () => {
     )
   }
 
-  const adminDeleteLyrics = async (id: string | number, config?: UseRequestConfig<void>) => {
+  const adminDeleteLyrics = async (id: number | string, config?: UseRequestConfig<void>) => {
     return useRequest<void>(
       LyricsApiRoutes.ADMIN_DELETE.replace(':id', String(id)),
       { method: 'DELETE' },
@@ -169,21 +171,21 @@ export const useLyricsApi = () => {
    */
   const syncWithAI = async (
     payload: {
-      track_id: string
-      plain_text: string
-      track_title?: string
       artist_name?: string
+      plain_text: string
+      track_id: string
+      track_title?: string
     },
     config?: UseRequestConfig,
   ) => {
     return useRequest<{
-      success: boolean
-      source: 'openrouter' | 'none'
       data?: Lyrics
       message?: string
+      source: 'none' | 'openrouter'
+      success: boolean
     }>(
       LyricsApiRoutes.ADMIN_SYNC_AI,
-      { method: 'POST', data: payload, timeout: 180000 }, // 3min for slow AI models
+      { data: payload, method: 'POST', timeout: 180000 }, // 3min for slow AI models
       {
         silent: false,
         ...config,
@@ -197,25 +199,25 @@ export const useLyricsApi = () => {
    */
   const reviewWithAI = async (
     payload: {
-      track_id: string
-      existing_lrc: string
-      track_title?: string
       artist_name?: string
+      existing_lrc: string
+      track_id: string
+      track_title?: string
     },
     config?: UseRequestConfig,
   ) => {
     return useRequest<{
-      success: boolean
-      source: 'openrouter' | 'none'
-      language?: string
       data?: {
         content: string
         type: string
       }
+      language?: string
       message?: string
+      source: 'none' | 'openrouter'
+      success: boolean
     }>(
       LyricsApiRoutes.ADMIN_REVIEW_AI,
-      { method: 'POST', data: payload, timeout: 180000 }, // 3min for slow AI models
+      { data: payload, method: 'POST', timeout: 180000 }, // 3min for slow AI models
       {
         silent: false,
         ...config,
@@ -224,15 +226,15 @@ export const useLyricsApi = () => {
   }
 
   return {
-    getTrackLyrics,
-    getLyricsByTrackID,
     adminCreateLyrics,
+    adminDeleteLyrics,
+    adminUpdateLyrics,
+    aiStatus,
     fetchLrcLyrics,
     fetchOrGenerateLyrics,
-    syncWithAI,
+    getLyricsByTrackID,
+    getTrackLyrics,
     reviewWithAI,
-    aiStatus,
-    adminUpdateLyrics,
-    adminDeleteLyrics,
+    syncWithAI,
   }
 }

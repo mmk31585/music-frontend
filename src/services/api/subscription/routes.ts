@@ -1,7 +1,10 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
+import type { CheckoutRequest, CheckoutResponse, Payment, Plan, Subscription } from './types'
+
 import { SubscriptionApiRoutes } from './enums'
-import type { Plan, Subscription, Payment, CheckoutRequest, CheckoutResponse } from './types'
 
 export const useSubscriptionApi = () => {
   const listPlans = async (config?: UseRequestConfig<{ plans: Plan[] }>) => {
@@ -36,7 +39,7 @@ export const useSubscriptionApi = () => {
   ) => {
     return useRequest<CheckoutResponse>(
       SubscriptionApiRoutes.CHECKOUT,
-      { method: 'POST', data: payload },
+      { data: payload, method: 'POST' },
       { silent: false, ...config },
     )
   }
@@ -57,5 +60,5 @@ export const useSubscriptionApi = () => {
     )
   }
 
-  return { listPlans, currentSubscription, listSubscriptions, checkout, cancel, listPayments }
+  return { cancel, checkout, currentSubscription, listPayments, listPlans, listSubscriptions }
 }

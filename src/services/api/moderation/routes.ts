@@ -1,9 +1,11 @@
-import { useRequest } from '@/composables/useRequest'
 import type { UseRequestConfig } from '@/plugins/client/types'
+
+import { useRequest } from '@/composables/useRequest'
+
 import { ModerationApiRoutes } from './enums'
 import {
-  type ContentReport,
   type ContentFlag,
+  type ContentReport,
   type ModerationAction,
   type ModerationStats,
 } from './types'
@@ -11,16 +13,16 @@ import {
 export const useModerationApi = () => {
   const reportContent = async (
     payload: {
+      description?: null | string
+      reason: string
       target_id: string
       target_type: string
-      reason: string
-      description?: string | null
     },
     config?: UseRequestConfig<void>,
   ) => {
     return useRequest<void>(
       ModerationApiRoutes.REPORT,
-      { method: 'POST', data: payload },
+      { data: payload, method: 'POST' },
       { silent: true, ...config },
     )
   }
@@ -86,29 +88,29 @@ export const useModerationApi = () => {
   ) => {
     return useRequest<void>(
       ModerationApiRoutes.BULK,
-      { method: 'POST', data: { ids, action, note } },
+      { data: { action, ids, note }, method: 'POST' },
       { silent: false, ...config },
     )
   }
 
   const flagContent = async (
     payload: {
+      expires_in_hours?: number
+      flag_type: string
       target_id: string
       target_type: string
-      flag_type: string
-      expires_in_hours?: number
     },
     config?: UseRequestConfig<void>,
   ) => {
     return useRequest<void>(
       ModerationApiRoutes.FLAG,
-      { method: 'POST', data: payload },
+      { data: payload, method: 'POST' },
       { silent: true, ...config },
     )
   }
 
   const getFlags = async (
-    params?: { limit?: number; offset?: number; expired?: boolean },
+    params?: { expired?: boolean; limit?: number; offset?: number },
     config?: UseRequestConfig<{ items: ContentFlag[]; limit: number; offset: number }>,
   ) => {
     return useRequest<{ items: ContentFlag[]; limit: number; offset: number }>(
@@ -127,7 +129,7 @@ export const useModerationApi = () => {
   }
 
   const getActions = async (
-    params?: { report_id?: string; limit?: number; offset?: number },
+    params?: { limit?: number; offset?: number; report_id?: string },
     config?: UseRequestConfig<{ items: ModerationAction[]; limit: number; offset: number }>,
   ) => {
     return useRequest<{ items: ModerationAction[]; limit: number; offset: number }>(
@@ -138,15 +140,15 @@ export const useModerationApi = () => {
   }
 
   return {
-    reportContent,
-    getPendingReports,
-    getReportsByStatus,
-    getReportDetail,
-    resolveReport,
     bulkAction,
     flagContent,
-    getFlags,
-    getStats,
     getActions,
+    getFlags,
+    getPendingReports,
+    getReportDetail,
+    getReportsByStatus,
+    getStats,
+    reportContent,
+    resolveReport,
   }
 }
