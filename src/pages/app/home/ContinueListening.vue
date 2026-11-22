@@ -32,7 +32,7 @@
         v-for="(item, i) in items"
         :key="item.id"
         type="button"
-        class="group focus-visible:ring-spotify flex items-center gap-3 rounded-xl border border-white/[3%] bg-white/[2%] p-2 text-left transition hover:border-white/[8%] hover:bg-white/[6%] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
+        class="group focus-visible:ring-spotify flex items-center gap-3 rounded-xl border border-white/3 bg-white/2 p-2 text-left transition hover:border-white/8 hover:bg-white/6 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden"
         :style="{ transitionDelay: `${i * 40}ms` }"
         @click="$emit('play', item)"
         @contextmenu.prevent="openContextMenu($event, item)"
@@ -93,10 +93,12 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { RecommendationTrack } from '@/services/api/recommendation/types'
+
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
-import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
+import type { RecommendationTrack } from '@/services/api/recommendation/types'
+
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 
 defineProps<{
   items: RecommendationTrack[]
@@ -110,7 +112,7 @@ defineEmits<{
 const menuVisible = ref(false)
 const menuX = ref(0)
 const menuY = ref(0)
-const contextTrack = ref<TrackContextItem | null>(null)
+const contextTrack = ref<null | TrackContextItem>(null)
 
 function openContextMenu(e: MouseEvent, item: RecommendationTrack) {
   menuX.value = e.clientX
@@ -119,5 +121,5 @@ function openContextMenu(e: MouseEvent, item: RecommendationTrack) {
   menuVisible.value = true
 }
 
-const { sections, header, accentColor } = useTrackContextMenu(computed(() => contextTrack.value))
+const { accentColor, header, sections } = useTrackContextMenu(computed(() => contextTrack.value))
 </script>

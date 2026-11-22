@@ -58,25 +58,25 @@
 import { Headphones } from 'lucide-vue-next'
 const cards = [
   {
-    title: 'Popular Tracks',
     description: 'The most played tracks across the catalog.',
-    to: '/recommendations/popular',
     icon: 'pi pi-chart-line',
     iconClass: 'bg-spotify/20 text-spotify',
+    title: 'Popular Tracks',
+    to: '/recommendations/popular',
   },
   {
-    title: 'Best Tracks',
     description: 'Curated high-quality tracks for the best listening session.',
-    to: '/recommendations/best',
     icon: 'pi pi-star',
     iconClass: 'bg-yellow-400/20 text-yellow-300',
+    title: 'Best Tracks',
+    to: '/recommendations/best',
   },
   {
-    title: 'Recently Added',
     description: 'Fresh tracks recently added to the platform.',
-    to: '/recommendations/recent',
     icon: 'pi pi-clock',
     iconClass: 'bg-sky-400/20 text-sky-300',
+    title: 'Recently Added',
+    to: '/recommendations/recent',
   },
 ]
 </script>

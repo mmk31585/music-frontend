@@ -4,9 +4,7 @@
     <div class="relative overflow-hidden rounded-2xl p-8 md:p-10">
       <div class="pointer-events-none absolute inset-0" aria-hidden="true">
         <div class="bg-spotify/8 absolute -top-40 -right-40 h-125 w-125 rounded-full" />
-        <div
-          class="bg-aurora-purple/6 absolute -bottom-20 -left-20 h-75 w-75 rounded-full"
-        />
+        <div class="bg-aurora-purple/6 absolute -bottom-20 -left-20 h-75 w-75 rounded-full" />
         <div class="absolute inset-0 bg-linear-to-br from-black/40 via-transparent to-black/60" />
       </div>
 
@@ -302,18 +300,20 @@
 
 <script setup lang="ts">
 import { Building2, Clock, Megaphone, Music, Users } from 'lucide-vue-next'
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+
+import type { Discussion, ListeningParty, LiveRoom, MusicClub } from '@/services/api/social'
+
+import ActivityItem from '@/components/music/ActivityItem.vue'
+import CreateWizard from '@/components/social/CreateWizard.vue'
+import DiscussionThread from '@/components/social/DiscussionThread.vue'
 import { useAppToast } from '@/composables/useAppToast'
-import { useSocialApi } from '@/services/api/social'
 import { usePlayerApi } from '@/services/api/player'
+import { useSocialApi } from '@/services/api/social'
 import { useUserApi } from '@/services/api/users'
 import { useUserAuthStore } from '@/stores'
 import { usePlayerStore } from '@/stores/player'
-import type { ListeningParty, LiveRoom, MusicClub, Discussion } from '@/services/api/social'
-import DiscussionThread from '@/components/social/DiscussionThread.vue'
-import CreateWizard from '@/components/social/CreateWizard.vue'
-import ActivityItem from '@/components/music/ActivityItem.vue'
 
 const router = useRouter()
 const toast = useAppToast()
@@ -333,12 +333,12 @@ const myClubs = ref<MusicClub[]>([])
 const discussions = ref<Discussion[]>([])
 const activities = ref<any[]>([])
 const userNames = ref<Record<string, string>>({})
-const userAvatars = ref<Record<string, string | null>>({})
+const userAvatars = ref<Record<string, null | string>>({})
 const trackNames = ref<Record<string, string>>({})
 
 // Create wizard state
 const showCreateWizard = ref(false)
-const createEntityType = ref<'party' | 'room' | 'club'>('party')
+const createEntityType = ref<'club' | 'party' | 'room'>('party')
 
 // Computed
 const currentTrack = computed(() => playerStore.currentTrack)
@@ -364,6 +364,20 @@ const visibleActivities = computed(() => {
 
 // ── Data fetching ──
 
+function closeCreateWizard() {
+  showCreateWizard.value = false
+}
+
+async function fetchTrackName(trackId: string) {
+  if (trackId! || trackNames.value[trackId]) return
+  try {
+    const track = await playerApi.getPlaybackTrack(trackId)
+    trackNames.value[trackId] = `${track.artistName} - ${track.title}`
+  } catch {
+    trackNames.value[trackId] = trackId.slice(0, 12)
+  }
+}
+
 async function fetchUserName(userId: string) {
   if (userNames.value[userId]) return
   try {
@@ -376,14 +390,63 @@ async function fetchUserName(userId: string) {
   }
 }
 
-async function fetchTrackName(trackId: string) {
-  if (trackId! || trackNames.value[trackId]) return
-  try {
-    const track = await playerApi.getPlaybackTrack(trackId)
-    trackNames.value[trackId] = `${track.artistName} - ${track.title}`
-  } catch {
-    trackNames.value[trackId] = trackId.slice(0, 12)
+// ── Actions ──
+
+function handleActivityAction(item: any) {
+  if (item.actionType === 'party' && item.targetUrl) {
+    router.push(item.targetUrl)
+  } else if (item.actionType === 'room' && item.targetUrl) {
+    router.push(item.targetUrl)
   }
+}
+
+function handleCreated(id: string, type: string) {
+  toast.success(`${type === 'party' ? 'Party' : type === 'room' ? 'Room' : 'Club'} created!`)
+  loadData()
+  if (type === 'party') router.push(`/social/parties/${id}`)
+  else if (type === 'room') router.push(`/social/rooms/${id}`)
+  else router.push(`/social/clubs/${id}`)
+}
+
+async function handleCreateDiscussion(content: string, parentId?: string) {
+  discussionPosting.value = true
+  try {
+    await api.createDiscussion({
+      content,
+      parent_id: parentId,
+      target_id: '0',
+      target_type: 'track',
+    })
+    toast.success(parentId ? 'Reply posted!' : 'Comment posted!')
+  } catch (err: any) {
+    toast.apiError(err, 'Failed to post')
+  } finally {
+    discussionPosting.value = false
+  }
+}
+
+async function handleJoinParty(id: string) {
+  try {
+    await api.joinParty(id)
+    toast.success('Joined party!')
+    router.push(`/social/parties/${id}`)
+  } catch (err: any) {
+    toast.apiError(err, 'Failed to join party')
+  }
+}
+
+async function handleJoinRoom(id: string) {
+  try {
+    await api.joinRoom(id)
+    toast.success('Joined room!')
+    router.push(`/social/rooms/${id}`)
+  } catch (err: any) {
+    toast.apiError(err, 'Failed to join room')
+  }
+}
+
+function handleReplyDiscussion(_discussionId: string) {
+  // opens reply input — DiscussionThread handles it internally
 }
 
 async function loadData() {
@@ -429,82 +492,19 @@ async function loadData() {
   loading.value = false
 }
 
-// ── Actions ──
-
-function openCreateWizard(type: 'party' | 'room' | 'club') {
+function openCreateWizard(type: 'club' | 'party' | 'room') {
   createEntityType.value = type
   showCreateWizard.value = true
-}
-
-function closeCreateWizard() {
-  showCreateWizard.value = false
-}
-
-function handleCreated(id: string, type: string) {
-  toast.success(`${type === 'party' ? 'Party' : type === 'room' ? 'Room' : 'Club'} created!`)
-  loadData()
-  if (type === 'party') router.push(`/social/parties/${id}`)
-  else if (type === 'room') router.push(`/social/rooms/${id}`)
-  else router.push(`/social/clubs/${id}`)
-}
-
-function startPartyFromTrack() {
-  if (currentTrack.value) {
-    createEntityType.value = 'party'
-    showCreateWizard.value = true
-  }
 }
 
 function showAllActivities() {
   activities.value = [...activities.value]
 }
 
-async function handleJoinParty(id: string) {
-  try {
-    await api.joinParty(id)
-    toast.success('Joined party!')
-    router.push(`/social/parties/${id}`)
-  } catch (err: any) {
-    toast.apiError(err, 'Failed to join party')
-  }
-}
-
-async function handleJoinRoom(id: string) {
-  try {
-    await api.joinRoom(id)
-    toast.success('Joined room!')
-    router.push(`/social/rooms/${id}`)
-  } catch (err: any) {
-    toast.apiError(err, 'Failed to join room')
-  }
-}
-
-async function handleCreateDiscussion(content: string, parentId?: string) {
-  discussionPosting.value = true
-  try {
-    await api.createDiscussion({
-      target_type: 'track',
-      target_id: '0',
-      content,
-      parent_id: parentId,
-    })
-    toast.success(parentId ? 'Reply posted!' : 'Comment posted!')
-  } catch (err: any) {
-    toast.apiError(err, 'Failed to post')
-  } finally {
-    discussionPosting.value = false
-  }
-}
-
-function handleReplyDiscussion(_discussionId: string) {
-  // opens reply input — DiscussionThread handles it internally
-}
-
-function handleActivityAction(item: any) {
-  if (item.actionType === 'party' && item.targetUrl) {
-    router.push(item.targetUrl)
-  } else if (item.actionType === 'room' && item.targetUrl) {
-    router.push(item.targetUrl)
+function startPartyFromTrack() {
+  if (currentTrack.value) {
+    createEntityType.value = 'party'
+    showCreateWizard.value = true
   }
 }
 

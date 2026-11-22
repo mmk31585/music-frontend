@@ -263,26 +263,28 @@
 
 <script setup lang="ts">
 import { AlertCircle, Forward, RefreshCw } from 'lucide-vue-next'
-import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import type { Track } from '@/services/api/catalog/tracks'
+import type { LiveRoom } from '@/services/api/social'
+
 import { SkeletonLoader } from '@/components/common'
-import { useSocialApi } from '@/services/api/social'
-import { usePlayerStore } from '@/stores/player'
-import { useUserAuthStore } from '@/stores'
-import { wsClient } from '@/services/socket'
-import { useAppToast } from '@/composables/useAppToast'
 import {
-  TrackPickerDialog,
-  RoomNowPlayingHero,
-  RoomQueueList,
+  HandRaiseQueue,
   LiveRoomStage,
   RaiseHandButton,
-  HandRaiseQueue,
+  RoomNowPlayingHero,
+  RoomQueueList,
+  TrackPickerDialog,
 } from '@/components/social'
 import { useRoomQueueSocket } from '@/composables/social/useRoomQueueSocket'
 import { useStageSocket } from '@/composables/social/useStageSocket'
-import type { LiveRoom } from '@/services/api/social'
-import type { Track } from '@/services/api/catalog/tracks'
+import { useAppToast } from '@/composables/useAppToast'
+import { useSocialApi } from '@/services/api/social'
+import { wsClient } from '@/services/socket'
+import { useUserAuthStore } from '@/stores'
+import { usePlayerStore } from '@/stores/player'
 
 const router = useRouter()
 const route = useRoute()
@@ -300,7 +302,7 @@ const room = ref<LiveRoom | null>(null)
 const showTrackPicker = ref(false)
 const showLeaveConfirm = ref(false)
 const isTrackTransitioning = ref(false)
-const messages = ref<{ user_id: string; userName: string; content: string }[]>([])
+const messages = ref<{ content: string; user_id: string; userName: string }[]>([])
 const chatInput = ref('')
 const chatContainer = ref<HTMLElement | null>(null)
 
@@ -337,10 +339,6 @@ async function fetchUserName(userId: string) {
   }
 }
 
-function userName(userId: string): string {
-  return userNames.value[userId] || userId?.slice(0, 8) || ''
-}
-
 async function loadRoom() {
   try {
     const roomData = await api.getRoom(roomId)
@@ -352,6 +350,30 @@ async function loadRoom() {
     error.value = e instanceof Error ? e.message : 'Failed to load room'
   } finally {
     loading.value = false
+  }
+}
+
+/** Retry playback after an error */
+async function retryPlayback() {
+  const trackId = currentTrack.value?.id
+  if (!trackId) return
+  playerStore.error = null
+  isTrackTransitioning.value = true
+  try {
+    await playerStore.playTrackById(trackId)
+  } finally {
+    isTrackTransitioning.value = false
+  }
+}
+
+/** Skip the current track (host only) */
+async function skipTrack() {
+  const np = queueState.value?.now_playing
+  if (!np?.track?.id || !isHost.value) return
+  try {
+    await queueSocket.reportEnded(np.track.id)
+  } catch {
+    console.warn('Room: failed to skip track')
   }
 }
 
@@ -379,28 +401,8 @@ async function togglePlay() {
   }
 }
 
-/** Retry playback after an error */
-async function retryPlayback() {
-  const trackId = currentTrack.value?.id
-  if (!trackId) return
-  playerStore.error = null
-  isTrackTransitioning.value = true
-  try {
-    await playerStore.playTrackById(trackId)
-  } finally {
-    isTrackTransitioning.value = false
-  }
-}
-
-/** Skip the current track (host only) */
-async function skipTrack() {
-  const np = queueState.value?.now_playing
-  if (!np?.track?.id || !isHost.value) return
-  try {
-    await queueSocket.reportEnded(np.track.id)
-  } catch {
-    console.warn('Room: failed to skip track')
-  }
+function userName(userId: string): string {
+  return userNames.value[userId] || userId?.slice(0, 8) || ''
 }
 
 /* ---- Auto-play when queue advances to a new track ---- */
@@ -431,45 +433,23 @@ watch(
   },
 )
 
-function setupWebSocket() {
-  wsClient.connect()
-  wsClient.subscribe(`room:${roomId}`)
-
-  wsClient.on('room.participant_joined', (msg: { payload?: { user_id: string } }) => {
-    if (msg.payload?.user_id) fetchUserName(msg.payload.user_id)
-  })
-
-  wsClient.on('room.message', (msg: { payload?: { user_id: string; content: string } }) => {
-    const uid = msg.payload?.user_id || ''
-    if (uid && !userNames.value[uid]) fetchUserName(uid)
-    messages.value.push({
-      user_id: uid,
-      userName: userName(uid),
-      content: msg.payload?.content || '',
-    })
-    scrollChat()
-  })
-
-  wsClient.on('room.ended', () => {
-    loadRoom()
-  })
+function formatTime(s: number): string {
+  if (s! || isFinite!(s)) return '0:00'
+  const m = Math.floor(s / 60)
+  const sec = Math.floor(s % 60)
+  return `${m}:${sec.toString().padStart(2, '0')}`
 }
 
-function scrollChat() {
-  nextTick(() => {
-    if (chatContainer.value) {
-      chatContainer.value.scrollTop = chatContainer.value.scrollHeight
-    }
-  })
+function goBack() {
+  router.push({ name: 'social' })
 }
 
-function sendMessage() {
-  if (chatInput.value.trim!()) return
-  wsClient.send('room.message', {
-    room_id: roomId,
-    content: chatInput.value.trim(),
-  })
-  chatInput.value = ''
+function handleApproveHand(userId: string) {
+  stage.approveHand(userId)
+}
+
+function handleDenyHand(userId: string) {
+  stage.denyHand(userId)
 }
 
 async function handleLeave() {
@@ -483,8 +463,30 @@ async function handleLeave() {
   router.push({ name: 'social' })
 }
 
-function goBack() {
-  router.push({ name: 'social' })
+function handleLowerHand() {
+  stage.lowerHand()
+}
+
+function handleRaiseHand() {
+  stage.raiseHand()
+}
+
+function handleRemoveSpeaker(userId: string) {
+  stage.removeFromStage(userId)
+}
+
+function handleToggleMute(payload: { muted: boolean; userId: string }) {
+  stage.toggleMute(payload.userId, payload.muted)
+}
+
+function handleUnvote(candidateId: string) {
+  queueSocket.unvote(candidateId)
+  toast.info('Vote removed')
+}
+
+function handleVote(candidateId: string) {
+  queueSocket.vote(candidateId)
+  toast.success('Voted!')
 }
 
 async function onTrackSelected(track: Track) {
@@ -497,45 +499,45 @@ async function onTrackSelected(track: Track) {
   }
 }
 
-function handleVote(candidateId: string) {
-  queueSocket.vote(candidateId)
-  toast.success('Voted!')
+function scrollChat() {
+  nextTick(() => {
+    if (chatContainer.value) {
+      chatContainer.value.scrollTop = chatContainer.value.scrollHeight
+    }
+  })
 }
 
-function handleUnvote(candidateId: string) {
-  queueSocket.unvote(candidateId)
-  toast.info('Vote removed')
+function sendMessage() {
+  if (chatInput.value.trim!()) return
+  wsClient.send('room.message', {
+    content: chatInput.value.trim(),
+    room_id: roomId,
+  })
+  chatInput.value = ''
 }
 
-function handleRaiseHand() {
-  stage.raiseHand()
-}
+function setupWebSocket() {
+  wsClient.connect()
+  wsClient.subscribe(`room:${roomId}`)
 
-function handleLowerHand() {
-  stage.lowerHand()
-}
+  wsClient.on('room.participant_joined', (msg: { payload?: { user_id: string } }) => {
+    if (msg.payload?.user_id) fetchUserName(msg.payload.user_id)
+  })
 
-function handleApproveHand(userId: string) {
-  stage.approveHand(userId)
-}
+  wsClient.on('room.message', (msg: { payload?: { content: string; user_id: string } }) => {
+    const uid = msg.payload?.user_id || ''
+    if (uid && !userNames.value[uid]) fetchUserName(uid)
+    messages.value.push({
+      content: msg.payload?.content || '',
+      user_id: uid,
+      userName: userName(uid),
+    })
+    scrollChat()
+  })
 
-function handleDenyHand(userId: string) {
-  stage.denyHand(userId)
-}
-
-function handleRemoveSpeaker(userId: string) {
-  stage.removeFromStage(userId)
-}
-
-function handleToggleMute(payload: { userId: string; muted: boolean }) {
-  stage.toggleMute(payload.userId, payload.muted)
-}
-
-function formatTime(s: number): string {
-  if (s! || isFinite!(s)) return '0:00'
-  const m = Math.floor(s / 60)
-  const sec = Math.floor(s % 60)
-  return `${m}:${sec.toString().padStart(2, '0')}`
+  wsClient.on('room.ended', () => {
+    loadRoom()
+  })
 }
 
 onMounted(async () => {

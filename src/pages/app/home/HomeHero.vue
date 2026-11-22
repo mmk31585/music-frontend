@@ -71,12 +71,13 @@
         <div class="relative">
           <img
             :src="artSrc"
-            alt=""
+            alt="cover"
             class="h-40 w-40 rounded-2xl object-cover shadow-2xl ring-1 ring-white/10 md:h-48 md:w-48"
             style="transform: rotate(3deg)"
           />
-          <div
+          <button
             class="bg-spotify absolute -right-3 -bottom-3 flex h-10 w-10 items-center justify-center rounded-full text-black shadow-lg"
+             @click="(items ?? []).length && $emit('play', (items ?? [])[0] as RecommendationTrack)"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -90,7 +91,7 @@
             >
               <polygon points="5 3 19 12 5 21 5 3" />
             </svg>
-          </div>
+          </button>
         </div>
       </div>
     </div>
@@ -100,9 +101,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import type { RecommendationTrack } from '@/services/api/recommendation/types'
+
 const props = defineProps<{
   artSrc?: string
   greeting: string
+  items: RecommendationTrack[]
   periodLabel: string
   showExplore?: boolean
   subtitle: string
@@ -111,7 +115,9 @@ const props = defineProps<{
 defineEmits<{
   discover: []
   explore: []
+  play: [item: RecommendationTrack]
 }>()
+
 
 const hasArt = computed(() => !!props.artSrc)
 </script>

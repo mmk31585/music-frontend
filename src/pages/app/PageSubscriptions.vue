@@ -11,7 +11,7 @@
     <template v-else>
       <!-- Header -->
       <div class="mb-8">
-        <p class="text-xs font-bold tracking-[0.25em] text-spotify uppercase">Subscription</p>
+        <p class="text-spotify text-xs font-bold tracking-[0.25em] uppercase">Subscription</p>
         <h1 class="mt-2 text-3xl font-black text-white">Plans &amp; Pricing</h1>
         <p class="mt-1 text-sm text-white/40">Choose the plan that fits your listening habits</p>
       </div>
@@ -19,7 +19,7 @@
       <!-- Current subscription banner -->
       <div
         v-if="currentSub && currentSub.plan"
-        class="mb-8 overflow-hidden rounded-2xl border border-white/6 bg-linear-to-r from-spotify/5 to-transparent p-5"
+        class="from-spotify/5 mb-8 overflow-hidden rounded-2xl border border-white/6 bg-linear-to-r to-transparent p-5"
       >
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -61,7 +61,7 @@
           <!-- Premium badge -->
           <div
             v-if="plan.isPremium"
-            class="absolute top-3 right-3 rounded-full bg-linear-to-r from-amber-400 to-spotify px-2.5 py-0.5 text-[10px] font-bold text-black"
+            class="to-spotify absolute top-3 right-3 rounded-full bg-linear-to-r from-amber-400 px-2.5 py-0.5 text-[10px] font-bold text-black"
           >
             Premium
           </div>
@@ -79,7 +79,8 @@
               :key="feat"
               class="flex items-center gap-2 text-xs text-white/60"
             >
-              <Check aria-hidden="true" class="text-[10px] text-spotify"  /> {{ formatFeature(feat) }}
+              <Check aria-hidden="true" class="text-spotify text-[10px]" />
+              {{ formatFeature(feat) }}
             </li>
           </ul>
 
@@ -90,7 +91,7 @@
                 ? 'cursor-default bg-white/5 text-white/40'
                 : plan.priceCents === 0
                   ? 'bg-white/10 text-white hover:bg-white/20'
-                  : 'bg-spotify text-black hover:bg-spotify-hover'
+                  : 'bg-spotify hover:bg-spotify-hover text-black'
             "
             :disabled="isCurrentPlan(plan)"
             @click="selectPlan(plan)"
@@ -140,11 +141,11 @@
     <Teleport to="body">
       <div
         v-if="showCheckout"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 surface-card"
+        class="surface-card fixed inset-0 z-50 flex items-center justify-center bg-black/60"
         @click.self="showCheckout = false"
       >
         <div class="surface-dialog mx-4 w-full max-w-md rounded-2xl p-8 text-center">
-          <ExternalLink aria-hidden="true" class="text-4xl text-spotify"  />
+          <ExternalLink aria-hidden="true" class="text-spotify text-4xl" />
           <h3 class="mt-4 text-xl font-bold text-white">Redirecting to Payment</h3>
           <p class="mt-2 text-sm text-white/40">
             You'll be redirected to the payment gateway to complete your subscription.
@@ -159,7 +160,7 @@
             <a
               :href="checkoutUrl"
               target="_blank"
-              class="block flex-1 rounded-xl bg-spotify py-3 text-center text-sm font-bold text-black hover:bg-spotify-hover"
+              class="bg-spotify hover:bg-spotify-hover block flex-1 rounded-xl py-3 text-center text-sm font-bold text-black"
             >
               Proceed to Pay
             </a>
@@ -172,21 +173,55 @@
 
 <script setup lang="ts">
 import { Check, ExternalLink } from 'lucide-vue-next'
-import { ref, onMounted } from 'vue'
+import { useToast } from 'primevue/usetoast'
+import { onMounted, ref } from 'vue'
+
+import type { Payment, Plan, Subscription } from '@/services/api/subscription/types'
+
 import { SkeletonLoader } from '@/components/common'
 import { useSubscriptionApi } from '@/services/api/subscription'
-import { useToast } from 'primevue/usetoast'
-import type { Plan, Subscription, Payment } from '@/services/api/subscription/types'
 
 const api = useSubscriptionApi()
 const toast = useToast()
 
 const loading = ref(true)
 const plans = ref<Plan[]>([])
-const currentSub = ref<Subscription | null>(null)
+const currentSub = ref<null | Subscription>(null)
 const payments = ref<Payment[]>([])
 const showCheckout = ref(false)
 const checkoutUrl = ref('')
+
+async function cancelSubscription() {
+  try {
+    await api.cancel()
+    toast.add({ life: 3000, severity: 'info', summary: 'Subscription canceled' })
+    await loadData()
+  } catch (err) {
+    console.error('Cancel failed:', err)
+    toast.add({ life: 3000, severity: 'error', summary: 'Cancel failed' })
+  }
+}
+
+function formatDate(d: string): string {
+  return new Date(d).toLocaleDateString('en-US', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+function formatFeature(f: string): string {
+  return f.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
+function formatPrice(plan: Plan): string {
+  if (plan.priceCents === 0) return 'Free'
+  return '$' + (plan.priceCents / 100).toFixed(plan.currency === 'IRR' ? 0 : 2)
+}
+
+function isCurrentPlan(plan: Plan): boolean {
+  return currentSub.value?.planId === plan.id
+}
 
 async function loadData() {
   loading.value = true
@@ -201,34 +236,30 @@ async function loadData() {
     payments.value = paymentsRes?.payments ?? []
   } catch (err) {
     console.error('Failed to load subscription data:', err)
-    toast.add({ severity: 'error', summary: 'Failed to load subscription data', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load subscription data' })
   } finally {
     loading.value = false
   }
-}
-
-function isCurrentPlan(plan: Plan): boolean {
-  return currentSub.value?.planId === plan.id
 }
 
 async function selectPlan(plan: Plan) {
   if (isCurrentPlan(plan)) return
   if (plan.priceCents === 0) {
     try {
-      await api.checkout({ planId: plan.id, callbackUrl: window.location.origin + '/subscription' })
-      toast.add({ severity: 'success', summary: `${plan.name} activated!`, life: 3000 })
+      await api.checkout({ callbackUrl: window.location.origin + '/subscription', planId: plan.id })
+      toast.add({ life: 3000, severity: 'success', summary: `${plan.name} activated!` })
       await loadData()
-  } catch (err) {
-    console.error('Failed to activate plan:', err)
-    toast.add({ severity: 'error', summary: 'Failed to activate plan', life: 3000 })
+    } catch (err) {
+      console.error('Failed to activate plan:', err)
+      toast.add({ life: 3000, severity: 'error', summary: 'Failed to activate plan' })
     }
     return
   }
 
   try {
     const res = await api.checkout({
-      planId: plan.id,
       callbackUrl: window.location.origin + '/subscription',
+      planId: plan.id,
     })
     if (res?.redirectUrl) {
       checkoutUrl.value = res.redirectUrl
@@ -236,36 +267,8 @@ async function selectPlan(plan: Plan) {
     }
   } catch (err) {
     console.error('Checkout failed:', err)
-    toast.add({ severity: 'error', summary: 'Checkout failed', life: 3000 })
+    toast.add({ life: 3000, severity: 'error', summary: 'Checkout failed' })
   }
-}
-
-async function cancelSubscription() {
-  try {
-    await api.cancel()
-    toast.add({ severity: 'info', summary: 'Subscription canceled', life: 3000 })
-    await loadData()
-  } catch (err) {
-    console.error('Cancel failed:', err)
-    toast.add({ severity: 'error', summary: 'Cancel failed', life: 3000 })
-  }
-}
-
-function formatPrice(plan: Plan): string {
-  if (plan.priceCents === 0) return 'Free'
-  return '$' + (plan.priceCents / 100).toFixed(plan.currency === 'IRR' ? 0 : 2)
-}
-
-function formatDate(d: string): string {
-  return new Date(d).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
-}
-
-function formatFeature(f: string): string {
-  return f.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
 onMounted(loadData)

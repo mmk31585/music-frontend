@@ -337,12 +337,13 @@
 
 <script setup lang="ts">
 import { Pencil } from 'lucide-vue-next'
+import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useToast } from 'primevue/usetoast'
+
 import { SkeletonLoader } from '@/components/common'
-import { useUserAuthStore } from '@/stores'
 import { useRequest, useRTL } from '@/composables'
+import { useUserAuthStore } from '@/stores'
 
 const router = useRouter()
 const auth = useUserAuthStore()
@@ -351,9 +352,9 @@ const { isRTL, setRTL } = useRTL()
 
 const activeTab = ref('profile')
 const tabs = [
-  { key: 'profile', label: 'Profile', icon: 'pi pi-user' },
-  { key: 'account', label: 'Account', icon: 'pi pi-lock' },
-  { key: 'preferences', label: 'Preferences', icon: 'pi pi-cog' },
+  { icon: 'pi pi-user', key: 'profile', label: 'Profile' },
+  { icon: 'pi pi-lock', key: 'account', label: 'Account' },
+  { icon: 'pi pi-cog', key: 'preferences', label: 'Preferences' },
 ]
 
 const saving = ref(false)
@@ -369,10 +370,10 @@ const previewAvatar = ref('')
 const loading = ref(true)
 
 const form = reactive({
-  displayName: '',
-  username: '',
   bio: '',
+  displayName: '',
   location: '',
+  username: '',
   website: '',
 })
 
@@ -382,11 +383,11 @@ const passwordForm = reactive({
 })
 
 const preferences = reactive({
-  rtl: false,
-  lyricsAutoscroll: true,
   explicitContent: true,
+  lyricsAutoscroll: true,
   notifyReleases: true,
   notifySocial: true,
+  rtl: false,
 })
 
 // Sync RTL preference with composable
@@ -422,43 +423,20 @@ onMounted(() => {
   loading.value = false
 })
 
-function triggerAvatarUpload() {
-  avatarInput.value?.click()
+function confirmDelete() {
+  toast.add({
+    detail: 'Account deletion is not yet implemented',
+    life: 3000,
+    severity: 'warn',
+    summary: 'Coming soon',
+  })
 }
 
 function handleAvatar(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0]
   if (!file) return
   previewAvatar.value = URL.createObjectURL(file)
-  toast.add({ severity: 'info', summary: 'Avatar upload coming soon', life: 2000 })
-}
-
-async function saveProfile() {
-  saving.value = true
-  saveMessage.value = ''
-  saveError.value = false
-  try {
-    await useRequest('/users/me/profile', {
-      method: 'PUT',
-      data: {
-        displayName: form.displayName || undefined,
-        username: form.username || undefined,
-        bio: form.bio || undefined,
-        location: form.location || undefined,
-        website: form.website || undefined,
-      },
-    })
-    await auth.me()
-    saveMessage.value = 'Profile updated'
-    setTimeout(() => {
-      saveMessage.value = ''
-    }, 3000)
-  } catch (e) {
-    saveError.value = true
-    saveMessage.value = e instanceof Error ? e.message : 'Failed to update profile'
-  } finally {
-    saving.value = false
-  }
+  toast.add({ life: 2000, severity: 'info', summary: 'Avatar upload coming soon' })
 }
 
 async function savePassword() {
@@ -477,11 +455,11 @@ async function savePassword() {
   passwordError.value = false
   try {
     await useRequest('/users/me/password', {
-      method: 'PUT',
       data: {
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
       },
+      method: 'PUT',
     })
     passwordForm.currentPassword = ''
     passwordForm.newPassword = ''
@@ -499,8 +477,8 @@ async function savePreferences() {
   prefMessage.value = ''
   try {
     await useRequest('/users/me/profile', {
-      method: 'PUT',
       data: { preferences: JSON.stringify({ ...preferences }) },
+      method: 'PUT',
     })
     prefMessage.value = 'Preferences saved'
     setTimeout(() => {
@@ -514,12 +492,35 @@ async function savePreferences() {
   }
 }
 
-function confirmDelete() {
-  toast.add({
-    severity: 'warn',
-    summary: 'Coming soon',
-    detail: 'Account deletion is not yet implemented',
-    life: 3000,
-  })
+async function saveProfile() {
+  saving.value = true
+  saveMessage.value = ''
+  saveError.value = false
+  try {
+    await useRequest('/users/me/profile', {
+      data: {
+        bio: form.bio || undefined,
+        displayName: form.displayName || undefined,
+        location: form.location || undefined,
+        username: form.username || undefined,
+        website: form.website || undefined,
+      },
+      method: 'PUT',
+    })
+    await auth.me()
+    saveMessage.value = 'Profile updated'
+    setTimeout(() => {
+      saveMessage.value = ''
+    }, 3000)
+  } catch (e) {
+    saveError.value = true
+    saveMessage.value = e instanceof Error ? e.message : 'Failed to update profile'
+  } finally {
+    saving.value = false
+  }
+}
+
+function triggerAvatarUpload() {
+  avatarInput.value?.click()
 }
 </script>

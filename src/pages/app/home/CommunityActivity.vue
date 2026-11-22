@@ -73,26 +73,28 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
-import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
+
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 
 interface ActivityItem {
-  id?: string | number
-  username?: string
+  artist_name?: null | string
+  cover_url?: null | string
+  id?: number | string
   timeAgo?: string
-  cover_url?: string | null
-  track_title?: string | null
-  artist_name?: string | null
+  track?: {
+    artist_name?: null | string
+    cover_url?: null | string
+    id?: number | string
+    title?: null | string
+  }
+  track_title?: null | string
   user?: {
     username?: string
   }
-  track?: {
-    id?: string | number
-    cover_url?: string | null
-    title?: string | null
-    artist_name?: string | null
-  }
+  username?: string
 }
 
 defineProps<{
@@ -108,22 +110,22 @@ function getInitials(item: ActivityItem) {
 const menuVisible = ref(false)
 const menuX = ref(0)
 const menuY = ref(0)
-const contextTrack = ref<TrackContextItem | null>(null)
+const contextTrack = ref<null | TrackContextItem>(null)
 
 function openContextMenu(e: MouseEvent, item: ActivityItem, index: number) {
   menuX.value = e.clientX
   menuY.value = e.clientY
   // Map ActivityItem to TrackContextItem shape
   contextTrack.value = {
-    id: item.track?.id ?? item.id ?? index,
-    title: item.track_title ?? item.track?.title ?? null,
     artist_name: item.artist_name ?? item.track?.artist_name ?? null,
     cover_url: item.cover_url ?? item.track?.cover_url ?? null,
+    id: item.track?.id ?? item.id ?? index,
+    title: item.track_title ?? item.track?.title ?? null,
   }
   menuVisible.value = true
 }
 
-const { sections, header, accentColor } = useTrackContextMenu(computed(() => contextTrack.value))
+const { accentColor, header, sections } = useTrackContextMenu(computed(() => contextTrack.value))
 </script>
 
 <style scoped>

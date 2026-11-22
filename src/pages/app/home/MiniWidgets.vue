@@ -22,52 +22,52 @@
 </template>
 
 <script setup lang="ts">
-import { h } from 'vue'
 import { Award, BarChart3, Clock, Headphones } from 'lucide-vue-next'
+import { h } from 'vue'
 
 interface Widget {
+  bgClass: string
+  icon: ReturnType<typeof h>
+  iconClass: string
   label: string
   value: string
-  icon: ReturnType<typeof h>
-  bgClass: string
-  iconClass: string
 }
 
 defineProps<{
   minutesListened?: number
-  tracksPlayed?: number
-  topGenre?: string
   streak?: number
+  topGenre?: string
+  tracksPlayed?: number
 }>()
 
 const widgets: Widget[] = [
   {
+    bgClass: 'bg-spotify/15',
+    icon: h(Clock),
+    iconClass: 'text-spotify',
     label: 'Minutes Listened',
     value: '—',
-    icon: h(Clock),
-    bgClass: 'bg-spotify/15',
-    iconClass: 'text-spotify',
   },
   {
+    bgClass: 'bg-aurora-purple/15',
+    icon: h(Headphones),
+    iconClass: 'text-aurora-purple',
     label: 'Tracks Played',
     value: '—',
-    icon: h(Headphones),
-    bgClass: 'bg-aurora-purple/15',
-    iconClass: 'text-aurora-purple',
   },
   {
+    bgClass: 'bg-amber-500/15',
+    icon: h(Award),
+    iconClass: 'text-amber-400',
     label: 'Top Genre',
     value: '—',
-    icon: h(Award),
-    bgClass: 'bg-amber-500/15',
-    iconClass: 'text-amber-400',
   },
   {
+    bgClass: 'bg-rose-500/15',
+    icon: h(BarChart3),
+    iconClass: 'text-rose-300',
     label: 'Day Streak',
     value: '—',
-    icon: h(BarChart3),
-    bgClass: 'bg-rose-500/15',
-    iconClass: 'text-rose-300',
   },
 ]
 </script>

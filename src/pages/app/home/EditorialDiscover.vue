@@ -80,10 +80,12 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { RecommendationTrack } from '@/services/api/recommendation/types'
+
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
-import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
+import type { RecommendationTrack } from '@/services/api/recommendation/types'
+
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 
 defineProps<{
   items: RecommendationTrack[]
@@ -99,7 +101,7 @@ const tags = ['Editorial Pick', 'Must Hear', 'New Release', 'Staff Favorite', 'H
 const menuVisible = ref(false)
 const menuX = ref(0)
 const menuY = ref(0)
-const contextTrack = ref<TrackContextItem | null>(null)
+const contextTrack = ref<null | TrackContextItem>(null)
 
 function openContextMenu(e: MouseEvent, item: RecommendationTrack) {
   menuX.value = e.clientX
@@ -108,5 +110,5 @@ function openContextMenu(e: MouseEvent, item: RecommendationTrack) {
   menuVisible.value = true
 }
 
-const { sections, header, accentColor } = useTrackContextMenu(computed(() => contextTrack.value))
+const { accentColor, header, sections } = useTrackContextMenu(computed(() => contextTrack.value))
 </script>

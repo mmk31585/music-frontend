@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { useUploadsApi } from '@/services/api/uploads'
+import { onMounted, ref } from 'vue'
+
 import type { Draft } from '@/services/api/uploads/types'
+
+import { useUploadsApi } from '@/services/api/uploads'
 
 const uploadsApi = useUploadsApi()
 const pending = ref<Draft[]>([])
@@ -9,16 +11,6 @@ const loading = ref(true)
 const selectedDraft = ref<Draft | null>(null)
 const reviewNotes = ref('')
 const processing = ref(false)
-
-async function loadPending() {
-  loading.value = true
-  try {
-    const result = await uploadsApi.listPendingDrafts()
-    pending.value = Array.isArray(result) ? result : [result]
-  } finally {
-    loading.value = false
-  }
-}
 
 async function handleReview(action: 'accept' | 'reject') {
   if (!selectedDraft.value) return
@@ -30,6 +22,16 @@ async function handleReview(action: 'accept' | 'reject') {
     reviewNotes.value = ''
   } finally {
     processing.value = false
+  }
+}
+
+async function loadPending() {
+  loading.value = true
+  try {
+    const result = await uploadsApi.listPendingDrafts()
+    pending.value = Array.isArray(result) ? result : [result]
+  } finally {
+    loading.value = false
   }
 }
 

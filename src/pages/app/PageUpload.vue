@@ -1,29 +1,33 @@
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
-import { useUploader } from '@/composables/useUploader'
-import { useReputation } from '@/composables/useReputation'
-import { useUserAuthStore } from '@/stores'
 import {
-  Upload,
-  FileAudio,
-  Shield,
+  AlertTriangle,
   CheckCircle,
   Clock,
-  AlertTriangle,
-  X,
-  Loader2,
+  FileAudio,
   Info,
+  Loader2,
+  Shield,
+  Upload,
+  X,
 } from 'lucide-vue-next'
+import { computed, onMounted, ref } from 'vue'
+
+import { useReputation } from '@/composables/useReputation'
+import { useUploader } from '@/composables/useUploader'
+import { useUserAuthStore } from '@/stores'
 
 const auth = useUserAuthStore()
-const { drafts, slots, loading, fetchMyDrafts, fetchSlots, submitUpload } = useUploader()
+const { drafts, fetchMyDrafts, fetchSlots, loading, slots, submitUpload } = useUploader()
 const rep = useReputation(auth.user?.id)
 
-const activeTab = ref<'upload' | 'drafts'>('upload')
+const activeTab = ref<'drafts' | 'upload'>('upload')
 const uploadFile = ref<File | null>(null)
+const coverFile = ref<File | null>(null)
+const coverPreviewUrl = ref<null | string>(null)
 const uploading = ref(false)
-const uploadError = ref<string | null>(null)
+const uploadError = ref<null | string>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
+const coverInput = ref<HTMLInputElement | null>(null)
 
 const hasSlots = computed(() => slots.value?.available ?? false)
 const maxSlots = computed(() => slots.value?.max ?? 0)
@@ -38,17 +42,15 @@ const pendingDrafts = computed(
 )
 const rejectedDrafts = computed(() => drafts.value.filter((d) => d.status === 'rejected').length)
 
-async function handleUpload() {
-  if (!uploadFile.value) return
-  uploading.value = true
+function handleCoverSelected(e: Event) {
+  const target = e.target as HTMLInputElement
   uploadError.value = null
-  try {
-    await submitUpload(uploadFile.value.name, uploadFile.value)
-    uploadFile.value = null
-  } catch (err: unknown) {
-    uploadError.value = err instanceof Error ? err.message : 'Upload failed. Try again.'
-  } finally {
-    uploading.value = false
+  if (target.files?.length) {
+    coverFile.value = target.files[0] as File
+    coverPreviewUrl.value = URL.createObjectURL(coverFile.value)
+  } else {
+    coverFile.value = null
+    coverPreviewUrl.value = null
   }
 }
 
@@ -56,6 +58,26 @@ function handleFileSelected(e: Event) {
   const target = e.target as HTMLInputElement
   uploadError.value = null
   if (target.files?.length) uploadFile.value = target.files[0] as File
+}
+
+async function handleUpload() {
+  if (!uploadFile.value) return
+  uploading.value = true
+  uploadError.value = null
+  try {
+    await submitUpload(uploadFile.value.name, uploadFile.value, coverFile.value)
+    uploadFile.value = null
+    coverFile.value = null
+    coverPreviewUrl.value = null
+  } catch (err: unknown) {
+    uploadError.value = err instanceof Error ? err.message : 'Upload failed. Try again.'
+  } finally {
+    uploading.value = false
+  }
+}
+
+function selectCover() {
+  coverInput.value?.click()
 }
 
 function selectFile() {
@@ -260,6 +282,68 @@ onMounted(async () => {
             >
               <AlertTriangle aria-hidden="true" class="text-[10px]" />
               {{ uploadError }}
+            </p>
+          </div>
+
+          <!-- Cover image (optional) -->
+          <div class="mt-6 w-full max-w-sm space-y-3">
+            <input
+              id="cover-file-input"
+              type="file"
+              aria-label="Cover image"
+              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              class="hidden"
+              @change="handleCoverSelected"
+              ref="coverInput"
+            />
+            <div
+              class="flex items-center justify-between gap-3 rounded-xl border border-white/6 bg-white/3 p-4"
+            >
+              <div class="flex items-center gap-3 flex-1">
+                <div
+                  class="flex shrink-0 items-center justify-center rounded-lg"
+                  :style="{ width: '40px', height: '40px', background: 'white/5' }"
+                >
+                  <img
+                    v-if="coverPreviewUrl"
+                    :src="coverPreviewUrl"
+                    class="w-8 h-8 rounded-lg object-cover"
+                    alt="cover preview"
+                  />
+                  <div v-else class="w-8 h-8 rounded-lg bg-white/10" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p v-if="coverFile" class="truncate text-sm font-medium text-white">
+                    {{ coverFile.name }}
+                    <span class="ml-1 text-xs text-white/40">
+                      {{ (coverFile.size / 1024).toFixed(0) }} KB
+                    </span>
+                  </p>
+                  <p v-else class="text-sm text-white/40">No cover image selected</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  class="flex h-7 w-7 items-center justify-center rounded-full text-white/30 transition hover:bg-white/10 hover:text-white/60"
+                  :disabled="uploading"
+                  @click="selectCover"
+                  aria-label="Select cover image"
+                >
+                  <span class="text-xs">Cover</span>
+                </button>
+                <button
+                  v-if="coverFile"
+                  class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/30 transition hover:bg-white/10 hover:text-white/60"
+                  :disabled="uploading"
+                  @click="coverFile = null; coverPreviewUrl = null"
+                  aria-label="Remove cover"
+                >
+                  <X aria-hidden="true" class="text-xs" />
+                </button>
+              </div>
+            </div>
+            <p class="text-[10px] text-white/30 text-center">
+              Optional cover image — JPG, PNG or WebP, max 10 MB
             </p>
           </div>
 
