@@ -2,8 +2,8 @@ import { onMounted, onUnmounted, type Ref } from 'vue'
 
 interface VerticalSwipeOptions {
   element: Ref<HTMLElement | null>
-  onSwipeUp?: () => void
   onSwipeDown?: () => void
+  onSwipeUp?: () => void
   threshold?: number
 }
 
@@ -13,7 +13,7 @@ interface VerticalSwipeOptions {
  * Used by VerticalVideoPlayer for the Reels-style feed.
  */
 export function useVerticalSwipe(options: VerticalSwipeOptions) {
-  const { element, onSwipeUp, onSwipeDown, threshold = 80 } = options
+  const { element, onSwipeDown, onSwipeUp, threshold = 80 } = options
   let startX = 0
   let startY = 0
   let isTracking = false

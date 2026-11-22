@@ -1,19 +1,19 @@
 import { onUnmounted, ref, type Ref } from 'vue'
 
 interface Particle {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  size: number
   alpha: number
   alphaSpeed: number
   color: string
+  size: number
+  vx: number
+  vy: number
+  x: number
+  y: number
 }
 
 export function useLyricsParticles(canvasRef: Ref<HTMLCanvasElement | null>) {
   const paused = ref(false)
-  let animFrameId: number | null = null
+  let animFrameId: null | number = null
   let particles: Particle[] = []
   let ctx: CanvasRenderingContext2D | null = null
 
@@ -24,7 +24,7 @@ export function useLyricsParticles(canvasRef: Ref<HTMLCanvasElement | null>) {
     'rgba(244, 114, 182, 0.25)',
   ]
 
-  let resizeRaf: number | null = null
+  let resizeRaf: null | number = null
 
   function init() {
     const canvas = canvasRef.value
@@ -57,14 +57,14 @@ export function useLyricsParticles(canvasRef: Ref<HTMLCanvasElement | null>) {
     const w = canvas?.offsetWidth || 400
     const h = canvas?.offsetHeight || 400
     return {
-      x: Math.random() * w,
-      y: randomY ? Math.random() * h : h + 20,
-      vx: (Math.random() - 0.5) * 0.3,
-      vy: -(0.2 + Math.random() * 0.4),
-      size: 1.5 + Math.random() * 3,
       alpha: 0.1 + Math.random() * 0.4,
       alphaSpeed: 0.002 + Math.random() * 0.005,
       color: colors[Math.floor(Math.random() * colors.length)]!,
+      size: 1.5 + Math.random() * 3,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: -(0.2 + Math.random() * 0.4),
+      x: Math.random() * w,
+      y: randomY ? Math.random() * h : h + 20,
     }
   }
 
@@ -117,5 +117,5 @@ export function useLyricsParticles(canvasRef: Ref<HTMLCanvasElement | null>) {
     stop()
   })
 
-  return { init, stop, paused }
+  return { init, paused, stop }
 }

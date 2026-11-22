@@ -1,13 +1,13 @@
+export interface ParsedLine {
+  isActive: boolean
+  text: string
+  timeSeconds: number
+  words: WordPart[]
+}
+
 export interface WordPart {
   text: string
   timeSeconds: number
-}
-
-export interface ParsedLine {
-  timeSeconds: number
-  text: string
-  words: WordPart[]
-  isActive: boolean
 }
 
 export function parseLRCLines(content: string): ParsedLine[] {
@@ -23,7 +23,7 @@ export function parseLRCLines(content: string): ParsedLine[] {
       const timeSeconds = min * 60 + sec + ms / (match[3]!.length === 3 ? 1000 : 100)
       const textPart = match[4]!.trim()
       const words = parseWordTimings(textPart)
-      lines.push({ timeSeconds, text: textPart, words, isActive: false })
+      lines.push({ isActive: false, text: textPart, timeSeconds, words })
     }
   }
   return lines.sort((a, b) => a.timeSeconds - b.timeSeconds)
@@ -35,10 +35,10 @@ export function parsePlainLines(content: string): ParsedLine[] {
     .split('\n')
     .filter(Boolean)
     .map((text) => ({
-      timeSeconds: 0,
-      text,
-      words: [],
       isActive: false,
+      text,
+      timeSeconds: 0,
+      words: [],
     }))
 }
 

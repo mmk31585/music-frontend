@@ -1,5 +1,6 @@
-import { ref } from 'vue'
 import { useRegisterSW } from 'virtual:pwa-register/vue'
+import { ref } from 'vue'
+
 import { useOnlineStatus } from './useOnlineStatus'
 
 interface BeforeInstallPromptEvent extends Event {
@@ -89,15 +90,15 @@ export function usePwa() {
   }
 
   return {
+    dismissInstall,
+    dismissIOSInstructions,
+    init,
     isInstallable,
-    showIOSInstructions,
     isInstalled,
     isOnline,
     needRefresh,
-    init,
     promptInstall,
-    dismissInstall,
-    dismissIOSInstructions,
+    showIOSInstructions,
     updateApp,
   }
 }

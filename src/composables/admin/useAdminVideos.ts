@@ -1,9 +1,11 @@
 import { ref } from 'vue'
-import { useVideoApi } from '@/services/api/video'
+
 import type { VideoItem } from '@/services/api/video/types'
 
+import { useVideoApi } from '@/services/api/video'
+
 export function useAdminVideos() {
-  const { adminGetVideos, adminUpdateVideo, adminDeleteVideo, adminApproveVideo } = useVideoApi()
+  const { adminApproveVideo, adminDeleteVideo, adminGetVideos, adminUpdateVideo } = useVideoApi()
 
   const videos = ref<VideoItem[]>([])
   const loading = ref(false)
@@ -48,12 +50,12 @@ export function useAdminVideos() {
   async function updateVideo(
     id: string,
     payload: {
-      title?: string
       description?: string
-      type?: string
-      is_public?: boolean
       is_approved?: boolean
+      is_public?: boolean
       status?: string
+      title?: string
+      type?: string
     },
   ) {
     saving.value = true
@@ -110,17 +112,17 @@ export function useAdminVideos() {
   }
 
   return {
-    videos,
-    loading,
-    saving,
+    approveVideo,
+    deleteVideo,
     deleting,
     error,
-    hasMore,
     fetchVideos,
+    hasMore,
+    loading,
     loadMore,
-    updateVideo,
-    deleteVideo,
-    approveVideo,
     resetVideos,
+    saving,
+    updateVideo,
+    videos,
   }
 }

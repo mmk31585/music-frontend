@@ -1,6 +1,8 @@
 import { reactive, ref } from 'vue'
-import { useAuth } from './useAuth.ts'
+
 import type { ApiResponseProps } from '@/plugins/client/types'
+
+import { useAuth } from './useAuth.ts'
 
 export function useLoginForm() {
   const { login } = useAuth()
@@ -55,7 +57,7 @@ export function useLoginForm() {
     loading.value = true
     apiError.value = ''
     try {
-      await login(form.email, form.password, { suppressToast: true, rememberMe: rememberMe.value })
+      await login(form.email, form.password, { rememberMe: rememberMe.value, suppressToast: true })
     } catch (err: unknown) {
       // Check for 429 rate limit
       const axiosErr = err as Record<string, unknown>
@@ -79,12 +81,12 @@ export function useLoginForm() {
   }
 
   return {
-    form,
-    errors,
     apiError,
+    errors,
+    form,
     loading,
+    onSubmit,
     rememberMe,
     validateField,
-    onSubmit,
   }
 }

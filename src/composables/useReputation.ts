@@ -1,11 +1,13 @@
-import { ref, computed } from 'vue'
-import { useReputationApi } from '@/services/api/reputation'
-import { usePermissionsApi } from '@/services/api/permissions'
+import { computed, ref } from 'vue'
+
 import type { ReputationSummary } from '@/services/api/reputation/types'
 
-export function useReputation(userId?: string | number) {
+import { usePermissionsApi } from '@/services/api/permissions'
+import { useReputationApi } from '@/services/api/reputation'
+
+export function useReputation(userId?: number | string) {
   const resolvedId = computed(() => (userId != null ? String(userId) : undefined))
-  const summary = ref<ReputationSummary | null>(null)
+  const summary = ref<null | ReputationSummary>(null)
   const loading = ref(false)
   const error = ref<unknown>(null)
 
@@ -42,17 +44,17 @@ export function useReputation(userId?: string | number) {
   }
 
   return {
-    summary,
-    loading,
+    acceptedContributions,
+    canAutoPublish,
+    canReview,
+    checkCanUpload,
     error,
+    fetchReputation,
+    loading,
+    summary,
     tier,
     tierLabel,
     trustScore,
-    acceptedContributions,
     uploadSlots,
-    canAutoPublish,
-    canReview,
-    fetchReputation,
-    checkCanUpload,
   }
 }

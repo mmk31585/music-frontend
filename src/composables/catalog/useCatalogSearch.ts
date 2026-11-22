@@ -3,55 +3,48 @@
  * Maps visually similar characters to a canonical form.
  */
 const PERSIAN_NORMALIZE: Record<string, string> = {
-  // Yeh variants → standard ی
-  ي: 'ی',
-  ى: 'ی',
-  ێ: 'ی',
-  ۍ: 'ی',
+  آ: 'ا',
+  أ: 'ا',
+  ٱ: 'ا',
+  ؤ: 'و',
+  // Other common Persian substitutions
+  إ: 'ا',
+  ئ: 'ی',
+  // Heh variants → standard ه
+  ة: 'ه',
   // Kaf variants → standard ک
   ك: 'ک',
   ڪ: 'ک',
   ګ: 'ک',
-  // Heh variants → standard ه
-  ة: 'ه',
   ۀ: 'ه',
-  // Other common Persian substitutions
-  إ: 'ا',
-  أ: 'ا',
-  آ: 'ا',
-  ؤ: 'و',
-  ئ: 'ی',
-  ٱ: 'ا',
+  ى: 'ی',
+  // Yeh variants → standard ی
+  ي: 'ی',
+  ۍ: 'ی',
+  ێ: 'ی',
   ے: 'ی',
   ۓ: 'ی',
 }
 
-/** Normalize a Persian search query for typo-tolerant matching. */
-function normalizePersianQuery(q: string): string {
-  let normalized = ''
-  for (const ch of q) {
-    normalized += PERSIAN_NORMALIZE[ch] ?? ch
-  }
-  return normalized.trim()
-}
+type SearchResultWithPlaylists = SearchResult & { playlists: PlaylistListItem[] }
 
 import { computed, ref } from 'vue'
-import { useSearchApi, type SearchResult } from '@/services/api/catalog/search'
+
 import type { PlaylistListItem } from '@/services/api/playlist'
 
-type SearchResultWithPlaylists = SearchResult & { playlists: PlaylistListItem[] }
+import { type SearchResult, useSearchApi } from '@/services/api/catalog/search'
 
 export function useCatalogSearch() {
   const { searchCatalog } = useSearchApi()
 
-  type SearchType = 'all' | 'artists' | 'albums' | 'tracks'
+  type SearchType = 'albums' | 'all' | 'artists' | 'tracks'
   const query = ref('')
   const type = ref<SearchType>('all')
   const results = ref<SearchResultWithPlaylists>({
-    tracks: [],
-    artists: [],
     albums: [],
+    artists: [],
     playlists: [],
+    tracks: [],
   })
 
   const loading = ref(false)
@@ -74,10 +67,10 @@ export function useCatalogSearch() {
 
     if (!q) {
       results.value = {
-        tracks: [],
-        artists: [],
         albums: [],
+        artists: [],
         playlists: [],
+        tracks: [],
       }
       return results.value
     }
@@ -88,9 +81,9 @@ export function useCatalogSearch() {
 
     try {
       const response = await searchCatalog({
+        limit: 30,
         query: q,
         type: type.value,
-        limit: 30,
       })
 
       results.value = response as SearchResultWithPlaylists
@@ -106,24 +99,33 @@ export function useCatalogSearch() {
   function clearSearch() {
     query.value = ''
     results.value = {
-      tracks: [],
-      artists: [],
       albums: [],
+      artists: [],
       playlists: [],
+      tracks: [],
     }
     error.value = null
   }
 
   return {
-    query,
-    type,
-    results,
-    loading,
+    clearSearch,
     error,
     hasQuery,
-    totalResults,
     hasResults,
+    loading,
+    query,
+    results,
     runSearch,
-    clearSearch,
+    totalResults,
+    type,
   }
+}
+
+/** Normalize a Persian search query for typo-tolerant matching. */
+function normalizePersianQuery(q: string): string {
+  let normalized = ''
+  for (const ch of q) {
+    normalized += PERSIAN_NORMALIZE[ch] ?? ch
+  }
+  return normalized.trim()
 }

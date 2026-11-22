@@ -1,15 +1,16 @@
 import { ref } from 'vue'
+
 import {
-  useArtistsApi,
   type Artist,
   type ArtistCreatePayload,
   type ArtistUpdatePayload,
+  useArtistsApi,
 } from '@/services/api/catalog/artists'
 
 export type ArtistFormPayload = ArtistCreatePayload & ArtistUpdatePayload
 
 export function useAdminArtists() {
-  const { adminGetArtists, adminCreateArtist, adminUpdateArtist, adminDeleteArtist } =
+  const { adminCreateArtist, adminDeleteArtist, adminGetArtists, adminUpdateArtist } =
     useArtistsApi()
 
   const artists = ref<Artist[]>([])
@@ -50,7 +51,7 @@ export function useAdminArtists() {
     }
   }
 
-  async function updateArtist(id: string | number, payload: ArtistFormPayload) {
+  async function updateArtist(id: number | string, payload: ArtistFormPayload) {
     saving.value = true
     error.value = null
 
@@ -68,7 +69,7 @@ export function useAdminArtists() {
     }
   }
 
-  async function deleteArtist(id: string | number) {
+  async function deleteArtist(id: number | string) {
     deleting.value = true
     error.value = null
 
@@ -94,17 +95,17 @@ export function useAdminArtists() {
 
   return {
     artists,
-    loading,
-    saving,
+    createArtist,
+    deleteArtist,
     deleting,
     error,
 
     fetchArtists,
-    createArtist,
-    updateArtist,
-    deleteArtist,
+    loading,
+    resetArtists,
+    saving,
 
     setArtists,
-    resetArtists,
+    updateArtist,
   }
 }

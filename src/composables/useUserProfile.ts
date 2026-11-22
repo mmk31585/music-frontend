@@ -1,11 +1,13 @@
-import { ref, computed } from 'vue'
-import { useUserAuthStore } from '@/stores'
-import { useSocialApi } from '@/services/api/social'
-import { useReactionsApi } from '@/services/api/reactions'
 import { useToast } from 'primevue/usetoast'
-import { translateMessage } from '@/utils/message-translations'
-import type { ActivityFeedItem } from '@/services/api/social/types'
+import { computed, ref } from 'vue'
+
 import type { RecommendationTrack } from '@/services/api/recommendation/types'
+import type { ActivityFeedItem } from '@/services/api/social/types'
+
+import { useReactionsApi } from '@/services/api/reactions'
+import { useSocialApi } from '@/services/api/social'
+import { useUserAuthStore } from '@/stores'
+import { translateMessage } from '@/utils/message-translations'
 
 export function useUserProfile(userId?: string) {
   const auth = useUserAuthStore()
@@ -74,10 +76,10 @@ export function useUserProfile(userId?: string) {
       error.value = err
       const msg = err instanceof Error ? err.message : 'Failed to load profile'
       toast.add({
-        severity: 'error',
-        summary: 'خطا',
         detail: translateMessage(msg) ?? msg,
         life: 5000,
+        severity: 'error',
+        summary: 'خطا',
       })
     } finally {
       loading.value = false
@@ -103,21 +105,21 @@ export function useUserProfile(userId?: string) {
   }
 
   return {
-    targetUserId,
-    isOwnProfile,
     displayName,
+    error,
+    feed,
+    feedHasMore,
+    fetchProfile,
+    followerCount,
     followers,
     following,
-    followerCount,
     followingCount,
     isFollowing,
-    feed,
-    likedTracks,
+    isOwnProfile,
     likedAlbums,
-    feedHasMore,
+    likedTracks,
     loading,
-    error,
-    fetchProfile,
+    targetUserId,
     toggleFollow,
   }
 }

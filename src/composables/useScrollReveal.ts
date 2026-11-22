@@ -1,10 +1,10 @@
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 interface ScrollRevealOptions {
-  threshold?: number
-  rootMargin?: string
-  triggerOnce?: boolean
   immediate?: boolean
+  rootMargin?: string
+  threshold?: number
+  triggerOnce?: boolean
 }
 
 export function useScrollReveal(
@@ -12,10 +12,10 @@ export function useScrollReveal(
   options: ScrollRevealOptions = {},
 ) {
   const {
-    threshold = 0.1,
-    rootMargin = '0px 0px -40px 0px',
-    triggerOnce = true,
     immediate,
+    rootMargin = '0px 0px -40px 0px',
+    threshold = 0.1,
+    triggerOnce = true,
   } = options
   const isVisible = ref(false)
   const hasTriggered = ref(false)
@@ -41,7 +41,7 @@ export function useScrollReveal(
           isVisible.value = false
         }
       },
-      { threshold, rootMargin },
+      { rootMargin, threshold },
     )
 
     observer.observe(el)
@@ -75,5 +75,5 @@ export function useScrollReveal(
     },
   )
 
-  return { isVisible, hasTriggered }
+  return { hasTriggered, isVisible }
 }

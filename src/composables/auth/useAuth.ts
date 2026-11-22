@@ -1,8 +1,9 @@
-import { useRouter, useRoute } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
-import { useUserAuthStore } from '@/stores'
+import { useRoute, useRouter } from 'vue-router'
+
 import { useAuthApi } from '@/services/api/auth'
 import { wsClient } from '@/services/socket/client'
+import { useUserAuthStore } from '@/stores'
 import { usePlayerStore } from '@/stores/player'
 
 export function useAuth() {
@@ -16,7 +17,7 @@ export function useAuth() {
   async function login(
     email: string,
     password: string,
-    options?: { suppressToast?: boolean; rememberMe?: boolean },
+    options?: { rememberMe?: boolean; suppressToast?: boolean },
   ) {
     try {
       await store.login({ email, password })
@@ -30,10 +31,10 @@ export function useAuth() {
       }
 
       toast.add({
-        severity: 'success',
-        summary: 'Welcome back',
         detail: 'Logged in successfully',
         life: 2500,
+        severity: 'success',
+        summary: 'Welcome back',
       })
     } catch (error) {
       // Only show toast if not suppressed (caller can handle their own display)
@@ -49,10 +50,10 @@ export function useAuth() {
             (error instanceof Error ? error.message : 'Please try again')
         }
         toast.add({
-          severity: 'error',
-          summary: 'Login failed',
           detail: msg,
           life: 5000,
+          severity: 'error',
+          summary: 'Login failed',
         })
       }
       throw error
@@ -61,9 +62,9 @@ export function useAuth() {
 
   async function register(payload: {
     displayName: string
-    username: string
     email: string
     password: string
+    username: string
   }) {
     try {
       const response = await api.register(payload)
@@ -77,20 +78,20 @@ export function useAuth() {
       await router.push({ name: 'onboarding.genres' })
 
       toast.add({
-        severity: 'success',
-        summary: 'Account created',
         detail: 'Welcome to your music app',
         life: 2500,
+        severity: 'success',
+        summary: 'Account created',
       })
     } catch (error) {
       const msg =
         ((error as Record<string, unknown>)?.message as string) ??
         (error instanceof Error ? error.message : 'Please try again')
       toast.add({
-        severity: 'error',
-        summary: 'Registration failed',
         detail: msg,
         life: 5000,
+        severity: 'error',
+        summary: 'Registration failed',
       })
       throw error
     }
@@ -115,10 +116,10 @@ export function useAuth() {
   }
 
   return {
-    store,
-    login,
-    register,
-    logout,
     fetchMe,
+    login,
+    logout,
+    register,
+    store,
   }
 }

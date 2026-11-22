@@ -1,14 +1,17 @@
-import { axiosClient, createRequestWrapper } from '@/plugins'
-import type { RefreshToken, RequestHooks } from '@/plugins/client/types'
-import { useUserAuthStore } from '@/stores/user-auth'
-import { useMaintenance } from '@/composables/useMaintenance'
-import { type Router } from 'vue-router'
-import { useAuthApi } from '@/services/api/auth/routes'
-import type { ToastServiceMethods } from 'primevue/toastservice'
 import type { AxiosRequestConfig } from 'axios'
+import type { ToastServiceMethods } from 'primevue/toastservice'
 
-let router: Router | null = null
-let toast: ToastServiceMethods | null = null
+import { type Router } from 'vue-router'
+
+import type { RefreshToken, RequestHooks } from '@/plugins/client/types'
+
+import { useMaintenance } from '@/composables/useMaintenance'
+import { axiosClient, createRequestWrapper } from '@/plugins'
+import { useAuthApi } from '@/services/api/auth/routes'
+import { useUserAuthStore } from '@/stores/user-auth'
+
+let router: null | Router = null
+let toast: null | ToastServiceMethods = null
 let _initialized = false
 const _pendingInit: Array<() => void> = []
 
@@ -17,21 +20,13 @@ export function registerRouter(r: Router) {
   checkInit()
 }
 
-export function useGlobalToast(): ToastServiceMethods | null {
-  return toast
-}
-
 export function registerToast(t: ToastServiceMethods) {
   toast = t
   checkInit()
 }
 
-function checkInit() {
-  if (_initialized) return
-  if (router && toast) {
-    _initialized = true
-    _pendingInit.splice(0).forEach((fn) => fn())
-  }
+export function useGlobalToast(): null | ToastServiceMethods {
+  return toast
 }
 
 /** Returns a promise that resolves when both router and toast are registered. */
@@ -42,45 +37,43 @@ export function useRequestReady(): Promise<void> {
   })
 }
 
+function checkInit() {
+  if (_initialized) return
+  if (router && toast) {
+    _initialized = true
+    _pendingInit.splice(0).forEach((fn) => fn())
+  }
+}
+
 /**
  * This MUST implement by real ui route, toast, store and storage
  */
 const UIHooks: RequestHooks = {
-  // ---------------- Toast ----------------
-  toast: {
-    success(msg: string) {
-      toast?.add({ summary: msg, severity: 'success', life: 4000 })
-    },
-    error(msg: string) {
-      toast?.add({ summary: msg, severity: 'error', life: 6000 })
-    },
-    info(msg: string) {
-      toast?.add({ summary: msg, severity: 'info', life: 5000 })
-    },
-    warning(msg: string) {
-      toast?.add({ summary: msg, severity: 'warn', life: 5000 })
-    },
+  clearAuthToken() {
+    useUserAuthStore().clearToken()
   },
 
-  // ---------------- Maintenance ----------------
-  getMaintenanceSecrets() {
-    return useMaintenance().getSecret.value
+  // ---------------- Extras ----------------
+  extraHeaders(): Record<string, string> {
+    const user = useUserAuthStore()
+    const device = user.device
+
+    if (device) {
+      return {
+        'X-Device-Id': device,
+      }
+    }
+
+    return {}
   },
 
   // ---------------- Auth ----------------
   getAuthToken() {
     return useUserAuthStore().token
   },
-  setAuthToken(token: string) {
-    useUserAuthStore().setToken(token)
-  },
-  clearAuthToken() {
-    useUserAuthStore().clearToken()
-  },
-  resetAuthStore() {
-    const store = useUserAuthStore()
-    store.clearUser()
-    store.clearToken()
+  // ---------------- Maintenance ----------------
+  getMaintenanceSecrets() {
+    return useMaintenance().getSecret.value
   },
   async redirectToLogin(currentPath?: string) {
     await router?.push(
@@ -89,7 +82,6 @@ const UIHooks: RequestHooks = {
         : { name: 'auth.login' },
     )
   },
-
   // ---------------- Refresh token ----------------
   refreshToken(): Promise<RefreshToken> {
     const store = useUserAuthStore()
@@ -114,19 +106,30 @@ const UIHooks: RequestHooks = {
     return !!config.url?.includes('/auth/refresh') || !store.token
   },
 
-  // ---------------- Extras ----------------
-  extraHeaders(): Record<string, string> {
-    const user = useUserAuthStore()
-    const device = user.device
+  resetAuthStore() {
+    const store = useUserAuthStore()
+    store.clearUser()
+    store.clearToken()
+  },
+  setAuthToken(token: string) {
+    useUserAuthStore().setToken(token)
+  },
 
-    if (device) {
-      return {
-        'X-Device-Id': device,
-      }
-    }
-
-    return {}
+  // ---------------- Toast ----------------
+  toast: {
+    error(msg: string) {
+      toast?.add({ life: 6000, severity: 'error', summary: msg })
+    },
+    info(msg: string) {
+      toast?.add({ life: 5000, severity: 'info', summary: msg })
+    },
+    success(msg: string) {
+      toast?.add({ life: 4000, severity: 'success', summary: msg })
+    },
+    warning(msg: string) {
+      toast?.add({ life: 5000, severity: 'warn', summary: msg })
+    },
   },
 }
 
-export const { useRequest, client } = createRequestWrapper(axiosClient, UIHooks)
+export const { client, useRequest } = createRequestWrapper(axiosClient, UIHooks)

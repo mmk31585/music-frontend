@@ -1,8 +1,9 @@
 import { computed } from 'vue'
-import { useAdminTracks } from './useAdminTracks'
-import { useAdminArtists } from './useAdminArtists'
+
 import { useAdminAlbums } from './useAdminAlbums'
+import { useAdminArtists } from './useAdminArtists'
 import { useAdminGenres } from './useAdminGenres'
+import { useAdminTracks } from './useAdminTracks'
 
 export function useAdminCatalog() {
   const tracks = useAdminTracks()
@@ -46,16 +47,16 @@ export function useAdminCatalog() {
   }
 
   return {
-    tracks,
-    artists,
     albums,
-    genres,
-
-    loading,
-    saving,
+    artists,
     deleting,
-
     fetchAll,
+
+    genres,
+    loading,
     resetAll,
+
+    saving,
+    tracks,
   }
 }

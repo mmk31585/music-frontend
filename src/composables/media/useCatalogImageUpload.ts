@@ -1,12 +1,14 @@
 import { ref } from 'vue'
-import { useMediaApi } from '@/services/api/media/routes'
+
 import type { UploadFieldName } from '@/services/api/media/routes'
 
-type UploadTarget = 'artist-image' | 'album-cover' | 'track-cover' | 'playlist-cover'
+import { useMediaApi } from '@/services/api/media/routes'
+
+type UploadTarget = 'album-cover' | 'artist-image' | 'playlist-cover' | 'track-cover'
 
 export function useCatalogImageUpload() {
   const uploadingImage = ref(false)
-  const uploadImageError = ref<string | null>(null)
+  const uploadImageError = ref<null | string>(null)
 
   const { uploadAdminMedia } = useMediaApi()
 
@@ -34,21 +36,21 @@ export function useCatalogImageUpload() {
   }
 
   return {
-    uploadingImage,
-    uploadImageError,
     uploadCatalogImage,
+    uploadImageError,
+    uploadingImage,
   }
 }
 
 function getFieldName(target: UploadTarget): UploadFieldName {
   switch (target) {
-    case 'artist-image':
-      return 'artistImage'
     case 'album-cover':
       return 'albumCover'
-    case 'track-cover':
-      return 'trackCover'
+    case 'artist-image':
+      return 'artistImage'
     case 'playlist-cover':
       return 'playlistCover'
+    case 'track-cover':
+      return 'trackCover'
   }
 }

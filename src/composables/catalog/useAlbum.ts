@@ -1,10 +1,11 @@
-import { ref, computed } from 'vue'
-import { useAlbumsApi, type Album } from '@/services/api/catalog/albums'
-import { useArtistsApi, type Artist } from '@/services/api/catalog/artists'
-import { useTracksApi, type Track } from '@/services/api/catalog/tracks'
+import { computed, ref } from 'vue'
+
+import { type Album, useAlbumsApi } from '@/services/api/catalog/albums'
+import { type Artist, useArtistsApi } from '@/services/api/catalog/artists'
+import { type Track, useTracksApi } from '@/services/api/catalog/tracks'
 import { useLibraryApi } from '@/services/api/library'
 
-export function useAlbum(id: string | number) {
+export function useAlbum(id: number | string) {
   const albumsApi = useAlbumsApi()
   const artistsApi = useArtistsApi()
   const tracksApi = useTracksApi()
@@ -14,9 +15,9 @@ export function useAlbum(id: string | number) {
   const tracks = ref<Track[]>([])
   const artist = ref<Artist | null>(null)
   interface AlbumArtist {
-    id: string | number
-    role?: string
+    id: number | string
     name: string
+    role?: string
   }
   const albumArtists = ref<AlbumArtist[]>([])
   const relatedAlbums = ref<Album[]>([])
@@ -107,18 +108,18 @@ export function useAlbum(id: string | number) {
 
   return {
     album,
-    tracks,
-    artist,
     albumArtists,
-    relatedAlbums,
-    mainArtist,
-    featuredArtists,
-    isLiked,
-    totalDuration,
-    formattedDuration,
-    loading,
+    artist,
     error,
+    featuredArtists,
     fetchAlbum,
+    formattedDuration,
+    isLiked,
+    loading,
+    mainArtist,
+    relatedAlbums,
     toggleLike,
+    totalDuration,
+    tracks,
   }
 }

@@ -1,22 +1,23 @@
+import { useToast } from 'primevue/usetoast'
 import { ref } from 'vue'
+
 import {
-  usePlaylistsApi,
   type PlaylistDetail,
   type PlaylistTrackItem,
+  usePlaylistsApi,
 } from '@/services/api/playlist'
-import { useToast } from 'primevue/usetoast'
 
-export const pendingPlaylistRemoveData = ref<{
+export const pendingPlaylistRemoveData = ref<null | {
   playlistId: string
-  trackId: string
   playlistName: string
-} | null>(null)
+  trackId: string
+}>(null)
 
 export function usePlaylistDetail(id: string) {
   const playlistsApi = usePlaylistsApi()
   const toast = useToast()
 
-  const playlist = ref<PlaylistDetail | null>(null)
+  const playlist = ref<null | PlaylistDetail>(null)
   const tracks = ref<PlaylistTrackItem[]>([])
   const loading = ref(false)
   const error = ref<any>(null)
@@ -36,30 +37,30 @@ export function usePlaylistDetail(id: string) {
     }
   }
 
-  const pendingRemoveTrackId = ref<string | null>(null)
+  const pendingRemoveTrackId = ref<null | string>(null)
 
   async function removeTrack(trackId: string) {
     pendingRemoveTrackId.value = trackId
     pendingPlaylistRemoveData.value = {
       playlistId: id,
-      trackId,
       playlistName: playlist.value?.name || 'Playlist',
+      trackId,
     }
     try {
       await playlistsApi.removeTrack(id, trackId)
       tracks.value = tracks.value.filter((t) => t.track_id !== trackId)
 
       toast.add({
-        severity: 'success',
-        summary: 'Track removed from playlist',
         group: 'playlist-undo',
         life: 6000,
+        severity: 'success',
+        summary: 'Track removed from playlist',
       })
     } catch {
       toast.add({
+        life: 3000,
         severity: 'error',
         summary: 'Failed to remove track',
-        life: 3000,
       })
     }
   }
@@ -72,9 +73,9 @@ export function usePlaylistDetail(id: string) {
     try {
       await playlistsApi.addTrack(id, { track_id: trackId })
       await fetchPlaylist()
-      toast.add({ severity: 'success', summary: 'Track re-added', life: 3000 })
+      toast.add({ life: 3000, severity: 'success', summary: 'Track re-added' })
     } catch {
-      toast.add({ severity: 'error', summary: 'Failed to undo', life: 3000 })
+      toast.add({ life: 3000, severity: 'error', summary: 'Failed to undo' })
     }
   }
 
@@ -84,23 +85,23 @@ export function usePlaylistDetail(id: string) {
       return true
     } catch {
       toast.add({
+        life: 3000,
         severity: 'error',
         summary: 'Failed to delete playlist',
-        life: 3000,
       })
       return false
     }
   }
 
   return {
-    playlist,
-    tracks,
-    loading,
+    deletePlaylist,
     error,
     fetchPlaylist,
-    removeTrack,
-    undoRemoveTrack,
+    loading,
     pendingRemoveTrackId,
-    deletePlaylist,
+    playlist,
+    removeTrack,
+    tracks,
+    undoRemoveTrack,
   }
 }

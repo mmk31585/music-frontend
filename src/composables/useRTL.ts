@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+
 import { useLocaleStore } from '@/stores/locale'
 
 /**
@@ -24,9 +25,9 @@ export function useRTL() {
   }
 
   return {
-    isRTL,
     dir,
-    toggleRTL,
+    isRTL,
     setRTL,
+    toggleRTL,
   }
 }

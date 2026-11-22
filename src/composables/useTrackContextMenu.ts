@@ -86,7 +86,6 @@ export function useTrackContextMenu(
       cover_url: resolveCoverUrl(t),
       duration_seconds: resolveDuration(t),
       id: String(t.id),
-      streamUrl: playerApi.getTrackStreamUrl(String(t.id)),
       title: resolveTitle(t),
     })
   }

@@ -1,15 +1,16 @@
 import { ref } from 'vue'
+
 import {
-  useGenresApi,
   type Genre,
   type GenreCreatePayload,
   type GenreUpdatePayload,
+  useGenresApi,
 } from '@/services/api/catalog/genres'
 
 export type GenreFormPayload = GenreCreatePayload & GenreUpdatePayload
 
 export function useAdminGenres() {
-  const { adminGetGenres, adminCreateGenre, adminUpdateGenre, adminDeleteGenre } = useGenresApi()
+  const { adminCreateGenre, adminDeleteGenre, adminGetGenres, adminUpdateGenre } = useGenresApi()
 
   const genres = ref<Genre[]>([])
   const loading = ref(false)
@@ -49,7 +50,7 @@ export function useAdminGenres() {
     }
   }
 
-  async function updateGenre(id: string | number, payload: GenreFormPayload) {
+  async function updateGenre(id: number | string, payload: GenreFormPayload) {
     saving.value = true
     error.value = null
 
@@ -67,7 +68,7 @@ export function useAdminGenres() {
     }
   }
 
-  async function deleteGenre(id: string | number) {
+  async function deleteGenre(id: number | string) {
     deleting.value = true
     error.value = null
 
@@ -92,18 +93,18 @@ export function useAdminGenres() {
   }
 
   return {
-    genres,
-    loading,
-    saving,
+    createGenre,
+    deleteGenre,
     deleting,
     error,
-
     fetchGenres,
-    createGenre,
-    updateGenre,
-    deleteGenre,
+
+    genres,
+    loading,
+    resetGenres,
+    saving,
 
     setGenres,
-    resetGenres,
+    updateGenre,
   }
 }

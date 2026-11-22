@@ -1,10 +1,11 @@
-import { ref, computed } from 'vue'
-import { useArtistsApi, type Artist } from '@/services/api/catalog/artists'
-import { useAlbumsApi, type Album } from '@/services/api/catalog/albums'
-import { useTracksApi, type Track } from '@/services/api/catalog/tracks'
+import { computed, ref } from 'vue'
+
+import { type Album, useAlbumsApi } from '@/services/api/catalog/albums'
+import { type Artist, useArtistsApi } from '@/services/api/catalog/artists'
+import { type Track, useTracksApi } from '@/services/api/catalog/tracks'
 import { useLibraryApi } from '@/services/api/library'
 
-export function useArtist(id: string | number) {
+export function useArtist(id: number | string) {
   const artistsApi = useArtistsApi()
   const albumsApi = useAlbumsApi()
   const tracksApi = useTracksApi()
@@ -70,15 +71,15 @@ export function useArtist(id: string | number) {
   }
 
   return {
-    artist,
-    tracks,
     albums,
-    related,
-    isFollowing,
-    monthlyListeners,
-    loading,
+    artist,
     error,
     fetchArtist,
+    isFollowing,
+    loading,
+    monthlyListeners,
+    related,
     toggleFollow,
+    tracks,
   }
 }

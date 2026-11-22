@@ -1,11 +1,13 @@
 import { ref } from 'vue'
-import { useUploadsApi } from '@/services/api/uploads'
-import { useReputationApi } from '@/services/api/reputation'
+
 import type { Draft, UploadSlotStatus } from '@/services/api/uploads/types'
+
+import { useReputationApi } from '@/services/api/reputation'
+import { useUploadsApi } from '@/services/api/uploads'
 
 export function useUploader() {
   const drafts = ref<Draft[]>([])
-  const slots = ref<UploadSlotStatus | null>(null)
+  const slots = ref<null | UploadSlotStatus>(null)
   const loading = ref(false)
 
   async function fetchMyDrafts() {
@@ -28,18 +30,34 @@ export function useUploader() {
     try {
       slots.value = await useUploadsApi().getUploadSlots()
     } catch {
-      slots.value = { available: false, used: 0, max: 0 }
+      slots.value = { available: false, max: 0, used: 0 }
     }
   }
 
   async function submitUpload(
     filename: string,
     file?: File,
+    coverFile?: File,
     clubId?: number,
   ): Promise<Draft | null> {
     const draft = await useUploadsApi().createDraft(filename, clubId)
     if (file && draft?.id) {
-      await useUploadsApi().uploadDraftFile(draft.id, file)
+      const uploaded = await useUploadsApi().uploadDraftFile(draft.id, file, coverFile)
+      if (uploaded && typeof uploaded === 'object') {
+        const cover = {
+          coverSize: uploaded.coverSize ?? null,
+          coverUrl: uploaded.coverUrl ?? null,
+          imageHeight: uploaded.imageHeight ?? null,
+          imageWidth: uploaded.imageWidth ?? null,
+        }
+        // Persist cover info on the draft state so the UI can reflect it immediately.
+        const idx = drafts.value.findIndex((d) => d.id === draft.id)
+        if (idx !== -1) {
+          drafts.value[idx] = { ...drafts.value[idx], ...cover }
+        } else {
+          drafts.value.push({ ...draft, ...cover } as Draft)
+        }
+      }
     }
     await fetchSlots()
     await fetchMyDrafts()
@@ -56,12 +74,12 @@ export function useUploader() {
   }
 
   return {
+    canUserUpload,
     drafts,
-    slots,
-    loading,
     fetchMyDrafts,
     fetchSlots,
+    loading,
+    slots,
     submitUpload,
-    canUserUpload,
   }
 }

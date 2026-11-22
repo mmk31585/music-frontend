@@ -1,15 +1,16 @@
 import { ref } from 'vue'
+
 import {
-  useAlbumsApi,
   type Album,
   type AlbumCreatePayload,
   type AlbumUpdatePayload,
+  useAlbumsApi,
 } from '@/services/api/catalog/albums'
 
 export type AlbumFormPayload = AlbumCreatePayload & AlbumUpdatePayload
 
 export function useAdminAlbums() {
-  const { adminGetAlbums, adminCreateAlbum, adminUpdateAlbum, adminDeleteAlbum } = useAlbumsApi()
+  const { adminCreateAlbum, adminDeleteAlbum, adminGetAlbums, adminUpdateAlbum } = useAlbumsApi()
 
   const albums = ref<Album[]>([])
   const loading = ref(false)
@@ -49,7 +50,7 @@ export function useAdminAlbums() {
     }
   }
 
-  async function updateAlbum(id: string | number, payload: AlbumFormPayload) {
+  async function updateAlbum(id: number | string, payload: AlbumFormPayload) {
     saving.value = true
     error.value = null
 
@@ -67,7 +68,7 @@ export function useAdminAlbums() {
     }
   }
 
-  async function deleteAlbum(id: string | number) {
+  async function deleteAlbum(id: number | string) {
     deleting.value = true
     error.value = null
 
@@ -93,17 +94,17 @@ export function useAdminAlbums() {
 
   return {
     albums,
-    loading,
-    saving,
+    createAlbum,
+    deleteAlbum,
     deleting,
     error,
 
     fetchAlbums,
-    createAlbum,
-    updateAlbum,
-    deleteAlbum,
+    loading,
+    resetAlbums,
+    saving,
 
     setAlbums,
-    resetAlbums,
+    updateAlbum,
   }
 }

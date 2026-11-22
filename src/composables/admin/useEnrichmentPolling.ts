@@ -1,13 +1,15 @@
-import { ref, onUnmounted } from 'vue'
-import { useIngestionApi } from '@/services/api/ingestion/routes'
+import { onUnmounted, ref } from 'vue'
+
 import type { DraftDetailResponse } from '@/services/api/ingestion/types'
+
+import { useIngestionApi } from '@/services/api/ingestion/routes'
 
 export interface PollingOptions {
   intervalMs?: number
   maxAttempts?: number
   onComplete?: (detail: DraftDetailResponse) => void
-  onTimeout?: () => void
   onError?: (err: unknown) => void
+  onTimeout?: () => void
 }
 
 export function useEnrichmentPolling() {
@@ -15,13 +17,13 @@ export function useEnrichmentPolling() {
   const polling = ref(false)
   const attempts = ref(0)
 
-  let timer: ReturnType<typeof setInterval> | null = null
+  let timer: null | ReturnType<typeof setInterval> = null
   const opts: Required<PollingOptions> = {
     intervalMs: 2000,
     maxAttempts: 30,
     onComplete: () => {},
-    onTimeout: () => {},
     onError: () => {},
+    onTimeout: () => {},
   }
 
   function start(draftId: string, options?: PollingOptions) {
@@ -65,5 +67,5 @@ export function useEnrichmentPolling() {
 
   onUnmounted(stop)
 
-  return { start, stop, polling, attempts }
+  return { attempts, polling, start, stop }
 }

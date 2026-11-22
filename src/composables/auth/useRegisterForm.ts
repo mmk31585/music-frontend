@@ -1,18 +1,19 @@
 import { reactive, ref } from 'vue'
+
 import { useAuth } from './useAuth'
+
+type BackendValidationError = {
+  code?: string
+  details?: Record<string, string>
+  message?: string
+  success?: boolean
+}
 
 type RegisterErrors = {
   displayName: string
-  username: string
   email: string
   password: string
-}
-
-type BackendValidationError = {
-  success?: boolean
-  code?: string
-  message?: string
-  details?: Record<string, string>
+  username: string
 }
 
 export function useRegisterForm() {
@@ -23,16 +24,16 @@ export function useRegisterForm() {
 
   const form = reactive({
     displayName: '',
-    username: '',
     email: '',
     password: '',
+    username: '',
   })
 
   const errors = reactive<RegisterErrors>({
     displayName: '',
-    username: '',
     email: '',
     password: '',
+    username: '',
   })
 
   function resetErrors() {
@@ -128,9 +129,9 @@ export function useRegisterForm() {
     try {
       await register({
         displayName: form.displayName.trim(),
-        username: form.username.trim(),
         email: form.email.trim(),
         password: form.password,
+        username: form.username.trim(),
       })
     } catch (error) {
       applyBackendErrors(error)
@@ -140,9 +141,9 @@ export function useRegisterForm() {
   }
 
   return {
-    form,
-    errors,
     apiError,
+    errors,
+    form,
     loading,
     onSubmit,
   }

@@ -1,14 +1,42 @@
 import { onMounted, onUnmounted } from 'vue'
 
 interface ShortcutDef {
-  key: string
-  ctrl?: boolean
-  meta?: boolean
-  shift?: boolean
   alt?: boolean
-  handler: (e: KeyboardEvent) => void
-  prevent?: boolean
+  ctrl?: boolean
   description?: string
+  handler: (e: KeyboardEvent) => void
+  key: string
+  meta?: boolean
+  prevent?: boolean
+  shift?: boolean
+}
+
+export function usePlayerShortcuts(handlers: {
+  next?: () => void
+  previous?: () => void
+  seekBackward?: () => void
+  seekForward?: () => void
+  toggleMute?: () => void
+  togglePlay?: () => void
+  toggleRepeat?: () => void
+  toggleShuffle?: () => void
+  volumeDown?: () => void
+  volumeUp?: () => void
+}) {
+  const shortcuts: ShortcutDef[] = [
+    { description: 'Play/Pause', handler: () => handlers.togglePlay?.(), key: ' ' },
+    { description: 'Seek forward 5s', handler: () => handlers.seekForward?.(), key: 'ArrowRight' },
+    { description: 'Seek backward 5s', handler: () => handlers.seekBackward?.(), key: 'ArrowLeft' },
+    { description: 'Volume up', handler: () => handlers.volumeUp?.(), key: 'ArrowUp' },
+    { description: 'Volume down', handler: () => handlers.volumeDown?.(), key: 'ArrowDown' },
+    { description: 'Next track', handler: () => handlers.next?.(), key: 'n' },
+    { description: 'Previous track', handler: () => handlers.previous?.(), key: 'p' },
+    { description: 'Toggle mute', handler: () => handlers.toggleMute?.(), key: 'm' },
+    { description: 'Toggle shuffle', handler: () => handlers.toggleShuffle?.(), key: 's' },
+    { description: 'Toggle repeat', handler: () => handlers.toggleRepeat?.(), key: 'r' },
+  ].filter((s) => s.handler) as ShortcutDef[]
+
+  useShortcuts(shortcuts)
 }
 
 export function useShortcuts(shortcuts: ShortcutDef[]) {
@@ -34,32 +62,4 @@ export function useShortcuts(shortcuts: ShortcutDef[]) {
 
   onMounted(() => document.addEventListener('keydown', onKeydown))
   onUnmounted(() => document.removeEventListener('keydown', onKeydown))
-}
-
-export function usePlayerShortcuts(handlers: {
-  togglePlay?: () => void
-  next?: () => void
-  previous?: () => void
-  seekForward?: () => void
-  seekBackward?: () => void
-  volumeUp?: () => void
-  volumeDown?: () => void
-  toggleMute?: () => void
-  toggleShuffle?: () => void
-  toggleRepeat?: () => void
-}) {
-  const shortcuts: ShortcutDef[] = [
-    { key: ' ', handler: () => handlers.togglePlay?.(), description: 'Play/Pause' },
-    { key: 'ArrowRight', handler: () => handlers.seekForward?.(), description: 'Seek forward 5s' },
-    { key: 'ArrowLeft', handler: () => handlers.seekBackward?.(), description: 'Seek backward 5s' },
-    { key: 'ArrowUp', handler: () => handlers.volumeUp?.(), description: 'Volume up' },
-    { key: 'ArrowDown', handler: () => handlers.volumeDown?.(), description: 'Volume down' },
-    { key: 'n', handler: () => handlers.next?.(), description: 'Next track' },
-    { key: 'p', handler: () => handlers.previous?.(), description: 'Previous track' },
-    { key: 'm', handler: () => handlers.toggleMute?.(), description: 'Toggle mute' },
-    { key: 's', handler: () => handlers.toggleShuffle?.(), description: 'Toggle shuffle' },
-    { key: 'r', handler: () => handlers.toggleRepeat?.(), description: 'Toggle repeat' },
-  ].filter((s) => s.handler) as ShortcutDef[]
-
-  useShortcuts(shortcuts)
 }
