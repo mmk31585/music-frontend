@@ -98,26 +98,28 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+
+import type {
+  BadgesResponse,
+  ChallengesResponse,
+  GamificationProfile,
+  LeaderboardEntry,
+} from '@/services/api/gamification'
+
 import { SkeletonLoader } from '@/components/common'
-import { useGamificationApi } from '@/services/api/gamification'
-import GamificationXPBar from '@/components/gamification/GamificationXPBar.vue'
 import GamificationBadges from '@/components/gamification/GamificationBadges.vue'
 import GamificationChallenges from '@/components/gamification/GamificationChallenges.vue'
 import GamificationLeaderboard from '@/components/gamification/GamificationLeaderboard.vue'
-import type {
-  GamificationProfile,
-  BadgesResponse,
-  ChallengesResponse,
-  LeaderboardEntry,
-} from '@/services/api/gamification'
+import GamificationXPBar from '@/components/gamification/GamificationXPBar.vue'
+import { useGamificationApi } from '@/services/api/gamification'
 
 const api = useGamificationApi()
 
 const loading = ref(true)
 const profile = ref<GamificationProfile | null>(null)
 const badgesData = ref<BadgesResponse>({ all: [], mine: [] })
-const challengesData = ref<ChallengesResponse>({ challenges: [], progress: [], earned_xp: 0 })
+const challengesData = ref<ChallengesResponse>({ challenges: [], earned_xp: 0, progress: [] })
 const leaderboardData = ref<LeaderboardEntry[]>([])
 
 const completedChallenges = computed(
@@ -155,10 +157,10 @@ const leaderboardType = ref('all')
 /** Map frontend leaderboard tab keys to backend API types. */
 const LEADERBOARD_TYPE_MAP: Record<string, string> = {
   all: 'all',
-  monthly: 'xp_monthly',
-  weekly: 'xp_weekly',
-  streams: 'streams',
   friends: 'friends',
+  monthly: 'xp_monthly',
+  streams: 'streams',
+  weekly: 'xp_weekly',
 }
 
 const activeProps = computed(() => {
@@ -168,16 +170,16 @@ const activeProps = computed(() => {
     case 'challenges':
       return {
         challenges: challengesData.value.challenges,
-        progress: challengesData.value.progress,
         earnedXP: challengesData.value.earned_xp,
+        progress: challengesData.value.progress,
       }
     case 'leaderboard':
       return {
         entries: leaderboardData.value,
-        type: leaderboardType.value,
-        userRank: profile.value?.rank,
-        userId: profile.value?.user_id,
         onTypeChange: onLeaderboardTypeChange,
+        type: leaderboardType.value,
+        userId: profile.value?.user_id,
+        userRank: profile.value?.rank,
       }
     default:
       return {}
@@ -187,7 +189,7 @@ const activeProps = computed(() => {
 function onLeaderboardTypeChange(type: string) {
   leaderboardType.value = type
   const apiType = LEADERBOARD_TYPE_MAP[type] ?? type
-  api.getLeaderboard({ type: apiType, limit: 50 }).then((res) => {
+  api.getLeaderboard({ limit: 50, type: apiType }).then((res) => {
     if (res) leaderboardData.value = res.entries
   })
 }
@@ -237,7 +239,7 @@ onMounted(async () => {
       api.getProfile(),
       api.getBadges(),
       api.getChallenges(),
-      api.getLeaderboard({ type: 'all', limit: 50 }),
+      api.getLeaderboard({ limit: 50, type: 'all' }),
     ])
     if (profileRes) profile.value = profileRes
     if (badgesRes) badgesData.value = badgesRes

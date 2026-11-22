@@ -161,19 +161,21 @@ import { AlertCircle, Forward, Pause, Play, RefreshCw, Square } from 'lucide-vue
  * for reliability — the candidate fades out (200ms), then the hero
  * fades in (200ms, 100ms delay). prefers-reduced-motion disables all.
  */
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import type { Track } from '@/services/api/catalog/tracks'
+import type { ListeningParty } from '@/services/api/social'
+
 import { SkeletonLoader } from '@/components/common'
-import { useSocialApi } from '@/services/api/social'
-import { usePlayerStore } from '@/stores/player'
-import { useUserApi } from '@/services/api/users'
-import { useUserAuthStore } from '@/stores'
-import { TrackPickerDialog, RoomNowPlayingHero, RoomQueueList } from '@/components/social'
+import { RoomNowPlayingHero, RoomQueueList, TrackPickerDialog } from '@/components/social'
 import { useRoomQueueSocket } from '@/composables/social/useRoomQueueSocket'
 import { useAppToast } from '@/composables/useAppToast'
+import { useSocialApi } from '@/services/api/social'
+import { useUserApi } from '@/services/api/users'
 import { audioEngine } from '@/services/player'
-import type { ListeningParty } from '@/services/api/social'
-import type { Track } from '@/services/api/catalog/tracks'
+import { useUserAuthStore } from '@/stores'
+import { usePlayerStore } from '@/stores/player'
 
 const router = useRouter()
 const route = useRoute()
@@ -195,7 +197,7 @@ const isTrackTransitioning = ref(false)
 
 // Room queue socket composable
 const roomQueue = useRoomQueueSocket(partyId)
-const { queueState, playbackContext, partyStatus } = roomQueue
+const { partyStatus, playbackContext, queueState } = roomQueue
 
 /* ---- Now Playing track driven by queue state ---- */
 const nowPlayingTrackId = computed(() => queueState.value?.now_playing?.track?.id ?? null)
@@ -228,11 +230,9 @@ async function handleTogglePlay() {
   }
 }
 
-/** Retry playback after an error */
-async function retryPlayback() {
-  const trackId = nowPlayingTrackId.value
-  if (!trackId) return
-  playerStore.error = null
+/** Force-play a specific track ID (called when now_playing changes) */
+async function playNowPlayingTrack(trackId: string) {
+  if (playerStore.currentTrack?.id === trackId && playerStore.isPlaying) return
   isTrackTransitioning.value = true
   try {
     await playerStore.playTrackById(trackId)
@@ -241,9 +241,11 @@ async function retryPlayback() {
   }
 }
 
-/** Force-play a specific track ID (called when now_playing changes) */
-async function playNowPlayingTrack(trackId: string) {
-  if (playerStore.currentTrack?.id === trackId && playerStore.isPlaying) return
+/** Retry playback after an error */
+async function retryPlayback() {
+  const trackId = nowPlayingTrackId.value
+  if (!trackId) return
+  playerStore.error = null
   isTrackTransitioning.value = true
   try {
     await playerStore.playTrackById(trackId)
@@ -299,31 +301,6 @@ watch(
   { once: true },
 )
 
-/* ---- Track suggestion & voting ---- */
-function handleSuggest(track: Track) {
-  showTrackPicker.value = false
-  const trackId = String(track.id)
-  roomQueue.suggest(trackId)
-}
-
-async function handleVote(candidateId: string) {
-  try {
-    await roomQueue.vote(candidateId)
-  } catch (err) {
-    console.error('Failed to vote:', err)
-  }
-}
-
-async function handleUnvote(candidateId: string) {
-  try {
-    await roomQueue.unvote(candidateId)
-  } catch (err) {
-    console.error('Failed to unvote:', err)
-  }
-}
-
-/* ---- Existing party logic ---- */
-
 async function fetchUserName(userId: string) {
   if (userNames.value[userId]) return
   try {
@@ -336,6 +313,31 @@ async function fetchUserName(userId: string) {
   }
 }
 
+/* ---- Track suggestion & voting ---- */
+function handleSuggest(track: Track) {
+  showTrackPicker.value = false
+  const trackId = String(track.id)
+  roomQueue.suggest(trackId)
+}
+
+async function handleUnvote(candidateId: string) {
+  try {
+    await roomQueue.unvote(candidateId)
+  } catch (err) {
+    console.error('Failed to unvote:', err)
+  }
+}
+
+/* ---- Existing party logic ---- */
+
+async function handleVote(candidateId: string) {
+  try {
+    await roomQueue.vote(candidateId)
+  } catch (err) {
+    console.error('Failed to vote:', err)
+  }
+}
+
 function userName(userId: string): string {
   return userNames.value[userId] || userId?.slice(0, 8) || ''
 }
@@ -345,10 +347,10 @@ const statusClass = computed(() => {
   switch (party.value.status) {
     case 'active':
       return 'bg-green-500/10 text-green-400'
-    case 'paused':
-      return 'bg-yellow-500/10 text-yellow-400'
     case 'ended':
       return 'bg-white/10 text-white/40'
+    case 'paused':
+      return 'bg-yellow-500/10 text-yellow-400'
     default:
       return 'bg-white/10 text-white/40'
   }
@@ -414,6 +416,10 @@ watch(partyStatus, (status) => {
   }
 })
 
+function goBack() {
+  router.push({ name: 'social' })
+}
+
 async function handleJoin() {
   try {
     await api.joinParty(partyId)
@@ -433,10 +439,6 @@ async function handleLeave() {
   }
 }
 
-function goBack() {
-  router.push({ name: 'social' })
-}
-
 /* ---- Track-ended detection ---- */
 // Listen for the native audio engine "ended" event and report it
 // to the party backend so the queue advances to the next track.
@@ -445,7 +447,7 @@ let unsubscribeEnded: (() => void) | null = null
 onMounted(() => {
   loadParty()
   // Set playback context when this page mounts
-  playbackContext.value = { type: 'room', roomId: partyId }
+  playbackContext.value = { roomId: partyId, type: 'room' }
 
   // Use the native audio "ended" event instead of a time-based watcher.
   // The time-based watcher (currentTime + duration) had false positives

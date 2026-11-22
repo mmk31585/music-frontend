@@ -30,8 +30,8 @@
 
     <template v-else-if="artist">
       <div class="relative overflow-hidden rounded-2xl border border-white/6" :style="headerBg">
-        <div class="absolute -top-60 -left-40 rounded-full bg-spotify/10" />
-        <div class="absolute -right-40 -bottom-40 rounded-full bg-aurora-blue/8" />
+        <div class="bg-spotify/10 absolute -top-60 -left-40 rounded-full" />
+        <div class="bg-aurora-blue/8 absolute -right-40 -bottom-40 rounded-full" />
         <div class="relative z-10">
           <ArtistHero
             :artist="artist"
@@ -170,28 +170,29 @@
 
 <script setup lang="ts">
 import { Home } from 'lucide-vue-next'
-import { onMounted, ref, computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { SkeletonLoader, AppEmptyState } from '@/components/common'
+
+import { AppEmptyState, SkeletonLoader } from '@/components/common'
+import { AlbumCard, ArtistCard, ArtistHero, HomeCarousel, TrackList } from '@/components/music'
 import { useArtist } from '@/composables/catalog/useArtist'
 import { usePlayer } from '@/composables/player'
-import { mapToPlaybackTracks } from '@/factories/playbackTrack'
 import { useAlbumColors } from '@/composables/useAlbumColors'
-import { HomeCarousel, TrackList, ArtistHero, ArtistCard, AlbumCard } from '@/components/music'
+import { mapToPlaybackTracks } from '@/factories/playbackTrack'
 
 const route = useRoute()
 const artistId = String(route.params.id)
 const {
-  artist,
-  tracks,
   albums,
-  related,
-  isFollowing,
-  monthlyListeners,
-  loading,
+  artist,
   error,
   fetchArtist,
+  isFollowing,
+  loading,
+  monthlyListeners,
+  related,
   toggleFollow,
+  tracks,
 } = useArtist(artistId)
 
 const artistImageUrl = computed(() => artist.value?.image_url || null)

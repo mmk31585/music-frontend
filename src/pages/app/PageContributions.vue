@@ -10,7 +10,7 @@
       </div>
       <router-link
         to="/upload"
-        class="spring shrink-0 rounded-xl bg-spotify/10 px-4 py-2.5 text-sm font-medium text-spotify transition-transform hover:bg-spotify/20"
+        class="spring bg-spotify/10 text-spotify hover:bg-spotify/20 shrink-0 rounded-xl px-4 py-2.5 text-sm font-medium transition-transform"
       >
         <Upload aria-hidden="true" class="mr-1.5 inline text-xs" />
         Upload Music
@@ -38,7 +38,9 @@
       </div>
       <div class="h-8 w-px bg-white/6" />
       <div class="flex items-center gap-2 text-sm tabular-nums">
-        <span class="font-semibold text-white">{{ reputation.trustScore ?? reputation.score ?? 0 }}</span>
+        <span class="font-semibold text-white">{{
+          reputation.trustScore ?? reputation.score ?? 0
+        }}</span>
         <span class="text-xs text-white/30">Score</span>
       </div>
       <div class="h-8 w-px bg-white/6" />
@@ -54,7 +56,11 @@
       <div class="h-8 w-px bg-white/6" />
       <div
         class="rounded-full px-2.5 py-0.5 text-[10px] font-medium"
-        :class="reputation.autoPublish ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'"
+        :class="
+          reputation.autoPublish
+            ? 'bg-emerald-500/10 text-emerald-400'
+            : 'bg-amber-500/10 text-amber-400'
+        "
       >
         {{ reputation.autoPublish ? 'Auto-publish' : 'Needs review' }}
       </div>
@@ -72,7 +78,7 @@
             ? 'bg-white/10 text-white shadow-xs'
             : 'text-white/40 hover:text-white/60'
         "
-        @click="activeTab = tab.key; loadTab(tab.key)"
+        @click="activeTab =tab.key; loadTab(tab.key)"
       >
         <i aria-hidden="true" :class="tab.icon" class="mr-1.5" />
         {{ tab.label }}
@@ -94,12 +100,12 @@
         class="surface-card flex flex-col items-center gap-3 rounded-2xl py-12 text-center"
       >
         <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5">
-          <Inbox aria-hidden="true" class="text-2xl text-white/15"  />
+          <Inbox aria-hidden="true" class="text-2xl text-white/15" />
         </div>
         <p class="text-sm text-white/25">No contributions yet</p>
         <button
           type="button"
-          class="text-xs text-spotify transition-colors hover:text-spotify-hover"
+          class="text-spotify hover:text-spotify-hover text-xs transition-colors"
           @click="activeTab = 'submit'"
         >
           Make your first contribution
@@ -150,7 +156,7 @@
                 @click="viewHistory(c)"
                 aria-label="View history"
               >
-                <History aria-hidden="true" class="text-xs"  />
+                <History aria-hidden="true" class="text-xs" />
               </button>
             </div>
           </div>
@@ -232,15 +238,18 @@
           <pre
             v-if="showData === c.id"
             class="mb-3 overflow-x-auto rounded-lg bg-black/40 p-3 font-mono text-[11px] text-white/40"
-            >{{ formatContributionData(c.data) }}</pre
-          >
+            >{{ formatContributionData(c.data) }}</pre>
           <button
             type="button"
             class="mb-3 text-xs text-white/30 transition-colors hover:text-white/50"
             @click="showData = showData === c.id ? null : c.id"
             aria-label="Toggle contribution data"
           >
-            <ChevronRight aria-hidden="true" class="mr-1 text-[10px]" :class="{ 'rotate-90': showData === c.id }" />
+            <ChevronRight
+              aria-hidden="true"
+              class="mr-1 text-[10px]"
+              :class="{ 'rotate-90': showData === c.id }"
+            />
             /> />
             {{ showData === c.id ? 'Hide' : 'View' }} data
           </button>
@@ -249,7 +258,7 @@
             <button
               type="button"
               :disabled="reviewingId === c.id"
-              class="spring rounded-lg bg-spotify/10 px-4 py-2 text-xs font-medium text-spotify transition-transform hover:bg-spotify/20 disabled:opacity-40"
+              class="spring bg-spotify/10 text-spotify hover:bg-spotify/20 rounded-lg px-4 py-2 text-xs font-medium transition-transform disabled:opacity-40"
               @click="reviewContribution(c.id, 'approve')"
             >
               <Loader2 class="mr-1" aria-hidden="true" v-if="reviewingId === c.id" />
@@ -273,49 +282,43 @@
 </template>
 
 <script setup lang="ts">
-import {
-  CheckCircle,
-  ChevronRight,
-  History,
-  Inbox,
-  Loader2,
-  Shield,
-  Upload,
-} from 'lucide-vue-next'
+import { CheckCircle, ChevronRight, History, Inbox, Loader2, Shield, Upload } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
-import { useUserAuthStore } from '@/stores'
-import { useAppToast } from '@/composables/useAppToast'
-import { SkeletonLoader } from '@/components/common'
-import { useContributionApi } from '@/services/api/contribution'
-import { useReputationApi } from '@/services/api/reputation'
+
 import type {
   Contribution,
   ContributionHistoryItem,
   ContributorStats,
 } from '@/services/api/contribution'
-import ContributionSubmitForm from '@/components/contribution/ContributionSubmitForm.vue'
+
+import { SkeletonLoader } from '@/components/common'
 import ContributionHistory from '@/components/contribution/ContributionHistory.vue'
 import ContributionLeaderboard from '@/components/contribution/ContributionLeaderboard.vue'
+import ContributionSubmitForm from '@/components/contribution/ContributionSubmitForm.vue'
+import { useAppToast } from '@/composables/useAppToast'
+import { useContributionApi } from '@/services/api/contribution'
+import { useReputationApi } from '@/services/api/reputation'
+import { useUserAuthStore } from '@/stores'
 
 const api = useContributionApi()
 const reputationApi = useReputationApi()
 const auth = useUserAuthStore()
 const toast = useAppToast()
 
-const reputation = ref<Record<string, any> | null>(null)
+const reputation = ref<null | Record<string, any>>(null)
 
 const tabs = [
-  { key: 'submit', label: 'Submit', icon: 'pi pi-plus' },
-  { key: 'my', label: 'My Contributions', icon: 'pi pi-inbox' },
-  { key: 'leaderboard', label: 'Leaderboard', icon: 'pi pi-trophy' },
-  { key: 'moderate', label: 'Moderate', icon: 'pi pi-shield' },
+  { icon: 'pi pi-plus', key: 'submit', label: 'Submit' },
+  { icon: 'pi pi-inbox', key: 'my', label: 'My Contributions' },
+  { icon: 'pi pi-trophy', key: 'leaderboard', label: 'Leaderboard' },
+  { icon: 'pi pi-shield', key: 'moderate', label: 'Moderate' },
 ]
 
 const activeTab = ref('submit')
 
 const myContributions = ref<Contribution[]>([])
 const loadingMy = ref(false)
-const myMeta = ref<{ page: number; page_size: number; total: number } | null>(null)
+const myMeta = ref<null | { page: number; page_size: number; total: number }>(null)
 
 const pendingItems = ref<Contribution[]>([])
 const loadingPending = ref(false)
@@ -323,17 +326,45 @@ const loadingPending = ref(false)
 const leaderboardData = ref<ContributorStats[]>([])
 const loadingLeaderboard = ref(false)
 
-const expandedContribution = ref<string | null>(null)
+const expandedContribution = ref<null | string>(null)
 const historyItems = ref<ContributionHistoryItem[]>([])
 const loadingHistory = ref(false)
 
-const showData = ref<string | null>(null)
-const reviewingId = ref<string | null>(null)
+const showData = ref<null | string>(null)
+const reviewingId = ref<null | string>(null)
 
-function loadTab(key: string) {
-  if (key === 'my') loadMyContributions()
-  if (key === 'moderate') loadPending()
-  if (key === 'leaderboard') loadLeaderboard()
+function formatContributionData(data: unknown): string {
+  if (typeof data === 'string') {
+    try {
+      return JSON.stringify(JSON.parse(data), null, 2)
+    } catch {
+      return data
+    }
+  }
+  return JSON.stringify(data, null, 2)
+}
+
+function formatDate(dateStr: string) {
+  const d = new Date(dateStr)
+  return d.toLocaleDateString('en-US', {
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    month: 'short',
+  })
+}
+
+async function loadLeaderboard() {
+  loadingLeaderboard.value = true
+  try {
+    const res = await api.getLeaderboard({ limit: 20 })
+    leaderboardData.value = res ?? []
+  } catch (err: unknown) {
+    toast.apiError(err, 'Failed to load leaderboard')
+    leaderboardData.value = []
+  } finally {
+    loadingLeaderboard.value = false
+  }
 }
 
 async function loadMyContributions(page = 1) {
@@ -363,17 +394,82 @@ async function loadPending() {
   }
 }
 
-async function loadLeaderboard() {
-  loadingLeaderboard.value = true
+function loadTab(key: string) {
+  if (key === 'my') loadMyContributions()
+  if (key === 'moderate') loadPending()
+  if (key === 'leaderboard') loadLeaderboard()
+}
+
+function onSubmitted() {
+  loadMyContributions()
+}
+
+async function reviewContribution(id: string, action: 'approve' | 'reject') {
+  reviewingId.value = id
   try {
-    const res = await api.getLeaderboard({ limit: 20 })
-    leaderboardData.value = res ?? []
+    await api.review(id, { action })
+    pendingItems.value = pendingItems.value.filter((c) => c.id !== id)
+    toast.success(`Contribution ${action}d`)
   } catch (err: unknown) {
-    toast.apiError(err, 'Failed to load leaderboard')
-    leaderboardData.value = []
+    toast.apiError(err, `Failed to ${action} contribution`)
   } finally {
-    loadingLeaderboard.value = false
+    reviewingId.value = null
   }
+}
+
+function statusBadgeClass(status: string) {
+  switch (status) {
+    case 'approved':
+      return 'bg-spotify/10 text-spotify'
+    case 'needs_review':
+      return 'bg-aurora-blue/10 text-aurora-blue'
+    case 'pending':
+      return 'bg-amber-500/10 text-amber-500'
+    case 'rejected':
+      return 'bg-red-500/10 text-red-400'
+    default:
+      return 'bg-white/5 text-white/40'
+  }
+}
+
+function targetLabel(type: string) {
+  return type.charAt(0).toUpperCase() + type.slice(1)
+}
+
+function tierBgClass(tier?: string) {
+  const map: Record<string, string> = {
+    contributor: 'bg-blue-500/10',
+    elite: 'bg-yellow-500/10',
+    legend: 'bg-gradient-to-br from-yellow-500/20 to-amber-500/20',
+    newcomer: 'bg-white/5',
+    trusted: 'bg-emerald-500/10',
+    verified: 'bg-purple-500/10',
+  }
+  return map[tier?.toLowerCase() ?? ''] || 'bg-white/5'
+}
+
+function tierIconClass(tier?: string) {
+  const map: Record<string, string> = {
+    contributor: 'text-blue-400',
+    elite: 'text-yellow-400',
+    legend: 'text-amber-400',
+    newcomer: 'text-white/40',
+    trusted: 'text-emerald-400',
+    verified: 'text-purple-400',
+  }
+  return map[tier?.toLowerCase() ?? ''] || 'text-white/40'
+}
+
+function typeBadgeClass(type: string) {
+  const classes: Record<string, string> = {
+    album_art: 'bg-aurora-pink/10 text-aurora-pink',
+    bio: 'bg-emerald-400/10 text-emerald-400',
+    credits: 'bg-aurora-purple/10 text-aurora-purple',
+    lyrics: 'bg-spotify/10 text-spotify',
+    metadata: 'bg-amber-500/10 text-amber-500',
+    translation: 'bg-aurora-blue/10 text-aurora-blue',
+  }
+  return classes[type] || 'bg-white/5 text-white/40'
 }
 
 async function viewHistory(c: Contribution) {
@@ -394,105 +490,15 @@ async function viewHistory(c: Contribution) {
   }
 }
 
-async function reviewContribution(id: string, action: 'approve' | 'reject') {
-  reviewingId.value = id
-  try {
-    await api.review(id, { action })
-    pendingItems.value = pendingItems.value.filter((c) => c.id !== id)
-    toast.success(`Contribution ${action}d`)
-  } catch (err: unknown) {
-    toast.apiError(err, `Failed to ${action} contribution`)
-  } finally {
-    reviewingId.value = null
-  }
-}
-
-function onSubmitted() {
-  loadMyContributions()
-}
-
-function typeBadgeClass(type: string) {
-  const classes: Record<string, string> = {
-    lyrics: 'bg-spotify/10 text-spotify',
-    translation: 'bg-aurora-blue/10 text-aurora-blue',
-    credits: 'bg-aurora-purple/10 text-aurora-purple',
-    metadata: 'bg-amber-500/10 text-amber-500',
-    album_art: 'bg-aurora-pink/10 text-aurora-pink',
-    bio: 'bg-emerald-400/10 text-emerald-400',
-  }
-  return classes[type] || 'bg-white/5 text-white/40'
-}
-
-function statusBadgeClass(status: string) {
-  switch (status) {
-    case 'approved':
-      return 'bg-spotify/10 text-spotify'
-    case 'rejected':
-      return 'bg-red-500/10 text-red-400'
-    case 'pending':
-      return 'bg-amber-500/10 text-amber-500'
-    case 'needs_review':
-      return 'bg-aurora-blue/10 text-aurora-blue'
-    default:
-      return 'bg-white/5 text-white/40'
-  }
-}
-
-function targetLabel(type: string) {
-  return type.charAt(0).toUpperCase() + type.slice(1)
-}
-
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr)
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
-function formatContributionData(data: unknown): string {
-  if (typeof data === 'string') {
-    try {
-      return JSON.stringify(JSON.parse(data), null, 2)
-    } catch {
-      return data
-    }
-  }
-  return JSON.stringify(data, null, 2)
-}
-
-function tierBgClass(tier?: string) {
-  const map: Record<string, string> = {
-    newcomer: 'bg-white/5',
-    contributor: 'bg-blue-500/10',
-    trusted: 'bg-emerald-500/10',
-    verified: 'bg-purple-500/10',
-    elite: 'bg-yellow-500/10',
-    legend: 'bg-gradient-to-br from-yellow-500/20 to-amber-500/20',
-  }
-  return map[tier?.toLowerCase() ?? ''] || 'bg-white/5'
-}
-
-function tierIconClass(tier?: string) {
-  const map: Record<string, string> = {
-    newcomer: 'text-white/40',
-    contributor: 'text-blue-400',
-    trusted: 'text-emerald-400',
-    verified: 'text-purple-400',
-    elite: 'text-yellow-400',
-    legend: 'text-amber-400',
-  }
-  return map[tier?.toLowerCase() ?? ''] || 'text-white/40'
-}
-
 onMounted(() => {
   loadTab('submit')
   if (auth.isAuthenticated) {
-    reputationApi.getUserReputation(String(auth.user?.id)).then((r) => {
-      reputation.value = r as Record<string, any>
-    }).catch(() => {})
+    reputationApi
+      .getUserReputation(String(auth.user?.id))
+      .then((r) => {
+        reputation.value = r as Record<string, any>
+      })
+      .catch(() => {})
   }
 })
 </script>

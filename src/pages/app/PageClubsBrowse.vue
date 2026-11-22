@@ -63,14 +63,16 @@
 
 <script setup lang="ts">
 import { Building2 } from 'lucide-vue-next'
-import { ref, watch, onMounted } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { SkeletonLoader } from '@/components/common'
-import MusicClubCard from '@/components/social/MusicClubCard.vue'
-import CreateClubDialog from '@/components/social/CreateClubDialog.vue'
-import { useSocialApi } from '@/services/api/social'
-import { useAppToast } from '@/composables/useAppToast'
+
 import type { MusicClub } from '@/services/api/social'
+
+import { SkeletonLoader } from '@/components/common'
+import CreateClubDialog from '@/components/social/CreateClubDialog.vue'
+import MusicClubCard from '@/components/social/MusicClubCard.vue'
+import { useAppToast } from '@/composables/useAppToast'
+import { useSocialApi } from '@/services/api/social'
 
 const router = useRouter()
 const api = useSocialApi()
@@ -82,24 +84,24 @@ const selectedGenre = ref('')
 const showCreateDialog = ref(false)
 
 const genres = [
-  { value: '', label: 'همه' },
-  { value: 'pop', label: 'پاپ' },
-  { value: 'rap', label: 'رپ' },
-  { value: 'traditional', label: 'سنتی' },
-  { value: 'rock', label: 'راک' },
-  { value: 'electronic', label: 'الکترونیک' },
-  { value: 'jazz', label: 'جز' },
-  { value: 'classical', label: 'کلاسیک' },
-  { value: 'folk', label: 'فولک' },
-  { value: 'metal', label: 'متال' },
-  { value: 'rnb', label: 'R&B' },
-  { value: 'other', label: 'سایر' },
+  { label: 'همه', value: '' },
+  { label: 'پاپ', value: 'pop' },
+  { label: 'رپ', value: 'rap' },
+  { label: 'سنتی', value: 'traditional' },
+  { label: 'راک', value: 'rock' },
+  { label: 'الکترونیک', value: 'electronic' },
+  { label: 'جز', value: 'jazz' },
+  { label: 'کلاسیک', value: 'classical' },
+  { label: 'فولک', value: 'folk' },
+  { label: 'متال', value: 'metal' },
+  { label: 'R&B', value: 'rnb' },
+  { label: 'سایر', value: 'other' },
 ]
 
 async function loadClubs() {
   loading.value = true
   try {
-    const params: { limit?: number; genre?: string } = { limit: 50 }
+    const params: { genre?: string; limit?: number } = { limit: 50 }
     if (selectedGenre.value) params.genre = selectedGenre.value
     const res = await api.listClubsWithGenre(params)
     clubs.value = Array.isArray(res) ? res : []

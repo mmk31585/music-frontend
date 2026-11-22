@@ -23,7 +23,7 @@
             ? 'bg-white text-black'
             : 'bg-white/6 text-white/60 hover:bg-white/10 hover:text-white'
         "
-        @click="activeFilter = f.value; resetVideos()"
+        @click="activeFilter =f.value; resetVideos()"
       >
         {{ f.label }}
       </button>
@@ -118,9 +118,11 @@
 import { AlertCircle, Loader2, Video } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useVideoApi } from '@/services/api/video'
+
 import type { VideoItem } from '@/services/api/video/types'
+
 import VideoCard from '@/components/video/VideoCard.vue'
+import { useVideoApi } from '@/services/api/video'
 
 const router = useRouter()
 const videoApi = useVideoApi()
@@ -145,14 +147,6 @@ const filteredVideos = computed(() => {
   if (!activeFilter.value) return videos.value
   return videos.value.filter((v) => v.type === activeFilter.value)
 })
-
-function resetVideos() {
-  videos.value = []
-  offset.value = 0
-  hasMore.value = true
-  error.value = false
-  fetchVideos()
-}
 
 async function fetchVideos() {
   loading.value = true
@@ -185,6 +179,14 @@ async function loadMore() {
 
 function openVideo(v: VideoItem) {
   router.push(`/music-video/${v.id}`)
+}
+
+function resetVideos() {
+  videos.value = []
+  offset.value = 0
+  hasMore.value = true
+  error.value = false
+  fetchVideos()
 }
 
 fetchVideos()

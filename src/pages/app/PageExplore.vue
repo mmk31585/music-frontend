@@ -110,10 +110,12 @@
 <script setup lang="ts">
 import { Compass, Loader2, Video } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+
 import type { VideoItem } from '@/services/api/video/types'
-import { useVideoApi } from '@/services/api/video'
-import VideoCard from '@/components/video/VideoCard.vue'
+
 import VerticalVideoPlayer from '@/components/video/VerticalVideoPlayer.vue'
+import VideoCard from '@/components/video/VideoCard.vue'
+import { useVideoApi } from '@/services/api/video'
 
 const videoApi = useVideoApi()
 
@@ -155,23 +157,6 @@ const allLoadedVideos = computed(() => videos.value)
 
 // ── Load data ─────────────────────────────────────────────────────────
 
-async function loadVideos() {
-  if (loading.value) return
-  loading.value = true
-  try {
-    const response = await videoApi.getExploreVideos({ limit: LIMIT, offset: 0 })
-    if (response?.items) {
-      videos.value = response.items
-      offset.value = response.offset + (response.items.length || 0)
-      hasMore.value = (response.items.length || 0) >= LIMIT
-    }
-  } catch {
-    // Silently fail — grid stays empty
-  } finally {
-    loading.value = false
-  }
-}
-
 async function loadMore() {
   if (loadingMore.value || !hasMore.value) return
   loadingMore.value = true
@@ -188,6 +173,23 @@ async function loadMore() {
     hasMore.value = false
   } finally {
     loadingMore.value = false
+  }
+}
+
+async function loadVideos() {
+  if (loading.value) return
+  loading.value = true
+  try {
+    const response = await videoApi.getExploreVideos({ limit: LIMIT, offset: 0 })
+    if (response?.items) {
+      videos.value = response.items
+      offset.value = response.offset + (response.items.length || 0)
+      hasMore.value = (response.items.length || 0) >= LIMIT
+    }
+  } catch {
+    // Silently fail — grid stays empty
+  } finally {
+    loading.value = false
   }
 }
 

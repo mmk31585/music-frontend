@@ -45,10 +45,7 @@
         </RouterLink>
       </div>
 
-      <div
-        v-else
-        class="overflow-hidden rounded-3xl border border-white/10 bg-black/20 p-2"
-      >
+      <div v-else class="overflow-hidden rounded-3xl border border-white/10 bg-black/20 p-2">
         <div
           v-for="(item, index) in trackRows"
           :key="item.id"
@@ -71,10 +68,11 @@
 
 <script setup lang="ts">
 import { History, Trash2, X } from 'lucide-vue-next'
+import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, ref } from 'vue'
+
 import { TrackRow } from '@/components/music'
 import { useHistoryApi } from '@/services/api/history'
-import { useToast } from 'primevue/usetoast'
 
 const historyApi = useHistoryApi()
 const toast = useToast()
@@ -83,35 +81,15 @@ const loading = ref(false)
 
 const trackRows = computed(() =>
   items.value.map((item: Record<string, unknown>) => ({
-    id: String(item.track_id ?? ''),
-    historyId: String(item.id ?? ''),
-    title: String(item.track_title ?? ''),
-    artist_name: String(item.artist_name ?? ''),
     album_title: String(item.album_title ?? ''),
+    artist_name: String(item.artist_name ?? ''),
     cover_url: String(item.track_cover_url ?? ''),
     duration_seconds: Number(item.track_duration ?? 0),
+    historyId: String(item.id ?? ''),
+    id: String(item.track_id ?? ''),
+    title: String(item.track_title ?? ''),
   })),
 )
-
-async function removeItem(id: string) {
-  try {
-    await historyApi.deleteHistoryItem(id)
-    items.value = items.value.filter((item) => (item as Record<string, unknown>).id !== id)
-    toast.add({
-      severity: 'success',
-      summary: 'Removed',
-      detail: 'History item removed',
-      life: 3000,
-    })
-  } catch {
-    toast.add({
-      severity: 'error',
-      summary: 'Error',
-      detail: 'Failed to remove history item',
-      life: 3000,
-    })
-  }
-}
 
 async function clearAll() {
   const confirmed = confirm('Are you sure you want to clear all listening history?')
@@ -120,17 +98,37 @@ async function clearAll() {
     await historyApi.clearAllHistory()
     items.value = []
     toast.add({
-      severity: 'success',
-      summary: 'Cleared',
       detail: 'All history cleared',
       life: 3000,
+      severity: 'success',
+      summary: 'Cleared',
     })
   } catch {
     toast.add({
-      severity: 'error',
-      summary: 'Error',
       detail: 'Failed to clear history',
       life: 3000,
+      severity: 'error',
+      summary: 'Error',
+    })
+  }
+}
+
+async function removeItem(id: string) {
+  try {
+    await historyApi.deleteHistoryItem(id)
+    items.value = items.value.filter((item) => (item as Record<string, unknown>).id !== id)
+    toast.add({
+      detail: 'History item removed',
+      life: 3000,
+      severity: 'success',
+      summary: 'Removed',
+    })
+  } catch {
+    toast.add({
+      detail: 'Failed to remove history item',
+      life: 3000,
+      severity: 'error',
+      summary: 'Error',
     })
   }
 }

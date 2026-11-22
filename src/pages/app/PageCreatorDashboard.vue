@@ -256,7 +256,14 @@
                   {{ p.method }} · {{ formatDate(p.created_at) }}
                 </p>
               </div>
-              <span class="rounded-full px-2.5 py-0.5 text-[10px] font-medium tracking-wider uppercase" :class="p.status === 'paid' ? 'bg-green-500/10 text-green-400' : 'bg-amber-500/10 text-amber-400'">
+              <span
+                class="rounded-full px-2.5 py-0.5 text-[10px] font-medium tracking-wider uppercase"
+                :class="
+                  p.status === 'paid'
+                    ? 'bg-green-500/10 text-green-400'
+                    : 'bg-amber-500/10 text-amber-400'
+                "
+              >
                 {{ p.status }}
               </span>
             </div>
@@ -493,23 +500,25 @@
 
 <script setup lang="ts">
 import { Disc3, Inbox, Loader2, Megaphone, RefreshCw, Upload } from 'lucide-vue-next'
-import { ref, reactive, onMounted, computed } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
+
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
-import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
-import ContextMenu from '@/components/common/ContextMenu.vue'
-import { SkeletonLoader } from '@/components/common'
-import { useCreatorApi } from '@/services/api/creator'
-import { buildPlaybackTrack } from '@/factories/playbackTrack'
-import { usePlayer } from '@/composables/player'
-import { onImgError } from '@/utils/helpers'
-import CreatorMetricCard from '@/components/creator/CreatorMetricCard.vue'
 import type {
-  TrackStats,
-  EarningsBreakdown,
   AudienceData,
   CreatorContentData,
+  EarningsBreakdown,
   Payout,
+  TrackStats,
 } from '@/services/api/creator/types'
+
+import { SkeletonLoader } from '@/components/common'
+import ContextMenu from '@/components/common/ContextMenu.vue'
+import CreatorMetricCard from '@/components/creator/CreatorMetricCard.vue'
+import { usePlayer } from '@/composables/player'
+import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
+import { buildPlaybackTrack } from '@/factories/playbackTrack'
+import { useCreatorApi } from '@/services/api/creator'
+import { onImgError } from '@/utils/helpers'
 
 const creatorApi = useCreatorApi()
 const player = usePlayer()
@@ -519,7 +528,7 @@ const refreshing = ref(false)
 const isCreator = ref(false)
 const activeTab = ref('overview')
 const showTrackModal = ref(false)
-const editTrack = ref<TrackStats | null>(null)
+const editTrack = ref<null | TrackStats>(null)
 
 const tabs = [
   { key: 'overview', label: 'Overview' },
@@ -528,7 +537,7 @@ const tabs = [
   { key: 'content', label: 'Content' },
 ]
 
-const stats = ref<Record<string, unknown> | null>(null)
+const stats = ref<null | Record<string, unknown>>(null)
 const dailyStats = ref<Array<Record<string, unknown>>>([])
 const trackStats = ref<TrackStats[]>([])
 const totalPlays = ref(0)
@@ -541,22 +550,22 @@ const totalPlaylists = ref(0)
 let maxPlays = 1
 
 const earnings = reactive<EarningsBreakdown>({
-  total_revenue: 0,
-  stream_revenue: 0,
-  tip_revenue: 0,
-  subscription_revenue: 0,
-  pending_payout: 0,
   last_payout: 0,
+  pending_payout: 0,
+  stream_revenue: 0,
+  subscription_revenue: 0,
+  tip_revenue: 0,
+  total_revenue: 0,
 })
 const payouts = ref<Payout[]>([])
 const audience = reactive<AudienceData>({
-  overview: { total_listeners: 0, new_listeners_7d: 0, repeat_rate: 0 },
-  top_listeners: [],
   geographics: [],
+  overview: { new_listeners_7d: 0, repeat_rate: 0, total_listeners: 0 },
+  top_listeners: [],
 })
-const contentData = reactive<CreatorContentData>({ tracks: [], albums: [], playlists: [] })
+const contentData = reactive<CreatorContentData>({ albums: [], playlists: [], tracks: [] })
 
-const editForm = reactive({ title: '', persian_title: '', lyrics: '', explicit: false })
+const editForm = reactive({ explicit: false, lyrics: '', persian_title: '', title: '' })
 
 const audienceRepeatRate = computed(() => {
   if (!audience.overview) return '0'
@@ -564,14 +573,34 @@ const audienceRepeatRate = computed(() => {
 })
 
 const revenueBreakdown = computed(() => [
-  { label: 'Streams', value: earnings.stream_revenue, color: 'bg-spotify' },
-  { label: 'Tips', value: earnings.tip_revenue, color: 'bg-pink-600' },
-  { label: 'Subscriptions', value: earnings.subscription_revenue, color: 'bg-aurora-blue' },
+  { color: 'bg-spotify', label: 'Streams', value: earnings.stream_revenue },
+  { color: 'bg-pink-600', label: 'Tips', value: earnings.tip_revenue },
+  { color: 'bg-aurora-blue', label: 'Subscriptions', value: earnings.subscription_revenue },
 ])
 
-function revenuePercent(value: number): number {
-  const total = earnings.total_revenue || 1
-  return (value / total) * 100
+function barWidth(plays: number) {
+  return (plays / maxPlays) * 100
+}
+
+function countryFlag(country: string): string {
+  const flags: Record<string, string> = {
+    Afghanistan: '🇦🇫',
+    Australia: '🇦🇺',
+    Azerbaijan: '🇦🇿',
+    Canada: '🇨🇦',
+    France: '🇫🇷',
+    Germany: '🇩🇪',
+    Iran: '🇮🇷',
+    Iraq: '🇮🇶',
+    Netherlands: '🇳🇱',
+    Sweden: '🇸🇪',
+    Tajikistan: '🇹🇯',
+    Turkey: '🇹🇷',
+    UAE: '🇦🇪',
+    'United Kingdom': '🇬🇧',
+    'United States': '🇺🇸',
+  }
+  return flags[country] || '🌍'
 }
 
 async function fetchDashboard() {
@@ -623,6 +652,34 @@ async function fetchSecondaryData() {
   }
 }
 
+function formatDate(dateStr: string) {
+  if (!dateStr) return ''
+  return new Date(dateStr).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
+}
+
+function formatNumber(n: number) {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
+  return String(n)
+}
+
+function openEditTrackModal(track: TrackStats) {
+  editTrack.value = track
+  showTrackModal.value = true
+}
+
+function playTrack(track: Record<string, unknown>) {
+  player.playTrack(
+    buildPlaybackTrack({
+      artist_name: String(track.artist_name || 'Unknown'),
+      cover_url: String(track.cover_url ?? ''),
+      duration_seconds: Number(track.duration ?? 0),
+      id: String(track.track_id ?? ''),
+      title: String(track.title ?? ''),
+    }),
+  )
+}
+
 async function refreshStats() {
   refreshing.value = true
   try {
@@ -636,73 +693,25 @@ async function refreshStats() {
   }
 }
 
-function playTrack(track: Record<string, unknown>) {
-  player.playTrack(
-    buildPlaybackTrack({
-      id: String(track.track_id ?? ''),
-      title: String(track.title ?? ''),
-      artist_name: String(track.artist_name || 'Unknown'),
-      cover_url: String(track.cover_url ?? ''),
-      duration_seconds: Number(track.duration ?? 0),
-    }),
-  )
-}
-
-function openEditTrackModal(track: TrackStats) {
-  editTrack.value = track
-  showTrackModal.value = true
+function revenuePercent(value: number): number {
+  const total = earnings.total_revenue || 1
+  return (value / total) * 100
 }
 
 async function saveTrack() {
   if (!editTrack.value) return
   try {
     await creatorApi.updateTrack(editTrack.value.track_id, {
-      title: editForm.title,
-      persian_title: editForm.persian_title,
-      lyrics: editForm.lyrics,
       explicit: editForm.explicit,
+      lyrics: editForm.lyrics,
+      persian_title: editForm.persian_title,
+      title: editForm.title,
     })
     showTrackModal.value = false
     await fetchSecondaryData()
   } catch (err) {
     console.error('Failed to save track:', err)
   }
-}
-
-function barWidth(plays: number) {
-  return (plays / maxPlays) * 100
-}
-
-function formatDate(dateStr: string) {
-  if (!dateStr) return ''
-  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-}
-
-function formatNumber(n: number) {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
-  return String(n)
-}
-
-function countryFlag(country: string): string {
-  const flags: Record<string, string> = {
-    Iran: '🇮🇷',
-    'United States': '🇺🇸',
-    'United Kingdom': '🇬🇧',
-    Canada: '🇨🇦',
-    Germany: '🇩🇪',
-    France: '🇫🇷',
-    Turkey: '🇹🇷',
-    Afghanistan: '🇦🇫',
-    Tajikistan: '🇹🇯',
-    Azerbaijan: '🇦🇿',
-    Iraq: '🇮🇶',
-    UAE: '🇦🇪',
-    Sweden: '🇸🇪',
-    Netherlands: '🇳🇱',
-    Australia: '🇦🇺',
-  }
-  return flags[country] || '🌍'
 }
 
 onMounted(async () => {
@@ -714,19 +723,19 @@ onMounted(async () => {
 const menuVisible = ref(false)
 const menuX = ref(0)
 const menuY = ref(0)
-const contextTrack = ref<TrackContextItem | null>(null)
+const contextTrack = ref<null | TrackContextItem>(null)
 
 function openContextMenu(e: MouseEvent, track: TrackStats) {
   menuX.value = e.clientX
   menuY.value = e.clientY
   contextTrack.value = {
-    id: track.track_id,
-    title: track.title,
     artist_name: null,
     cover_url: null,
+    id: track.track_id,
+    title: track.title,
   }
   menuVisible.value = true
 }
 
-const { sections, header, accentColor } = useTrackContextMenu(computed(() => contextTrack.value))
+const { accentColor, header, sections } = useTrackContextMenu(computed(() => contextTrack.value))
 </script>

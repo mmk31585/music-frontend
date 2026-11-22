@@ -98,13 +98,15 @@
 
 <script setup lang="ts">
 import { AlertTriangle, Bell } from 'lucide-vue-next'
+import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+
+import type { NotificationResponse } from '@/services/api/notification'
+
 import NotificationItem from '@/components/music/social/NotificationItem.vue'
 import { useNotificationApi } from '@/services/api/notification'
-import type { NotificationResponse } from '@/services/api/notification'
 import { wsClient } from '@/services/socket/client'
-import { useToast } from 'primevue/usetoast'
 
 const router = useRouter()
 const toast = useToast()
@@ -127,7 +129,7 @@ const grouped = computed(() => {
     else if (diff < 604800000) thisWeek.push(n)
     else earlier.push(n)
   }
-  return { today, thisWeek, earlier }
+  return { earlier, thisWeek, today }
 })
 
 const today = computed(() => grouped.value.today)
@@ -151,6 +153,34 @@ onUnmounted(() => {
   unsubNotification?.()
 })
 
+function handleAction(notification: NotificationResponse) {
+  const et = notification.entityType
+  const eid = notification.entityId
+  if (et && eid) {
+    if (et === 'track') router.push(`/track/${eid}`)
+    else if (et === 'playlist') router.push(`/playlist/${eid}`)
+    else if (et === 'subscription') router.push('/subscription')
+    else if (et === 'user') router.push(`/user/${eid}`)
+    else if (et === 'artist') router.push(`/artist/${eid}`)
+  }
+}
+
+async function handleMarkAllRead() {
+  try {
+    await notifApi.markAllRead()
+    notifications.value = notifications.value.map((n) => ({ ...n, isRead: true }))
+    toast.add({ life: 2000, severity: 'success', summary: 'All marked as read' })
+  } catch (err) {
+    console.error('Failed to mark all as read:', err)
+    toast.add({ life: 2000, severity: 'error', summary: 'Failed to mark all as read' })
+  }
+}
+
+function handleRead(id: string) {
+  const n = notifications.value.find((x) => x.id === id)
+  if (n) n.isRead = true
+}
+
 async function loadNotifications() {
   loading.value = true
   error.value = ''
@@ -161,34 +191,6 @@ async function loadNotifications() {
     error.value = e instanceof Error ? e.message : 'An unexpected error occurred'
   } finally {
     loading.value = false
-  }
-}
-
-async function handleMarkAllRead() {
-  try {
-    await notifApi.markAllRead()
-    notifications.value = notifications.value.map((n) => ({ ...n, isRead: true }))
-    toast.add({ severity: 'success', summary: 'All marked as read', life: 2000 })
-  } catch (err) {
-    console.error('Failed to mark all as read:', err)
-    toast.add({ severity: 'error', summary: 'Failed to mark all as read', life: 2000 })
-  }
-}
-
-function handleRead(id: string) {
-  const n = notifications.value.find((x) => x.id === id)
-  if (n) n.isRead = true
-}
-
-function handleAction(notification: NotificationResponse) {
-  const et = notification.entityType
-  const eid = notification.entityId
-  if (et && eid) {
-    if (et === 'track') router.push(`/track/${eid}`)
-    else if (et === 'playlist') router.push(`/playlist/${eid}`)
-    else if (et === 'subscription') router.push('/subscription')
-    else if (et === 'user') router.push(`/user/${eid}`)
-    else if (et === 'artist') router.push(`/artist/${eid}`)
   }
 }
 </script>

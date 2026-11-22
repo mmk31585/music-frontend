@@ -137,11 +137,13 @@
 
 <script setup lang="ts">
 import { List, Play, Plus } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
 import { useToast } from 'primevue/usetoast'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { usePlaylistsApi } from '@/services/api/playlist'
+
 import type { PlaylistListItem } from '@/services/api/playlist'
+
+import { usePlaylistsApi } from '@/services/api/playlist'
 
 const playlistsApi = usePlaylistsApi()
 const router = useRouter()
@@ -172,9 +174,9 @@ async function handleCreate() {
   creating.value = true
   try {
     const result = await playlistsApi.createPlaylist({
-      name: newName.value.trim(),
       description: newDescription.value.trim() || undefined,
       is_public: newIsPublic.value,
+      name: newName.value.trim(),
     })
     showCreate.value = false
     newName.value = ''
@@ -187,10 +189,10 @@ async function handleCreate() {
   } catch (err) {
     const toast = useToast()
     toast.add({
-      severity: 'error',
-      summary: 'Failed to create playlist',
       detail: 'Please try again later.',
       life: 4000,
+      severity: 'error',
+      summary: 'Failed to create playlist',
     })
     console.error('Failed to create playlist:', err)
   } finally {

@@ -64,6 +64,7 @@
         :subtitle="greetingSubtitle"
         :period-label="periodLabel"
         :art-src="heroArtSrc"
+        :items="popular"
         @explore="router.push('/search')"
         @discover="router.push('/search')"
       />
@@ -74,7 +75,7 @@
         @play="handlePlay"
       />
 
-      <MoodDiscovery @select="handleMoodSelect" />
+      <!-- <MoodDiscovery @select="handleMoodSelect" /> -->
 
       <QuickActionsGrid />
 
@@ -111,39 +112,39 @@
 </template>
 
 <script setup lang="ts">
+import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useToast } from 'primevue/usetoast'
+
 import { useHomePage } from '@/composables/useHomePage'
-import HomeHero from '@/pages/app/home/HomeHero.vue'
-import ContinueListening from '@/pages/app/home/ContinueListening.vue'
-import MoodDiscovery from '@/pages/app/home/MoodDiscovery.vue'
-import QuickActionsGrid from '@/pages/app/home/QuickActionsGrid.vue'
-import MiniWidgets from '@/pages/app/home/MiniWidgets.vue'
-import TrendingChart from '@/pages/app/home/TrendingChart.vue'
-import ArtistSpotlight from '@/pages/app/home/ArtistSpotlight.vue'
 import AIDiscoveries from '@/pages/app/home/AIDiscoveries.vue'
-import EditorialDiscover from '@/pages/app/home/EditorialDiscover.vue'
-import PersianHighlights from '@/pages/app/home/PersianHighlights.vue'
+import ArtistSpotlight from '@/pages/app/home/ArtistSpotlight.vue'
 import CommunityActivity from '@/pages/app/home/CommunityActivity.vue'
+import ContinueListening from '@/pages/app/home/ContinueListening.vue'
+import EditorialDiscover from '@/pages/app/home/EditorialDiscover.vue'
+import HomeHero from '@/pages/app/home/HomeHero.vue'
 import HomeSkeleton from '@/pages/app/home/HomeSkeleton.vue'
+import MiniWidgets from '@/pages/app/home/MiniWidgets.vue'
+import PersianHighlights from '@/pages/app/home/PersianHighlights.vue'
+import QuickActionsGrid from '@/pages/app/home/QuickActionsGrid.vue'
+import TrendingChart from '@/pages/app/home/TrendingChart.vue'
 
 const {
+  albums,
+  auth,
+  error,
+  fetchHomeFeed,
+  forYou,
   greeting,
   greetingPeriod,
   greetingSubtitle,
-  resumeItems,
-  trendingChart,
-  spotlights,
-  personalized,
-  forYou,
-  albums,
-  loading,
-  error,
   handlePlay,
-  fetchHomeFeed,
-  auth,
+  loading,
+  personalized,
   popular,
+  resumeItems,
+  spotlights,
+  trendingChart,
 } = useHomePage()
 
 const router = useRouter()
@@ -151,9 +152,9 @@ const toast = useToast()
 
 const periodLabel = computed(() => {
   const map: Record<string, string> = {
-    morning: '☀️ Morning',
     afternoon: '🌤 Afternoon',
     evening: '🌅 Evening',
+    morning: '☀️ Morning',
     night: '🌙 Night',
   }
   return map[greetingPeriod.value] || 'Featured'
@@ -166,11 +167,8 @@ const heroArtSrc = computed(() => {
   return undefined
 })
 
-function handleMoodSelect(moodId: string) {
-  router.push(`/ai/mood-explorer?mood=${moodId}`)
-}
 
-function handlePlayArtist(artist: any) {
+function handlePlayArtist(artist: { id: number | string }) {
   const track = popular.value.find((t) => t.artist_id === String(artist.id))
   if (track) handlePlay(track)
 }
@@ -181,20 +179,6 @@ const pulling = ref(false)
 const pullDistance = ref(0)
 const refreshing = ref(false)
 const PULL_THRESHOLD = 80
-
-function onTouchStart(e: TouchEvent) {
-  if (window.scrollY > 10) return
-  touchStartY.value = e.touches[0]?.clientY ?? 0
-  pulling.value = true
-}
-
-function onTouchMove(e: TouchEvent) {
-  if (!pulling.value) return
-  const delta = (e.touches[0]?.clientY ?? 0) - touchStartY.value
-  if (delta > 0) {
-    pullDistance.value = Math.min(delta * 0.5, 120)
-  }
-}
 
 function onTouchEnd() {
   if (!pulling.value) return
@@ -209,15 +193,29 @@ function onTouchEnd() {
   }
 }
 
+function onTouchMove(e: TouchEvent) {
+  if (!pulling.value) return
+  const delta = (e.touches[0]?.clientY ?? 0) - touchStartY.value
+  if (delta > 0) {
+    pullDistance.value = Math.min(delta * 0.5, 120)
+  }
+}
+
+function onTouchStart(e: TouchEvent) {
+  if (window.scrollY > 10) return
+  touchStartY.value = e.touches[0]?.clientY ?? 0
+  pulling.value = true
+}
+
 onMounted(() => {
   void fetchHomeFeed()
   const route = router.currentRoute.value
   if (route.query.onboarded === 'true') {
     toast.add({
-      severity: 'success',
-      summary: 'Welcome to Muse!',
       detail: 'Your music preferences are set. Start exploring!',
       life: 5000,
+      severity: 'success',
+      summary: 'Welcome to Muse!',
     })
     router.replace({ query: {} })
   }
