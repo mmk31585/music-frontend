@@ -1,21 +1,22 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { setActivePinia, createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { useUserAuthStore } from '@/stores/user-auth'
 
 vi.mock('@/services/api/auth', () => ({
   useAuthApi: () => ({
     login: vi.fn(),
-    refresh: vi.fn(),
     logout: vi.fn(),
     me: vi.fn(),
+    refresh: vi.fn(),
   }),
 }))
 
 vi.mock('js-cookie', () => ({
   default: {
-    set: vi.fn(),
-    remove: vi.fn(),
     get: vi.fn(() => undefined),
+    remove: vi.fn(),
+    set: vi.fn(),
   },
 }))
 
@@ -37,7 +38,7 @@ describe('user-auth store', () => {
     store.setSession({
       access_token: 'access-123',
       refresh_token: 'refresh-123',
-      user: { id: 'u1', email: 'a@b.com', username: 'alice', role: 'listener' },
+      user: { email: 'a@b.com', id: 'u1', role: 'listener', username: 'alice' },
     })
     expect(store.isAuthenticated).toBe(true)
     expect(store.token).toBe('access-123')
@@ -48,7 +49,7 @@ describe('user-auth store', () => {
     const store = useUserAuthStore()
     store.setSession({
       access_token: 'access-123',
-      user: { id: 'u1', email: 'a@b.com', username: 'alice', role: 'listener' },
+      user: { email: 'a@b.com', id: 'u1', role: 'listener', username: 'alice' },
     })
     store.clearToken()
     expect(store.isAuthenticated).toBe(false)
@@ -59,7 +60,7 @@ describe('user-auth store', () => {
     const store = useUserAuthStore()
     store.setSession({
       access_token: 'access-123',
-      user: { id: 'u1', email: 'a@b.com', username: 'alice', role: 'listener' },
+      user: { email: 'a@b.com', id: 'u1', role: 'listener', username: 'alice' },
     })
     store.clearUser()
     expect(store.user).toBeNull()
@@ -70,7 +71,7 @@ describe('user-auth store', () => {
     const store = useUserAuthStore()
     store.setSession({
       access_token: 'access-123',
-      user: { id: 'u1', email: 'a@b.com', username: 'alice', role: 'listener' },
+      user: { email: 'a@b.com', id: 'u1', role: 'listener', username: 'alice' },
     })
     store.$reset()
     expect(store.isAuthenticated).toBe(false)
@@ -82,13 +83,13 @@ describe('user-auth store', () => {
     const store = useUserAuthStore()
     store.setSession({
       access_token: 't',
-      user: { id: 'u1', email: 'a@b.com', username: 'alice', role: 'admin' },
+      user: { email: 'a@b.com', id: 'u1', role: 'admin', username: 'alice' },
     })
     expect(store.isAdmin).toBe(true)
 
     store.setSession({
       access_token: 't',
-      user: { id: 'u2', email: 'b@b.com', username: 'bob', role: 'listener' },
+      user: { email: 'b@b.com', id: 'u2', role: 'listener', username: 'bob' },
     })
     expect(store.isAdmin).toBe(false)
   })

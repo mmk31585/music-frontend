@@ -1,12 +1,13 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+
 import { axiosClient } from '@/plugins'
 
 export const useMaintenanceStore = defineStore('useMaintenance', () => {
   const inMaintenance = ref(false)
   const checked = ref(false)
   const loading = ref(false)
-  const error = ref<string | null>(null)
+  const error = ref<null | string>(null)
 
   const isMaintenance = computed(() => inMaintenance.value)
   const isChecked = computed(() => checked.value)
@@ -60,14 +61,14 @@ export const useMaintenanceStore = defineStore('useMaintenance', () => {
   }
 
   return {
-    inMaintenance,
     checked,
-    loading,
-    error,
-    isMaintenance,
-    isChecked,
     checkStatus,
-    toggleMaintenance,
+    error,
+    inMaintenance,
+    isChecked,
+    isMaintenance,
+    loading,
     setMaintenance,
+    toggleMaintenance,
   }
 })

@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { setActivePinia, createPinia } from 'pinia'
+import type { RouteLocationNormalizedGeneric, Router, RouteRecordRaw } from 'vue-router'
+
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRouter, createWebHistory } from 'vue-router'
-import type { Router, RouteLocationNormalizedGeneric, RouteRecordRaw } from 'vue-router'
 
 const mockIsEnabled = vi.fn()
 const mockInit = vi.fn()
@@ -9,23 +10,37 @@ let mockFetched = false
 
 vi.mock('@/composables/useFeatureFlags', () => ({
   useFeatureFlags: () => ({
-    store: {
-      flags: null,
-      loading: false,
-      fetched: mockFetched,
-      isLoaded: false,
-      isEnabled: mockIsEnabled,
-      setFlags: () => {},
-      $reset: () => {},
-      $patch: () => {},
-      $subscribe: () => () => {},
-      $onAction: () => () => {},
-      $dispose: () => {},
-    },
     init: mockInit,
     isEnabled: mockIsEnabled,
+    store: {
+      $dispose: () => {},
+      $onAction: () => () => {},
+      $patch: () => {},
+      $reset: () => {},
+      $subscribe: () => () => {},
+      fetched: mockFetched,
+      flags: null,
+      isEnabled: mockIsEnabled,
+      isLoaded: false,
+      loading: false,
+      setFlags: () => {},
+    },
   }),
 }))
+
+async function createTestRouter(routes: RouteRecordRaw[]): Promise<Router> {
+  const router = createRouter({
+    history: createWebHistory(),
+    routes: [
+      { component: { template: '<div>Home</div>' }, name: 'app.home', path: '/' },
+      ...routes,
+    ],
+  })
+  installGuard(router)
+  router.push('/')
+  await router.isReady()
+  return router
+}
 
 function getRouteMeta(route: RouteLocationNormalizedGeneric) {
   let meta = route.meta
@@ -60,20 +75,6 @@ function installGuard(router: Router) {
   })
 }
 
-async function createTestRouter(routes: RouteRecordRaw[]): Promise<Router> {
-  const router = createRouter({
-    history: createWebHistory(),
-    routes: [
-      { path: '/', name: 'app.home', component: { template: '<div>Home</div>' } },
-      ...routes,
-    ],
-  })
-  installGuard(router)
-  router.push('/')
-  await router.isReady()
-  return router
-}
-
 describe('featureFlag router guard', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -88,10 +89,10 @@ describe('featureFlag router guard', () => {
 
     const router = await createTestRouter([
       {
-        path: '/social',
-        name: 'app.social',
         component: { template: '<div>Social</div>' },
         meta: { featureFlag: 'social' },
+        name: 'app.social',
+        path: '/social',
       },
     ])
 
@@ -105,10 +106,10 @@ describe('featureFlag router guard', () => {
 
     const router = await createTestRouter([
       {
-        path: '/social',
-        name: 'app.social',
         component: { template: '<div>Social</div>' },
         meta: { featureFlag: 'social' },
+        name: 'app.social',
+        path: '/social',
       },
     ])
 
@@ -125,10 +126,10 @@ describe('featureFlag router guard', () => {
 
     const router = await createTestRouter([
       {
-        path: '/ai',
-        name: 'app.ai',
         component: { template: '<div>AI</div>' },
         meta: { featureFlag: 'ai' },
+        name: 'app.ai',
+        path: '/ai',
       },
     ])
 
@@ -142,10 +143,10 @@ describe('featureFlag router guard', () => {
 
     const router = await createTestRouter([
       {
-        path: '/about',
-        name: 'app.about',
         component: { template: '<div>About</div>' },
         meta: { title: 'About' },
+        name: 'app.about',
+        path: '/about',
       },
     ])
 
@@ -160,16 +161,16 @@ describe('featureFlag router guard', () => {
 
     const router = await createTestRouter([
       {
-        path: '/recommendations',
-        component: { template: '<div><router-view /></div>' },
-        meta: { featureFlag: 'recommendation' },
         children: [
           {
-            path: 'for-you',
-            name: 'app.recommendations.for-you',
             component: { template: '<div>For You</div>' },
+            name: 'app.recommendations.for-you',
+            path: 'for-you',
           },
         ],
+        component: { template: '<div><router-view /></div>' },
+        meta: { featureFlag: 'recommendation' },
+        path: '/recommendations',
       },
     ])
 
@@ -184,16 +185,16 @@ describe('featureFlag router guard', () => {
 
     const router = await createTestRouter([
       {
-        path: '/recommendations',
-        component: { template: '<div><router-view /></div>' },
-        meta: { featureFlag: 'recommendation' },
         children: [
           {
-            path: 'for-you',
-            name: 'app.recommendations.for-you',
             component: { template: '<div>For You</div>' },
+            name: 'app.recommendations.for-you',
+            path: 'for-you',
           },
         ],
+        component: { template: '<div><router-view /></div>' },
+        meta: { featureFlag: 'recommendation' },
+        path: '/recommendations',
       },
     ])
 

@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vitest'
+
 import NotificationItem from '@/components/music/social/NotificationItem.vue'
 
 vi.mock('primevue/usetoast', () => ({
@@ -10,13 +11,13 @@ vi.mock('primevue/usetoast', () => ({
 
 function makeNotification(overrides: Record<string, any> = {}) {
   return {
-    id: 'n1',
-    type: 'user_followed',
-    title: 'New Follower',
     body: 'Someone followed you',
-    isRead: false,
     createdAt: '2024-06-15T10:00:00Z',
     data: null,
+    id: 'n1',
+    isRead: false,
+    title: 'New Follower',
+    type: 'user_followed',
     ...overrides,
   }
 }

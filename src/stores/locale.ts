@@ -1,7 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+
 import type { Locale } from '@/locales'
+
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '@/locales'
 import { primeLocale as primeLocaleFa } from '@/utils/prime/prime-locale'
 
@@ -47,13 +49,22 @@ export const useLocaleStore = defineStore('locale', () => {
   }
 
   return {
-    locale,
-    isRTL,
     dir,
+    isRTL,
+    locale,
     setLocale,
     toggleLocale,
   }
 })
+
+/**
+ * Returns the PrimeVue locale object for a given locale.
+ * Currently only Persian has a full override; English uses defaults.
+ */
+export function getPrimeLocale(locale: Locale): Record<string, any> | undefined {
+  if (locale === 'fa') return primeLocaleFa
+  return undefined
+}
 
 // ── Persistence helpers ──────────────────────────────────────────────────
 function loadSavedLocale(): Locale {
@@ -72,13 +83,4 @@ function saveLocale(locale: Locale) {
   } catch {
     // localStorage not available
   }
-}
-
-/**
- * Returns the PrimeVue locale object for a given locale.
- * Currently only Persian has a full override; English uses defaults.
- */
-export function getPrimeLocale(locale: Locale): Record<string, any> | undefined {
-  if (locale === 'fa') return primeLocaleFa
-  return undefined
 }

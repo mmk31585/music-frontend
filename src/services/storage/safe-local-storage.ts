@@ -8,7 +8,7 @@ const COOKIE_NAME = 'ensureSafeDataLocal'
 const encryptionToken = Cookie.get(COOKIE_NAME) ?? uuidv4()
 
 // Persist token (secure: set true in prod over HTTPS)
-Cookie.set(COOKIE_NAME, encryptionToken, { secure: false, expires: 180, sameSite: 'lax' })
+Cookie.set(COOKIE_NAME, encryptionToken, { expires: 180, sameSite: 'lax', secure: false })
 
 export const safeLocalStorage = {
   /**
@@ -17,7 +17,7 @@ export const safeLocalStorage = {
    * The `as T` cast is intentionally explicit — JSON.parse returns `unknown`,
    * and we assert the shape through the generic parameter.
    */
-  getItem<T = unknown>(key: string): T | null {
+  getItem<T = unknown>(key: string): null | T {
     if (!window) return null
 
     const store = window.localStorage.getItem(key)
@@ -46,6 +46,12 @@ export const safeLocalStorage = {
     }
   },
 
+  removeItem(key: string): void {
+    if (!window) return
+
+    window.localStorage.removeItem(key)
+  },
+
   setItem<T = unknown>(key: string, value: T): void {
     if (!window) return
 
@@ -53,11 +59,5 @@ export const safeLocalStorage = {
     const payload = JSON.stringify(value)
     const encrypted = CryptoJS.AES.encrypt(payload, encryptionToken).toString()
     window.localStorage.setItem(key, encrypted)
-  },
-
-  removeItem(key: string): void {
-    if (!window) return
-
-    window.localStorage.removeItem(key)
   },
 }

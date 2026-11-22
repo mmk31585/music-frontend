@@ -1,4 +1,4 @@
-export function formatDuration(seconds: number | null | undefined, locale?: string): string {
+export function formatDuration(seconds: null | number | undefined, locale?: string): string {
   if (seconds == null || !isFinite(seconds) || seconds < 0) return '0:00'
   const loc = locale || (typeof navigator !== 'undefined' ? navigator.language : 'en')
   const nf = new Intl.NumberFormat(loc)

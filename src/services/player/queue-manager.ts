@@ -1,54 +1,58 @@
 import type { PlaybackTrack } from '@/services/api/player'
 
 interface HistoryEntry {
-  trackId: string
   queuePosition: number
+  trackId: string
 }
 
 export class QueueManager {
-  private queue: PlaybackTrack[] = []
-  private index = -1
-
   /** Play history stack: tracks the order tracks were actually played,
    *  so that previous() navigates back in the correct order even when
    *  shuffleMode jumps around the queue. */
   private history: HistoryEntry[] = []
+  private index = -1
 
-  setQueue(tracks: PlaybackTrack[], startIndex = 0) {
-    this.queue = [...tracks]
-    this.index = Math.max(0, Math.min(startIndex, this.queue.length - 1))
+  private queue: PlaybackTrack[] = []
+
+  /**
+   * Add a track to the end of the queue.
+   * Does not change the currently playing track.
+   */
+  addToQueue(track: PlaybackTrack) {
+    this.queue.push(track)
+  }
+
+  all() {
+    return [...this.queue]
+  }
+
+  clear() {
+    this.queue = []
+    this.index = -1
     this.history = []
   }
 
   /**
-   * Mark the given track as "currently playing" and push it onto the history stack.
-   * If it's already the current track, no history entry is added.
+   * Clears history (e.g. when shuffle mode changes)
    */
-  setCurrent(track: PlaybackTrack) {
-    const existingIndex = this.queue.findIndex((item) => item.id === track.id)
-
-    if (existingIndex >= 0) {
-      // Only push to history if we're actually moving to a different track
-      if (this.index !== existingIndex) {
-        this.pushHistory(track.id, existingIndex)
-        this.index = existingIndex
-      }
-      return
-    }
-
-    // Track not in queue — prepend it
-    this.queue = [track, ...this.queue]
-    this.index = 0
-    this.pushHistory(track.id, 0)
+  clearHistory() {
+    this.history = []
   }
 
-  private pushHistory(trackId: string, queuePosition: number) {
-    this.history.push({ trackId, queuePosition })
+  currentIndex() {
+    return this.index
   }
 
   getCurrent() {
     if (this.index < 0) return null
     return this.queue[this.index] || null
+  }
+
+  /**
+   * Returns the full history stack (for debugging)
+   */
+  getHistory(): readonly HistoryEntry[] {
+    return this.history
   }
 
   getNext() {
@@ -76,6 +80,15 @@ export class QueueManager {
   }
 
   /**
+   * Insert a track as the next to play (after the current track).
+   * Does not change the currently playing track.
+   */
+  playNext(track: PlaybackTrack) {
+    const insertAt = this.index + 1
+    this.queue.splice(insertAt, 0, track)
+  }
+
+  /**
    * Navigate back through play history.
    * Pops the last history entry and navigates to that track.
    * Falls back to queue sequential navigation if history is empty.
@@ -100,40 +113,6 @@ export class QueueManager {
     return previousTrack
   }
 
-  /**
-   * Returns the full history stack (for debugging)
-   */
-  getHistory(): readonly HistoryEntry[] {
-    return this.history
-  }
-
-  /**
-   * Clears history (e.g. when shuffle mode changes)
-   */
-  clearHistory() {
-    this.history = []
-  }
-
-  all() {
-    return [...this.queue]
-  }
-
-  currentIndex() {
-    return this.index
-  }
-
-  replaceAll(tracks: PlaybackTrack[], preserveIndex = true) {
-    const currentId = preserveIndex ? this.queue[this.index]?.id : undefined
-    this.queue = [...tracks]
-    if (currentId !== undefined) {
-      const newIndex = this.queue.findIndex((t) => t.id === currentId)
-      this.index = newIndex >= 0 ? newIndex : 0
-    } else {
-      this.index = this.queue.length > 0 ? 0 : -1
-    }
-    this.history = []
-  }
-
   reorderQueue(oldIndex: number, newIndex: number) {
     const [moved] = this.queue.splice(oldIndex, 1)
     if (!moved) return
@@ -148,27 +127,48 @@ export class QueueManager {
     }
   }
 
-  /**
-   * Add a track to the end of the queue.
-   * Does not change the currently playing track.
-   */
-  addToQueue(track: PlaybackTrack) {
-    this.queue.push(track)
-  }
-
-  /**
-   * Insert a track as the next to play (after the current track).
-   * Does not change the currently playing track.
-   */
-  playNext(track: PlaybackTrack) {
-    const insertAt = this.index + 1
-    this.queue.splice(insertAt, 0, track)
-  }
-
-  clear() {
-    this.queue = []
-    this.index = -1
+  replaceAll(tracks: PlaybackTrack[], preserveIndex = true) {
+    const currentId = preserveIndex ? this.queue[this.index]?.id : undefined
+    this.queue = [...tracks]
+    if (currentId !== undefined) {
+      const newIndex = this.queue.findIndex((t) => t.id === currentId)
+      this.index = newIndex >= 0 ? newIndex : 0
+    } else {
+      this.index = this.queue.length > 0 ? 0 : -1
+    }
     this.history = []
+  }
+
+  /**
+   * Mark the given track as "currently playing" and push it onto the history stack.
+   * If it's already the current track, no history entry is added.
+   */
+  setCurrent(track: PlaybackTrack) {
+    const existingIndex = this.queue.findIndex((item) => item.id === track.id)
+
+    if (existingIndex >= 0) {
+      // Only push to history if we're actually moving to a different track
+      if (this.index !== existingIndex) {
+        this.pushHistory(track.id, existingIndex)
+        this.index = existingIndex
+      }
+      return
+    }
+
+    // Track not in queue — prepend it
+    this.queue = [track, ...this.queue]
+    this.index = 0
+    this.pushHistory(track.id, 0)
+  }
+
+  setQueue(tracks: PlaybackTrack[], startIndex = 0) {
+    this.queue = [...tracks]
+    this.index = Math.max(0, Math.min(startIndex, this.queue.length - 1))
+    this.history = []
+  }
+
+  private pushHistory(trackId: string, queuePosition: number) {
+    this.history.push({ queuePosition, trackId })
   }
 }
 

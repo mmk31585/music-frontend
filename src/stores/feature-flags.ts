@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import type { FeatureFlags, FeatureFlagKey } from '@/services/api/feature-flags'
+
+import type { FeatureFlagKey, FeatureFlags } from '@/services/api/feature-flags'
 
 export const useFeatureFlagsStore = defineStore('useFeatureFlags', () => {
   const flags = ref<FeatureFlags | null>(null)
@@ -28,12 +29,12 @@ export const useFeatureFlagsStore = defineStore('useFeatureFlags', () => {
   }
 
   return {
-    flags,
-    loading,
-    fetched,
-    isLoaded,
-    isEnabled,
-    setFlags,
     $reset,
+    fetched,
+    flags,
+    isEnabled,
+    isLoaded,
+    loading,
+    setFlags,
   }
 })

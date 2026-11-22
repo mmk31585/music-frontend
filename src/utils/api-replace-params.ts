@@ -1,4 +1,4 @@
-type ParamValue = string | number | boolean | null | undefined
+type ParamValue = boolean | null | number | string | undefined
 
 export function apiReplaceParams(url: string, params: Record<string, ParamValue> = {}): string {
   // Replace placeholders: :name, :name?, {name}, {name?}

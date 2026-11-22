@@ -1,16 +1,17 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { setActivePinia, createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { useAuth } from '@/composables/auth/useAuth'
 
 const mockRouterPush = vi.fn()
 const mockToastAdd = vi.fn()
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({
-    push: mockRouterPush,
-  }),
   useRoute: () => ({
     query: {},
+  }),
+  useRouter: () => ({
+    push: mockRouterPush,
   }),
 }))
 
@@ -25,10 +26,10 @@ vi.mock('@/services/api/auth', () => {
     access_token: 'access-123',
     refresh_token: 'refresh-456',
     user: {
-      id: 'user-1',
-      email: 'test@example.com',
-      username: 'testuser',
       display_name: 'Test User',
+      email: 'test@example.com',
+      id: 'user-1',
+      username: 'testuser',
     },
   })
   return {
@@ -41,16 +42,16 @@ vi.mock('@/services/api/auth', () => {
 vi.mock('@/services/storage', () => ({
   safeLocalStorage: {
     getItem: vi.fn().mockReturnValue(null),
-    setItem: vi.fn(),
     removeItem: vi.fn(),
+    setItem: vi.fn(),
   },
 }))
 
 vi.mock('js-cookie', () => ({
   default: {
-    set: vi.fn(),
     get: vi.fn().mockReturnValue(null),
     remove: vi.fn(),
+    set: vi.fn(),
   },
 }))
 
@@ -94,9 +95,9 @@ describe('useAuth', () => {
 
     await auth.register({
       displayName: 'New User',
-      username: 'newuser',
       email: 'new@example.com',
       password: 'SecurePass1!',
+      username: 'newuser',
     })
 
     expect(store.setSession).toHaveBeenCalled()
@@ -117,9 +118,9 @@ describe('useAuth', () => {
     await expect(
       auth.register({
         displayName: 'Fail User',
-        username: 'failuser',
         email: 'exists@example.com',
         password: 'pass123',
+        username: 'failuser',
       }),
     ).rejects.toThrow('Email already exists')
 

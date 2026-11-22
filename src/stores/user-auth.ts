@@ -1,12 +1,13 @@
-import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
-import { v4 as uuidv4 } from 'uuid'
 import Cookie from 'js-cookie'
+import { defineStore } from 'pinia'
+import { v4 as uuidv4 } from 'uuid'
+import { computed, ref } from 'vue'
 
-import { safeLocalStorage } from '@/services/storage'
-import { useAuthApi } from '@/services/api/auth'
-import type { User, LoginPayload, AuthResponse } from '@/services/api/auth/types'
 import type { UseRequestConfig } from '@/plugins/client/types'
+import type { AuthResponse, LoginPayload, User } from '@/services/api/auth/types'
+
+import { useAuthApi } from '@/services/api/auth'
+import { safeLocalStorage } from '@/services/storage'
 
 interface TokenState {
   access_token: string
@@ -15,9 +16,9 @@ interface TokenState {
 
 function createSafeNamespace<T>(key: string) {
   return {
-    get: (): T | null => safeLocalStorage.getItem<T>(key),
-    set: (value: T): void => safeLocalStorage.setItem<T>(key, value),
+    get: (): null | T => safeLocalStorage.getItem<T>(key),
     remove: (): void => safeLocalStorage.removeItem(key),
+    set: (value: T): void => safeLocalStorage.setItem<T>(key, value),
   }
 }
 
@@ -30,9 +31,9 @@ export const useUserAuthStore = defineStore('auth', () => {
   const tokenStorage = createSafeNamespace<TokenState>('user_token')
   const deviceStorage = createSafeNamespace<string>('device_id')
 
-  const user = ref<User | null>(storage.get())
-  const state = ref<TokenState | null>(tokenStorage.get())
-  const deviceId = ref<string | null>(deviceStorage.get())
+  const user = ref<null | User>(storage.get())
+  const state = ref<null | TokenState>(tokenStorage.get())
+  const deviceId = ref<null | string>(deviceStorage.get())
   const loading = ref(false)
   const restoreError = ref(false)
 
@@ -46,24 +47,24 @@ export const useUserAuthStore = defineStore('auth', () => {
   function persistToken(data: TokenState) {
     tokenStorage.set(data)
     Cookie.set(tokenCookieName, JSON.stringify(data), {
-      secure: true,
       sameSite: 'lax',
+      secure: true,
     })
   }
 
   function persistUser(data: User) {
     storage.set(data)
     Cookie.set(cookieName, JSON.stringify(data), {
-      secure: true,
       sameSite: 'lax',
+      secure: true,
     })
   }
 
   function persistDeviceId(id: string) {
     deviceStorage.set(id)
     Cookie.set(deviceCookieName, JSON.stringify(id), {
-      secure: true,
       sameSite: 'lax',
+      secure: true,
     })
   }
 
@@ -197,7 +198,7 @@ export const useUserAuthStore = defineStore('auth', () => {
     }
   }
 
-  let _readyPromise: Promise<void> | null = null
+  let _readyPromise: null | Promise<void> = null
   let _readyResolve: (() => void) | null = null
 
   async function restore(): Promise<void> {
@@ -260,28 +261,28 @@ export const useUserAuthStore = defineStore('auth', () => {
   restore()
 
   return {
-    user,
-    entity: state,
-    deviceId,
+    $reset,
+    clearToken,
+    clearUser,
 
-    loading: isLoading,
-    restoreError,
+    device,
+    deviceId,
+    entity: state,
+    isAdmin,
     isAuthenticated,
     isGuest,
-    isAdmin,
-    token,
-    device,
+    loading: isLoading,
 
     login,
     logout,
     me,
-    restore,
     ready,
-    setToken,
+    restore,
+    restoreError,
     setRefreshToken,
     setSession,
-    clearToken,
-    clearUser,
-    $reset,
+    setToken,
+    token,
+    user,
   }
 })

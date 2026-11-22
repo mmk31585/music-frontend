@@ -1,42 +1,43 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { setActivePinia, createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { usePlayerStore } from '@/stores/player'
 
 // Mock the Engine to avoid real playback
 vi.mock('@/services/player', () => {
   const mockEngine = {
+    currentTrack: null,
+    destroy: vi.fn(),
+    getMuted: vi.fn().mockReturnValue(false),
+    getVolume: vi.fn().mockReturnValue(0.85),
+    isPlaying: false,
+    next: vi.fn(),
+    off: vi.fn(),
+    on: vi.fn().mockReturnValue(vi.fn()),
+    pause: vi.fn(),
     play: vi.fn(),
     playById: vi.fn(),
-    pause: vi.fn(),
+    previous: vi.fn(),
+    queueAll: [],
+    repeatModeValue: 'off' as const,
     resume: vi.fn(),
-    stop: vi.fn(),
     seek: vi.fn(),
     seekPercent: vi.fn(),
-    setVolume: vi.fn(),
-    toggleMute: vi.fn(),
-    next: vi.fn(),
-    previous: vi.fn(),
-    setQueueAndPlay: vi.fn(),
-    setShuffleMode: vi.fn(),
-    setRepeatMode: vi.fn(),
     setPlaybackRate: vi.fn(),
-    getVolume: vi.fn().mockReturnValue(0.85),
-    getMuted: vi.fn().mockReturnValue(false),
-    isPlaying: false,
-    currentTrack: null,
-    queueAll: [],
+    setQueueAndPlay: vi.fn(),
+    setRepeatMode: vi.fn(),
+    setShuffleMode: vi.fn(),
+    setVolume: vi.fn(),
     shuffleModeValue: 'off' as const,
-    repeatModeValue: 'off' as const,
-    destroy: vi.fn(),
-    on: vi.fn().mockReturnValue(vi.fn()),
-    off: vi.fn(),
+    stop: vi.fn(),
+    toggleMute: vi.fn(),
   }
   return {
     PlayerEngine: vi.fn(function () {
       return mockEngine
     }),
-    ShuffleMode: { Off: 'off', Queue: 'queue', Catalog: 'catalog', Similar: 'similar' },
-    RepeatMode: { Off: 'off', One: 'one', All: 'all' },
+    RepeatMode: { All: 'all', Off: 'off', One: 'one' },
+    ShuffleMode: { Catalog: 'catalog', Off: 'off', Queue: 'queue', Similar: 'similar' },
   }
 })
 
@@ -66,19 +67,19 @@ vi.mock('@/services/api/library', () => ({
 
 vi.mock('@/services/api/video', () => ({
   useVideoApi: () => ({
-    updateMusicStatus: vi.fn(),
     clearMusicStatus: vi.fn(),
+    updateMusicStatus: vi.fn(),
   }),
 }))
 
 const mockTrack = {
-  id: 'track-1',
-  title: 'Test Track',
-  artistName: 'Test Artist',
   albumTitle: 'Test Album',
+  artistName: 'Test Artist',
   coverUrl: 'http://example.com/cover.jpg',
   durationSeconds: 240,
+  id: 'track-1',
   streamUrl: 'http://example.com/audio.mp3',
+  title: 'Test Track',
 }
 
 describe('usePlayerStore', () => {

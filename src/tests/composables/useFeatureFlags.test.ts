@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { setActivePinia, createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockList = vi.fn()
 
 vi.mock('@/services/api/feature-flags', () => ({
-  useFeatureFlagsApi: () => ({ list: mockList }),
   FeatureFlagsApiRoutes: { ALL: '/features' },
+  useFeatureFlagsApi: () => ({ list: mockList }),
 }))
 
 describe('useFeatureFlags', () => {
@@ -23,19 +23,19 @@ describe('useFeatureFlags', () => {
 
   it('init fetches flags and stores them', async () => {
     mockList.mockResolvedValue({
+      ai: true,
       analytics: true,
+      contribution: true,
+      creator: false,
+      gamification: true,
+      moderation: true,
+      notification: true,
+      reactions: true,
       recommendation: true,
       search: true,
       social: false,
-      reactions: true,
-      creator: false,
-      moderation: true,
-      ai: true,
-      contribution: true,
-      gamification: true,
-      tips: true,
       subscription: true,
-      notification: true,
+      tips: true,
     })
 
     const { useFeatureFlags } = await import('@/composables/useFeatureFlags')
@@ -50,19 +50,19 @@ describe('useFeatureFlags', () => {
 
   it('init does not fetch twice if already fetched', async () => {
     mockList.mockResolvedValue({
+      ai: true,
       analytics: true,
+      contribution: true,
+      creator: true,
+      gamification: true,
+      moderation: true,
+      notification: true,
+      reactions: true,
       recommendation: true,
       search: true,
       social: true,
-      reactions: true,
-      creator: true,
-      moderation: true,
-      ai: true,
-      contribution: true,
-      gamification: true,
-      tips: true,
       subscription: true,
-      notification: true,
+      tips: true,
     })
 
     const { useFeatureFlags } = await import('@/composables/useFeatureFlags')

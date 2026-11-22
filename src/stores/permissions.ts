@@ -1,12 +1,14 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
-import { usePermissionsApi } from '@/services/api/permissions'
+import { computed, ref } from 'vue'
+
 import type { UserAccess } from '@/services/api/permissions/types'
 
+import { usePermissionsApi } from '@/services/api/permissions'
+
 export const usePermissionsStore = defineStore('permissions', () => {
-  const access = ref<UserAccess | null>(null)
+  const access = ref<null | UserAccess>(null)
   const loading = ref(false)
-  const error = ref<string | null>(null)
+  const error = ref<null | string>(null)
 
   const roleSlug = computed(() => access.value?.roleSlug ?? null)
   const roleLevel = computed(() => access.value?.roleLevel ?? 0)
@@ -41,16 +43,16 @@ export const usePermissionsStore = defineStore('permissions', () => {
   }
 
   return {
-    access,
-    loading,
-    error,
-    roleSlug,
-    roleLevel,
-    permissions,
-    hasPermission,
-    hasAnyPermission,
-    isAtLeast,
-    fetchMyAccess,
     $reset,
+    access,
+    error,
+    fetchMyAccess,
+    hasAnyPermission,
+    hasPermission,
+    isAtLeast,
+    loading,
+    permissions,
+    roleLevel,
+    roleSlug,
   }
 })

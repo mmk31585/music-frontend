@@ -745,7 +745,20 @@ const repeatMode = ref<RepeatMode>('off')
     }
 
     resetFailureGuard()
-    await engine.play(track)
+    try {
+      await engine.play(track)
+    } catch (err: unknown) {
+      const message = getErrorMessage(err, 'Could not play track')
+      error.value = message
+      isPlaying.value = false
+      isBuffering.value = false
+      currentTrack.value = null
+      consecutiveFailures++
+      if (consecutiveFailures >= maxConsecutiveFailures) {
+        playbackStopped = true
+        engine?.stop()
+      }
+    }
   }
 
   async function resume() {

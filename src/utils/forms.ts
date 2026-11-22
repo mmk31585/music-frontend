@@ -4,7 +4,7 @@ export function buildFormData(formData: FormData, data: any, prefix: string = ''
   const isFile = (v: any) => v instanceof File || v instanceof Blob
 
   if (isFile(data)) {
-    if (prefix.trim() !== '') formData.append(prefix, data as File | Blob)
+    if (prefix.trim() !== '') formData.append(prefix, data as Blob | File)
     return
   }
 

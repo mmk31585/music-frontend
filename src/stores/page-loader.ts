@@ -13,8 +13,8 @@ export const usePageLoaderStore = defineStore('usePageLoader', () => {
   }
 
   return {
+    $reset,
     loading,
     setLoading,
-    $reset,
   }
 })

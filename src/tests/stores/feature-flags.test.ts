@@ -1,6 +1,8 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { setActivePinia, createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it } from 'vitest'
+
 import type { FeatureFlags } from '@/services/api/feature-flags'
+
 import { useFeatureFlagsStore } from '@/stores/feature-flags'
 
 describe('useFeatureFlagsStore', () => {
@@ -25,20 +27,20 @@ describe('useFeatureFlagsStore', () => {
   it('isEnabled returns false after setFlags with disabled feature', () => {
     const store = useFeatureFlagsStore()
     store.setFlags({
+      ai: true,
       analytics: true,
+      contribution: true,
+      creator: true,
+      gamification: true,
+      moderation: true,
+      notification: true,
+      reactions: true,
       recommendation: true,
+      redesignedPlayer: true,
       search: true,
       social: false,
-      reactions: true,
-      creator: true,
-      moderation: true,
-      ai: true,
-      contribution: true,
-      gamification: true,
-      tips: true,
       subscription: true,
-      notification: true,
-      redesignedPlayer: true,
+      tips: true,
     })
     expect(store.isEnabled('social')).toBe(false)
     expect(store.isEnabled('analytics')).toBe(true)
@@ -49,20 +51,20 @@ describe('useFeatureFlagsStore', () => {
   it('$reset clears all state', () => {
     const store = useFeatureFlagsStore()
     store.setFlags({
+      ai: false,
       analytics: false,
+      contribution: false,
+      creator: false,
+      gamification: false,
+      moderation: false,
+      notification: false,
+      reactions: false,
       recommendation: false,
+      redesignedPlayer: false,
       search: false,
       social: false,
-      reactions: false,
-      creator: false,
-      moderation: false,
-      ai: false,
-      contribution: false,
-      gamification: false,
-      tips: false,
       subscription: false,
-      notification: false,
-      redesignedPlayer: false,
+      tips: false,
     })
     expect(store.fetched).toBe(true)
     store.$reset()

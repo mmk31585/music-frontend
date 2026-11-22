@@ -1,30 +1,15 @@
 export const dateUtil = {
-  toPersianDate: (timestamp: string | number | null | undefined) => {
+  toPersianDate: (timestamp: null | number | string | undefined) => {
     if (!timestamp) return '-'
 
     const date = new Date(timestamp)
 
     if (isNaN(date.valueOf())) return 'تاریخ نامعتبر'
 
-    return `${date.toLocaleString('fa-IR', { day: 'numeric' })} ${date.toLocaleString('fa-IR', { month: 'long', calendar: 'persian' })} ${date.toLocaleString('fa-IR', { year: 'numeric', calendar: 'persian' })}`
+    return `${date.toLocaleString('fa-IR', { day: 'numeric' })} ${date.toLocaleString('fa-IR', { calendar: 'persian', month: 'long' })} ${date.toLocaleString('fa-IR', { calendar: 'persian', year: 'numeric' })}`
   },
 
-  toPersianTime: (timestamp: string | number | null | undefined) => {
-    if (!timestamp) return '-'
-
-    const date = new Date(timestamp)
-
-    if (isNaN(date.valueOf())) return 'تاریخ نامعتبر'
-
-    return date.toLocaleTimeString('fa-IR', {
-      hour: 'numeric',
-      minute: 'numeric',
-      hour12: false,
-      calendar: 'persian',
-    })
-  },
-
-  toPersianDateTime: (timestamp: string | number | null | undefined) => {
+  toPersianDateTime: (timestamp: null | number | string | undefined) => {
     if (!timestamp) return '-'
 
     const date = new Date(timestamp)
@@ -32,23 +17,38 @@ export const dateUtil = {
     if (isNaN(date.valueOf())) return 'تاریخ نامعتبر'
 
     const dayMonth = date.toLocaleDateString('fa-IR', {
+      calendar: 'persian',
       day: 'numeric',
       month: 'long',
-      calendar: 'persian',
     })
 
     const year = date.toLocaleDateString('fa-IR', {
-      year: 'numeric',
       calendar: 'persian',
+      year: 'numeric',
     })
 
     const time = date.toLocaleTimeString('fa-IR', {
-      hour: 'numeric',
-      minute: 'numeric',
-      hour12: false,
       calendar: 'persian',
+      hour: 'numeric',
+      hour12: false,
+      minute: 'numeric',
     })
 
     return `${dayMonth} ${year} ساعت ${time}`
+  },
+
+  toPersianTime: (timestamp: null | number | string | undefined) => {
+    if (!timestamp) return '-'
+
+    const date = new Date(timestamp)
+
+    if (isNaN(date.valueOf())) return 'تاریخ نامعتبر'
+
+    return date.toLocaleTimeString('fa-IR', {
+      calendar: 'persian',
+      hour: 'numeric',
+      hour12: false,
+      minute: 'numeric',
+    })
   },
 }

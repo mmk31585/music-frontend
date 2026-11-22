@@ -1,37 +1,39 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { setActivePinia, createPinia } from 'pinia'
-import { createRouter, createWebHistory } from 'vue-router'
 import type { Router, RouteRecordRaw } from 'vue-router'
+
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createRouter, createWebHistory } from 'vue-router'
+
 import { useUserAuthStore } from '@/stores/user-auth'
 
 function createTestRouter(routes: RouteRecordRaw[]): Router {
   const router = createRouter({
     history: createWebHistory(),
     routes: [
-      { path: '/', name: 'app.home', component: { template: '<div>Home</div>' }, meta: {} },
+      { component: { template: '<div>Home</div>' }, meta: {}, name: 'app.home', path: '/' },
       {
-        path: '/login',
-        name: 'auth.login',
         component: { template: '<div>Login</div>' },
         meta: { guestOnly: true },
+        name: 'auth.login',
+        path: '/login',
       },
       {
-        path: '/register',
-        name: 'auth.register',
         component: { template: '<div>Register</div>' },
         meta: { guestOnly: true },
+        name: 'auth.register',
+        path: '/register',
       },
       {
-        path: '/admin/dashboard',
-        name: 'admin.dashboard',
         component: { template: '<div>Admin</div>' },
         meta: { requiresRole: 'admin' },
+        name: 'admin.dashboard',
+        path: '/admin/dashboard',
       },
       {
-        path: '/profile',
-        name: 'app.profile',
         component: { template: '<div>Profile</div>' },
         meta: { requiresAuth: true },
+        name: 'app.profile',
+        path: '/profile',
       },
       ...routes,
     ],
@@ -131,7 +133,7 @@ describe('Router Guards', () => {
 
   it('allows unauthenticated access to public routes', async () => {
     const router = createTestRouter([
-      { path: '/about', name: 'app.about', component: { template: '<div>About</div>' } },
+      { component: { template: '<div>About</div>' }, name: 'app.about', path: '/about' },
     ])
     router.push('/about')
     await router.isReady()

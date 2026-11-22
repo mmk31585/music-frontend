@@ -1,7 +1,7 @@
 // utils/arrUtil.ts
 export type AnyObject = Record<string, any>
 
-const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor'])
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 const isSafeKey = (k: string) => k.length > 0 && !FORBIDDEN_KEYS.has(k)
 
@@ -39,6 +39,38 @@ export const nestedArray = {
     }
 
     return cur === undefined ? fallback : (cur as T | undefined)
+  },
+
+  /**
+   * Remove a deep property from an object/array.
+   * - If parent is array and last is a number: sets that index to undefined (does not reindex).
+   *   If you want reindexing, do `arr.splice(index, 1)` yourself.
+   */
+  remove(obj: AnyObject, path: string): AnyObject {
+    const segments = parsePath(path)
+    if (segments.length === 0) return obj
+
+    const last = segments.pop()!
+    if (!isSafeKey(last)) return obj
+
+    const parentPath = segments.join('.')
+    const parent = parentPath ? this.get<any>(obj, parentPath) : obj
+    if (parent == null) return obj
+
+    if (Array.isArray(parent)) {
+      const idx = Number(last)
+      if (!Number.isInteger(idx) || idx < 0) return obj
+      parent[idx] = undefined
+      return obj
+    }
+
+    if (isPlainObject(parent)) {
+      if (Object.prototype.hasOwnProperty.call(parent, last)) {
+        delete (parent as AnyObject)[last]
+      }
+    }
+
+    return obj
   },
 
   /**
@@ -98,53 +130,31 @@ export const nestedArray = {
 
     return obj
   },
-
-  /**
-   * Remove a deep property from an object/array.
-   * - If parent is array and last is a number: sets that index to undefined (does not reindex).
-   *   If you want reindexing, do `arr.splice(index, 1)` yourself.
-   */
-  remove(obj: AnyObject, path: string): AnyObject {
-    const segments = parsePath(path)
-    if (segments.length === 0) return obj
-
-    const last = segments.pop()!
-    if (!isSafeKey(last)) return obj
-
-    const parentPath = segments.join('.')
-    const parent = parentPath ? this.get<any>(obj, parentPath) : obj
-    if (parent == null) return obj
-
-    if (Array.isArray(parent)) {
-      const idx = Number(last)
-      if (!Number.isInteger(idx) || idx < 0) return obj
-      parent[idx] = undefined
-      return obj
-    }
-
-    if (isPlainObject(parent)) {
-      if (Object.prototype.hasOwnProperty.call(parent, last)) {
-        delete (parent as AnyObject)[last]
-      }
-    }
-
-    return obj
-  },
 } as const
 
 export const arrUtil = {
+  /**
+   * Like Laravel's Arr::except (top-level keys).
+   */
+  except<T extends AnyObject, K extends keyof T>(obj: T, keys: readonly K[]): Omit<T, K> {
+    const omit = new Set(keys as readonly (keyof T)[])
+    const out: AnyObject = {}
+    for (const k in obj) if (!omit.has(k as keyof T)) out[k] = obj[k]
+    return out as Omit<T, K>
+  },
+
+  /**
+   * Like Laravel's Arr::forget (dot path).
+   */
+  forget(obj: AnyObject, path: string): AnyObject {
+    return nestedArray.remove(obj, path)
+  },
+
   /**
    * Like Laravel's Arr::get, but works with plain objects/arrays via dot paths.
    */
   get<T = unknown>(obj: AnyObject, path: string, fallback?: T): T | undefined {
     return nestedArray.get(obj, path, fallback)
-  },
-
-  /**
-   * Like Laravel's Arr::set (dot path).
-   */
-  set<T = unknown>(obj: AnyObject, path: string, value: T): AnyObject {
-    return nestedArray.set(obj, path, value)
   },
 
   /**
@@ -157,29 +167,12 @@ export const arrUtil = {
   },
 
   /**
-   * Like Laravel's Arr::forget (dot path).
-   */
-  forget(obj: AnyObject, path: string): AnyObject {
-    return nestedArray.remove(obj, path)
-  },
-
-  /**
    * Like Laravel's Arr::only (top-level keys).
    */
   only<T extends AnyObject, K extends keyof T>(obj: T, keys: readonly K[]): Pick<T, K> {
     const out = {} as Pick<T, K>
     for (const k of keys) if (k in obj) out[k] = obj[k]
     return out
-  },
-
-  /**
-   * Like Laravel's Arr::except (top-level keys).
-   */
-  except<T extends AnyObject, K extends keyof T>(obj: T, keys: readonly K[]): Omit<T, K> {
-    const omit = new Set(keys as readonly (keyof T)[])
-    const out: AnyObject = {}
-    for (const k in obj) if (!omit.has(k as keyof T)) out[k] = obj[k]
-    return out as Omit<T, K>
   },
 
   /**
@@ -191,7 +184,7 @@ export const arrUtil = {
     items: T[],
     valuePath: string,
     keyPath?: string,
-  ): V[] | Record<string, V> {
+  ): Record<string, V> | V[] {
     if (!keyPath) return items.map((it) => nestedArray.get<V>(it, valuePath) as V)
 
     const out: Record<string, V> = {}
@@ -200,5 +193,12 @@ export const arrUtil = {
       out[String(k)] = nestedArray.get<V>(it, valuePath) as V
     }
     return out
+  },
+
+  /**
+   * Like Laravel's Arr::set (dot path).
+   */
+  set<T = unknown>(obj: AnyObject, path: string, value: T): AnyObject {
+    return nestedArray.set(obj, path, value)
   },
 } as const
