@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+
 import { safeLocalStorage } from '@/services/storage'
 
 const COUNT_KEY = 'moja_guest_play_count'
@@ -41,12 +42,12 @@ export function useGuestSession() {
   }
 
   return {
-    guestPlayCount,
-    remainingPlays,
-    hasReachedLimit,
-    incrementPlay,
     canPlay,
     getRemainingPlays,
     GUEST_PLAY_LIMIT,
+    guestPlayCount,
+    hasReachedLimit,
+    incrementPlay,
+    remainingPlays,
   }
 }

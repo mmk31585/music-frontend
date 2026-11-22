@@ -1,14 +1,14 @@
 import { onMounted, onUnmounted, type Ref } from 'vue'
 
 interface LongPressOptions {
+  /** Movement threshold in px before cancelling (default: 10). */
+  cancelThreshold?: number
+  /** Hold duration in ms before firing (default: 500). */
+  delay?: number
   /** Element to listen on. */
   element: Ref<HTMLElement | null>
   /** Callback fired after the hold duration. */
   onLongPress: (e: TouchEvent) => void
-  /** Hold duration in ms before firing (default: 500). */
-  delay?: number
-  /** Movement threshold in px before cancelling (default: 10). */
-  cancelThreshold?: number
 }
 
 /**
@@ -19,9 +19,9 @@ interface LongPressOptions {
  * Only listens on touch devices — no-op if no touch support is detected.
  */
 export function useLongPress(options: LongPressOptions) {
-  const { element, onLongPress, delay = 500, cancelThreshold = 10 } = options
+  const { cancelThreshold = 10, delay = 500, element, onLongPress } = options
 
-  let timer: ReturnType<typeof setTimeout> | null = null
+  let timer: null | ReturnType<typeof setTimeout> = null
   let startX = 0
   let startY = 0
   let active = false

@@ -1,28 +1,31 @@
-import { computed, ref, type Ref, unref } from 'vue'
-import isObject from 'lodash.isobject'
-import type { ZodType } from 'zod'
-import { useRequest } from '@/composables'
 import type { AxiosRequestConfig } from 'axios'
+import type { ZodType } from 'zod'
+
+import isObject from 'lodash.isobject'
+import { computed, ref, type Ref, unref } from 'vue'
+
 import type { ApiResponseProps, MetaProps, PaginatedProps } from '@/plugins/client/types'
 
+import { useRequest } from '@/composables'
+
 export type LoadingOptionsType<T, TBody = unknown, TQuery = Record<string, unknown>> = {
+  allowEmptyArray?: boolean
+  body?: Ref<TBody> | TBody
   immediate?: boolean
   key?: string
-  schema?: ZodType<T>
-  allowEmptyArray?: boolean
   method?: string
-  body?: TBody | Ref<TBody>
-  query?: TQuery | Ref<TQuery>
   parameters?: unknown[]
+  query?: Ref<TQuery> | TQuery
+  schema?: ZodType<T>
 }
 
 type LoadingResult<T> = {
-  data: Ref<T | null>
+  data: Ref<null | T>
+  error: Ref<ApiResponseProps | Error | null>
   items: Ref<T extends PaginatedProps<infer U> ? U[] : T extends Array<infer U> ? U[] : T[]>
+  load: (...args: unknown[]) => Promise<void>
   meta: Ref<MetaProps>
   pending: Ref<boolean>
-  error: Ref<Error | ApiResponseProps | null>
-  load: (...args: unknown[]) => Promise<void>
   reload: (...args: unknown[]) => Promise<void>
 }
 
@@ -43,9 +46,9 @@ export function useLoading<TData, TBody = unknown, TQuery = Record<string, unkno
     total: 0,
   }
 
-  const data = ref<TData | null>(null) as Ref<TData | null>
+  const data = ref<null | TData>(null) as Ref<null | TData>
   const pending = ref(false)
-  const error = ref<Error | ApiResponseProps | null>(null)
+  const error = ref<ApiResponseProps | Error | null>(null)
 
   const items: Ref<
     TData extends PaginatedProps<infer U> ? U[] : TData extends Array<infer U> ? U[] : TData[]
@@ -75,19 +78,19 @@ export function useLoading<TData, TBody = unknown, TQuery = Record<string, unkno
     error.value = null
 
     try {
-      let res: TData | ApiResponseProps
+      let res: ApiResponseProps | TData
 
       if (typeof fetcher === 'string') {
         res = await useRequest<TData>(
           fetcher,
           {
-            method: options?.method,
             data: options?.body ? unref(options.body as TBody) : undefined,
+            method: options?.method,
             params: options?.query ? unref(options.query as TQuery) : undefined,
           } as AxiosRequestConfig,
           {
-            schema: options?.schema,
             allowEmptyArray: true,
+            schema: options?.schema,
           },
         )
       } else {
@@ -121,11 +124,11 @@ export function useLoading<TData, TBody = unknown, TQuery = Record<string, unkno
 
   return {
     data,
+    error,
     items,
+    load,
     meta,
     pending,
-    error,
-    load,
     reload: load,
   }
 }

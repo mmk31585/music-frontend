@@ -147,8 +147,6 @@ function hashString(str: string): number {
 const trendingChart = computed<TrendingEntry[]>(() => {
     const items = feed.popular.value.slice(0, 10)
     return items.map((track, i) => {
-      // Deterministic pseudo-random so the chart is stable across renders
-      // and doesn't break tests / snapshot assertions.
       const seed = hashString(String(track.id))
       return {
         isNew: seed % 10 > 7,
@@ -182,14 +180,4 @@ const trendingChart = computed<TrendingEntry[]>(() => {
     spotlights,
     trendingChart,
   }
-}
-
-/** Deterministic 32-bit hash of a string — used to derive stable pseudo-random
- * values (trending chart flags) from track IDs so the UI is reproducible. */
-function hashString(s: string): number {
-  let h = 0
-  for (let i = 0; i < s.length; i++) {
-    h = (Math.imul(31, h) + s.charCodeAt(i)) | 0
-  }
-  return h >>> 0
 }

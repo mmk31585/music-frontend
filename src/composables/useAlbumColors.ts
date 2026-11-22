@@ -1,21 +1,13 @@
-import { ref, type Ref } from 'vue'
 import { watchDebounced } from '@vueuse/core'
+import { ref, type Ref } from 'vue'
 
 export interface AlbumColorPalette {
-  vibrant: string
-  muted: string
   dark: string
-  light: string
-  gradient: string
   dominant: string
-}
-
-function rgbToHex(r: number, g: number, b: number) {
-  const toHex = (n: number) =>
-    Math.max(0, Math.min(255, Math.round(n)))
-      .toString(16)
-      .padStart(2, '0')
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`
+  gradient: string
+  light: string
+  muted: string
+  vibrant: string
 }
 
 function extractPalette(imageData: ImageData): AlbumColorPalette {
@@ -36,17 +28,17 @@ function extractPalette(imageData: ImageData): AlbumColorPalette {
     .slice(0, 8)
     .map(([key]) => {
       const [r, g, b] = key.split(',').map(Number)
-      return { r: r!, g: g!, b: b! }
+      return { b: b!, g: g!, r: r! }
     })
 
   if (sorted.length === 0) {
     return {
-      vibrant: '#1db954',
-      muted: '#1a1a2e',
       dark: '#0a0a0a',
-      light: '#404060',
-      gradient: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #121212 100%)',
       dominant: '#1a1a2e',
+      gradient: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #121212 100%)',
+      light: '#404060',
+      muted: '#1a1a2e',
+      vibrant: '#1db954',
     }
   }
 
@@ -68,13 +60,21 @@ function extractPalette(imageData: ImageData): AlbumColorPalette {
   const gradient = `linear-gradient(135deg, ${rgbToHex(dark.r, dark.g, dark.b)} 0%, ${rgbToHex(dominant.r, dominant.g, dominant.b)} 50%, ${rgbToHex(muted.r, muted.g, muted.b)} 100%)`
 
   return {
-    vibrant: rgbToHex(vibrant.r, vibrant.g, vibrant.b),
-    muted: rgbToHex(muted.r, muted.g, muted.b),
     dark: rgbToHex(dark.r, dark.g, dark.b),
-    light: rgbToHex(light.r, light.g, light.b),
-    gradient,
     dominant: rgbToHex(dominant.r, dominant.g, dominant.b),
+    gradient,
+    light: rgbToHex(light.r, light.g, light.b),
+    muted: rgbToHex(muted.r, muted.g, muted.b),
+    vibrant: rgbToHex(vibrant.r, vibrant.g, vibrant.b),
   }
+}
+
+function rgbToHex(r: number, g: number, b: number) {
+  const toHex = (n: number) =>
+    Math.max(0, Math.min(255, Math.round(n)))
+      .toString(16)
+      .padStart(2, '0')
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`
 }
 
 /**
@@ -84,12 +84,33 @@ function extractPalette(imageData: ImageData): AlbumColorPalette {
 const paletteCache = new Map<string, AlbumColorPalette>()
 
 const defaultPalette: AlbumColorPalette = {
-  vibrant: '#1db954',
-  muted: '#1a1a2e',
   dark: '#0a0a0a',
-  light: '#404060',
-  gradient: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #121212 100%)',
   dominant: '#1a1a2e',
+  gradient: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #121212 100%)',
+  light: '#404060',
+  muted: '#1a1a2e',
+  vibrant: '#1db954',
+}
+
+export function useAlbumColors(coverUrl: Ref<null | string | undefined>) {
+  // Each component gets its own palette + loading refs
+  const palette = ref<AlbumColorPalette>({ ...defaultPalette })
+  const loading = ref(false)
+  const extract = createExtractFunction(palette, loading)
+
+  watchDebounced(
+    coverUrl,
+    (url) => {
+      if (url) void extract(url)
+    },
+    { debounce: 300, maxWait: 1000 },
+  )
+
+  return {
+    extract,
+    loading,
+    palette,
+  }
 }
 
 function createExtractFunction(palette: Ref<AlbumColorPalette>, loading: Ref<boolean>) {
@@ -136,26 +157,5 @@ function createExtractFunction(palette: Ref<AlbumColorPalette>, loading: Ref<boo
     } finally {
       loading.value = false
     }
-  }
-}
-
-export function useAlbumColors(coverUrl: Ref<string | null | undefined>) {
-  // Each component gets its own palette + loading refs
-  const palette = ref<AlbumColorPalette>({ ...defaultPalette })
-  const loading = ref(false)
-  const extract = createExtractFunction(palette, loading)
-
-  watchDebounced(
-    coverUrl,
-    (url) => {
-      if (url) void extract(url)
-    },
-    { debounce: 300, maxWait: 1000 },
-  )
-
-  return {
-    palette,
-    loading,
-    extract,
   }
 }

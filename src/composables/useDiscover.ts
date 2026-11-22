@@ -1,10 +1,12 @@
-import { ref } from 'vue'
-import { useSocialApi } from '@/services/api/social'
-import { useRecommendationsApi } from '@/services/api/recommendation'
 import { useToast } from 'primevue/usetoast'
-import { translateMessage } from '@/utils/message-translations'
-import type { ActivityFeedItem } from '@/services/api/social/types'
+import { ref } from 'vue'
+
 import type { RecommendationTrack } from '@/services/api/recommendation/types'
+import type { ActivityFeedItem } from '@/services/api/social/types'
+
+import { useRecommendationsApi } from '@/services/api/recommendation'
+import { useSocialApi } from '@/services/api/social'
+import { translateMessage } from '@/utils/message-translations'
 
 export function useDiscover() {
   const socialApi = useSocialApi()
@@ -50,10 +52,10 @@ export function useDiscover() {
       error.value = err
       const msg = err instanceof Error ? err.message : 'Failed to load discover data'
       toast.add({
-        severity: 'error',
-        summary: 'خطا',
         detail: translateMessage(msg) ?? msg,
         life: 5000,
+        severity: 'error',
+        summary: 'خطا',
       })
     } finally {
       loading.value = false
@@ -61,13 +63,13 @@ export function useDiscover() {
   }
 
   return {
-    trending,
+    error,
+    feed,
+    fetchDiscover,
     forYou,
+    loading,
     popular,
     recent,
-    feed,
-    loading,
-    error,
-    fetchDiscover,
+    trending,
   }
 }

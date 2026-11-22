@@ -1,8 +1,9 @@
-import type { FeatureFlags, FeatureFlagKey } from '@/services/api/feature-flags'
-import { useFeatureFlagsStore } from '@/stores/feature-flags'
-import { useFeatureFlagsApi } from '@/services/api/feature-flags'
+import type { FeatureFlagKey, FeatureFlags } from '@/services/api/feature-flags'
 
-let initPromise: Promise<void> | null = null
+import { useFeatureFlagsApi } from '@/services/api/feature-flags'
+import { useFeatureFlagsStore } from '@/stores/feature-flags'
+
+let initPromise: null | Promise<void> = null
 
 export function useFeatureFlags() {
   const store = useFeatureFlagsStore()
@@ -32,8 +33,8 @@ export function useFeatureFlags() {
   }
 
   return {
-    store,
     init,
     isEnabled,
+    store,
   }
 }

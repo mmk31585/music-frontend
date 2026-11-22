@@ -2,9 +2,9 @@ import { wsClient } from '@/services/socket'
 
 interface PlaylistEvent {
   playlist_id: string
+  position?: number
   track_id?: string
   user_id: string
-  position?: number
 }
 
 export function useCollaborativePlaylist(

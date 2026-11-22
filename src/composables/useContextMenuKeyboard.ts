@@ -1,4 +1,5 @@
-import { ref, computed, onMounted, onUnmounted, nextTick, type Ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, type Ref } from 'vue'
+
 import type { ContextMenuAction } from '@/types/context-menu'
 
 interface KeyboardOptions {
@@ -6,10 +7,10 @@ interface KeyboardOptions {
   items: Ref<ContextMenuAction[]>
   /** Ref to the menu root DOM element. */
   menuEl: Ref<HTMLElement | null>
-  /** Callback to close the menu. */
-  onClose: () => void
   /** Callback when an action is activated (Enter/Space). */
   onActivate: (action: ContextMenuAction) => void
+  /** Callback to close the menu. */
+  onClose: () => void
 }
 
 /**
@@ -25,11 +26,11 @@ interface KeyboardOptions {
  * - Auto-focus first item on mount
  */
 export function useContextMenuKeyboard(options: KeyboardOptions) {
-  const { items, menuEl, onClose, onActivate } = options
+  const { items, menuEl, onActivate, onClose } = options
 
   const focusedIndex = ref(-1)
   let typeaheadBuffer = ''
-  let typeaheadTimer: ReturnType<typeof setTimeout> | null = null
+  let typeaheadTimer: null | ReturnType<typeof setTimeout> = null
 
   // ── helpers ────────────────────────────────────────────────────
 
@@ -54,7 +55,7 @@ export function useContextMenuKeyboard(options: KeyboardOptions) {
   }
 
   /** Find the nearest enabled index in a direction from current focus. */
-  function findNextEnabled(fromIndex: number, direction: 1 | -1): number | null {
+  function findNextEnabled(fromIndex: number, direction: -1 | 1): null | number {
     const indices = enabledIndices.value
     if (indices.length === 0) return null
 
@@ -98,6 +99,19 @@ export function useContextMenuKeyboard(options: KeyboardOptions) {
     const currentIdx = focusedIndex.value
 
     switch (e.key) {
+      case ' ':
+
+      case 'Enter': {
+        e.preventDefault()
+        if (currentIdx >= 0 && currentIdx < items.value.length) {
+          const item = items.value[currentIdx]
+          if (item && !item.disabled) {
+            onActivate(item)
+          }
+        }
+        break
+      }
+
       case 'ArrowDown': {
         e.preventDefault()
         const next = findNextEnabled(currentIdx, 1)
@@ -118,16 +132,6 @@ export function useContextMenuKeyboard(options: KeyboardOptions) {
         break
       }
 
-      case 'Home': {
-        e.preventDefault()
-        const first = enabledIndices.value[0]
-        if (first !== undefined) {
-          focusedIndex.value = first
-          focusItemByIndex(first)
-        }
-        break
-      }
-
       case 'End': {
         e.preventDefault()
         const last = enabledIndices.value[enabledIndices.value.length - 1]
@@ -137,22 +141,19 @@ export function useContextMenuKeyboard(options: KeyboardOptions) {
         }
         break
       }
-
-      case 'Enter':
-      case ' ': {
-        e.preventDefault()
-        if (currentIdx >= 0 && currentIdx < items.value.length) {
-          const item = items.value[currentIdx]
-          if (item && !item.disabled) {
-            onActivate(item)
-          }
-        }
-        break
-      }
-
       case 'Escape': {
         e.preventDefault()
         onClose()
+        break
+      }
+
+      case 'Home': {
+        e.preventDefault()
+        const first = enabledIndices.value[0]
+        if (first !== undefined) {
+          focusedIndex.value = first
+          focusItemByIndex(first)
+        }
         break
       }
 
@@ -214,11 +215,11 @@ export function useContextMenuKeyboard(options: KeyboardOptions) {
   return {
     /** Index of the currently focused item. */
     focusedIndex,
-    /** Keydown event handler to attach to the menu root. */
-    onKeydown,
     /** Programmatically focus the first enabled item. */
     focusFirst,
     /** Programmatically focus the last enabled item. */
     focusLast,
+    /** Keydown event handler to attach to the menu root. */
+    onKeydown,
   }
 }

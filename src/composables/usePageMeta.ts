@@ -1,53 +1,54 @@
-import { computed, watch } from 'vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 
+import { computed, watch } from 'vue'
+
 const browseItems = [
-  { label: 'Home', icon: 'pi pi-home', to: '/' },
-  { label: 'Search', icon: 'pi pi-search', to: '/search' },
-  { label: 'Recommendations', icon: 'pi pi-star', to: '/recommendations' },
+  { icon: 'pi pi-home', label: 'Home', to: '/' },
+  { icon: 'pi pi-search', label: 'Search', to: '/search' },
+  { icon: 'pi pi-star', label: 'Recommendations', to: '/recommendations' },
 ]
 
 const libraryItems = [
-  { label: 'Library', icon: 'pi pi-bookmark', to: '/library' },
-  { label: 'Playlists', icon: 'pi pi-list', to: '/playlists' },
-  { label: 'Recently Played', icon: 'pi pi-history', to: '/recently-played' },
+  { icon: 'pi pi-bookmark', label: 'Library', to: '/library' },
+  { icon: 'pi pi-list', label: 'Playlists', to: '/playlists' },
+  { icon: 'pi pi-history', label: 'Recently Played', to: '/recently-played' },
 ]
 
 const socialItems = [
-  { label: 'Explore', icon: 'pi pi-compass', to: '/explore' },
-  { label: 'Social Hub', icon: 'pi pi-users', to: '/social' },
-  { label: 'Notifications', icon: 'pi pi-bell', to: '/notifications' },
+  { icon: 'pi pi-compass', label: 'Explore', to: '/explore' },
+  { icon: 'pi pi-users', label: 'Social Hub', to: '/social' },
+  { icon: 'pi pi-bell', label: 'Notifications', to: '/notifications' },
 ]
 
 const moreItems = [
-  { label: 'Profile', icon: 'pi pi-user', to: '/profile' },
-  { label: 'Settings', icon: 'pi pi-cog', to: '/settings' },
-  { label: 'AI Mood Explorer', icon: 'pi pi-magic', to: '/ai/mood-explorer' },
-  { label: 'AI Playlist Generator', icon: 'pi pi-sync', to: '/ai/playlist-generator' },
-  { label: 'Subscription', icon: 'pi pi-credit-card', to: '/subscription' },
-  { label: 'Gamification', icon: 'pi pi-trophy', to: '/gamification' },
-  { label: 'Contributions', icon: 'pi pi-cloud-upload', to: '/contributions' },
-  { label: 'Creator Dashboard', icon: 'pi pi-chart-bar', to: '/creator-dashboard' },
+  { icon: 'pi pi-user', label: 'Profile', to: '/profile' },
+  { icon: 'pi pi-cog', label: 'Settings', to: '/settings' },
+  { icon: 'pi pi-magic', label: 'AI Mood Explorer', to: '/ai/mood-explorer' },
+  { icon: 'pi pi-sync', label: 'AI Playlist Generator', to: '/ai/playlist-generator' },
+  { icon: 'pi pi-credit-card', label: 'Subscription', to: '/subscription' },
+  { icon: 'pi pi-trophy', label: 'Gamification', to: '/gamification' },
+  { icon: 'pi pi-cloud-upload', label: 'Contributions', to: '/contributions' },
+  { icon: 'pi pi-chart-bar', label: 'Creator Dashboard', to: '/creator-dashboard' },
 ]
 
 const pageTitleMap: Record<string, string> = {
   '/': 'Home',
-  '/explore': 'Explore',
-  '/search': 'Search',
-  '/recommendations': 'Recommendations',
-  '/library': 'Library',
-  '/playlists': 'Playlists',
-  '/recently-played': 'Recently Played',
-  '/notifications': 'Notifications',
-  '/social': 'Social Hub',
-  '/profile': 'Profile',
-  '/settings': 'Settings',
-  '/subscription': 'Subscription',
-  '/contributions': 'Contributions',
-  '/creator-dashboard': 'Creator Dashboard',
-  '/gamification': 'Gamification',
   '/ai/mood-explorer': 'AI Mood Explorer',
   '/ai/playlist-generator': 'AI Playlist Generator',
+  '/contributions': 'Contributions',
+  '/creator-dashboard': 'Creator Dashboard',
+  '/explore': 'Explore',
+  '/gamification': 'Gamification',
+  '/library': 'Library',
+  '/notifications': 'Notifications',
+  '/playlists': 'Playlists',
+  '/profile': 'Profile',
+  '/recently-played': 'Recently Played',
+  '/recommendations': 'Recommendations',
+  '/search': 'Search',
+  '/settings': 'Settings',
+  '/social': 'Social Hub',
+  '/subscription': 'Subscription',
 }
 
 const allNavItems = [...browseItems, ...libraryItems, ...socialItems, ...moreItems]
@@ -97,11 +98,11 @@ export function usePageMeta(route: RouteLocationNormalizedLoaded) {
   )
 
   return {
-    pageTitle,
     activeNavBase,
     browseItems,
     libraryItems,
-    socialItems,
     moreItems,
+    pageTitle,
+    socialItems,
   }
 }

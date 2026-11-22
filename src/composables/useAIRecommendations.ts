@@ -1,28 +1,30 @@
-import { ref, computed } from 'vue'
-import { useRecommendationsApi } from '@/services/api/recommendation'
+import { computed, ref } from 'vue'
+
+import type { AIPlaylistResponse, TrackMeta } from '@/services/api/ai/types'
+import type {
+  DiscoverWeeklyResponse,
+  ListeningStats,
+  RecommendationTrack,
+} from '@/services/api/recommendation/types'
+
+import { usePlayer } from '@/composables/player'
+import { mapToPlaybackTracks } from '@/factories/playbackTrack'
 import { useAIApi } from '@/services/api/ai'
 import { usePlayerApi } from '@/services/api/player'
-import { usePlayer } from '@/composables/player'
-import type {
-  RecommendationTrack,
-  ListeningStats,
-  DiscoverWeeklyResponse,
-} from '@/services/api/recommendation/types'
-import type { AIPlaylistResponse, TrackMeta } from '@/services/api/ai/types'
+import { useRecommendationsApi } from '@/services/api/recommendation'
 import { formatDuration } from '@/utils/format'
-import { mapToPlaybackTracks } from '@/factories/playbackTrack'
 
 interface PlayQueueItem {
+  [key: string]: unknown
+  album?: null | string
+  album_title?: null | string
+  artist?: null | string
+  artist_name?: null | string
+  cover_url?: null | string
+  duration?: null | number
+  duration_seconds?: null | number
   id: string
   title: string
-  artist?: string | null
-  artist_name?: string | null
-  album?: string | null
-  album_title?: string | null
-  cover_url?: string | null
-  duration?: number | null
-  duration_seconds?: number | null
-  [key: string]: unknown
 }
 
 export function useAIRecommendations() {
@@ -109,7 +111,7 @@ export function useAIRecommendations() {
   async function fetchMoodPlaylist(mood: string, limit = 20): Promise<void> {
     loadingMoodPlaylist.value = true
     try {
-      const res = await aiApi.generatePlaylist({ prompt: `mood: ${mood}`, mood, limit })
+      const res = await aiApi.generatePlaylist({ limit, mood, prompt: `mood: ${mood}` })
       moodPlaylist.value = res
     } catch {
       moodPlaylist.value = null
@@ -142,15 +144,15 @@ export function useAIRecommendations() {
 
   function getMoodGradient(mood: string): string {
     const gradients: Record<string, string> = {
-      energetic: 'from-orange-500/20 via-red-500/10 to-transparent',
-      happy: 'from-yellow-400/20 via-amber-500/10 to-transparent',
-      chill: 'from-cyan-400/20 via-teal-500/10 to-transparent',
       calm: 'from-blue-400/20 via-indigo-500/10 to-transparent',
-      sad: 'from-indigo-400/20 via-violet-500/10 to-transparent',
-      focus: 'from-emerald-400/20 via-green-500/10 to-transparent',
-      romantic: 'from-pink-400/20 via-rose-500/10 to-transparent',
-      intense: 'from-red-500/20 via-orange-600/10 to-transparent',
+      chill: 'from-cyan-400/20 via-teal-500/10 to-transparent',
       confident: 'from-purple-400/20 via-fuchsia-500/10 to-transparent',
+      energetic: 'from-orange-500/20 via-red-500/10 to-transparent',
+      focus: 'from-emerald-400/20 via-green-500/10 to-transparent',
+      happy: 'from-yellow-400/20 via-amber-500/10 to-transparent',
+      intense: 'from-red-500/20 via-orange-600/10 to-transparent',
+      romantic: 'from-pink-400/20 via-rose-500/10 to-transparent',
+      sad: 'from-indigo-400/20 via-violet-500/10 to-transparent',
       sleep: 'from-slate-400/20 via-blue-500/10 to-transparent',
     }
     return gradients[mood] || 'from-accent/20 via-emerald-500/10 to-transparent'
@@ -185,34 +187,34 @@ export function useAIRecommendations() {
   })
 
   return {
-    popularTracks,
-    forYouTracks,
-    personalizedTracks,
-    discoverWeekly,
-    listeningStats,
     aiSimilarTracks,
-    moodPlaylist,
-    loadingPopular,
-    loadingForYou,
-    loadingDiscoverWeekly,
-    loadingStats,
-    loadingSimilar,
-    loadingMoodPlaylist,
-    loadingPersonalized,
-    fetchPopular,
-    fetchForYou,
+    buildPlayQueue,
+    discoverWeekly,
+    discoveryScore,
+    dominantMood,
     fetchDiscoverWeekly,
+    fetchForYou,
     fetchListeningStats,
-    fetchSimilarByMood,
     fetchMoodPlaylist,
     fetchPersonalized,
+    fetchPopular,
+    fetchSimilarByMood,
     formatDuration,
+    forYouTracks,
     getEnergyColor,
     getMoodGradient,
-    buildPlayQueue,
     getStreamUrl,
-    dominantMood,
-    discoveryScore,
+    listeningStats,
+    loadingDiscoverWeekly,
+    loadingForYou,
+    loadingMoodPlaylist,
+    loadingPersonalized,
+    loadingPopular,
+    loadingSimilar,
+    loadingStats,
+    moodPlaylist,
+    personalizedTracks,
+    popularTracks,
   }
 }
 

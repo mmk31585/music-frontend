@@ -1,56 +1,15 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 
 export interface UseDocumentPiPOptions {
-  width?: number
-  height?: number
-  title?: string
   copyStyles?: boolean
+  height?: number
   onClose?: () => void
-}
-
-function copyDocumentStyles(sourceDoc: Document, targetDoc: Document) {
-  const seen = new Set<string>()
-
-  const addElement = (el: Element) => {
-    if (el.tagName === 'LINK') {
-      const link = el as HTMLLinkElement
-      if (!link.href || link.rel !== 'stylesheet') return
-      if (seen.has(link.href)) return
-      seen.add(link.href)
-      const clone = targetDoc.createElement('link')
-      clone.rel = 'stylesheet'
-      clone.href = link.href
-      targetDoc.head.appendChild(clone)
-      return
-    }
-
-    if (el.tagName === 'STYLE') {
-      const style = el as HTMLStyleElement
-      const text = style.textContent || ''
-      if (!text.trim()) return
-      if (seen.has(text)) return
-      seen.add(text)
-      const clone = targetDoc.createElement('style')
-      clone.textContent = text
-      targetDoc.head.appendChild(clone)
-    }
-  }
-
-  for (const el of Array.from(sourceDoc.head.querySelectorAll('link[rel="stylesheet"], style'))) {
-    addElement(el)
-  }
-
-  const fontLink = sourceDoc.querySelector('link[href*="primeicons"]')
-  if (fontLink) addElement(fontLink)
-
-  const meta = targetDoc.createElement('meta')
-  meta.name = 'viewport'
-  meta.content = 'width=device-width, initial-scale=1.0'
-  targetDoc.head.appendChild(meta)
+  title?: string
+  width?: number
 }
 
 export function useDocumentPictureInPicture(options: UseDocumentPiPOptions = {}) {
-  const pipWindow = ref<Window | null>(null)
+  const pipWindow = ref<null | Window>(null)
   const mountEl = ref<HTMLElement | null>(null)
   const isOpen = ref(false)
 
@@ -60,7 +19,7 @@ export function useDocumentPictureInPicture(options: UseDocumentPiPOptions = {})
 
   let removePageHideListener: (() => void) | null = null
   let removeBeforeUnloadListener: (() => void) | null = null
-  let animationFrameId: number | null = null
+  let animationFrameId: null | number = null
 
   function cleanupListeners() {
     removePageHideListener?.()
@@ -106,9 +65,9 @@ export function useDocumentPictureInPicture(options: UseDocumentPiPOptions = {})
     }
 
     const pip = await window.documentPictureInPicture.requestWindow({
-      width: options.width ?? 380,
       height: options.height ?? 220,
       preferInitialWindowPlacement: true,
+      width: options.width ?? 380,
     })
 
     pipWindow.value = pip
@@ -173,11 +132,52 @@ export function useDocumentPictureInPicture(options: UseDocumentPiPOptions = {})
   })
 
   return {
-    isSupported,
+    close,
     isOpen,
-    pipWindow,
+    isSupported,
     mountEl,
     open,
-    close,
+    pipWindow,
   }
+}
+
+function copyDocumentStyles(sourceDoc: Document, targetDoc: Document) {
+  const seen = new Set<string>()
+
+  const addElement = (el: Element) => {
+    if (el.tagName === 'LINK') {
+      const link = el as HTMLLinkElement
+      if (!link.href || link.rel !== 'stylesheet') return
+      if (seen.has(link.href)) return
+      seen.add(link.href)
+      const clone = targetDoc.createElement('link')
+      clone.rel = 'stylesheet'
+      clone.href = link.href
+      targetDoc.head.appendChild(clone)
+      return
+    }
+
+    if (el.tagName === 'STYLE') {
+      const style = el as HTMLStyleElement
+      const text = style.textContent || ''
+      if (!text.trim()) return
+      if (seen.has(text)) return
+      seen.add(text)
+      const clone = targetDoc.createElement('style')
+      clone.textContent = text
+      targetDoc.head.appendChild(clone)
+    }
+  }
+
+  for (const el of Array.from(sourceDoc.head.querySelectorAll('link[rel="stylesheet"], style'))) {
+    addElement(el)
+  }
+
+  const fontLink = sourceDoc.querySelector('link[href*="primeicons"]')
+  if (fontLink) addElement(fontLink)
+
+  const meta = targetDoc.createElement('meta')
+  meta.name = 'viewport'
+  meta.content = 'width=device-width, initial-scale=1.0'
+  targetDoc.head.appendChild(meta)
 }

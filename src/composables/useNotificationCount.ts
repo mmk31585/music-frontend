@@ -1,14 +1,16 @@
-import { ref, onMounted, onUnmounted } from 'vue'
-import { useUserAuthStore } from '@/stores'
+import axios from 'axios'
+import { onMounted, onUnmounted, ref } from 'vue'
+
+import type { NotificationResponse } from '@/services/api/notification/routes'
+
 import { client } from '@/composables/useRequest'
 import { wsClient } from '@/services/socket/client'
-import axios from 'axios'
-import type { NotificationResponse } from '@/services/api/notification/routes'
+import { useUserAuthStore } from '@/stores'
 
 export function useNotificationCount() {
   const store = useUserAuthStore()
   const unreadCount = ref(0)
-  let unreadInterval: ReturnType<typeof setInterval> | null = null
+  let unreadInterval: null | ReturnType<typeof setInterval> = null
   let unsubNotif: (() => void) | null = null
 
   async function fetchUnreadCount() {

@@ -1,45 +1,48 @@
 import { useToast } from 'primevue/usetoast'
+
 import { translateMessage } from '@/utils/message-translations'
 
 const DEFAULT_LIFETIME = 4000
 const ERROR_LIFETIME = 6000
+
+export type AppToast = ReturnType<typeof useAppToast>
 
 export function useAppToast() {
   const toast = useToast()
 
   function success(detail: string, summary?: string) {
     toast.add({
-      severity: 'success',
-      summary: summary || 'Success',
       detail: translateMessage(detail) ?? detail,
       life: DEFAULT_LIFETIME,
+      severity: 'success',
+      summary: summary || 'Success',
     })
   }
 
   function error(detail: string, summary?: string) {
     toast.add({
-      severity: 'error',
-      summary: summary || 'Error',
       detail: translateMessage(detail) ?? detail,
       life: ERROR_LIFETIME,
+      severity: 'error',
+      summary: summary || 'Error',
     })
   }
 
   function info(detail: string, summary?: string) {
     toast.add({
-      severity: 'info',
-      summary: summary || 'Info',
       detail: translateMessage(detail) ?? detail,
       life: DEFAULT_LIFETIME,
+      severity: 'info',
+      summary: summary || 'Info',
     })
   }
 
   function warn(detail: string, summary?: string) {
     toast.add({
-      severity: 'warn',
-      summary: summary || 'Warning',
       detail: translateMessage(detail) ?? detail,
       life: DEFAULT_LIFETIME,
+      severity: 'warn',
+      summary: summary || 'Warning',
     })
   }
 
@@ -51,7 +54,5 @@ export function useAppToast() {
     error(message, 'خطا در درخواست')
   }
 
-  return { success, error, info, warn, apiError, toast }
+  return { apiError, error, info, success, toast, warn }
 }
-
-export type AppToast = ReturnType<typeof useAppToast>

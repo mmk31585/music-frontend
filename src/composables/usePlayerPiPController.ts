@@ -1,26 +1,24 @@
-import { createApp, readonly, ref, type App } from 'vue'
 import { type Pinia } from 'pinia'
-import { useDocumentPictureInPicture } from './useDocumentPictureInPicture'
+import { type App, createApp, readonly, ref } from 'vue'
+
 import PiPPlayerContent from '@/components/music/player/PiPPlayerContent.vue'
 
-const initialized = ref(false)
-let api: ReturnType<typeof useDocumentPictureInPicture> | null = null
-let mountedApp: App | null = null
+import { useDocumentPictureInPicture } from './useDocumentPictureInPicture'
 
-function getMainPinia(): Pinia | null {
-  return (window as any).__PINIA__ ?? null
-}
+const initialized = ref(false)
+let api: null | ReturnType<typeof useDocumentPictureInPicture> = null
+let mountedApp: App | null = null
 
 export function usePlayerPiPController() {
   if (!initialized.value) {
     api = useDocumentPictureInPicture({
-      width: 380,
-      height: 220,
-      title: 'Now Playing',
       copyStyles: false, // PiPPlayerContent uses inline styles — no need to copy app CSS
+      height: 220,
       onClose: () => {
         destroyMountedApp()
       },
+      title: 'Now Playing',
+      width: 380,
     })
     initialized.value = true
   }
@@ -76,11 +74,15 @@ export function usePlayerPiPController() {
   }
 
   return {
-    isSupported: readonly(api.isSupported),
+    close: safeClose,
     isOpen: readonly(api.isOpen),
+    isSupported: readonly(api.isSupported),
     mountEl: readonly(api.mountEl),
     open: safeOpen,
-    close: safeClose,
     toggle,
   }
+}
+
+function getMainPinia(): null | Pinia {
+  return (window as any).__PINIA__ ?? null
 }

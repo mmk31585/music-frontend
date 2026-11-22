@@ -24,11 +24,11 @@ export function usePermissions() {
   return {
     can,
     canAny,
-    isLevel,
-    canUpload,
-    canReview,
     canModerate,
+    canReview,
+    canUpload,
     isAdmin,
+    isLevel,
     isModerator,
     store,
   }

@@ -23,7 +23,7 @@
       <!-- Status badge (for processing/failed) -->
       <div
         v-if="video.status && video.status !== 'ready'"
-        class="absolute top-2 left-2 z-10 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold surface-card"
+        class="surface-card absolute top-2 left-2 z-10 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
         :class="statusBadgeClass"
       >
         <Loader2
@@ -37,7 +37,7 @@
 
       <!-- Type badge -->
       <div
-        class="absolute top-2 right-2 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold surface-card"
+        class="surface-card absolute top-2 right-2 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
         :class="typeBadgeClass"
       >
         <i aria-hidden="true" :class="typeIcon" class="text-[10px]" />
@@ -58,7 +58,7 @@
         </div>
 
         <div
-          class="flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white opacity-0 surface-card transition-opacity duration-150 group-hover:opacity-100"
+          class="surface-card flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100"
         >
           <Play aria-hidden="true" class="text-xs" />
         </div>
@@ -81,7 +81,9 @@
 <script setup lang="ts">
 import { AlertCircle, Eye, Heart, Loader2, Play } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
+
 import type { VideoItem } from '@/services/api/video/types'
+
 import AppImage from '@/components/common/AppImage.vue'
 import { formatCount } from '@/utils/number'
 

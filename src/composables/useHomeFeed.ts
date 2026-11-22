@@ -1,11 +1,13 @@
-import { ref, computed, onUnmounted } from 'vue'
-import { useRecommendationsApi } from '@/services/api/recommendation'
-import { useAlbumsApi } from '@/services/api/catalog/albums'
-import { useArtistsApi } from '@/services/api/catalog/artists'
-import { useUserAuthStore } from '@/stores'
-import type { RecommendationTrack, HomeFeedSection } from '@/services/api/recommendation'
+import { computed, onUnmounted, ref } from 'vue'
+
 import type { Album } from '@/services/api/catalog/albums'
 import type { Artist } from '@/services/api/catalog/artists'
+import type { HomeFeedSection, RecommendationTrack } from '@/services/api/recommendation'
+
+import { useAlbumsApi } from '@/services/api/catalog/albums'
+import { useArtistsApi } from '@/services/api/catalog/artists'
+import { useRecommendationsApi } from '@/services/api/recommendation'
+import { useUserAuthStore } from '@/stores'
 
 export function useHomeFeed() {
   const recsApi = useRecommendationsApi()
@@ -94,7 +96,7 @@ export function useHomeFeed() {
     }
   }
 
-  let refreshTimer: ReturnType<typeof setInterval> | null = null
+  let refreshTimer: null | ReturnType<typeof setInterval> = null
   function startPeriodicRefresh(intervalMs = 5 * 60 * 1000) {
     stopPeriodicRefresh()
     refreshTimer = setInterval(() => {
@@ -110,23 +112,23 @@ export function useHomeFeed() {
   onUnmounted(stopPeriodicRefresh)
 
   return {
-    sections,
-    popular,
-    forYou,
-    personalized,
-    recentPlays,
-    fromYourArtists,
-    becauseOfSections,
-    yourGenres,
     albums,
     artists,
-    loading,
-    sectionLoading,
+    becauseOfSections,
     error,
+    fetchHomeFeed,
+    forYou,
+    fromYourArtists,
     hasData,
+    loading,
+    personalized,
+    popular,
+    recentPlays,
     sectionErrors,
+    sectionLoading,
+    sections,
     startPeriodicRefresh,
     stopPeriodicRefresh,
-    fetchHomeFeed,
+    yourGenres,
   }
 }

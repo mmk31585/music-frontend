@@ -1,15 +1,16 @@
-import { ref, nextTick, type Ref, type CSSProperties } from 'vue'
+import { type CSSProperties, nextTick, ref, type Ref } from 'vue'
+
 import { useRTL } from '@/composables/useRTL'
 
 const VIEWPORT_PADDING = 12
 
 export interface PositionOptions {
-  /** Cursor position (for right-click context menus). */
-  position: Ref<{ x: number; y: number } | undefined>
   /** Element to anchor the menu to (for overflow menus). */
   anchorEl: Ref<HTMLElement | null | undefined>
   /** Ref to the menu DOM element (used to measure dimensions). */
   menuEl: Ref<HTMLElement | null>
+  /** Cursor position (for right-click context menus). */
+  position: Ref<undefined | { x: number; y: number }>
 }
 
 /**
@@ -21,11 +22,11 @@ export interface PositionOptions {
  * Returns a reactive CSSProperties style to apply to the menu container.
  */
 export function useContextMenuPosition(options: PositionOptions) {
-  const { position, anchorEl, menuEl } = options
+  const { anchorEl, menuEl, position } = options
   const { isRTL } = useRTL()
 
   const style = ref<CSSProperties>({})
-  const placement = ref<'tl' | 'tr' | 'bl' | 'br'>('tl')
+  const placement = ref<'bl' | 'br' | 'tl' | 'tr'>('tl')
   const isReady = ref(false)
 
   /**
@@ -105,8 +106,8 @@ export function useContextMenuPosition(options: PositionOptions) {
     }
 
     style.value = {
-      position: 'fixed',
       left: `${x}px`,
+      position: 'fixed',
       top: `${y}px`,
       zIndex: 300,
     }
@@ -124,15 +125,15 @@ export function useContextMenuPosition(options: PositionOptions) {
   }
 
   return {
-    /** Reactive CSS style to apply to the menu container. */
-    style,
-    /** Which corner the menu is anchored to. */
-    placement,
     /** Whether positioning has been computed. */
     isReady,
+    /** Which corner the menu is anchored to. */
+    placement,
     /** Recompute position (call after mount/visibility change). */
     recompute,
     /** Reset positioning state. */
     reset,
+    /** Reactive CSS style to apply to the menu container. */
+    style,
   }
 }

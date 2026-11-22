@@ -1,9 +1,6 @@
 <template>
   <Transition name="slide-up">
-    <div
-      v-if="track"
-      class="flex items-center gap-3 rounded-2xl surface-card px-4 py-3"
-    >
+    <div v-if="track" class="surface-card flex items-center gap-3 rounded-2xl px-4 py-3">
       <!-- Album art -->
       <div class="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl">
         <AppImage
@@ -41,11 +38,13 @@
 
 <script setup lang="ts">
 import { Play } from 'lucide-vue-next'
+
 import type { TrackSummary } from '@/services/api/video/types'
+
 import AppImage from '@/components/common/AppImage.vue'
 
 defineProps<{
-  track: TrackSummary | null
+  track: null | TrackSummary
 }>()
 
 defineEmits<{

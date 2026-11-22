@@ -1,8 +1,10 @@
-import { ref } from 'vue'
-import { useLibraryApi } from '@/services/api/library'
 import { useToast } from 'primevue/usetoast'
-import { translateMessage } from '@/utils/message-translations'
+import { ref } from 'vue'
+
 import type { LibraryAlbum, LibraryArtist, LibraryTrack } from '@/services/api/library'
+
+import { useLibraryApi } from '@/services/api/library'
+import { translateMessage } from '@/utils/message-translations'
 
 export const useLibrary = () => {
   const libraryApi = useLibraryApi()
@@ -37,10 +39,10 @@ export const useLibrary = () => {
         'Failed to load library.'
       error.value = msg
       toast.add({
-        severity: 'error',
-        summary: 'خطا',
         detail: translateMessage(msg) ?? msg,
         life: 5000,
+        severity: 'error',
+        summary: 'خطا',
       })
     } finally {
       isLoading.value = false
@@ -48,11 +50,11 @@ export const useLibrary = () => {
   }
 
   return {
-    isLoading,
     error,
-    likedTracks,
-    likedAlbums,
-    followedArtists,
     fetchLibrary,
+    followedArtists,
+    isLoading,
+    likedAlbums,
+    likedTracks,
   }
 }

@@ -1,9 +1,9 @@
 import { ref, watch } from 'vue'
 
 interface ImageLoaderOptions {
-  src: string | null | undefined
-  placeholder?: string
   lazy?: boolean
+  placeholder?: string
+  src: null | string | undefined
 }
 
 export function useImageLoader(options: ImageLoaderOptions) {
@@ -92,13 +92,13 @@ export function useImageLoader(options: ImageLoaderOptions) {
   }
 
   return {
-    isLoaded,
-    hasError,
+    bindLazy,
     currentSrc,
+    hasError,
+    isLoaded,
     isLoading,
     loadImage,
     triggerLoad,
-    bindLazy,
     unbindLazy,
   }
 }

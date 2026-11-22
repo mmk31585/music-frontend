@@ -1,40 +1,41 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
-import random from 'lodash.random'
-import { usePageLoaderStore } from '@/stores'
 import { watchImmediate } from '@vueuse/core'
+import random from 'lodash.random'
+import { onBeforeUnmount, ref } from 'vue'
+
+import { usePageLoaderStore } from '@/stores'
 
 /* ---------- Props ---------- */
 const props = defineProps({
   /** Maximum time (ms) the loading simulation may run */
   defaultDuration: {
-    type: Number,
     default: 8000,
+    type: Number,
     validator: (v: number) => v >= 0,
   },
   /** Interval (ms) between progress updates */
   defaultInterval: {
-    type: Number,
     default: 1000,
+    type: Number,
     validator: (v: number) => v >= 0,
-  },
-  /** Random variation (0‑1) applied to each increment */
-  variation: {
-    type: Number,
-    default: 0.5,
-    validator: (v: number) => v >= 0 && v <= 1,
-  },
-  /** Starting percentage of the bar */
-  startingPoint: {
-    type: Number,
-    default: 5,
-    validator: (v: number) => v >= 0 && v <= 100,
   },
   /** Maximum percentage before the bar is considered “done” */
   endingPoint: {
-    type: Number,
     default: 90,
+    type: Number,
     validator: (v: number) => v >= 0 && v <= 100,
+  },
+  /** Starting percentage of the bar */
+  startingPoint: {
+    default: 5,
+    type: Number,
+    validator: (v: number) => v >= 0 && v <= 100,
+  },
+  /** Random variation (0‑1) applied to each increment */
+  variation: {
+    default: 0.5,
+    type: Number,
+    validator: (v: number) => v >= 0 && v <= 1,
   },
 })
 
@@ -45,15 +46,7 @@ const loaderRef = ref<HTMLElement | null>(null)
 const isLoading = ref(true)
 const isVisible = ref(false)
 const progress = ref<number>(props.startingPoint)
-const timeoutId = ref<ReturnType<typeof setTimeout> | null>(null)
-
-/* ---------- Helper Functions ---------- */
-function clearTimeoutId(): void {
-  if (timeoutId.value) {
-    clearTimeout(timeoutId.value)
-    timeoutId.value = null
-  }
-}
+const timeoutId = ref<null | ReturnType<typeof setTimeout>>(null)
 
 function changeLoaderDelay(delay: number): void {
   if (loaderRef.value?.style) {
@@ -61,12 +54,12 @@ function changeLoaderDelay(delay: number): void {
   }
 }
 
-/* ---------- Core Logic ---------- */
-function start(): void {
-  isLoading.value = true
-  isVisible.value = true
-  progress.value = props.startingPoint
-  loop()
+/* ---------- Helper Functions ---------- */
+function clearTimeoutId(): void {
+  if (timeoutId.value) {
+    clearTimeout(timeoutId.value)
+    timeoutId.value = null
+  }
 }
 
 async function loop(): Promise<void> {
@@ -90,6 +83,14 @@ async function loop(): Promise<void> {
       props.defaultInterval * (1 + props.variation),
     ),
   )
+}
+
+/* ---------- Core Logic ---------- */
+function start(): void {
+  isLoading.value = true
+  isVisible.value = true
+  progress.value = props.startingPoint
+  loop()
 }
 
 function stop(): void {
