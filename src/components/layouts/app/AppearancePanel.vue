@@ -46,6 +46,7 @@
               ? 'ring-primary scale-105 ring-2'
               : 'opacity-85 hover:opacity-100',
           ]"
+          :style="{ backgroundColor: color }"
           @click="theme.setPrimary(color)"
         >
           <Check
