@@ -1455,7 +1455,7 @@ interface iTunesResponse {
   results: iTunesResult[]
 }
 
-function fetchCoverFromiTunes() {
+async function fetchCoverFromiTunes() {
   const trackName = form.title?.trim()
   const artistName = primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || ''
   const albumName = getModelText(albumModel.value) || detectedAlbumName.value || ''
