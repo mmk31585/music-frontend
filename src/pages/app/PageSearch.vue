@@ -453,6 +453,8 @@ import { HomeCarousel, HomeTrackCard } from '@/components/music'
 import ActivityItem from '@/components/music/ActivityItem.vue'
 import HomeSectionHeader from '@/components/music/home/HomeSectionHeader.vue'
 import { usePlayer } from '@/composables/player'
+import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
+import type { TrackContextItem } from '@/composables/useTrackContextMenu'
 import { useRecentSearches } from '@/composables/search/useRecentSearches'
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
 import { MOOD_OPTIONS } from '@/services/api/ai/types'
@@ -464,24 +466,9 @@ import { useUserAuthStore } from '@/stores/user-auth'
 import { formatDuration } from '@/utils/format'
 import { onImgError } from '@/utils/helpers'
 
-interface TrackCardItem {
-  album_title?: null | string
-  albumTitle?: null | string
-  artist_name?: null | string
-  artistName?: null | string
-  artists?: Array<{ name: string }>
+interface TrackCardItem extends TrackContextItem {
   audio_url?: null | string
-  cover_url?: null | string
-  coverUrl?: null | string
-  duration_seconds?: null | number
-  durationSeconds?: null | number
-  id?: number | string
   streamUrl?: null | string
-  title?: null | string
-  track_cover_url?: null | string
-  track_duration?: null | number
-  track_id?: number | string
-  track_title?: null | string
 }
 
 // ── Composables ──

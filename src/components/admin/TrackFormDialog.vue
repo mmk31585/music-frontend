@@ -1,56 +1,57 @@
 <script setup lang="ts">
 import { Image, Loader2, Tag, User, UserPlus } from 'lucide-vue-next'
-import { computed, reactive, ref, watch, onUnmounted } from 'vue'
 import { useToast } from 'primevue/usetoast'
-import { useLyricsApi } from '@/services/api/lyrics'
-import { useTracksApi } from '@/services/api/catalog/tracks'
+import { computed, onUnmounted, reactive, ref, watch } from 'vue'
+
 import { useArtistsApi } from '@/services/api/catalog/artists'
+import { useTracksApi } from '@/services/api/catalog/tracks'
+import { useLyricsApi } from '@/services/api/lyrics'
 import { usePlayerApi } from '@/services/api/player'
 import { formatDuration } from '@/utils/format'
 
-let _parseBlob: typeof import('music-metadata-browser').parseBlob | null = null
+let _parseBlob: null | typeof import('music-metadata-browser').parseBlob = null
 
 export type TrackFormPayload = {
-  title: string
-  album_id: CatalogId | null
   album_artist_id: CatalogId | null
-
-  duration_seconds: number | null
-  track_number: number | null
-  disc_number: number | null
-  year: number | null
-
-  genre_ids: CatalogId[]
+  album_id: CatalogId | null
   artist_ids: CatalogId[]
-  featured_artist_ids: CatalogId[]
+
+  audio_url: null | string
+  composer: null | string
+  cover_url: null | string
   credits: CreditPayload[]
 
-  composer: string | null
-  lyrics: string | null
-  lyrics_language: string | null
-  lyrics_type: 'plain' | 'synced'
-
+  disc_number: null | number
+  duration_seconds: null | number
   explicit: boolean
-  isrc: string | null
-  language: string | null
-  release_date: string | null
-  label: string | null
+  featured_artist_ids: CatalogId[]
 
-  audio_url: string | null
-  cover_url: string | null
+  genre_ids: CatalogId[]
+  isrc: null | string
+  label: null | string
+  language: null | string
+
+  lyrics: null | string
+  lyrics_language: null | string
+  lyrics_type: 'plain' | 'synced'
+  release_date: null | string
+  title: string
+
+  track_number: null | number
+  year: null | number
 }
 
-type AutoCompleteModel = CatalogOption | string | null
+type AutoCompleteModel = CatalogOption | null | string
 
-type CatalogId = string | number
+type CatalogId = number | string
 
 type CatalogOption = {
+  avatar_url?: null | string
+  cover_url?: null | string
   id: CatalogId
+  image_url?: null | string
   name: string
   slug?: string
-  image_url?: string | null
-  avatar_url?: string | null
-  cover_url?: string | null
 }
 
 type CreditFormRow = {
@@ -60,78 +61,79 @@ type CreditFormRow = {
 
 type CreditPayload = {
   artist_id: CatalogId
-  role: CreditRole
   position?: number
+  role: CreditRole
 }
 
 type CreditRole =
-  | 'primary'
-  | 'featured'
-  | 'producer'
-  | 'composer'
-  | 'lyricist'
-  | 'remixer'
   | 'arranger'
-  | 'writer'
+  | 'composer'
+  | 'featured'
+  | 'lyricist'
+  | 'primary'
+  | 'producer'
   | 'publisher'
+  | 'remixer'
+  | 'writer'
   | string
 
 type ExistingTrack = Partial<{
-  id: CatalogId
-  title: string
-  album_id: CatalogId | null
   album_artist_id: CatalogId | null
-
-  duration_seconds: number | null
-  track_number: number | null
-  disc_number: number | null
-  year: number | null
-
-  composer: string | null
-  lyrics: string | null
-  lyrics_language: string | null
-  lyrics_type: 'plain' | 'synced'
-
-  explicit: boolean
-  isrc: string | null
-  language: string | null
-  release_date: string | null
-  label: string | null
-  cover_url: string | null
-
-  genre_ids: CatalogId[]
+  album_id: CatalogId | null
   artist_id: CatalogId | null
   artist_ids: CatalogId[]
-  featured_artist_ids: CatalogId[]
 
   artists: Array<{
     artist_id: CatalogId | null
-    role?: string
     is_primary?: boolean
     position?: number
+    role?: string
   }>
-
+  audio_url: null | string
+  composer: null | string
+  cover_url: null | string
   credits: Array<{
     artist_id: CatalogId
-    role: string
     position?: number
+    role: string
   }>
+
+  disc_number: null | number
+  duration_seconds: null | number
+  explicit: boolean
+  featured_artist_ids: CatalogId[]
+
+  genre_ids: CatalogId[]
+  id: CatalogId
+  isrc: null | string
+  label: null | string
+  language: null | string
+  lyrics: null | string
+
+  lyrics_language: null | string
+  lyrics_type: 'plain' | 'synced'
+  release_date: null | string
+  title: string
+
+  track_number: null | number
+
+  year: null | number
 }>
 
 type TrackMetadataResult = {
-  title?: string
-  artists?: string[]
   album?: string
   albumArtist?: string
-  genres?: string[]
-  year?: number
+  artists?: string[]
   composer?: string
-  lyrics?: string
-  trackNumber?: number
-  discNumber?: number
-  durationSeconds?: number
   coverFile?: File
   coverPreviewUrl?: string
+  discNumber?: number
+  durationSeconds?: number
+  genres?: string[]
+  lyrics?: string
+  title?: string
+  trackNumber?: number
+  year?: number
 }
 
 async function getParseBlob() {
@@ -143,22 +145,22 @@ async function getParseBlob() {
 }
 
 const props = defineProps<{
-  visible: boolean
+  albumsOptions: CatalogOption[]
+  artistsOptions: CatalogOption[]
+  genresOptions: CatalogOption[]
   loading?: boolean
+
   mode?: 'create' | 'edit'
   track?: ExistingTrack | null
-
-  artistsOptions: CatalogOption[]
-  albumsOptions: CatalogOption[]
-  genresOptions: CatalogOption[]
+  visible: boolean
 }>()
 
 const emit = defineEmits<{
-  'update:visible': [value: boolean]
-  submit: [payload: TrackFormPayload]
   cancel: []
-  'create-artist': [name: string]
   'create-album': [title: string]
+  'create-artist': [name: string]
+  submit: [payload: TrackFormPayload]
+  'update:visible': [value: boolean]
 }>()
 
 const internalVisible = computed({
@@ -169,34 +171,34 @@ const internalVisible = computed({
 const isEditMode = computed(() => props.mode === 'edit')
 
 const form = reactive({
-  title: '',
-  duration_seconds: null as number | null,
-  audio_url: null as string | null,
-  cover_url: null as string | null,
-
-  track_number: null as number | null,
-  disc_number: null as number | null,
-  year: null as number | null,
-  composer: '' as string | null,
-
-  lyrics: '' as string | null,
-  lyrics_language: 'en' as string | null,
-  lyrics_type: 'plain' as 'plain' | 'synced',
-
-  explicit: false,
-  isrc: '' as string | null,
-  language: '' as string | null,
-  release_date: '' as string | null,
-  label: '' as string | null,
+  audio_url: null as null | string,
+  /** Selected audio file (uploaded on submit, not sent in JSON payload) */
+  audioFile: null as File | null,
+  composer: '' as null | string,
+  cover_url: null as null | string,
 
   /** Selected cover file (uploaded on submit, not sent in JSON payload) */
   coverFile: null as File | null,
+  disc_number: null as null | number,
+  duration_seconds: null as null | number,
+  explicit: false,
 
-  /** Selected audio file (uploaded on submit, not sent in JSON payload) */
-  audioFile: null as File | null,
+  isrc: '' as null | string,
+  label: '' as null | string,
+  language: '' as null | string,
+
+  lyrics: '' as null | string,
+  lyrics_language: 'en' as null | string,
+  lyrics_type: 'plain' as 'plain' | 'synced',
+  release_date: '' as null | string,
+  title: '',
+
+  track_number: null as null | number,
 
   /** Blob URL for uploaded audio preview (create mode) */
-  uploadedAudioPreviewUrl: null as string | null,
+  uploadedAudioPreviewUrl: null as null | string,
+
+  year: null as null | number,
 })
 
 const primaryArtistModels = ref<CatalogOption[]>([])
@@ -215,11 +217,11 @@ const audioInputRef = ref<HTMLInputElement | null>(null)
 const coverInputRef = ref<HTMLInputElement | null>(null)
 
 const audioFileName = ref('')
-const coverPreviewUrl = ref<string | null>(null)
+const coverPreviewUrl = ref<null | string>(null)
 const metadataLoading = ref(false)
 const metadataError = ref('')
 const aiGenerating = ref(false)
-let aiPollTimer: ReturnType<typeof setInterval> | null = null
+let aiPollTimer: null | ReturnType<typeof setInterval> = null
 const aiSyncing = ref(false)
 const aiReviewing = ref(false)
 
@@ -235,13 +237,13 @@ const detectedAlbumArtistName = ref('')
 
 // ── API-backed artist search ──
 const artistSearchLoading = ref(false)
-let artistSearchTimer: ReturnType<typeof setTimeout> | null = null
+let artistSearchTimer: null | ReturnType<typeof setTimeout> = null
 
 // Track IDs whose artist data we've already fetched (hydration dedup)
 const hydratedArtistIds = ref<Set<string>>(new Set())
 
 // ── Audio preview (edit mode) ──
-const audioPreviewUrl = ref<string | null>(null)
+const audioPreviewUrl = ref<null | string>(null)
 const audioPreviewPlaying = ref(false)
 const audioPreviewRef = ref<HTMLAudioElement | null>(null)
 const audioPreviewDuration = ref(0)
@@ -423,37 +425,37 @@ async function autoFillFromAudioFile(file: File) {
 function buildCreditsPayload() {
   const primaryCredits: CreditPayload[] = primaryArtistModels.value.map((artist, index) => ({
     artist_id: artist.id,
-    role: 'primary',
     position: index,
+    role: 'primary',
   }))
 
   const featuredCredits: CreditPayload[] = featuredArtistModels.value.map((artist, index) => ({
     artist_id: artist.id,
-    role: 'featured',
     position: index,
+    role: 'featured',
   }))
 
   const extraCredits: CreditPayload[] = creditRows.value
     .filter((row) => row.artist && String(row.role).trim())
     .map((row, index) => ({
       artist_id: row.artist!.id,
-      role: String(row.role).trim(),
       position: index,
+      role: String(row.role).trim(),
     }))
 
   return uniqCredits([...primaryCredits, ...featuredCredits, ...extraCredits])
 }
 
-async function fillLyricsFromResult(content: string, type: 'synced' | 'plain', trackName: string) {
+async function fillLyricsFromResult(content: string, type: 'plain' | 'synced', trackName: string) {
   form.lyrics = content
   form.lyrics_type = type
   toast.add({
+    life: 3000,
     severity: type === 'synced' ? 'success' : 'info',
     summary:
       type === 'synced'
         ? `Synced LRC fetched for "${trackName}"`
         : `Plain lyrics fetched for "${trackName}"`,
-    life: 3000,
   })
 }
 
@@ -462,7 +464,7 @@ function findOptionById(options: CatalogOption[], id?: CatalogId | null) {
   return options.find((item) => String(item.id) === String(id)) ?? null
 }
 
-function findOptionByName(options: CatalogOption[], name?: string | null) {
+function findOptionByName(options: CatalogOption[], name?: null | string) {
   if (name == null) return null
 
   const normalized = normalizeForSearch(name)
@@ -599,7 +601,7 @@ async function hydrateMissingArtists(creditArtistIds: CatalogId[]) {
     try {
       const artist = await artistsApi.getArtist(String(id), { silent: true })
       if (artist) {
-        const opt = toCatalogOption(artist as unknown as Record<string, any>)
+        const opt = toCatalogOption(artist as unknown as ArtistRaw)
         if (opt) {
           fetched.push(opt)
           hydratedArtistIds.value.add(String(id))
@@ -648,8 +650,8 @@ function normalizeLegacyArtistsToCredits(track: ExistingTrack) {
       if (artistId == null) continue
       result.push({
         artist_id: artistId,
-        role: item.role || (item.is_primary ? 'primary' : 'featured'),
         position: item.position,
+        role: item.role || (item.is_primary ? 'primary' : 'featured'),
       })
     }
 
@@ -661,8 +663,8 @@ function normalizeLegacyArtistsToCredits(track: ExistingTrack) {
     track.artist_ids.forEach((artistId, index) => {
       result.push({
         artist_id: artistId,
-        role: 'primary',
         position: index,
+        role: 'primary',
       })
     })
   }
@@ -671,8 +673,8 @@ function normalizeLegacyArtistsToCredits(track: ExistingTrack) {
     track.featured_artist_ids.forEach((artistId, index) => {
       result.push({
         artist_id: artistId,
-        role: 'featured',
         position: index,
+        role: 'featured',
       })
     })
   }
@@ -683,15 +685,15 @@ function normalizeLegacyArtistsToCredits(track: ExistingTrack) {
   if (result.length === 0 && track.artist_id != null) {
     result.push({
       artist_id: track.artist_id,
-      role: 'primary',
       position: 0,
+      role: 'primary',
     })
   }
 
   return result
 }
 
-function normalizeText(value?: string | null) {
+function normalizeText(value?: null | string) {
   if (!value) return undefined
 
   const normalized = value.trim().replace(/\s+/g, ' ')
@@ -807,19 +809,19 @@ async function readAudioMetadata(file: File): Promise<TrackMetadataResult> {
   const firstGenre = common.genre?.[0]
 
   return {
-    title: normalizeText(common.title),
-    artists: splitArtists(normalizeText(common.artist)),
     album: normalizeText(common.album),
     albumArtist: normalizeText(common.albumartist),
-    genres: splitGenres(common.genre?.length ? common.genre : firstGenre ? [firstGenre] : []),
-    year: common.year,
+    artists: splitArtists(normalizeText(common.artist)),
     composer: common.composer?.join(', '),
-    lyrics: common.lyrics?.join('\n'),
-    trackNumber: common.track?.no ?? undefined,
-    discNumber: common.disk?.no ?? undefined,
-    durationSeconds: format.duration ? Math.round(format.duration) : undefined,
     coverFile,
     coverPreviewUrl,
+    discNumber: common.disk?.no ?? undefined,
+    durationSeconds: format.duration ? Math.round(format.duration) : undefined,
+    genres: splitGenres(common.genre?.length ? common.genre : firstGenre ? [firstGenre] : []),
+    lyrics: common.lyrics?.join('\n'),
+    title: normalizeText(common.title),
+    trackNumber: common.track?.no ?? undefined,
+    year: common.year,
   }
 }
 
@@ -968,7 +970,7 @@ function searchOptions(options: CatalogOption[], query?: string) {
   return options.filter((item) => normalizeForSearch(item.name).includes(normalized)).slice(0, 30)
 }
 
-function splitArtists(value?: string | null) {
+function splitArtists(value?: null | string) {
   if (!value) return []
 
   return value
@@ -979,7 +981,7 @@ function splitArtists(value?: string | null) {
     .filter(Boolean)
 }
 
-function splitGenres(values?: string[] | string | null): string[] {
+function splitGenres(values?: null | string | string[]): string[] {
   if (values == null) return []
 
   if (Array.isArray(values)) {
@@ -1021,10 +1023,10 @@ async function submitForm() {
       coverUrl = uploadRes.url ?? null
     } catch {
       toast.add({
-        severity: 'error',
-        summary: 'Cover upload failed',
         detail: 'Please try again or select a different cover image.',
         life: 3000,
+        severity: 'error',
+        summary: 'Cover upload failed',
       })
       return
     }
@@ -1038,61 +1040,72 @@ async function submitForm() {
       audioUrl = uploadRes.url ?? null
     } catch {
       toast.add({
-        severity: 'error',
-        summary: 'Audio upload failed',
         detail: 'Please try again or select a different audio file.',
         life: 3000,
+        severity: 'error',
+        summary: 'Audio upload failed',
       })
       return
     }
   }
 
   const payload: TrackFormPayload = {
-    title,
-
-    album_id: selectedAlbum.value?.id ?? null,
     album_artist_id: selectedAlbumArtist.value?.id ?? null,
 
-    duration_seconds: form.duration_seconds,
-    track_number: form.track_number,
-    disc_number: form.disc_number,
-    year: form.year,
-
-    genre_ids: genreModels.value.map((item) => item.id),
+    album_id: selectedAlbum.value?.id ?? null,
     artist_ids: primaryArtistModels.value.map((item) => item.id),
-    featured_artist_ids: featuredArtistModels.value.map((item) => item.id),
+
+    audio_url: audioUrl,
+    composer: form.composer?.trim() || null,
+    cover_url: coverUrl,
     credits,
 
-    composer: form.composer?.trim() || null,
+    disc_number: form.disc_number,
+    duration_seconds: form.duration_seconds,
+    explicit: form.explicit,
+    featured_artist_ids: featuredArtistModels.value.map((item) => item.id),
+
+    genre_ids: genreModels.value.map((item) => item.id),
+    isrc: form.isrc?.trim() || null,
+    label: form.label?.trim() || null,
+    language: form.language?.trim() || null,
+
     lyrics: form.lyrics?.trim() || null,
     lyrics_language: form.lyrics_language?.trim() || null,
     lyrics_type: form.lyrics_type ?? 'plain',
-
-    explicit: form.explicit,
-    isrc: form.isrc?.trim() || null,
-    language: form.language?.trim() || null,
     release_date: form.release_date?.trim() || null,
-    label: form.label?.trim() || null,
+    title,
 
-    audio_url: audioUrl,
-    cover_url: coverUrl,
+    track_number: form.track_number,
+    year: form.year,
   }
 
   emit('submit', payload)
 }
 
 /** Convert raw Artist from API to CatalogOption */
-function toCatalogOption(artist: Record<string, any>): CatalogOption | null {
+interface ArtistRaw {
+  id?: CatalogId | null
+  artist_id?: CatalogId | null
+  name?: string | null
+  artist_name?: string | null
+  slug?: string | null
+  image_url?: string | null
+  avatar_url?: string | null
+  cover_url?: string | null
+}
+
+function toCatalogOption(artist: ArtistRaw): CatalogOption | null {
   const id = artist.id ?? artist.artist_id
   const name = artist.name ?? artist.artist_name
   if (id == null || !name) return null
   return {
-    id,
-    name,
-    slug: artist.slug,
-    image_url: artist.image_url ?? artist.avatar_url ?? artist.cover_url ?? null,
     avatar_url: artist.avatar_url ?? artist.image_url ?? null,
     cover_url: artist.cover_url ?? artist.image_url ?? null,
+    id,
+    image_url: artist.image_url ?? artist.avatar_url ?? artist.cover_url ?? null,
+    name,
+    slug: artist.slug ?? null,
   }
 }
 
@@ -1139,12 +1152,19 @@ function uniqCredits(items: CreditPayload[]) {
 }
 
 const LYRICS_TIMEOUT_MS = 8000
+interface LrclibResult {
+  syncedLyrics?: string | null
+  plainLyrics?: string | null
+  albumName?: string | null
+}
+
+// Try LRCLIB lyrics
 
 async function fetchLRCLyrics() {
   const trackName = form.title?.trim()
   const artistName = primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || ''
   if (!trackName) {
-    toast.add({ severity: 'warn', summary: 'Enter a track title first', life: 2500 })
+    toast.add({ life: 2500, severity: 'warn', summary: 'Enter a track title first' })
     return
   }
 
@@ -1158,14 +1178,14 @@ async function fetchLRCLyrics() {
     if (form.duration_seconds) params.set('duration', String(Math.round(form.duration_seconds)))
 
     // Try exact /get first
-    let data: any = null
+    let data: LrclibResult | null = null
     try {
       const resp = await fetch(`https://lrclib.net/api/get?${params}`, {
         headers: { Accept: 'application/json' },
         signal: controller.signal,
       })
       if (resp.ok) {
-        data = await resp.json()
+        data = (await resp.json()) as LrclibResult
       }
     } catch {
       // /get failed (timeout / CORS / network) — clear data so we try /search
@@ -1184,11 +1204,11 @@ async function fetchLRCLyrics() {
         })
         clearTimeout(searchTimeout)
         if (resp.ok) {
-          const results: any[] = await resp.json()
+          const results: LrclibResult[] = await resp.json()
           // Prefer synced, then any with lyrics
           data =
-            results.find((r: any) => r.syncedLyrics) ||
-            results.find((r: any) => r.plainLyrics) ||
+            results.find((r) => r.syncedLyrics) ||
+            results.find((r) => r.plainLyrics) ||
             null
         } else {
           data = null
@@ -1399,10 +1419,10 @@ async function fetchLyricsViaPipeline(trackName: string) {
     })
   } catch (err: any) {
     toast.add({
+      detail: err instanceof Error ? err.message : String(err),
+      life: 3000,
       severity: 'error',
       summary: 'Failed to fetch or generate lyrics',
-      detail: String(err?.message || err),
-      life: 3000,
     })
   }
 }
@@ -1427,7 +1447,15 @@ function closeDialog() {
   internalVisible.value = false
 }
 
-async function fetchCoverFromiTunes() {
+interface iTunesResult {
+  artworkUrl100?: string | null
+}
+
+interface iTunesResponse {
+  results: iTunesResult[]
+}
+
+function fetchCoverFromiTunes() {
   const trackName = form.title?.trim()
   const artistName = primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || ''
   const albumName = getModelText(albumModel.value) || detectedAlbumName.value || ''
@@ -1439,7 +1467,7 @@ async function fetchCoverFromiTunes() {
     const resp = await fetch(url, { headers: { Accept: 'application/json' } })
     if (!resp.ok) return
 
-    const data: any = await resp.json()
+    const data: iTunesResponse = await resp.json()
     const result = data.results?.[0]
     if (result?.artworkUrl100) return
 
@@ -1513,7 +1541,7 @@ async function reviewLyricsWithAI() {
     }
   } catch (err: any) {
     toast.add({
-      detail: String(err?.message || err),
+      detail: err instanceof Error ? err.message : String(err),
       life: 5000,
       severity: 'error',
       summary: 'AI review failed',
@@ -1577,7 +1605,7 @@ async function syncLyricsWithAI() {
     }
   } catch (err: any) {
     toast.add({
-      detail: String(err?.message || err),
+      detail: err instanceof Error ? err.message : String(err),
       life: 5000,
       severity: 'error',
       summary: 'AI sync failed',
