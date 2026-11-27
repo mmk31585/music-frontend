@@ -582,6 +582,7 @@
                 @keydown.home.prevent="seekTo(0)"
                 @keydown.end.prevent="seekTo(duration)"
                 @mousemove="onSeekHoverMobile"
+                @touchmove.prevent="onSeekHoverMobile"
                 @mouseleave="mobileSeekHoverTime = null"
                 @focusout="mobileSeekHoverTime = null"
               >
@@ -606,7 +607,7 @@
                 <div
                   v-if="mobileSeekHoverTime !== null && mobileSeekHoverPos !== null"
                   class="bg-surface-3 text-primary border-border-default pointer-events-none absolute -top-8 z-20 rounded-md border px-2 py-1 font-mono text-[10px] tabular-nums shadow-xl transition-opacity duration-100"
-                  :style="{ left: `${mobileSeekHoverPos}px`, transform: 'translateX(-50%)' }"
+                  :style="{ left: `${mobileSeekHoverPos * 100}%`, transform: 'translateX(-50%)' }"
                 >
                   {{ formatTime(mobileSeekHoverTime) }}
                 </div>
@@ -1030,8 +1031,8 @@ function onSeekHover(e: MouseEvent) {
   const el = progressRef.value
   if (!el || !duration.value) return
   const rect = el.getBoundingClientRect()
-  const x = Math.max(0, Math.min(1, rect.right - e.clientX))
-  seekHoverTime.value = x * duration.value
+  const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+  seekHoverTime.value = (1 - x) * duration.value
   seekHoverPos.value = x
 }
 
@@ -1039,12 +1040,13 @@ function onSeekHover(e: MouseEvent) {
 const mobileSeekHoverTime = ref<null | number>(null)
 const mobileSeekHoverPos = ref<null | number>(null)
 
-function onSeekHoverMobile(e: MouseEvent) {
+function onSeekHoverMobile(e: MouseEvent | TouchEvent) {
   const el = progressRefMobile.value
   if (!el || !duration.value) return
   const rect = el.getBoundingClientRect()
-  const x = Math.max(0, Math.min(1, rect.right - e.clientX))
-  mobileSeekHoverTime.value = x * duration.value
+  const clientX = 'clientX' in e ? e.clientX : (e as TouchEvent).touches[0]?.clientX ?? 0
+  const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
+  mobileSeekHoverTime.value = (1 - x) * duration.value
   mobileSeekHoverPos.value = x
 }
 
