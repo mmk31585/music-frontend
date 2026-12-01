@@ -18,6 +18,7 @@ export const LoginPayloadSchema = z.object({
 export const RegisterPayloadSchema = z.object({
   displayName: z.string().min(2).max(100),
   email: z.string().email(),
+  inviteCode: z.string().min(1),
   password: z.string().min(8).max(72),
   username: z.string().min(3).max(50),
 })

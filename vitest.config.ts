@@ -22,7 +22,7 @@ export default mergeConfig(
         reporter: ['text', 'html', 'lcov'],
       },
       environment: 'jsdom',
-      exclude: [...configDefaults.exclude, 'e2e/**', 'seed.spec.ts', 'specs/**'],
+      exclude: [...configDefaults.exclude, 'e2e/**', 'tests/e2e/**', 'seed.spec.ts', 'specs/**'],
       globals: true,
       root: fileURLToPath(new URL('./', import.meta.url)),
       setupFiles: ['src/tests/setup.ts'],

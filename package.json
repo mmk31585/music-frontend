@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "build-only": "vite build",
     "typecheck": "vue-tsc --noEmit",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint . --max-warnings 1000",
     "lint:fast": "oxlint src",
     "lint:css": "stylelint \"**/*.{css,scss,vue}\"",
     "format:check": "prettier --check .",

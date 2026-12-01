@@ -19,7 +19,12 @@ export const useUploadsApi = () => {
     )
   }
 
-  const uploadDraftFile = async (draftId: string, file: File, coverFile?: File) => {
+  const uploadDraftFile = async (
+    draftId: string,
+    file: File,
+    coverFile?: File,
+    onProgress?: (progress: number) => void,
+  ) => {
     const form = new FormData()
     form.append('audio', file)
     if (coverFile) {
@@ -28,6 +33,15 @@ export const useUploadsApi = () => {
     return useRequest<UploadedFile>(
       `/uploads/drafts/${draftId}/file`,
       { data: form, method: 'POST' },
+      { silent: false },
+      onProgress ? { onUploadProgress: (e) => onProgress(e.loaded / (e.total || 1)) } : undefined,
+    )
+  }
+
+  const discardDraft = async (draftId: string) => {
+    return useRequest<void>(
+      `/uploads/drafts/${draftId}`,
+      { method: 'DELETE' },
       { silent: false },
     )
   }
@@ -103,6 +117,7 @@ export const useUploadsApi = () => {
   return {
     addCoUploader,
     createDraft,
+    discardDraft,
     getCoUploaders,
     getDraft,
     getMyDrafts,
