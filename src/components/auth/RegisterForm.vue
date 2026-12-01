@@ -156,6 +156,42 @@
         </Transition>
       </div>
 
+      <!-- Invite code -->
+      <div class="group">
+        <label
+          for="register-invite-code"
+          class="group-focus-within:text-spotify mb-1.5 block text-sm font-medium text-white/60 transition-colors duration-200"
+        >
+          {{ $t('auth.invite_code') }}
+        </label>
+        <span class="relative block">
+          <Ticket
+            aria-hidden="true"
+            class="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-white/30"
+          />
+          <InputText
+            id="register-invite-code"
+            v-model.trim="form.inviteCode"
+            autocomplete="off"
+            :placeholder="$t('auth.invite_code_placeholder')"
+            class="auth-input w-full pl-10"
+            :class="{ 'ring-1 ring-red-500/50': errors.inviteCode }"
+            :aria-describedby="errors.inviteCode ? 'register-invite-code-error' : undefined"
+            aria-required="true"
+          />
+        </span>
+        <Transition name="fade-slide">
+          <small
+            v-if="errors.inviteCode"
+            id="register-invite-code-error"
+            class="mt-1 block text-xs text-red-400"
+            role="alert"
+          >
+            {{ errors.inviteCode }}
+          </small>
+        </Transition>
+      </div>
+
       <!-- API error -->
       <Transition name="fade-slide">
         <div
@@ -194,7 +230,7 @@
 </template>
 
 <script setup lang="ts">
-import { AlertCircle, AtSign, Mail, Sparkles, User } from 'lucide-vue-next'
+import { AlertCircle, AtSign, Mail, Sparkles, Ticket, User } from 'lucide-vue-next'
 
 import { useRegisterForm } from '@/composables/auth/useRegisterForm'
 

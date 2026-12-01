@@ -1,50 +1,52 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+
 import type { PlaybackTrack } from '@/services/api/player/types'
+
 import { buildPlaybackTrack, mapToPlaybackTracks } from '@/factories/playbackTrack'
-import { usePlayerApi } from '@/services/api/player/routes'
 import { useTracksApi } from '@/services/api/catalog/tracks'
-import { useRecommendationsApi } from '@/services/api/recommendation'
-import { useLibraryApi } from '@/services/api/library'
-import { useVideoApi } from '@/services/api/video'
 import { useHistoryApi } from '@/services/api/history'
-import { useUserAuthStore } from '@/stores/user-auth'
+import { useLibraryApi } from '@/services/api/library'
+import { usePlayerApi } from '@/services/api/player/routes'
+import { useRecommendationsApi } from '@/services/api/recommendation'
+import { useVideoApi } from '@/services/api/video'
 import {
   PlayerEngine,
-  type ShuffleMode,
   type RepeatMode,
+  type ShuffleMode,
 } from '@/services/player'
 import { audioEngine } from '@/services/player/audio-engine'
 import { queueManager } from '@/services/player/queue-manager'
+import { useUserAuthStore } from '@/stores/user-auth'
 
 const QUEUE_STORAGE_KEY = 'player-queue-track-ids'
 const QUEUE_META_KEY = 'player-queue-metadata'
 const SESSION_STORAGE_KEY = 'player-session-state'
 
-interface QueuePersistData {
-  trackIds: string[]
-  hydratedAt: number
-}
-
 /** Serialisable subset of PlaybackTrack for cache fallback */
 interface CachedTrackMeta {
-  id: string
-  title: string
+  albumTitle?: null | string
   artistName: string
-  albumTitle?: string | null
-  coverUrl?: string | null
-  durationSeconds?: number | null
+  coverUrl?: null | string
+  durationSeconds?: null | number
+  id: string
   streamUrl: string
+  title: string
+}
+
+interface QueuePersistData {
+  hydratedAt: number
+  trackIds: string[]
 }
 
 interface SessionPersistData {
-  currentTrackId: string | null
-  currentTime: number
-  updatedAt: number
-  isPlaying: boolean
-  shuffleMode: ShuffleMode
-  repeatMode: RepeatMode
   currentIndex: number
+  currentTime: number
+  currentTrackId: null | string
+  isPlaying: boolean
+  repeatMode: RepeatMode
+  shuffleMode: ShuffleMode
+  updatedAt: number
 }
 
 export const usePlayerStore = defineStore('player', () => {
@@ -54,7 +56,7 @@ export const usePlayerStore = defineStore('player', () => {
   const libraryApi = useLibraryApi()
   const historyApi = useHistoryApi()
 
-const currentTrack = ref<PlaybackTrack | null>(null)
+const currentTrack = ref<null | PlaybackTrack>(null)
 const queue = ref<PlaybackTrack[]>([])
 
 const isPlaying = ref(false)
@@ -72,11 +74,11 @@ const repeatMode = ref<RepeatMode>('off')
   const playbackRate = ref(1)
   const sleepTimerMinutes = ref(0)
   const crossfadeDuration = ref(0)
-  type AudioQuality = 'auto' | 'low' | 'medium' | 'high' | 'lossless'
+  type AudioQuality = 'auto' | 'high' | 'lossless' | 'low' | 'medium'
   const audioQuality = ref<AudioQuality>('auto')
-  let sleepTimerId: ReturnType<typeof setTimeout> | null = null
+  let sleepTimerId: null | ReturnType<typeof setTimeout> = null
 
-  const error = ref<string | null>(null)
+  const error = ref<null | string>(null)
 
   // Consecutive-failure guard for the player error handler.
   // Defined at store top level so both initialize() (which sets up the
@@ -98,7 +100,7 @@ const repeatMode = ref<RepeatMode>('off')
       return v.toString(16)
     })
   })()
-  let lastReportedTrackId: string | null = null
+  let lastReportedTrackId: null | string = null
   let playStartTime = 0
 
   /** Report a completed play to the backend (fire-and-forget). */
@@ -109,11 +111,11 @@ const repeatMode = ref<RepeatMode>('off')
     lastReportedTrackId = track.id
 
     historyApi.recordPlay({
-      track_id: track.id,
-      duration: Math.floor(durationSec),
       completed,
+      duration: Math.floor(durationSec),
       session_id: playSessionId,
       track_duration_ms: track.durationSeconds ? track.durationSeconds * 1000 : undefined,
+      track_id: track.id,
     }).catch(() => {})
   }
 
@@ -148,7 +150,7 @@ const repeatMode = ref<RepeatMode>('off')
    * shuffle mode, queue, or current track changes — engine's internal
    * state is non-reactive so the computed needs reactive anchors.
    */
-  const nextUpTrack = computed<PlaybackTrack | null>(() => {
+  const nextUpTrack = computed<null | PlaybackTrack>(() => {
     if (!engine) return null
     // Reactive deps: re-evaluate when these store values change
     void shuffleMode.value
@@ -173,14 +175,14 @@ const repeatMode = ref<RepeatMode>('off')
     return engine.getRemainingShuffledQueue()
   })
 
-  let engine: PlayerEngine | null = null
+  let engine: null | PlayerEngine = null
   let initialized = false
   const unsubs: (() => void)[] = []
 
   // ── Music Status (Now Playing) ─────────────────────────────────────
   const videoApiRef = useVideoApi()
-  let musicStatusTimer: ReturnType<typeof setTimeout> | null = null
-  let pendingStatusTrackId: string | null = null
+  let musicStatusTimer: null | ReturnType<typeof setTimeout> = null
+  let pendingStatusTrackId: null | string = null
   let _beforeUnloadHandler: (() => void) | null = null
   let _pageHideHandler: (() => void) | null = null
 
@@ -257,14 +259,14 @@ const repeatMode = ref<RepeatMode>('off')
   }
 
   /** @deprecated Use buildPlaybackTrack from @/factories/playbackTrack instead */
-  function mapItemToPlaybackTrack(item: {
-    id: string | number
+  function _mapItemToPlaybackTrack(item: {
+    album_title?: null | string
+    artist_name?: null | string
+    audio_url?: null | string
+    cover_url?: null | string
+    duration_seconds?: null | number
+    id: number | string
     title?: string
-    artist_name?: string | null
-    album_title?: string | null
-    cover_url?: string | null
-    duration_seconds?: number | null
-    audio_url?: string | null
   }): PlaybackTrack {
     return buildPlaybackTrack(item)
   }
@@ -274,7 +276,6 @@ const repeatMode = ref<RepeatMode>('off')
     initialized = true
 
     engine = new PlayerEngine(undefined, undefined, undefined, {
-      fetchTrack: (id: string) => playerApi.getPlaybackTrack(id),
       fetchRandomTracks: (limit: number) =>
         tracksApi.getRandomTracks({ limit }).then((tracks) =>
           mapToPlaybackTracks(tracks),
@@ -283,8 +284,9 @@ const repeatMode = ref<RepeatMode>('off')
         recsApi.getSimilar(trackId, { limit }).then((res) =>
           mapToPlaybackTracks(res.items || []),
         ),
+      fetchTrack: (id: string) => playerApi.getPlaybackTrack(id),
       onPlayHistory: (trackId: string, dur: number) => {
-        libraryApi.addPlayHistory({ track_id: trackId, duration: dur }).catch(() => { /* silent fail */ })
+        libraryApi.addPlayHistory({ duration: dur, track_id: trackId }).catch(() => { /* silent fail */ })
       },
     })
 
@@ -457,19 +459,19 @@ const repeatMode = ref<RepeatMode>('off')
   function persistQueue(tracks: PlaybackTrack[]) {
     try {
       const data: QueuePersistData = {
-        trackIds: tracks.map((t) => t.id),
         hydratedAt: Date.now(),
+        trackIds: tracks.map((t) => t.id),
       }
       localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(data))
       // Cache full metadata as fallback when API is unavailable
       const meta: CachedTrackMeta[] = tracks.map((t) => ({
-        id: t.id,
-        title: t.title,
-        artistName: t.artistName,
         albumTitle: t.albumTitle,
+        artistName: t.artistName,
         coverUrl: t.coverUrl,
         durationSeconds: t.durationSeconds,
+        id: t.id,
         streamUrl: t.streamUrl,
+        title: t.title,
       }))
       localStorage.setItem(QUEUE_META_KEY, JSON.stringify(meta))
     } catch {
@@ -518,13 +520,13 @@ const repeatMode = ref<RepeatMode>('off')
   function persistSession() {
     try {
       const data: SessionPersistData = {
-        currentTrackId: currentTrack.value?.id ?? null,
-        currentTime: currentTime.value,
-        updatedAt: Date.now(),
-        isPlaying: isPlaying.value,
-        shuffleMode: shuffleMode.value,
-        repeatMode: repeatMode.value,
         currentIndex: queue.value.findIndex((t) => t.id === currentTrack.value?.id),
+        currentTime: currentTime.value,
+        currentTrackId: currentTrack.value?.id ?? null,
+        isPlaying: isPlaying.value,
+        repeatMode: repeatMode.value,
+        shuffleMode: shuffleMode.value,
+        updatedAt: Date.now(),
       }
       localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(data))
     } catch {
@@ -533,7 +535,7 @@ const repeatMode = ref<RepeatMode>('off')
   }
 
   /** Save current playback position periodically (every 5s while playing). */
-  let _sessionPersistTimer: ReturnType<typeof setInterval> | null = null
+  let _sessionPersistTimer: null | ReturnType<typeof setInterval> = null
   function startSessionPersist() {
     stopSessionPersist()
     _sessionPersistTimer = setInterval(() => {
@@ -898,65 +900,65 @@ const repeatMode = ref<RepeatMode>('off')
   }
 
   return {
-    currentTrack,
-    queue,
+    $reset,
+    addToQueue,
 
-    isPlaying,
-    isBuffering,
-    isLoadingTrack,
-
-    currentTime,
-    duration,
-    progressPercent,
-
-    volume,
-    muted,
-
-    shuffleMode,
-    repeatMode,
-    playbackRate,
-    sleepTimerMinutes,
-    crossfadeDuration,
+    appendQueueAndPlay,
     audioQuality,
+    clearSleepTimer,
 
+    crossfadeDuration,
+    currentTime,
+    currentTrack,
+
+    duration,
     error,
 
-    nextUpTrack,
-    remainingShuffledQueue,
     hasNext,
     hasPrevious,
-
     initialize,
+    isBuffering,
+    isLoadingTrack,
+    isPlaying,
+
+    muted,
+
+    nextUpTrack,
+    pause,
+    persistSession,
+    playbackRate,
+
+    playNext,
+    playNextInQueue,
+    playPrevious,
     playTrack,
     playTrackById,
-    setQueueAndPlay,
-    appendQueueAndPlay,
-    toggleTrack,
+    progressPercent,
+    queue,
+    registerBeforeUnload,
+    remainingShuffledQueue,
+    repeatMode,
+    restorePersistedQueue,
+    restoreSession,
     resume,
-    pause,
-    stop,
+    retryCurrentTrack,
     seek,
     seekPercent,
-    setVolume,
-    toggleMute,
-    playNext,
-    playPrevious,
-    setShuffleMode,
-    toggleShuffle,
-    toggleRepeat,
-    setPlaybackRate,
-    updateQueue,
-    addToQueue,
-    playNextInQueue,
-    retryCurrentTrack,
     setCrossfadeDuration,
+    setPlaybackRate,
+    setQueueAndPlay,
+    setShuffleMode,
     setSleepTimer,
-    clearSleepTimer,
-    registerBeforeUnload,
+    setVolume,
+    shuffleMode,
+    sleepTimerMinutes,
+    stop,
+    toggleMute,
+    toggleRepeat,
+    toggleShuffle,
+    toggleTrack,
     unregisterBeforeUnload,
-    restorePersistedQueue,
-    persistSession,
-    restoreSession,
-    $reset,
+    updateQueue,
+    volume,
   }
 })

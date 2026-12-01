@@ -196,9 +196,9 @@ class AudioEngine {
       const mediaError = this.audio.error
       if (mediaError) {
         console.error('[audio-engine] play failed', {
-          src: this.audio.src,
           errorCode: mediaError.code,
           errorMessage: mediaError.message,
+          src: this.audio.src,
         })
       }
     }

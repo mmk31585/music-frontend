@@ -79,12 +79,12 @@ export function buildPlaybackTrack(input: PlaybackTrackInput): PlaybackTrack {
 
   if (import.meta.env.DEV) {
     console.debug('[playbackTrack] buildPlaybackTrack', {
-      id,
-      inputKeys: Object.keys(input),
-      streamUrl,
       audio_url: input.audio_url,
       hasAudioUrl: !!input.audio_url,
+      id,
+      inputKeys: Object.keys(input),
       source: input.streamUrl ? 'streamUrl' : input.audio_url ? 'audio_url' : 'getTrackStreamUrl',
+      streamUrl,
     })
   }
 
@@ -107,7 +107,6 @@ export function mapToPlaybackTracks(items: PlaybackTrackInput[]): PlaybackTrack[
 }
 
 function getTrackStreamUrl(id: string) {
-  const streamMode = import.meta.env.VITE_STREAM_MODE || 'proxy'
   // In redirect mode, the stream URL is provided by the API via streamUrl field.
   // This fallback should rarely be used since BuildPlaybackResponse returns
   // the presigned URL directly. Use public media as last resort.

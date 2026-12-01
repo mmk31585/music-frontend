@@ -6,45 +6,72 @@ import {
   FileAudio,
   Info,
   Loader2,
+  RefreshCw,
   Shield,
+  Trash2,
   Upload,
   X,
 } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 
 import { useReputation } from '@/composables/useReputation'
-import { useUploader } from '@/composables/useUploader'
+import { useUpload, type UploadFileState } from '@/composables/useUpload'
 import { useUserAuthStore } from '@/stores'
 
 const auth = useUserAuthStore()
-const { drafts, fetchMyDrafts, fetchSlots, loading, slots, submitUpload } = useUploader()
+const {
+  queue,
+  isProcessing,
+  addFile,
+  retryFile,
+  removeFile,
+  clearCompleted,
+} = useUpload()
 const rep = useReputation(auth.user?.id)
 
 const activeTab = ref<'drafts' | 'upload'>('upload')
-const uploadFile = ref<File | null>(null)
 const coverFile = ref<File | null>(null)
 const coverPreviewUrl = ref<null | string>(null)
-const uploading = ref(false)
-const uploadError = ref<null | string>(null)
-const fileInput = ref<HTMLInputElement | null>(null)
 const coverInput = ref<HTMLInputElement | null>(null)
+const fileInput = ref<HTMLInputElement | null>(null)
+const dragActive = ref(false)
 
-const hasSlots = computed(() => slots.value?.available ?? false)
-const maxSlots = computed(() => slots.value?.max ?? 0)
-const usedSlots = computed(() => slots.value?.used ?? 0)
-const slotPercent = computed(() =>
-  maxSlots.value > 0 ? Math.round((usedSlots.value / maxSlots.value) * 100) : 0,
-)
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
 
-const acceptedDrafts = computed(() => drafts.value.filter((d) => d.status === 'accepted').length)
-const pendingDrafts = computed(
-  () => drafts.value.filter((d) => d.status === 'pending' || d.status === 'needs_review').length,
-)
-const rejectedDrafts = computed(() => drafts.value.filter((d) => d.status === 'rejected').length)
+function getStatusIcon(status: UploadFileState['status']) {
+  switch (status) {
+    case 'done':
+      return CheckCircle
+    case 'error':
+      return AlertTriangle
+    case 'processing':
+    case 'uploading':
+      return Loader2
+    default:
+      return Clock
+  }
+}
+
+function getStatusColor(status: UploadFileState['status']) {
+  switch (status) {
+    case 'done':
+      return 'text-emerald-400 bg-emerald-500/10'
+    case 'error':
+      return 'text-red-400 bg-red-500/10'
+    case 'processing':
+    case 'uploading':
+      return 'text-spotify bg-spotify/10'
+    default:
+      return 'text-amber-400 bg-amber-500/10'
+  }
+}
 
 function handleCoverSelected(e: Event) {
   const target = e.target as HTMLInputElement
-  uploadError.value = null
   if (target.files?.length) {
     coverFile.value = target.files[0] as File
     coverPreviewUrl.value = URL.createObjectURL(coverFile.value)
@@ -52,28 +79,53 @@ function handleCoverSelected(e: Event) {
     coverFile.value = null
     coverPreviewUrl.value = null
   }
+  target.value = ''
 }
 
 function handleFileSelected(e: Event) {
   const target = e.target as HTMLInputElement
-  uploadError.value = null
-  if (target.files?.length) uploadFile.value = target.files[0] as File
-}
-
-async function handleUpload() {
-  if (!uploadFile.value) return
-  uploading.value = true
-  uploadError.value = null
-  try {
-    await submitUpload(uploadFile.value.name, uploadFile.value, coverFile.value)
-    uploadFile.value = null
+  if (target.files?.length) {
+    const file = target.files[0] as File
+    const cover = coverFile.value
+    addFile(file, cover || undefined)
+    target.value = ''
     coverFile.value = null
     coverPreviewUrl.value = null
-  } catch (err: unknown) {
-    uploadError.value = err instanceof Error ? err.message : 'Upload failed. Try again.'
-  } finally {
-    uploading.value = false
   }
+}
+
+function handleDragLeave(e: DragEvent) {
+  e.preventDefault()
+  e.stopPropagation()
+  dragActive.value = false
+}
+
+function handleDragOver(e: DragEvent) {
+  e.preventDefault()
+  e.stopPropagation()
+  dragActive.value = true
+}
+
+function handleDrop(e: DragEvent) {
+  e.preventDefault()
+  e.stopPropagation()
+  dragActive.value = false
+
+  const files = e.dataTransfer?.files
+  if (files?.length) {
+    const file = files[0]
+    if (file.type.startsWith('audio/') || file.name.match(/\.(mp3|flac|wav|ogg|opus|aac|m4a)$/i)) {
+      const cover = coverFile.value
+      addFile(file, cover || undefined)
+      coverFile.value = null
+      coverPreviewUrl.value = null
+    }
+  }
+}
+
+function clearCover() {
+  coverFile.value = null
+  coverPreviewUrl.value = null
 }
 
 function selectCover() {
@@ -85,7 +137,7 @@ function selectFile() {
 }
 
 onMounted(async () => {
-  await Promise.all([fetchMyDrafts(), fetchSlots(), rep.fetchReputation()])
+  await rep.fetchReputation()
 })
 </script>
 
@@ -99,359 +151,306 @@ onMounted(async () => {
       </p>
     </div>
 
-    <div v-if="loading" class="space-y-4">
-      <div v-for="i in 3" :key="i" class="h-24 animate-pulse rounded-2xl bg-white/5" />
+    <!-- Reputation bar -->
+    <div class="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-white/6 bg-white/3 px-5 py-3">
+      <div class="flex items-center gap-3">
+        <div
+          class="flex h-9 w-9 items-center justify-center rounded-full"
+          :class="rep.canAutoPublish ? 'bg-emerald-500/10' : 'bg-blue-500/10'"
+        >
+          <Shield
+            aria-hidden="true"
+            class="text-sm"
+            :class="rep.canAutoPublish ? 'text-emerald-400' : 'text-blue-400'"
+          />
+        </div>
+        <div>
+          <p class="text-xs font-medium text-white/70">{{ rep.tierLabel }}</p>
+          <p class="text-[10px] text-white/30">Trust Tier</p>
+        </div>
+      </div>
+      <div class="h-8 w-px bg-white/6" />
+      <div class="text-sm tabular-nums">
+        <span class="font-semibold text-white">{{ rep.trustScore }}</span>
+        <span class="ml-1 text-xs text-white/30">Score</span>
+      </div>
+      <div class="h-8 w-px bg-white/6" />
+      <div class="text-sm tabular-nums">
+        <span class="font-semibold text-white">{{ rep.acceptedContributions }}</span>
+        <span class="ml-1 text-xs text-white/30">Accepted</span>
+      </div>
+      <div class="ml-auto">
+        <span
+          v-if="rep.canAutoPublish"
+          class="rounded-full bg-emerald-500/10 px-3 py-1 text-[10px] font-medium text-emerald-400"
+        >
+          Auto-publish
+        </span>
+        <span
+          v-else
+          class="rounded-full bg-amber-500/10 px-3 py-1 text-[10px] font-medium text-amber-400"
+        >
+          Needs review
+        </span>
+      </div>
     </div>
 
-    <template v-else>
-      <!-- Reputation bar -->
+    <!-- Upload Queue -->
+    <div v-if="queue.length === 0 && activeTab === 'upload'" class="space-y-6">
       <div
-        class="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-white/6 bg-white/3 px-5 py-3"
+        class="flex flex-col items-center justify-center gap-5 rounded-2xl border-2 border-dashed px-8 py-16 text-center transition"
+        :class="dragActive ? 'border-white/40 bg-white/5' : 'border-white/10 hover:border-white/20'"
+        @dragover.prevent="handleDragOver"
+        @dragleave.prevent="handleDragLeave"
+        @drop.prevent="handleDrop"
       >
-        <div class="flex items-center gap-3">
-          <div
-            class="flex h-9 w-9 items-center justify-center rounded-full"
-            :class="rep.canAutoPublish ? 'bg-emerald-500/10' : 'bg-blue-500/10'"
-          >
-            <Shield
-              aria-hidden="true"
-              class="text-sm"
-              :class="rep.canAutoPublish ? 'text-emerald-400' : 'text-blue-400'"
-            />
-          </div>
-          <div>
-            <p class="text-xs font-medium text-white/70">{{ rep.tierLabel }}</p>
-            <p class="text-[10px] text-white/30">Trust Tier</p>
-          </div>
-        </div>
-        <div class="h-8 w-px bg-white/6" />
-        <div class="text-sm tabular-nums">
-          <span class="font-semibold text-white">{{ rep.trustScore }}</span>
-          <span class="ml-1 text-xs text-white/30">Score</span>
-        </div>
-        <div class="h-8 w-px bg-white/6" />
-        <div class="text-sm tabular-nums">
-          <span class="font-semibold text-white">{{ rep.acceptedContributions }}</span>
-          <span class="ml-1 text-xs text-white/30">Accepted</span>
-        </div>
-        <div class="ml-auto">
-          <span
-            v-if="rep.canAutoPublish"
-            class="rounded-full bg-emerald-500/10 px-3 py-1 text-[10px] font-medium text-emerald-400"
-          >
-            Auto-publish
-          </span>
-          <span
-            v-else
-            class="rounded-full bg-amber-500/10 px-3 py-1 text-[10px] font-medium text-amber-400"
-          >
-            Needs review
-          </span>
-        </div>
-      </div>
+        <input
+          type="file"
+          accept="audio/*,.mp3,.flac,.wav,.ogg,.aac,.m4a"
+          class="hidden"
+          @change="handleFileSelected"
+          ref="fileInput"
+        />
 
-      <!-- Slot gauge -->
-      <div class="mb-6 rounded-2xl border border-white/6 bg-white/3 p-5">
-        <div class="mb-3 flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <Upload aria-hidden="true" class="text-sm text-white/40" />
-            <span class="text-sm font-medium text-white/70">Upload Slots</span>
-          </div>
-          <span class="text-sm text-white/70 tabular-nums">
-            <strong class="text-white">{{ usedSlots }}</strong> / {{ maxSlots }} used
-          </span>
+        <div class="flex h-16 w-16 items-center justify-center rounded-2xl" :class="dragActive ? 'bg-white/10' : 'bg-white/5'">
+          <Upload aria-hidden="true" class="text-2xl text-white/20" />
         </div>
-        <div class="h-2 overflow-hidden rounded-full bg-white/8">
-          <div
-            class="h-full rounded-full transition-transform duration-500"
-            :class="
-              slotPercent >= 80 ? 'bg-amber-500' : slotPercent >= 50 ? 'bg-spotify' : 'bg-blue-500'
-            "
-            :style="{ width: slotPercent + '%' }"
-          />
+
+        <div>
+          <p class="text-base font-semibold text-white/70">
+            {{ dragActive ? 'Drop your audio file here' : 'Drop your audio file here or click to browse' }}
+          </p>
+          <p class="mt-1 text-sm text-white/30">MP3, FLAC, WAV, OGG, AAC, M4A</p>
+          <button
+            class="bg-spotify hover:bg-spotify-hover mt-5 rounded-full px-8 py-2.5 text-sm font-bold text-black transition hover:scale-105 disabled:opacity-50"
+            :disabled="isProcessing"
+            @click="selectFile"
+          >
+            Select Audio File
+          </button>
         </div>
-        <p v-if="!hasSlots" class="mt-2 flex items-center gap-1.5 text-xs text-amber-400">
-          <AlertTriangle aria-hidden="true" class="text-[10px]" />
-          All slots full. Wait for pending reviews to complete.
-        </p>
-        <p v-else class="mt-2 text-xs text-white/30">
-          {{ maxSlots - usedSlots }} slot{{ maxSlots - usedSlots !== 1 ? 's' : '' }} available
-        </p>
-      </div>
 
-      <!-- Tabs -->
-      <div class="mb-6 flex gap-1 rounded-xl bg-white/4 p-1">
-        <button
-          class="flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition"
-          :class="
-            activeTab === 'upload'
-              ? 'bg-white/10 text-white shadow-xs'
-              : 'text-white/40 hover:text-white/60'
-          "
-          @click="activeTab = 'upload'"
-        >
-          <Upload aria-hidden="true" class="text-xs" />
-          Upload
-        </button>
-        <button
-          class="flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition"
-          :class="
-            activeTab === 'drafts'
-              ? 'bg-white/10 text-white shadow-xs'
-              : 'text-white/40 hover:text-white/60'
-          "
-          @click="activeTab = 'drafts'"
-        >
-          <FileAudio aria-hidden="true" class="text-xs" />
-          My Drafts
-          <span v-if="drafts.length" class="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px]">{{
-            drafts.length
-          }}</span>
-        </button>
-      </div>
-
-      <!-- Upload tab -->
-      <div v-show="activeTab === 'upload'" class="space-y-6">
-        <div
-          class="flex flex-col items-center justify-center gap-5 rounded-2xl border-2 border-dashed border-white/10 px-8 py-16 text-center transition hover:border-white/20"
-          @drag.prevent
-          @drop.prevent
-        >
+        <!-- Cover image (optional) -->
+        <div class="mt-6 w-full max-w-sm space-y-3">
           <input
+            id="cover-file-input"
             type="file"
-            accept="audio/*,.mp3,.flac,.wav,.ogg,.aac,.m4a"
+            aria-label="Cover image"
+            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
             class="hidden"
-            @change="handleFileSelected"
-            ref="fileInput"
+            @change="handleCoverSelected"
+            ref="coverInput"
           />
-
-          <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5">
-            <Upload aria-hidden="true" class="text-2xl text-white/20" />
-          </div>
-
-          <div v-if="!uploadFile">
-            <p class="text-base font-semibold text-white/70">Drop your audio file here</p>
-            <p class="mt-1 text-sm text-white/30">or click to browse — MP3, FLAC, WAV, OGG, AAC</p>
-            <button
-              class="bg-spotify hover:bg-spotify-hover mt-5 rounded-full px-8 py-2.5 text-sm font-bold text-black transition hover:scale-105 disabled:opacity-50"
-              :disabled="!hasSlots || uploading"
-              @click="selectFile"
-            >
-              Select Audio File
-            </button>
-          </div>
-
-          <div v-else class="w-full max-w-sm">
-            <div class="flex items-center gap-3 rounded-xl bg-white/5 p-4">
+          <div class="flex items-center justify-between gap-3 rounded-xl border border-white/6 bg-white/3 p-4">
+            <div class="flex items-center gap-3 flex-1">
               <div
-                class="bg-spotify/10 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
+                class="flex shrink-0 items-center justify-center rounded-lg"
+                :style="{ width: '40px', height: '40px', background: 'white/5' }"
               >
-                <FileAudio aria-hidden="true" class="text-spotify" />
+                <img
+                  v-if="coverPreviewUrl"
+                  :src="coverPreviewUrl"
+                  class="w-8 h-8 rounded-lg object-cover"
+                  alt="cover preview"
+                />
+                <div v-else class="w-8 h-8 rounded-lg bg-white/10" />
               </div>
-              <div class="min-w-0 flex-1 text-left">
-                <p class="truncate text-sm font-medium text-white">{{ uploadFile.name }}</p>
-                <p class="text-xs text-white/40">
-                  {{ (uploadFile.size / 1024 / 1024).toFixed(1) }} MB
+              <div class="min-w-0 flex-1">
+                <p v-if="coverFile" class="truncate text-sm font-medium text-white">
+                  {{ coverFile.name }}
+                  <span class="ml-1 text-xs text-white/40">{{ formatBytes(coverFile.size) }}</span>
                 </p>
+                <p v-else class="text-sm text-white/40">No cover image selected</p>
               </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
               <button
+                class="flex h-7 w-7 items-center justify-center rounded-full text-white/30 transition hover:bg-white/10 hover:text-white/60"
+                :disabled="isProcessing"
+                @click="selectCover"
+                aria-label="Select cover image"
+              >
+                <span class="text-xs">Cover</span>
+              </button>
+              <button
+                v-if="coverFile"
                 class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/30 transition hover:bg-white/10 hover:text-white/60"
-                @click="uploadFile = null"
-                aria-label="Remove file"
+                :disabled="isProcessing"
+                @click="clearCover"
+                aria-label="Remove cover"
               >
                 <X aria-hidden="true" class="text-xs" />
               </button>
             </div>
-
-            <button
-              class="bg-spotify hover:bg-spotify-hover mt-4 w-full rounded-full px-8 py-2.5 text-sm font-bold text-black transition disabled:opacity-50"
-              :disabled="uploading"
-              @click="handleUpload"
-            >
-              <Loader2
-                v-if="uploading"
-                aria-hidden="true"
-                class="mr-2 inline animate-spin text-xs"
-              />
-              {{ uploading ? 'Uploading...' : 'Start Upload' }}
-            </button>
-
-            <p
-              v-if="uploadError"
-              class="mt-2 flex items-center justify-center gap-1.5 text-xs text-red-400"
-            >
-              <AlertTriangle aria-hidden="true" class="text-[10px]" />
-              {{ uploadError }}
-            </p>
           </div>
-
-          <!-- Cover image (optional) -->
-          <div class="mt-6 w-full max-w-sm space-y-3">
-            <input
-              id="cover-file-input"
-              type="file"
-              aria-label="Cover image"
-              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-              class="hidden"
-              @change="handleCoverSelected"
-              ref="coverInput"
-            />
-            <div
-              class="flex items-center justify-between gap-3 rounded-xl border border-white/6 bg-white/3 p-4"
-            >
-              <div class="flex items-center gap-3 flex-1">
-                <div
-                  class="flex shrink-0 items-center justify-center rounded-lg"
-                  :style="{ width: '40px', height: '40px', background: 'white/5' }"
-                >
-                  <img
-                    v-if="coverPreviewUrl"
-                    :src="coverPreviewUrl"
-                    class="w-8 h-8 rounded-lg object-cover"
-                    alt="cover preview"
-                  />
-                  <div v-else class="w-8 h-8 rounded-lg bg-white/10" />
-                </div>
-                <div class="min-w-0 flex-1">
-                  <p v-if="coverFile" class="truncate text-sm font-medium text-white">
-                    {{ coverFile.name }}
-                    <span class="ml-1 text-xs text-white/40">
-                      {{ (coverFile.size / 1024).toFixed(0) }} KB
-                    </span>
-                  </p>
-                  <p v-else class="text-sm text-white/40">No cover image selected</p>
-                </div>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <button
-                  class="flex h-7 w-7 items-center justify-center rounded-full text-white/30 transition hover:bg-white/10 hover:text-white/60"
-                  :disabled="uploading"
-                  @click="selectCover"
-                  aria-label="Select cover image"
-                >
-                  <span class="text-xs">Cover</span>
-                </button>
-                <button
-                  v-if="coverFile"
-                  class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/30 transition hover:bg-white/10 hover:text-white/60"
-                  :disabled="uploading"
-                  @click="coverFile = null; coverPreviewUrl = null"
-                  aria-label="Remove cover"
-                >
-                  <X aria-hidden="true" class="text-xs" />
-                </button>
-              </div>
-            </div>
-            <p class="text-[10px] text-white/30 text-center">
-              Optional cover image — JPG, PNG or WebP, max 10 MB
-            </p>
-          </div>
-
-          <p
-            v-if="!hasSlots && !uploadFile"
-            class="flex items-center gap-1.5 text-xs text-amber-400"
-          >
-            <AlertTriangle aria-hidden="true" class="text-[10px]" />
-            All upload slots are full. Wait for pending reviews to complete.
-          </p>
-        </div>
-
-        <!-- Trust info -->
-        <div class="flex items-start gap-3 rounded-xl bg-white/3 p-4">
-          <Info aria-hidden="true" class="mt-0.5 shrink-0 text-xs text-white/30" />
-          <div class="text-xs leading-relaxed text-white/30">
-            <strong class="text-white/50">How uploads work:</strong>
-            Based on your trust tier, uploads are auto-published or queued for review. Higher
-            reputation earns more slots and faster publishing.
-            <router-link to="/gamification" class="text-spotify hover:underline"
-              >Learn more</router-link
-            >
-          </div>
+          <p class="text-[10px] text-white/30 text-center">Optional cover image — JPG, PNG or WebP, max 10 MB</p>
         </div>
       </div>
 
-      <!-- Drafts tab -->
-      <div v-show="activeTab === 'drafts'" class="space-y-4">
-        <!-- Summary -->
-        <div class="flex gap-3">
-          <div class="flex-1 rounded-xl bg-white/4 px-4 py-3 text-center">
-            <p class="text-lg font-bold text-white">{{ acceptedDrafts }}</p>
-            <p class="text-[10px] text-white/30">Accepted</p>
-          </div>
-          <div class="flex-1 rounded-xl bg-white/4 px-4 py-3 text-center">
-            <p class="text-lg font-bold text-amber-400">{{ pendingDrafts }}</p>
-            <p class="text-[10px] text-white/30">Pending</p>
-          </div>
-          <div class="flex-1 rounded-xl bg-white/4 px-4 py-3 text-center">
-            <p class="text-lg font-bold text-red-400">{{ rejectedDrafts }}</p>
-            <p class="text-[10px] text-white/30">Rejected</p>
-          </div>
+      <!-- Trust info -->
+      <div class="flex items-start gap-3 rounded-xl bg-white/3 p-4">
+        <Info aria-hidden="true" class="mt-0.5 shrink-0 text-xs text-white/30" />
+        <div class="text-xs leading-relaxed text-white/30">
+          <strong class="text-white/50">How uploads work:</strong>
+          Based on your trust tier, uploads are auto-published or queued for review. Higher
+          reputation earns more slots and faster publishing.
+          <router-link to="/gamification" class="text-spotify hover:underline">Learn more</router-link>
         </div>
+      </div>
+    </div>
 
-        <div v-if="drafts.length" class="space-y-2">
+    <!-- Active Uploads -->
+    <div v-else-if="activeTab === 'upload'" class="space-y-6">
+      <div v-for="item in queue" :key="item.id" class="rounded-xl border border-white/6 bg-white/3 p-4">
+        <!-- File info -->
+        <div class="flex items-center gap-4">
           <div
-            v-for="d in drafts"
-            :key="d.id"
-            class="flex items-center gap-4 rounded-xl border border-white/6 bg-white/3 p-4"
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg"
+            :class="getStatusColor(item.status)"
           >
-            <div
-              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg"
-              :class="
-                d.status === 'accepted'
-                  ? 'bg-emerald-500/10'
-                  : d.status === 'rejected'
-                    ? 'bg-red-500/10'
-                    : 'bg-amber-500/10'
-              "
-            >
-              <CheckCircle
-                v-if="d.status === 'accepted'"
-                aria-hidden="true"
-                class="text-emerald-400"
-              />
-              <X v-else-if="d.status === 'rejected'" aria-hidden="true" class="text-red-400" />
-              <Clock v-else aria-hidden="true" class="text-amber-400" />
-            </div>
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-medium text-white">{{ d.originalFilename }}</p>
-              <p class="text-xs text-white/40">
-                {{ new Date(d.createdAt).toLocaleDateString() }}
-                <span v-if="d.fileSize" class="ml-2"
-                  >· {{ (d.fileSize / 1024 / 1024).toFixed(1) }} MB</span
-                >
-              </p>
-            </div>
-            <span
-              class="shrink-0 rounded-full px-3 py-1 text-[10px] font-bold"
-              :class="
-                d.status === 'accepted'
-                  ? 'bg-emerald-500/15 text-emerald-400'
-                  : d.status === 'rejected'
-                    ? 'bg-red-500/15 text-red-400'
-                    : 'bg-amber-500/15 text-amber-400'
-              "
-            >
-              {{ d.status === 'needs_review' ? 'Needs Review' : d.status }}
-            </span>
+            <component :is="getStatusIcon(item.status)" aria-hidden="true" class="text-base" />
           </div>
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-medium text-white">{{ item.file.name }}</p>
+            <p class="text-xs text-white/40">{{ formatBytes(item.file.size) }}</p>
+          </div>
+
+          <!-- Progress bar -->
+          <div class="flex-1 max-w-md min-w-[150px]">
+            <div class="h-2 overflow-hidden rounded-full bg-white/8">
+              <div
+                class="h-full rounded-full transition-transform duration-300"
+                :class="item.status === 'error' ? 'bg-red-500' : item.status === 'done' ? 'bg-emerald-500' : 'bg-spotify'"
+                :style="{ width: item.progress + '%' }"
+              />
+            </div>
+            <p class="mt-1 text-xs text-right text-white/40">{{ item.progress }}%</p>
+          </div>
+
+          <!-- Status text -->
+          <span class="shrink-0 text-xs font-medium" :class="getStatusColor(item.status).replace('bg-', 'bg-').replace('text-', 'text-')">
+            {{ item.status === 'queued' ? 'Queued' : item.status === 'reading' ? 'Reading tags...' : item.status === 'uploading' ? 'Uploading...' : item.status === 'processing' ? 'Processing...' : item.status === 'done' ? 'Done' : 'Error' }}
+          </span>
+
+          <!-- Error message -->
+          <div v-if="item.error" class="w-full mt-2 text-xs text-red-400">{{ item.error }}</div>
         </div>
 
-        <div
-          v-else
-          class="flex flex-col items-center gap-3 rounded-2xl border border-white/6 bg-white/3 py-14 text-center"
-        >
-          <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5">
-            <FileAudio aria-hidden="true" class="text-2xl text-white/15" />
-          </div>
-          <p class="text-sm text-white/30">No drafts yet</p>
+        <!-- Cover preview if available -->
+        <div v-if="item.coverUrl" class="mt-3 flex items-center gap-3 text-xs text-white/40">
+          <img :src="item.coverUrl" class="w-6 h-6 rounded object-cover" alt="cover" />
+          <span>Cover attached</span>
+        </div>
+
+        <!-- Actions -->
+        <div class="mt-3 flex items-center gap-2">
           <button
-            class="text-spotify hover:text-spotify-hover text-xs transition-colors"
-            @click="activeTab = 'upload'"
+            v-if="item.status === 'error'"
+            class="flex items-center gap-1.5 text-xs text-spotify hover:text-spotify-hover transition-colors"
+            @click="retryFile(item.id)"
           >
-            Upload your first track
+            <RefreshCw aria-hidden="true" class="text-[10px]" />
+            Retry
+          </button>
+          <button
+            v-if="item.status !== 'uploading' && item.status !== 'processing' && item.status !== 'reading'"
+            class="flex items-center gap-1.5 text-xs text-white/40 hover:text-red-400 transition-colors"
+            @click="removeFile(item.id)"
+            :disabled="item.status === 'uploading' || item.status === 'processing'"
+          >
+            <Trash2 aria-hidden="true" class="text-[10px]" />
+            Remove
           </button>
         </div>
       </div>
-    </template>
+
+      <!-- Clear completed button -->
+      <div v-if="queue.some((f) => f.status === 'done')" class="flex justify-end">
+        <button class="text-xs text-white/40 hover:text-white/60 transition-colors" @click="clearCompleted">
+          Clear completed
+        </button>
+      </div>
+
+      <!-- Cover selector for next upload -->
+      <div class="mt-6 w-full max-w-sm space-y-3">
+        <input
+          id="cover-file-input"
+          type="file"
+          aria-label="Cover image"
+          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+          class="hidden"
+          @change="handleCoverSelected"
+          ref="coverInput"
+        />
+        <div class="flex items-center justify-between gap-3 rounded-xl border border-white/6 bg-white/3 p-4">
+          <div class="flex items-center gap-3 flex-1">
+            <div
+              class="flex shrink-0 items-center justify-center rounded-lg"
+              :style="{ width: '40px', height: '40px', background: 'white/5' }"
+            >
+              <img
+                v-if="coverPreviewUrl"
+                :src="coverPreviewUrl"
+                class="w-8 h-8 rounded-lg object-cover"
+                alt="cover preview"
+              />
+              <div v-else class="w-8 h-8 rounded-lg bg-white/10" />
+            </div>
+            <div class="min-w-0 flex-1">
+              <p v-if="coverFile" class="truncate text-sm font-medium text-white">
+                {{ coverFile.name }}
+                <span class="ml-1 text-xs text-white/40">{{ formatBytes(coverFile.size) }}</span>
+              </p>
+              <p v-else class="text-sm text-white/40">Cover for next upload (optional)</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              class="flex h-7 w-7 items-center justify-center rounded-full text-white/30 transition hover:bg-white/10 hover:text-white/60"
+              :disabled="isProcessing"
+              @click="selectCover"
+              aria-label="Select cover image"
+            >
+              <span class="text-xs">Cover</span>
+            </button>
+            <button
+              v-if="coverFile"
+              class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/30 transition hover:bg-white/10 hover:text-white/60"
+              :disabled="isProcessing"
+              @click="clearCover"
+              aria-label="Remove cover"
+            >
+              <X aria-hidden="true" class="text-xs" />
+            </button>
+          </div>
+        </div>
+        <p class="text-[10px] text-white/30 text-center">Optional cover image — JPG, PNG or WebP, max 10 MB</p>
+      </div>
+
+      <!-- Trust info -->
+      <div class="flex items-start gap-3 rounded-xl bg-white/3 p-4">
+        <Info aria-hidden="true" class="mt-0.5 shrink-0 text-xs text-white/30" />
+        <div class="text-xs leading-relaxed text-white/30">
+          <strong class="text-white/50">How uploads work:</strong>
+          Based on your trust tier, uploads are auto-published or queued for review. Higher
+          reputation earns more slots and faster publishing.
+          <router-link to="/gamification" class="text-spotify hover:underline">Learn more</router-link>
+        </div>
+      </div>
+    </div>
+
+    <!-- Drafts tab -->
+    <div v-show="activeTab === 'drafts'" class="space-y-4">
+      <!-- This would need the drafts from the old useUploader -->
+      <div class="flex flex-col items-center gap-3 rounded-2xl border border-white/6 bg-white/3 py-14 text-center">
+        <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/5">
+          <FileAudio aria-hidden="true" class="text-2xl text-white/15" />
+        </div>
+        <p class="text-sm text-white/30">Draft history coming soon</p>
+        <button class="text-spotify hover:text-spotify-hover text-xs transition-colors" @click="activeTab = 'upload'">
+          Upload a track
+        </button>
+      </div>
+    </div>
   </div>
 </template>

@@ -12,6 +12,7 @@ type BackendValidationError = {
 type RegisterErrors = {
   displayName: string
   email: string
+  inviteCode: string
   password: string
   username: string
 }
@@ -25,6 +26,7 @@ export function useRegisterForm() {
   const form = reactive({
     displayName: '',
     email: '',
+    inviteCode: '',
     password: '',
     username: '',
   })
@@ -32,6 +34,7 @@ export function useRegisterForm() {
   const errors = reactive<RegisterErrors>({
     displayName: '',
     email: '',
+    inviteCode: '',
     password: '',
     username: '',
   })
@@ -40,6 +43,7 @@ export function useRegisterForm() {
     errors.displayName = ''
     errors.username = ''
     errors.email = ''
+    errors.inviteCode = ''
     errors.password = ''
     apiError.value = ''
   }
@@ -79,6 +83,11 @@ export function useRegisterForm() {
       valid = false
     } else if (!validateEmail(form.email.trim())) {
       errors.email = 'Please enter a valid email address'
+      valid = false
+    }
+
+    if (!form.inviteCode.trim()) {
+      errors.inviteCode = 'Invite code is required'
       valid = false
     }
 
@@ -130,6 +139,7 @@ export function useRegisterForm() {
       await register({
         displayName: form.displayName.trim(),
         email: form.email.trim(),
+        inviteCode: form.inviteCode.trim(),
         password: form.password,
         username: form.username.trim(),
       })

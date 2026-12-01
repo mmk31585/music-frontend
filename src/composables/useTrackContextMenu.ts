@@ -7,7 +7,7 @@ import { usePlayer } from '@/composables/player'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { useAppToast } from '@/composables/useAppToast'
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
-import { type PlaybackTrack, usePlayerApi } from '@/services/api/player'
+import { type PlaybackTrack } from '@/services/api/player'
 
 /**
  * Generic track shape accepted by the context menu composable.
@@ -74,7 +74,6 @@ export function useTrackContextMenu(
 ) {
   const router = useRouter()
   const player = usePlayer()
-  const playerApi = usePlayerApi()
   const toast = useAppToast()
 
   // ── playback track builder ────────────────────────────────────

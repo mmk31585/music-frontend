@@ -1,5 +1,3 @@
-import { computed } from 'vue'
-
 const API_BASE = String(import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
 const apiBase = API_BASE
 
@@ -15,19 +13,19 @@ const apiBase = API_BASE
  * drift when the API base path changes.
  */
 export function usePublicMedia() {
-  const coverUrl = (trackId: string | number | null | undefined): string | undefined => {
+  const coverUrl = (trackId: null | number | string | undefined): string | undefined => {
     if (!trackId) return undefined
     return `${API_BASE}/public/media/cover/${trackId}`
   }
 
-  const audioUrl = (trackId: string | number | null | undefined): string | undefined => {
+  const audioUrl = (trackId: null | number | string | undefined): string | undefined => {
     if (!trackId) return undefined
     return `${API_BASE}/public/media/audio/${trackId}`
   }
 
   return {
     apiBase,
-    coverUrl,
     audioUrl,
+    coverUrl,
   }
 }

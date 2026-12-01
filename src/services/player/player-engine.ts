@@ -225,7 +225,7 @@ export class PlayerEngine {
       await this.doPlay(track)
     } catch (err: any) {
       const message = err instanceof Error ? err.message : String(err)
-      console.error('[player-engine] playById error', { id, error: message })
+      console.error('[player-engine] playById error', { error: message, id })
       this.emit('error', message || 'Could not load track')
     } finally {
       this.emit('buffering', false)
@@ -424,12 +424,12 @@ export class PlayerEngine {
 
   private async doPlay(track: PlaybackTrack) {
     console.debug('[player-engine] doPlay start', {
-      id: track.id,
-      title: track.title,
-      streamUrl: track.streamUrl,
-      streamUrlEmpty: !track.streamUrl || track.streamUrl.trim() === '',
       coverUrl: track.coverUrl,
       durationSeconds: track.durationSeconds,
+      id: track.id,
+      streamUrl: track.streamUrl,
+      streamUrlEmpty: !track.streamUrl || track.streamUrl.trim() === '',
+      title: track.title,
     })
 
     this.emit('buffering', true)
