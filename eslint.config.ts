@@ -16,13 +16,13 @@ export default defineConfigWithVueTs(
     name: 'app/files-to-lint',
   },
 
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', '**/dev-dist/**']),
+  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', '**/dev-dist/**', '**/tests/e2e/**', '**/src/api/schema.d.ts']),
 
   pluginVue.configs['flat/essential'],
   pluginAccessibility.configs['flat/recommended'],
   pluginPerfectionist.configs['recommended-natural'],
   vueTsConfigs.recommended,
-{
+  {
     rules: {
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unused-vars': [
@@ -40,17 +40,17 @@ export default defineConfigWithVueTs(
       'perfectionist/sort-named-imports': 'warn',
       'perfectionist/sort-objects': 'warn',
       'perfectionist/sort-union-types': 'warn',
+      'vuejs-accessibility/alt-text': 'warn',
       'vuejs-accessibility/anchor-has-content': 'warn',
+      'vuejs-accessibility/aria-unsupported-elements': 'warn',
       'vuejs-accessibility/click-events-have-key-events': 'warn',
-      'vuejs-accessibility/no-static-element-interactions': 'warn',
       'vuejs-accessibility/form-control-has-label': 'warn',
       'vuejs-accessibility/label-has-for': ['warn', { required: { some: ['nesting', 'id'] } }],
-      'vuejs-accessibility/no-autofocus': 'warn',
-      'vuejs-accessibility/alt-text': 'warn',
-      'vuejs-accessibility/aria-unsupported-elements': 'warn',
       'vuejs-accessibility/media-has-caption': 'warn',
       'vuejs-accessibility/mouse-events-have-key-events': 'warn',
+      'vuejs-accessibility/no-autofocus': 'warn',
       'vuejs-accessibility/no-redundant-roles': 'warn',
+      'vuejs-accessibility/no-static-element-interactions': 'warn',
     },
   },
   skipFormatting,
