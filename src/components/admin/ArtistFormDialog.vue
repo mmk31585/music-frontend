@@ -50,7 +50,7 @@
         <label class="mb-1.5 block text-xs font-medium text-slate-400">Bio</label>
         <Textarea
           v-model="form.bio"
-          placeholder="Short biography..."
+          placeholder="Short biography…"
           rows="3"
           auto-resize
           class="w-full rounded-xl! border-white/8! bg-white/3! text-white! placeholder:text-slate-600! focus:border-emerald-500/40! focus:ring-1! focus:ring-emerald-500/20!"

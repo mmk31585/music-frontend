@@ -79,7 +79,7 @@
         v-model="rawData"
         :rows="8"
         aria-label="Contribution content"
-        placeholder="Paste your contribution content here...
+        placeholder="Paste your contribution content here…
 For lyrics: paste the full lyrics text
 For LRC format: [00:00.00]Line 1&#10;[00:05.00]Line 2"
         class="focus:ring-spotify/50 w-full resize-y rounded-xl bg-white/5 px-4 py-3 font-mono text-sm text-white placeholder-white/20 ring-1 ring-white/6 outline-hidden transition-transform"

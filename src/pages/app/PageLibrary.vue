@@ -91,7 +91,7 @@
           </div>
         </div>
 
-        <!-- ════════════════════════════════════════ -->
+        <!-- ═══════════════════════════════════════ -->
         <!-- TAB CONTENT                              -->
         <!-- ════════════════════════════════════════ -->
         <div class="mt-8">
@@ -106,20 +106,49 @@
 
           <!-- ──── TRACKS TAB ──── -->
           <div v-if="activeTab === 'tracks'" role="tabpanel" aria-live="polite">
-            <!-- Filter/search -->
-            <div class="mb-4 flex items-center justify-between">
+            <!-- Filter/search + Sort + View Toggle -->
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
               <h2 class="text-lg font-bold text-white">Liked Tracks</h2>
-              <div class="relative">
-                <Search
-                  aria-hidden="true"
-                  class="absolute top-1/2 left-3 -translate-y-1/2 text-xs text-white/20"
-                />
-                <input
-                  v-model="trackFilter"
-                  type="text"
-                  placeholder="Filter tracks..."
-                  class="focus:border-spotify/30 w-48 rounded-full border border-white/6 bg-white/3 py-2 pr-4 pl-9 text-xs text-white outline-hidden transition placeholder:text-white/20 focus:bg-white/6"
-                />
+              <div class="flex items-center gap-2">
+                <div class="relative">
+                  <Search
+                    aria-hidden="true"
+                    class="absolute top-1/2 left-3 -translate-y-1/2 text-xs text-white/20"
+                  />
+                  <input
+                    v-model="trackFilter"
+                    type="text"
+                    placeholder="Filter tracks…"
+                    class="focus:border-spotify/30 w-48 rounded-full border border-white/6 bg-white/3 py-2 pr-4 pl-9 text-xs text-white outline-hidden transition placeholder:text-white/20 focus:bg-white/6"
+                  />
+                </div>
+
+                <!-- Sort Dropdown -->
+                <div class="relative">
+                  <SelectButton
+                    :modelValue="sortBy"
+                    :options="sortOptions"
+                    @update:modelValue="handleSortChange"
+                    class="w-36"
+                    pt="{
+                      dropdown: 'min-w-[150px]',
+                      list: 'bg-surface-container border-surface-border'
+                    }"
+                    aria-label="Sort tracks"
+                  />
+
+                  <!-- List View Toggle -->
+                  <button
+                    type="button"
+                    class="flex h-8 w-8 items-center justify-center rounded-full border border-white/6 bg-white/3 text-white/50 transition hover:bg-white/6 hover:text-white hover:border-white/12"
+                    @click="viewMode = viewMode === 'grid' ? 'list' : 'grid'"
+                    :aria-label="viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'"
+                    :aria-pressed="viewMode === 'list'"
+                  >
+                    <List v-if="viewMode === 'grid'" class="h-4 w-4" aria-hidden="true" />
+                    <LayoutGrid v-else class="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -128,12 +157,62 @@
               class="rounded-xl bg-red-500/10 p-4 text-center text-sm text-red-400"
             >
               Could not load tracks.
-              <button @click="fetchAll" class="underline">Retry</button>
+              <button @click="fetchTracks" class="underline">Retry</button>
             </div>
-            <div
-              v-else-if="filteredTracks.length"
-              class="overflow-hidden rounded-2xl border border-white/6 bg-white/2"
-            >
+
+            <!-- Grid View -->
+            <div v-else-if="filteredTracks.length && viewMode === 'grid'" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5" ref="trackGridRef">
+              <div
+                v-for="item in filteredTracks"
+                :key="item.track_id"
+                class="group relative"
+              >
+                <RouterLink :to="`/track/${item.track_id}`" class="block">
+                  <div
+                    class="group-hover:ring-spotify/30 relative mb-3 aspect-square overflow-hidden rounded-2xl bg-white/5 shadow-lg ring-1 ring-white/6 transition-transform duration-300 group-hover:scale-[1.02]"
+                  >
+                    <img
+                      v-if="item.cover_url"
+                      :src="item.cover_url"
+                      :alt="item.title"
+                      loading="lazy"
+                      class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      @error="onImgError"
+                    />
+                    <div v-else class="flex h-full items-center justify-center">
+                      <Music aria-hidden="true" class="text-3xl text-white/20" />
+                    </div>
+                    <button
+                      type="button"
+                      class="absolute top-2 right-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-red-500/20 text-red-400 opacity-0 transition group-hover:opacity-100 hover:bg-red-500/30"
+                      :aria-label="`Remove ${item.title}`"
+                      @click.prevent.stop="removeTrack(item.track_id)"
+                    >
+                      <X aria-hidden="true" class="text-xs" />
+                    </button>
+                    <div
+                      class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-hover:opacity-100"
+                    >
+                      <div
+                        class="bg-spotify/90 flex h-12 w-12 items-center justify-center rounded-full text-black shadow-xl"
+                      >
+                        <Play aria-hidden="true" class="text-lg" />
+                      </div>
+                    </div>
+                  </div>
+                  <p class="truncate text-sm font-semibold text-white">{{ item.title }}</p>
+                  <p class="truncate text-xs text-white/40">
+                    {{ item.artist_name || 'Unknown artist' }}
+                  </p>
+                </RouterLink>
+              </div>
+
+              <!-- Infinite Scroll Sentinel -->
+              <div ref="loadMoreSentinel" class="col-span-full h-10" />
+            </div>
+
+            <!-- List View -->
+            <div v-else-if="filteredTracks.length && viewMode === 'list'" class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
               <div
                 v-for="(item, index) in filteredTracks"
                 :key="item.track_id"
@@ -149,7 +228,11 @@
                   <X aria-hidden="true" class="text-[10px]" />
                 </button>
               </div>
+
+              <!-- Infinite Scroll Sentinel -->
+              <div ref="loadMoreSentinel" class="h-10" />
             </div>
+
             <div
               v-else
               class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-white/6 bg-white/2 px-6 py-16 text-center"
@@ -170,11 +253,23 @@
 
           <!-- ──── ALBUMS TAB ──── -->
           <div v-if="activeTab === 'albums'" role="tabpanel" aria-live="polite">
-            <div class="mb-4 flex items-center justify-between">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
               <h2 class="text-lg font-bold text-white">Saved Albums</h2>
-              <span class="text-xs text-white/30 tabular-nums"
-                >{{ likedAlbums.length }} albums</span
-              >
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-white/30 tabular-nums"
+                  >{{ likedAlbums.length }} albums</span
+                >
+                <button
+                  type="button"
+                  class="flex h-8 w-8 items-center justify-center rounded-full border border-white/6 bg-white/3 text-white/50 transition hover:bg-white/6 hover:text-white hover:border-white/12"
+                  @click="viewMode = viewMode === 'grid' ? 'list' : 'grid'"
+                  :aria-label="viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'"
+                  :aria-pressed="viewMode === 'list'"
+                >
+                  <List v-if="viewMode === 'grid'" class="h-4 w-4" aria-hidden="true" />
+                  <LayoutGrid v-else class="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             <div
@@ -182,12 +277,10 @@
               class="rounded-xl bg-red-500/10 p-4 text-center text-sm text-red-400"
             >
               Could not load albums.
-              <button @click="fetchAll" class="underline">Retry</button>
+              <button @click="fetchAlbums" class="underline">Retry</button>
             </div>
-            <div
-              v-else-if="likedAlbums.length"
-              class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
-            >
+
+            <div v-else-if="likedAlbums.length" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5" ref="albumGridRef">
               <RouterLink
                 v-for="album in likedAlbums"
                 :key="album.album_id"
@@ -231,7 +324,11 @@
                   {{ album.artist_name || 'Unknown artist' }}
                 </p>
               </RouterLink>
+
+              <!-- Infinite Scroll Sentinel -->
+              <div ref="loadMoreSentinel" class="col-span-full h-10" />
             </div>
+
             <div
               v-else
               class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-white/6 bg-white/2 px-6 py-16 text-center"
@@ -246,11 +343,23 @@
 
           <!-- ──── ARTISTS TAB ──── -->
           <div v-if="activeTab === 'artists'" role="tabpanel" aria-live="polite">
-            <div class="mb-4 flex items-center justify-between">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
               <h2 class="text-lg font-bold text-white">Followed Artists</h2>
-              <span class="text-xs text-white/30 tabular-nums"
-                >{{ followedArtists.length }} artists</span
-              >
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-white/30 tabular-nums"
+                  >{{ followedArtists.length }} artists</span
+                >
+                <button
+                  type="button"
+                  class="flex h-8 w-8 items-center justify-center rounded-full border border-white/6 bg-white/3 text-white/50 transition hover:bg-white/6 hover:text-white hover:border-white/12"
+                  @click="viewMode = viewMode === 'grid' ? 'list' : 'grid'"
+                  :aria-label="viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'"
+                  :aria-pressed="viewMode === 'list'"
+                >
+                  <List v-if="viewMode === 'grid'" class="h-4 w-4" aria-hidden="true" />
+                  <LayoutGrid v-else class="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             <div
@@ -258,12 +367,10 @@
               class="rounded-xl bg-red-500/10 p-4 text-center text-sm text-red-400"
             >
               Could not load artists.
-              <button @click="fetchAll" class="underline">Retry</button>
+              <button @click="fetchArtists" class="underline">Retry</button>
             </div>
-            <div
-              v-else-if="followedArtists.length"
-              class="grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
-            >
+
+            <div v-else-if="followedArtists.length" class="grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5" ref="artistGridRef">
               <RouterLink
                 v-for="artist in followedArtists"
                 :key="artist.artist_id"
@@ -296,7 +403,11 @@
                 <p class="truncate text-sm font-bold text-white">{{ artist.name }}</p>
                 <p class="text-xs text-white/40">Artist</p>
               </RouterLink>
+
+              <!-- Infinite Scroll Sentinel -->
+              <div ref="loadMoreSentinel" class="col-span-full h-10" />
             </div>
+
             <div
               v-else
               class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-white/6 bg-white/2 px-6 py-16 text-center"
@@ -330,12 +441,10 @@
               class="rounded-xl bg-red-500/10 p-4 text-center text-sm text-red-400"
             >
               Could not load playlists.
-              <button @click="fetchAll" class="underline">Retry</button>
+              <button @click="fetchPlaylists" class="underline">Retry</button>
             </div>
-            <div
-              v-else-if="playlists.length"
-              class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4"
-            >
+
+            <div v-else-if="playlists.length" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4" ref="playlistGridRef">
               <RouterLink
                 v-for="playlist in playlists"
                 :key="playlist.id"
@@ -380,7 +489,11 @@
                 <p class="truncate text-sm font-semibold text-white">{{ playlist.name }}</p>
                 <p class="text-xs text-white/40">{{ playlist.track_count }} tracks</p>
               </RouterLink>
+
+              <!-- Infinite Scroll Sentinel -->
+              <div ref="loadMoreSentinel" class="col-span-full h-10" />
             </div>
+
             <div
               v-else
               class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-white/6 bg-white/2 px-6 py-16 text-center"
@@ -405,11 +518,23 @@
 
           <!-- ──── HISTORY TAB ──── -->
           <div v-if="activeTab === 'history'" role="tabpanel" aria-live="polite">
-            <div class="mb-4 flex items-center justify-between">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
               <h2 class="text-lg font-bold text-white">Recently Played</h2>
-              <span class="text-xs text-white/30 tabular-nums"
-                >{{ recentTracks.length }} tracks</span
-              >
+              <div class="flex items-center gap-2">
+                <span class="text-xs text-white/30 tabular-nums"
+                  >{{ recentTracks.length }} tracks</span
+                >
+                <button
+                  type="button"
+                  class="flex h-8 w-8 items-center justify-center rounded-full border border-white/6 bg-white/3 text-white/50 transition hover:bg-white/6 hover:text-white hover:border-white/12"
+                  @click="viewMode = viewMode === 'grid' ? 'list' : 'grid'"
+                  :aria-label="viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'"
+                  :aria-pressed="viewMode === 'list'"
+                >
+                  <List v-if="viewMode === 'grid'" class="h-4 w-4" aria-hidden="true" />
+                  <LayoutGrid v-else class="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             <div
@@ -417,12 +542,10 @@
               class="rounded-xl bg-red-500/10 p-4 text-center text-sm text-red-400"
             >
               Could not load history.
-              <button @click="fetchAll" class="underline">Retry</button>
+              <button @click="fetchHistory" class="underline">Retry</button>
             </div>
-            <div
-              v-else-if="recentTracks.length"
-              class="overflow-hidden rounded-2xl border border-white/6 bg-white/2"
-            >
+
+            <div v-else-if="recentTracks.length" class="overflow-hidden rounded-2xl border border-white/6 bg-white/2" ref="historyGridRef">
               <TrackRow
                 v-for="(item, index) in recentTrackItems"
                 :key="item.track_id"
@@ -430,7 +553,11 @@
                 :index="index"
                 :queue="recentTrackItems"
               />
+
+              <!-- Infinite Scroll Sentinel -->
+              <div ref="loadMoreSentinel" class="h-10" />
             </div>
+
             <div
               v-else
               class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-white/6 bg-white/2 px-6 py-16 text-center"
@@ -518,8 +645,21 @@
 </template>
 
 <script setup lang="ts">
-import { Heart, History, Images, List, Play, Plus, Search, User, Users, X } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import {
+  Heart,
+  History,
+  Images,
+  LayoutGrid,
+  List,
+  Music,
+  Play,
+  Plus,
+  Search,
+  User,
+  Users,
+  X,
+} from 'lucide-vue-next'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import type { LibraryAlbum, LibraryArtist, LibraryTrack } from '@/services/api/library'
@@ -537,7 +677,24 @@ const playlistsApi = usePlaylistsApi()
 const toast = useAppToast()
 
 const loading = ref(false)
-const activeTab = ref('tracks')
+const activeTab = ref<'tracks' | 'albums' | 'artists' | 'playlists' | 'history'>('tracks')
+
+// Pagination state
+const trackPage = ref(1)
+const albumPage = ref(1)
+const artistPage = ref(1)
+const historyPage = ref(1)
+const LIMIT = 50
+
+// Track loading state per tab
+const trackLoading = ref(false)
+const albumLoading = ref(false)
+const artistLoading = ref(false)
+const historyLoading = ref(false)
+const hasMoreTracks = ref(true)
+const hasMoreAlbums = ref(true)
+const hasMoreArtists = ref(true)
+const hasMoreHistory = ref(true)
 
 // Library data
 const likedTracks = ref<LibraryTrack[]>([])
@@ -550,6 +707,18 @@ const trackFilter = ref('')
 
 const sectionErrors = ref<Record<string, boolean>>({})
 
+// View mode: 'grid' or 'list'
+const viewMode = ref<'grid' | 'list'>('grid')
+
+// Sort options
+const sortBy = ref<'added_at' | 'title' | 'artist' | 'album'>('added_at')
+const sortOptions = [
+  { label: 'Recently Added', value: 'added_at' },
+  { label: 'Title (A-Z)', value: 'title' },
+  { label: 'Artist (A-Z)', value: 'artist' },
+  { label: 'Album (A-Z)', value: 'album' },
+]
+
 // Create playlist
 const showCreate = ref(false)
 const creating = ref(false)
@@ -557,9 +726,13 @@ const newName = ref('')
 const newDescription = ref('')
 const newIsPublic = ref(true)
 
-// ── Filtered tracks ──
+// IntersectionObserver for infinite scroll
+const loadMoreObserver = ref<IntersectionObserver | null>(null)
+const loadMoreSentinel = ref<HTMLElement | null>(null)
+
+// ── Filtered & Sorted Tracks ──
 const filteredTracks = computed(() => {
-  const items = likedTracks.value
+  const items = [...likedTracks.value]
   const filtered = trackFilter.value.trim()
     ? items.filter(
         (t) =>
@@ -568,6 +741,24 @@ const filteredTracks = computed(() => {
           (t.album_title || '').toLowerCase().includes(trackFilter.value.toLowerCase()),
       )
     : items
+
+  // Apply sort
+  switch (sortBy.value) {
+    case 'album':
+      filtered.sort((a, b) => (a.album_title || '').localeCompare(b.album_title || ''))
+      break
+    case 'artist':
+      filtered.sort((a, b) => (a.artist_name || '').localeCompare(b.artist_name || ''))
+      break
+    case 'title':
+      filtered.sort((a, b) => (a.title || '').localeCompare(b.title || ''))
+      break
+    case 'added_at':
+    default:
+      // Already sorted by added_at from API (newest first)
+      break
+  }
+
   return filtered.map((t) => ({ ...t, id: t.track_id }))
 })
 
@@ -580,6 +771,232 @@ const tabs = computed(() => [
   { count: recentTracks.value.length, icon: 'pi pi-history', id: 'history', label: 'History' },
 ])
 
+// ── Sort handler ──
+function handleSortChange(value: 'added_at' | 'title' | 'artist' | 'album') {
+  sortBy.value = value
+}
+
+// ── Infinite Scroll ──
+function setupInfiniteScroll() {
+  if (loadMoreObserver.value) {
+    loadMoreObserver.value.disconnect()
+  }
+
+  loadMoreObserver.value = new IntersectionObserver(
+    (entries) => {
+      const entry = entries[0]
+      if (entry.isIntersecting && !isLoadingCurrentTab.value && hasMoreCurrentTab.value) {
+        loadMoreCurrentTab()
+      }
+    },
+    { rootMargin: '200px', threshold: 0.1 },
+  )
+
+  if (loadMoreSentinel.value) {
+    loadMoreObserver.value.observe(loadMoreSentinel.value)
+  }
+}
+
+function cleanupInfiniteScroll() {
+  if (loadMoreObserver.value) {
+    loadMoreObserver.value.disconnect()
+    loadMoreObserver.value = null
+  }
+}
+
+// Current tab loading state
+const isLoadingCurrentTab = computed(() => {
+  switch (activeTab.value) {
+    case 'albums':
+      return albumLoading.value
+    case 'artists':
+      return artistLoading.value
+    case 'history':
+      return historyLoading.value
+    case 'tracks':
+      return trackLoading.value
+    default:
+      return false
+  }
+})
+
+const hasMoreCurrentTab = computed(() => {
+  switch (activeTab.value) {
+    case 'albums':
+      return hasMoreAlbums.value
+    case 'artists':
+      return hasMoreArtists.value
+    case 'history':
+      return hasMoreHistory.value
+    case 'tracks':
+      return hasMoreTracks.value
+    default:
+      return false
+  }
+})
+
+// Load more for current tab
+async function loadMoreCurrentTab() {
+  switch (activeTab.value) {
+    case 'albums':
+      await fetchAlbums(++albumPage.value)
+      break
+    case 'artists':
+      await fetchArtists(++artistPage.value)
+      break
+    case 'history':
+      await fetchHistory(++historyPage.value)
+      break
+    case 'tracks':
+      await fetchTracks(++trackPage.value)
+      break
+  }
+}
+
+// Reset pagination when tab changes
+watch(activeTab, (newTab) => {
+  // Reset view mode for each tab
+  viewMode.value = 'grid'
+  // Reset sort when switching tabs
+  if (newTab !== 'tracks') {
+    sortBy.value = 'added_at'
+  }
+  // Setup infinite scroll for new tab
+  nextTick(() => {
+    setupInfiniteScroll()
+  })
+})
+
+// ── Fetch functions ──
+async function fetchTracks(page = 1) {
+  if (page === 1) {
+    loading.value = true
+  } else {
+    trackLoading.value = true
+  }
+  try {
+    const data = await libraryApi.getLikedTracks({ page, limit: LIMIT })
+    if (page === 1) {
+      likedTracks.value = Array.isArray(data) ? (data as LibraryTrack[]) : []
+    } else {
+      likedTracks.value.push(...(Array.isArray(data) ? (data as LibraryTrack[]) : []))
+    }
+    sectionErrors.value.tracks = false
+    hasMoreTracks.value = Array.isArray(data) ? (data as LibraryTrack[]).length >= LIMIT : false
+  } catch {
+    sectionErrors.value.tracks = true
+    hasMoreTracks.value = false
+  } finally {
+    loading.value = false
+    trackLoading.value = false
+  }
+}
+
+async function fetchAlbums(page = 1) {
+  if (page === 1) {
+    loading.value = true
+  } else {
+    albumLoading.value = true
+  }
+  try {
+    const data = await libraryApi.getLikedAlbums({ page, limit: LIMIT })
+    if (page === 1) {
+      likedAlbums.value = Array.isArray(data) ? (data as LibraryAlbum[]) : []
+    } else {
+      likedAlbums.value.push(...(Array.isArray(data) ? (data as LibraryAlbum[]) : []))
+    }
+    sectionErrors.value.albums = false
+    hasMoreAlbums.value = Array.isArray(data) ? (data as LibraryAlbum[]).length >= LIMIT : false
+  } catch {
+    sectionErrors.value.albums = true
+    hasMoreAlbums.value = false
+  } finally {
+    loading.value = false
+    albumLoading.value = false
+  }
+}
+
+async function fetchArtists(page = 1) {
+  if (page === 1) {
+    loading.value = true
+  } else {
+    artistLoading.value = true
+  }
+  try {
+    const data = await libraryApi.getFollowedArtists({ page, limit: LIMIT })
+    if (page === 1) {
+      followedArtists.value = Array.isArray(data) ? (data as LibraryArtist[]) : []
+    } else {
+      followedArtists.value.push(...(Array.isArray(data) ? (data as LibraryArtist[]) : []))
+    }
+    sectionErrors.value.artists = false
+    hasMoreArtists.value = Array.isArray(data) ? (data as LibraryArtist[]).length >= LIMIT : false
+  } catch {
+    sectionErrors.value.artists = true
+    hasMoreArtists.value = false
+  } finally {
+    loading.value = false
+    artistLoading.value = false
+  }
+}
+
+async function fetchPlaylists() {
+  loading.value = true
+  try {
+    const data = await playlistsApi.getMyPlaylists()
+    playlists.value = Array.isArray(data) ? (data as PlaylistListItem[]) : []
+    sectionErrors.value.playlists = false
+  } catch {
+    sectionErrors.value.playlists = true
+  } finally {
+    loading.value = false
+  }
+}
+
+async function fetchHistory(page = 1) {
+  if (page === 1) {
+    loading.value = true
+  } else {
+    historyLoading.value = true
+  }
+  try {
+    const data = await libraryApi.getRecentlyPlayed({ limit: LIMIT })
+    if (page === 1) {
+      recentTracks.value = Array.isArray(data) ? (data as LibraryTrack[]) : []
+    } else {
+      recentTracks.value.push(...(Array.isArray(data) ? (data as LibraryTrack[]) : []))
+    }
+    sectionErrors.value.history = false
+    hasMoreHistory.value = Array.isArray(data) ? (data as LibraryTrack[]).length >= LIMIT : false
+  } catch {
+    sectionErrors.value.history = true
+    hasMoreHistory.value = false
+  } finally {
+    loading.value = false
+    historyLoading.value = false
+  }
+}
+
+async function fetchAll() {
+  trackPage.value = 1
+  albumPage.value = 1
+  artistPage.value = 1
+  historyPage.value = 1
+  hasMoreTracks.value = true
+  hasMoreAlbums.value = true
+  hasMoreArtists.value = true
+  hasMoreHistory.value = true
+
+  await Promise.all([
+    fetchTracks(),
+    fetchAlbums(),
+    fetchArtists(),
+    fetchPlaylists(),
+    fetchHistory(),
+  ])
+}
+
+// ── Actions ──
 async function deletePlaylist(playlistId: string) {
   try {
     await playlistsApi.deletePlaylist(playlistId)
@@ -587,75 +1004,6 @@ async function deletePlaylist(playlistId: string) {
     toast.success('Removed')
   } catch {
     toast.error('Failed to delete playlist')
-  }
-}
-
-// ── Fetch all data ──
-async function fetchAll() {
-  loading.value = true
-  try {
-    const results = await Promise.allSettled([
-      libraryApi.getLikedTracks(),
-      libraryApi.getLikedAlbums(),
-      libraryApi.getFollowedArtists(),
-      playlistsApi.getMyPlaylists(),
-      libraryApi.getRecentlyPlayed(),
-    ])
-    const sections: readonly string[] = ['tracks', 'albums', 'artists', 'playlists', 'history']
-    sectionErrors.value = {}
-    results.forEach((result, i) => {
-      if (result.status === 'rejected') {
-        sectionErrors.value[sections[i]!] = true
-      } else {
-        const data = result.value
-        switch (sections[i]) {
-          case 'albums':
-            likedAlbums.value = Array.isArray(data) ? (data as LibraryAlbum[]) : []
-            break
-          case 'artists':
-            followedArtists.value = Array.isArray(data) ? (data as LibraryArtist[]) : []
-            break
-          case 'history':
-            recentTracks.value = Array.isArray(data) ? (data as LibraryTrack[]) : []
-            break
-          case 'playlists':
-            playlists.value = Array.isArray(data) ? (data as PlaylistListItem[]) : []
-            break
-          case 'tracks':
-            likedTracks.value = Array.isArray(data) ? (data as LibraryTrack[]) : []
-            break
-        }
-      }
-    })
-  } catch (err: unknown) {
-    toast.apiError(err, 'Failed to fetch library data')
-  } finally {
-    loading.value = false
-  }
-}
-
-// ── Create playlist ──
-async function handleCreate() {
-  if (!newName.value.trim() || creating.value) return
-  creating.value = true
-  try {
-    const result = await playlistsApi.createPlaylist({
-      description: newDescription.value.trim() || undefined,
-      is_public: newIsPublic.value,
-      name: newName.value.trim(),
-    })
-    showCreate.value = false
-    newName.value = ''
-    newDescription.value = ''
-    if (result?.id) {
-      await router.push(`/playlist/${result.id}`)
-    } else {
-      await fetchAll()
-    }
-  } catch {
-    toast.error('Failed to create playlist')
-  } finally {
-    creating.value = false
   }
 }
 
@@ -669,7 +1017,6 @@ async function removeAlbum(albumId: number | string) {
   }
 }
 
-// ── Remove from library actions ──
 async function removeTrack(trackId: number | string) {
   try {
     await libraryApi.unlikeTrack(trackId)
@@ -690,7 +1037,39 @@ async function unfollowArtist(artistId: number | string) {
   }
 }
 
+async function handleCreate() {
+  if (!newName.value.trim() || creating.value) return
+  creating.value = true
+  try {
+    const result = await playlistsApi.createPlaylist({
+      description: newDescription.value.trim() || undefined,
+      is_public: newIsPublic.value,
+      name: newName.value.trim(),
+    })
+    showCreate.value = false
+    newName.value = ''
+    newDescription.value = ''
+    if (result?.id) {
+      await router.push(`/playlist/${result.id}`)
+    } else {
+      await fetchPlaylists()
+    }
+  } catch {
+    toast.error('Failed to create playlist')
+  } finally {
+    creating.value = false
+  }
+}
+
 onMounted(() => {
   void fetchAll()
+  // Setup initial infinite scroll
+  nextTick(() => {
+    setupInfiniteScroll()
+  })
+})
+
+onUnmounted(() => {
+  cleanupInfiniteScroll()
 })
 </script>

@@ -270,7 +270,7 @@
           :auto-resize="true"
           class="w-full font-mono text-xs leading-relaxed"
           :class="{ 'min-h-64': ctx.lyricsExpanded.value, 'min-h-24': !ctx.lyricsExpanded.value }"
-          placeholder="Lyrics..."
+          placeholder="Lyrics…"
         />
       </div>
 
@@ -280,7 +280,7 @@
           <InputText
             v-model="ctx.finalMetadata.track.coverUrl"
             class="w-full font-mono text-xs"
-            placeholder="https://..."
+            placeholder="https://…"
           />
         </div>
         <div>

@@ -31,7 +31,7 @@
           />
           <InputText
             v-model="searchQuery"
-            placeholder="Search email, username, display name..."
+            placeholder="Search email, username, display name…"
             class="h-9! w-full! rounded-lg! border-white/8! bg-white/3! pl-9! text-sm! text-white! placeholder:text-slate-600! sm:w-72!"
             @input="onSearchInput"
           />

@@ -123,7 +123,7 @@
       >
         <IconField class="min-w-50 flex-1">
           <InputIcon><Filter aria-hidden="true" class=""></Filter></InputIcon>
-          <InputText v-model="filterQuery" placeholder="Filter tracks by name..." class="w-full" />
+          <InputText v-model="filterQuery" placeholder="Filter tracks by name…" class="w-full" />
         </IconField>
         <Select
           v-model="filterSource"

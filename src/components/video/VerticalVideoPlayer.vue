@@ -295,7 +295,7 @@
               <input
                 v-model="newComment"
                 type="text"
-                placeholder="Write a comment..."
+                placeholder="Write a comment…"
                 class="focus:border-spotify/40 flex-1 rounded-xl border border-white/8 bg-white/3 px-4 py-2.5 text-sm text-white outline-hidden transition placeholder:text-slate-600 focus:bg-white/6"
                 @keydown.enter="submitComment"
               />

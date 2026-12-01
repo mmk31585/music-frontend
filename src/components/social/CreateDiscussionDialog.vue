@@ -20,7 +20,7 @@
           />
           <textarea
             v-model="body"
-            placeholder="متن بحث..."
+            placeholder="متن بحث…"
             rows="5"
             aria-label="متن بحث"
             class="border-border-default bg-surface-overlay text-primary placeholder:text-muted focus:border-border-strong w-full rounded-xl border px-4 py-3 text-sm outline-hidden transition"

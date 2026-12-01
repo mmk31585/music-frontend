@@ -162,7 +162,7 @@
               <input
                 v-model="chatInput"
                 type="text"
-                placeholder="Type a message..."
+                placeholder="Type a message…"
                 aria-label="Chat message"
                 class="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-white/20 outline-hidden transition focus:border-white/20"
               />

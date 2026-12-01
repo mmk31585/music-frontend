@@ -60,7 +60,7 @@
         />
         <input
           v-model="searchQuery"
-          placeholder="Search by summary or contributor name..."
+          placeholder="Search by summary or contributor name…"
           class="w-full rounded-lg border border-white/10 bg-white/4 py-2 pr-3 pl-9 text-xs text-white outline-hidden placeholder:text-white/20 focus:border-white/20"
           @input="onSearchInput"
         />

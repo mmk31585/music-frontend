@@ -245,7 +245,7 @@ onMounted(loadData)
       <div class="relative">
         <input
           v-model="searchQuery"
-          placeholder="Search users by name, username, or email..."
+          placeholder="Search users by name, username, or email…"
           class="focus:border-spotify/50 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-white/30 transition outline-none"
           @focus="showSuggestions = userSuggestions.length > 0"
           @blur="closeSuggestions"

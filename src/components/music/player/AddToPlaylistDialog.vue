@@ -31,7 +31,7 @@
           <input
             v-model="searchQuery"
             type="text"
-            placeholder="Filter playlists..."
+            placeholder="Filter playlists…"
             aria-label="Filter playlists"
             class="focus:border-spotify/50 w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pr-3 pl-9 text-sm text-white outline-hidden transition placeholder:text-white/30"
           />

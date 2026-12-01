@@ -27,7 +27,7 @@
               ref="inputRef"
               v-model="query"
               type="text"
-              placeholder="Search tracks..."
+              placeholder="Search tracks…"
               aria-label="Search tracks"
               autofocus
               class="text-primary placeholder:text-tertiary flex-1 bg-transparent px-3 py-3 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary-400)]/50"

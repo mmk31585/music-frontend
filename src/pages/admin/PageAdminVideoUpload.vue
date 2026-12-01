@@ -40,7 +40,7 @@
         />
         <InputText
           v-model="searchQuery"
-          placeholder="Search tracks by title or artist..."
+          placeholder="Search tracks by title or artist…"
           class="h-11! w-full! rounded-xl! border-white/8! bg-white/3! pr-10! text-sm! text-white! placeholder:text-slate-600!"
           @input="onSearchInput"
         />

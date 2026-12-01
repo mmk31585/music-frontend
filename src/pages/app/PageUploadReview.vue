@@ -110,7 +110,7 @@ onMounted(loadPending)
             </h3>
             <textarea
               v-model="reviewNotes"
-              placeholder="Add review notes (optional)..."
+              placeholder="Add review notes (optional)…"
               class="focus:border-spotify/50 mb-4 w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white placeholder-white/30 transition outline-none"
               rows="3"
             />

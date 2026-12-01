@@ -268,7 +268,7 @@
                       }
                     }
                   "
-                  placeholder="Type artist name..."
+                  placeholder="Type artist name…"
                   class="w-full"
                 />
               </IconField>
@@ -409,7 +409,7 @@
                 }
               "
               class="w-full font-mono text-xs"
-              placeholder="https://..."
+              placeholder="https://…"
             />
           </div>
           <div v-if="aIdx === 0 && ctx.enrichment.value?.musicbrainz?.artistMbid" class="mt-3">

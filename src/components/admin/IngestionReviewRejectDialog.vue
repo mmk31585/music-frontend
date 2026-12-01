@@ -13,7 +13,7 @@
         :auto-resize="true"
         class="w-full"
         rows="3"
-        placeholder="Reason..."
+        placeholder="Reason…"
       />
     </div>
     <template #footer>

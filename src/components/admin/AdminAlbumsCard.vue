@@ -9,7 +9,7 @@
         <div class="bg-border-default h-4 w-px" />
         <InputText
           v-model="searchQuery"
-          placeholder="Search albums..."
+          placeholder="Search albums…"
           class="border-border-default! bg-surface-hover! text-primary! placeholder:text-muted! h-9! w-56! rounded-lg! text-sm!"
         />
       </div>

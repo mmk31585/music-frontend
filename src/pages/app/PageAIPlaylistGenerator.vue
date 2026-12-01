@@ -44,7 +44,7 @@
                 >
                 <Textarea
                   v-model="prompt"
-                  placeholder="e.g. Upbeat electronic music for a sunrise drive along the coast..."
+                  placeholder="e.g. Upbeat electronic music for a sunrise drive along the coast…"
                   :auto-resize="true"
                   rows="3"
                   class="w-full"

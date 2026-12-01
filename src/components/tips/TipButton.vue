@@ -64,7 +64,7 @@
               <textarea
                 v-model="message"
                 rows="2"
-                placeholder="Say something nice..."
+                placeholder="Say something nice…"
                 aria-label="Tip message"
                 class="w-full resize-none rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white outline-hidden focus:border-white/20"
               />

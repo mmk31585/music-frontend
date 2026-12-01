@@ -161,7 +161,7 @@
                 }
               }
             "
-            placeholder="Type album title..."
+            placeholder="Type album title…"
             class="w-full"
           />
         </IconField>
@@ -259,7 +259,7 @@
           <InputText
             v-model="ctx.finalMetadata.album.coverUrl"
             class="w-full font-mono text-xs"
-            placeholder="https://..."
+            placeholder="https://…"
           />
         </div>
       </div>

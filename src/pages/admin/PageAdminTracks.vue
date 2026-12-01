@@ -35,7 +35,7 @@
 
         <InputText
           v-model="searchQuery"
-          placeholder="Search tracks, artists, albums, genres..."
+          placeholder="Search tracks, artists, albums, genres…"
           aria-label="Search tracks"
           class="h-9! w-full! rounded-lg! border-white/8! bg-white/3! text-sm! text-white! placeholder:text-slate-600! sm:w-80!"
         />

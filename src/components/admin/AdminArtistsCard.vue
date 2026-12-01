@@ -11,7 +11,7 @@
           <InputIcon><Search aria-hidden="true" class="text-xs text-slate-500" /></InputIcon>
           <InputText
             v-model="searchQuery"
-            placeholder="Search artists..."
+            placeholder="Search artists…"
             class="h-9! w-full! rounded-lg! border-white/8! bg-white/3! text-sm! text-white! placeholder:text-slate-600!"
           />
         </IconField>

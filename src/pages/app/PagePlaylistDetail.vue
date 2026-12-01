@@ -327,7 +327,7 @@
             <input
               v-model="addTrackQuery"
               type="text"
-              placeholder="Search tracks..."
+              placeholder="Search tracks…"
               aria-label="Search tracks to add"
               class="focus:border-spotify/30 w-full rounded-xl border border-white/6 bg-white/3 py-2.5 pr-3 pl-9 text-sm text-white outline-hidden transition placeholder:text-white/20 focus:bg-white/6"
               @input="onAddTrackSearch"

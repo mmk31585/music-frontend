@@ -17,7 +17,7 @@
               ref="inputRef"
               v-model="query"
               type="text"
-              placeholder="Search tracks, artists, albums, playlists..."
+              placeholder="Search tracks, artists, albums, playlists…"
               aria-label="Search tracks, artists, albums, playlists"
               class="text-primary placeholder:text-muted w-full border-0 bg-transparent px-3 py-4 text-sm focus-visible:outline-0!"
               @keydown="onKeydown"

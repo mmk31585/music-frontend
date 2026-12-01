@@ -43,7 +43,7 @@
       <input
         v-model="newDiscussionContent"
         type="text"
-        placeholder="Share your thoughts..."
+        placeholder="Share your thoughts…"
         aria-label="New discussion content"
         class="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-white/20 outline-hidden transition focus:border-white/20"
         @keydown.enter="submitDiscussion"

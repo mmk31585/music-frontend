@@ -27,7 +27,7 @@
 
         <InputText
           v-model="searchQuery"
-          placeholder="Search videos by title..."
+          placeholder="Search videos by title…"
           aria-label="Search videos"
           class="h-9! w-full! rounded-lg! border-white/8! bg-white/3! text-sm! text-white! placeholder:text-slate-600! sm:w-72!"
         />

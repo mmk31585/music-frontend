@@ -336,6 +336,18 @@ watch(
   { immediate: true },
 )
 
+/** Convert raw Artist from API to CatalogOption */
+interface ArtistRaw {
+  artist_id?: CatalogId | null
+  artist_name?: null | string
+  avatar_url?: null | string
+  cover_url?: null | string
+  id?: CatalogId | null
+  image_url?: null | string
+  name?: null | string
+  slug?: null | string
+}
+
 function addCreditRow() {
   creditRows.value.push({
     artist: null,
@@ -1083,18 +1095,6 @@ async function submitForm() {
   emit('submit', payload)
 }
 
-/** Convert raw Artist from API to CatalogOption */
-interface ArtistRaw {
-  id?: CatalogId | null
-  artist_id?: CatalogId | null
-  name?: string | null
-  artist_name?: string | null
-  slug?: string | null
-  image_url?: string | null
-  avatar_url?: string | null
-  cover_url?: string | null
-}
-
 function toCatalogOption(artist: ArtistRaw): CatalogOption | null {
   const id = artist.id ?? artist.artist_id
   const name = artist.name ?? artist.artist_name
@@ -1153,9 +1153,9 @@ function uniqCredits(items: CreditPayload[]) {
 
 const LYRICS_TIMEOUT_MS = 8000
 interface LrclibResult {
-  syncedLyrics?: string | null
-  plainLyrics?: string | null
-  albumName?: string | null
+  albumName?: null | string
+  plainLyrics?: null | string
+  syncedLyrics?: null | string
 }
 
 // Try LRCLIB lyrics
@@ -1432,6 +1432,14 @@ onUnmounted(() => {
   stopAiPolling()
 })
 
+interface iTunesResponse {
+  results: iTunesResult[]
+}
+
+interface iTunesResult {
+  artworkUrl100?: null | string
+}
+
 function closeDialog() {
   // Stop audio preview if playing
   if (audioPreviewPlaying.value) {
@@ -1445,14 +1453,6 @@ function closeDialog() {
   form.uploadedAudioPreviewUrl = null
   emit('cancel')
   internalVisible.value = false
-}
-
-interface iTunesResult {
-  artworkUrl100?: string | null
-}
-
-interface iTunesResponse {
-  results: iTunesResult[]
 }
 
 async function fetchCoverFromiTunes() {
@@ -2039,7 +2039,7 @@ function toggleAudioPreview() {
 
             <InputText
               v-model="form.language"
-              placeholder="en, fa, fr..."
+              placeholder="en, fa, fr…"
               class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
             />
           </div>
@@ -2223,7 +2223,7 @@ function toggleAudioPreview() {
             v-model="form.lyrics"
             rows="6"
             autoResize
-            placeholder="Track lyrics..."
+            placeholder="Track lyrics…"
             class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
           />
         </div>
