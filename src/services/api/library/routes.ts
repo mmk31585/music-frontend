@@ -23,9 +23,10 @@ import {
 } from './types'
 
 export const useLibraryApi = () => {
-  const getLikedTracks = async (config?: UseRequestConfig<LibraryTrack[]>) => {
+  const getLikedTracks = async (params?: { limit?: number; page?: number }, config?: UseRequestConfig<LibraryTrack[]>) => {
+    const query = params ? `?limit=${params.limit}&page=${params.page}` : ''
     return useRequest<LibraryTrack, true>(
-      LibraryApiRoutes.TRACKS,
+      `${LibraryApiRoutes.TRACKS}${query}`,
       { method: 'GET' },
       {
         schema: LibraryTrackSchema,
@@ -64,9 +65,10 @@ export const useLibraryApi = () => {
     )
   }
 
-  const getLikedAlbums = async (config?: UseRequestConfig<LibraryAlbum[]>) => {
+  const getLikedAlbums = async (params?: { limit?: number; page?: number }, config?: UseRequestConfig<LibraryAlbum[]>) => {
+    const query = params ? `?limit=${params.limit}&page=${params.page}` : ''
     return useRequest<LibraryAlbum, true>(
-      LibraryApiRoutes.ALBUMS,
+      `${LibraryApiRoutes.ALBUMS}${query}`,
       { method: 'GET' },
       {
         schema: LibraryAlbumSchema,
@@ -105,9 +107,10 @@ export const useLibraryApi = () => {
     )
   }
 
-  const getFollowedArtists = async (config?: UseRequestConfig<LibraryArtist[]>) => {
+  const getFollowedArtists = async (params?: { limit?: number; page?: number }, config?: UseRequestConfig<LibraryArtist[]>) => {
+    const query = params ? `?limit=${params.limit}&page=${params.page}` : ''
     return useRequest<LibraryArtist, true>(
-      LibraryApiRoutes.ARTISTS,
+      `${LibraryApiRoutes.ARTISTS}${query}`,
       { method: 'GET' },
       {
         schema: LibraryArtistSchema,
@@ -180,9 +183,10 @@ export const useLibraryApi = () => {
     )
   }
 
-  const getRecentlyPlayed = async (config?: UseRequestConfig<PlayHistoryItem[]>) => {
+  const getRecentlyPlayed = async (params?: { limit?: number }, config?: UseRequestConfig<PlayHistoryItem[]>) => {
+    const query = params ? `?limit=${params.limit}` : ''
     return useRequest<PlayHistoryItem, true>(
-      LibraryApiRoutes.RECENTLY_PLAYED,
+      `${LibraryApiRoutes.RECENTLY_PLAYED}${query}`,
       { method: 'GET' },
       {
         schema: PlayHistoryItemSchema,
