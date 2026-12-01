@@ -5,7 +5,7 @@
       ref="floatingRef"
       data-floating-nav
       type="button"
-      class="ring-border-default hover:bg-accent hover:text-accent-text focus-visible:ring-spotify/60 fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center justify-center gap-2 rounded-full bg-white px-3 py-2 shadow-xl ring-1 transition-all duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none dark:bg-neutral-900"
+      class="ring-border-default hover:bg-accent hover:text-accent-text focus-visible:ring-spotify/60 fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center justify-center gap-2 rounded-full bg-white px-3 py-2 shadow-xl ring-1 transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none dark:bg-neutral-900"
       aria-label="Navigate"
       @click="toggleNav"
       @keydown.enter="toggleNav"
