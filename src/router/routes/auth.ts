@@ -24,6 +24,15 @@ export const authRoutes: RouteRecordRaw[] = [
       },
       {
         component: () =>
+          import(/* webpackChunkName: "auth-phone-login" */ '@/pages/auth/PagePhoneLogin.vue'),
+        meta: {
+          title: 'ورود با شماره',
+        },
+        name: 'auth.phone-login',
+        path: 'phone-login',
+      },
+      {
+        component: () =>
           import(
             /* webpackChunkName: "auth-forgot-password" */ '@/pages/auth/PageForgotPassword.vue'
           ),

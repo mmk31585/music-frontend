@@ -245,6 +245,10 @@ function requireAuth(request: Request) {
   return null
 }
 
+// In dev mode the SMS is not actually delivered; the issued code is stored
+// here so the verify handler can check it (fake SMS dev mode).
+const otpCodes = new Map<string, { attempts: number; code: string; expiresAt: number }>()
+
 export const handlers = [
   // ────────────────── AUTH ──────────────────
   http.post('/api/v1/auth/login', async ({ request }) => {
@@ -337,6 +341,128 @@ export const handlers = [
   http.post('/api/v1/auth/forgot-password', async ({ request: _request }) => {
     await delay(200)
     return HttpResponse.json({ success: true, message: 'If the email exists, a reset link has been sent' })
+  }),
+
+  // ────────────────── PHONE + OTP (fake SMS dev mode) ──────────────────
+  // The issued code is echoed back in the response `x-dev-code` header.
+
+  http.post('/api/v1/auth/otp/request', async ({ request }) => {
+    await delay(300)
+    const body = (await request.json().catch(() => ({}))) as { deviceId?: string; phone?: string }
+    if (!body.phone) {
+      return HttpResponse.json(
+        { success: false, code: 'INVALID_PHONE', message: 'شماره تلفن نامعتبر است' },
+        { status: 400 },
+      )
+    }
+    // Simulate rate limiting for a known blocked number
+    if (body.phone === '09000000000') {
+      return HttpResponse.json(
+        { success: false, code: 'RATE_LIMITED', message: 'بسیار تلاش کرده‌اید. لطفاً بعداً تلاش کنید' },
+        { status: 429 },
+      )
+    }
+    if (body.phone === '09000000001') {
+      return HttpResponse.json(
+        { success: false, code: 'SMS_TEMPORARILY_UNAVAILABLE', message: 'سرویس ارسال پیامک موقتاً در دسترس نیست' },
+        { status: 503 },
+      )
+    }
+    const code = '123456'
+    const requestId = 'req-' + Date.now()
+    otpCodes.set(requestId, {
+      code,
+      attempts: 0,
+      expiresAt: Date.now() + 120 * 1000,
+    })
+    return HttpResponse.json(
+      {
+        success: true,
+        message: 'کد تایید ارسال شد',
+        data: { requestId, expiresIn: 120, resendAfter: 60 },
+      },
+      { headers: { 'x-dev-code': code } },
+    )
+  }),
+
+  http.post('/api/v1/auth/otp/resend', async ({ request }) => {
+    await delay(300)
+    const body = (await request.json().catch(() => ({}))) as { requestId?: string }
+    if (!body.requestId || !otpCodes.has(body.requestId)) {
+      return HttpResponse.json(
+        { success: false, code: 'OTP_NOT_FOUND', message: 'درخواست تایید یافت نشد' },
+        { status: 404 },
+      )
+    }
+    const entry = otpCodes.get(body.requestId)!
+    const code = '654321'
+    entry.code = code
+    entry.attempts = 0
+    entry.expiresAt = Date.now() + 120 * 1000
+    return HttpResponse.json(
+      {
+        success: true,
+        message: 'کد تایید دوباره ارسال شد',
+        data: { requestId: body.requestId, expiresIn: 120, resendAfter: 60 },
+      },
+      { headers: { 'x-dev-code': code } },
+    )
+  }),
+
+  http.post('/api/v1/auth/otp/verify', async ({ request }) => {
+    await delay(300)
+    const body = (await request.json().catch(() => ({}))) as { code?: string; requestId?: string }
+    if (!body.requestId || !body.code) {
+      return HttpResponse.json(
+        { success: false, code: 'OTP_INVALID', message: 'کد تایید نامعتبر است' },
+        { status: 400 },
+      )
+    }
+    const entry = otpCodes.get(body.requestId)
+    if (!entry) {
+      return HttpResponse.json(
+        { success: false, code: 'OTP_NOT_FOUND', message: 'درخواست تایید یافت نشد یا منقضی شده است' },
+        { status: 410 },
+      )
+    }
+    if (Date.now() > entry.expiresAt) {
+      return HttpResponse.json(
+        { success: false, code: 'OTP_EXPIRED', message: 'کد تایید منقضی شده است' },
+        { status: 401 },
+      )
+    }
+    entry.attempts += 1
+    if (body.code !== entry.code) {
+      if (entry.attempts >= 5) {
+        return HttpResponse.json(
+          { success: false, code: 'OTP_ATTEMPTS_EXCEEDED', message: 'تعداد تلاش‌ها به حدّ مجاز رسید', remainingAttempts: 0 },
+          { status: 401 },
+        )
+      }
+      return HttpResponse.json(
+        {
+          success: false,
+          code: 'OTP_INVALID',
+          message: 'کد تایید نامعتبر است',
+          remainingAttempts: Math.max(0, 5 - entry.attempts),
+        },
+        { status: 400 },
+      )
+    }
+    otpCodes.delete(body.requestId)
+    return HttpResponse.json({
+      success: true,
+      message: 'تأیید با موفقیت انجام شد',
+      data: {
+        user: { ...MOCK_USER, phone: '09123456789' },
+        isNewUser: false,
+        sessionId: 'sess-' + Date.now(),
+        access_token: 'mock-access-token-otp-' + Date.now(),
+        refresh_token: 'mock-refresh-token-otp-' + Date.now(),
+        token_type: 'Bearer',
+        expires_in: 900,
+      },
+    })
   }),
 
   // ────────────────── CATALOG: TRACKS ──────────────────

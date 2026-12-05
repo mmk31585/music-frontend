@@ -14,6 +14,13 @@ import {
   CurrentUserResponseSchema,
   type LoginPayload,
   type LogoutPayload,
+  type OtpRequestPayload,
+  type OtpRequestResult,
+  type OtpResendPayload,
+  type OtpVerifyPayload,
+  type OtpVerifyResponse,
+  OtpRequestResultSchema,
+  OtpVerifyResponseSchema,
   type RegisterPayload,
 } from './types'
 
@@ -82,6 +89,59 @@ export const useAuthApi = () => {
       {
         schema: CurrentUserResponseSchema,
         silent: true,
+        ...config,
+      },
+    )
+  }
+
+  // ---------------- Phone + OTP ----------------
+
+  const requestOTP = async (
+    payload: OtpRequestPayload,
+    config?: UseRequestConfig<OtpRequestResult>,
+  ): Promise<OtpRequestResult> => {
+    return useRequest<OtpRequestResult>(
+      AuthApiRoutes.OTP_REQUEST,
+      {
+        data: payload,
+        method: 'POST',
+      },
+      {
+        schema: OtpRequestResultSchema,
+        ...config,
+      },
+    )
+  }
+
+  const verifyOTP = async (
+    payload: OtpVerifyPayload,
+    config?: UseRequestConfig<OtpVerifyResponse>,
+  ): Promise<OtpVerifyResponse> => {
+    return useRequest<OtpVerifyResponse>(
+      AuthApiRoutes.OTP_VERIFY,
+      {
+        data: payload,
+        method: 'POST',
+      },
+      {
+        schema: OtpVerifyResponseSchema,
+        ...config,
+      },
+    )
+  }
+
+  const resendOTP = async (
+    payload: OtpResendPayload,
+    config?: UseRequestConfig<OtpRequestResult>,
+  ): Promise<OtpRequestResult> => {
+    return useRequest<OtpRequestResult>(
+      AuthApiRoutes.OTP_RESEND,
+      {
+        data: payload,
+        method: 'POST',
+      },
+      {
+        schema: OtpRequestResultSchema,
         ...config,
       },
     )
@@ -157,5 +217,8 @@ export const useAuthApi = () => {
     me,
     refresh,
     register,
+    requestOTP,
+    resendOTP,
+    verifyOTP,
   }
 }

@@ -153,3 +153,66 @@ export type LoginPayload = z.infer<typeof LoginPayloadSchema>
 export type LogoutPayload = z.infer<typeof LogoutPayloadSchema>
 export type RegisterPayload = z.infer<typeof RegisterPayloadSchema>
 export type User = z.infer<typeof UserSchema>
+
+// --- Phone + OTP types (backend contract: /auth/otp/request|verify|resend) ---
+
+export const OtpRequestPayloadSchema = z.object({
+  phone: z.string().min(1),
+  deviceId: z.string().optional(),
+  purpose: z.enum(['login', 'reset']).optional(),
+})
+
+export const OtpRequestResultSchema = z.object({
+  requestId: z.string(),
+  expiresIn: z.number(),
+  resendAfter: z.number(),
+})
+
+export const OtpResendPayloadSchema = z.object({
+  requestId: z.string(),
+  deviceId: z.string().optional(),
+})
+
+export const OtpVerifyPayloadSchema = z.object({
+  requestId: z.string(),
+  code: z.string().min(1).max(6),
+  username: z.string().optional(),
+})
+
+export const OtpVerifyResponseSchema = z.object({
+  user: UserSchema,
+  isNewUser: z.boolean(),
+  sessionId: z.string(),
+  access_token: z.string(),
+  refresh_token: z.string(),
+  token_type: z.string(),
+  expires_in: z.number(),
+})
+
+export type OtpRequestPayload = z.infer<typeof OtpRequestPayloadSchema>
+export type OtpRequestResult = z.infer<typeof OtpRequestResultSchema>
+export type OtpResendPayload = z.infer<typeof OtpResendPayloadSchema>
+export type OtpVerifyPayload = z.infer<typeof OtpVerifyPayloadSchema>
+export type OtpVerifyResponse = z.infer<typeof OtpVerifyResponseSchema>
+
+/** Machine-readable error codes returned by the OTP endpoints. */
+export type OtpErrorCode =
+  | 'INVALID_PHONE'
+  | 'OTP_INVALID'
+  | 'OTP_EXPIRED'
+  | 'OTP_ATTEMPTS_EXCEEDED'
+  | 'RATE_LIMITED'
+  | 'SMS_TEMPORARILY_UNAVAILABLE'
+  | 'ACCOUNT_SUSPENDED'
+  | 'ACCOUNT_DISABLED'
+  | 'INVITE_REQUIRED'
+  | 'OTP_NOT_FOUND'
+  | string
+
+export interface OtpErrorPayload {
+  code?: OtpErrorCode
+  message?: string
+  status?: number
+  retryAfter?: number
+  remainingAttempts?: number
+}

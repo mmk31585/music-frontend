@@ -1,6 +1,6 @@
 import type { RouteLocationNormalized } from 'vue-router'
 
-import { useI18n } from 'vue-i18n'
+import i18n from '@/locales'
 
 import { useGlobalToast } from '@/composables/useRequest'
 import { useUserAuthStore } from '@/stores'
@@ -15,7 +15,7 @@ import { useUserAuthStore } from '@/stores'
  */
 export async function checkLoginGuard(to: RouteLocationNormalized) {
   const auth = useUserAuthStore()
-  const { t } = useI18n()
+  const { t } = i18n.global
   const toast = useGlobalToast()
 
   // Wait for auth restore to complete before checking auth state
