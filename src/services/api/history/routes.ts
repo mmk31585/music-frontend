@@ -11,16 +11,16 @@ import {
   HistoryResponseSchema,
 } from './types'
 
+export interface RecentlyPlayedParams {
+  limit?: number
+}
+
 export interface RecordPlayPayload {
   completed: boolean
   duration: number
   session_id?: string
   track_duration_ms?: number
   track_id: string
-}
-
-export interface RecentlyPlayedParams {
-  limit?: number
 }
 
 export const useHistoryApi = () => {

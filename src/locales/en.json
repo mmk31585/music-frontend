@@ -176,5 +176,15 @@
   "device.picker.refresh": "Refresh",
   "device.picker.transferring": "Transferring playback...",
   "device.remote.active": "Playing on {name}",
-  "device.remote.controls": "Remote Controls"
+  "device.remote.controls": "Remote Controls",
+  "home.welcome": "Welcome",
+  "home.welcome_subtitle": "Ready to discover new music?",
+  "home.new_releases": "New Releases",
+  "home.popular": "Popular",
+  "home.featured": "Featured",
+  "home.recently_played": "Recently Played",
+  "home.recent_empty": "No recent plays. Start with new releases",
+  "home.stale_offline": "Showing last saved data",
+  "home.unavailable_track": "This track is currently unavailable",
+  "home.featured_badge": "Featured"
 }

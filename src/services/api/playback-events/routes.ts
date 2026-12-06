@@ -5,9 +5,6 @@ import { useRequest } from '@/composables/useRequest'
 import { PlaybackEventsApiRoutes } from './enums'
 import {
   type PlaybackEvent,
-  PlaybackEventSchema,
-  type PlaybackEventRequest,
-  PlaybackEventRequestSchema,
   type PlaybackEventResponse,
   PlaybackEventResponseSchema,
 } from './types'

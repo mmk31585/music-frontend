@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Monitor, Smartphone, Speaker, Tablet } from 'lucide-vue-next'
+import Dialog from 'primevue/dialog'
 import { computed, toRef, watch } from 'vue'
 
-import Dialog from 'primevue/dialog'
 import { useAppToast } from '@/composables/useAppToast'
 import { useDeviceStore } from '@/stores'
 

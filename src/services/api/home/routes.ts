@@ -4,13 +4,10 @@ import { useRequest } from '@/composables/useRequest'
 
 import { HomeApiRoutes } from './enums'
 import {
-  type HomeSection,
   type HomeSectionResponse,
   HomeSectionResponseSchema,
   type HomeSectionsResponse,
   HomeSectionsResponseSchema,
-  type TrackLookupRequest,
-  TrackLookupRequestSchema,
   type TrackLookupResponse,
   TrackLookupResponseSchema,
 } from './types'

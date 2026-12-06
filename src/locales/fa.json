@@ -183,5 +183,15 @@
   "device.picker.refresh": "تجدید",
   "device.picker.transferring": "در حال انتقال پخش...",
   "device.remote.active": "در حال پخش روی {name}",
-  "device.remote.controls": "کنترل ریموت"
+  "device.remote.controls": "کنترل ریموت",
+  "home.welcome": "خوش آمدید",
+  "home.welcome_subtitle": "آماده‌ای برای کشف موسیقی جدید؟",
+  "home.new_releases": "جدیدترین‌ها",
+  "home.popular": "محبوب‌ها",
+  "home.featured": "منتخب",
+  "home.recently_played": "اخیراً گوش داده‌اید",
+  "home.recent_empty": "هنوز آهنگی گوش نداده‌اید؛ از جدیدترین‌ها شروع کنید",
+  "home.stale_offline": "نمایش آخرین اطلاعات ذخیره‌شده",
+  "home.unavailable_track": "این آهنگ در حال حاضر در دسترس نیست",
+  "home.featured_badge": "منتخب"
 }

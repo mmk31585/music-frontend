@@ -235,8 +235,8 @@ export type Session = z.infer<typeof _SessionSchema>
 
 export const ListSessionsResponseSchema = z.array(_SessionSchema)
 
-export type ListSessionsResponse = z.infer<typeof ListSessionsResponseSchema>
 export type _ListSessionsResponse = ListSessionsResponse
+export type ListSessionsResponse = z.infer<typeof ListSessionsResponseSchema>
 
 export type RevokeSessionResult = { revoked: number }
 

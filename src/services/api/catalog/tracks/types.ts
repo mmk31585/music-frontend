@@ -155,8 +155,8 @@ export const TrackLookupRequestSchema = z.object({
 export type TrackLookupRequest = z.infer<typeof TrackLookupRequestSchema>
 
 export const TrackLookupResponseSchema = z.object({
-  tracks: z.array(TrackSchema).default([]),
   not_found: z.array(z.string().uuid()).default([]),
+  tracks: z.array(TrackSchema).default([]),
 })
 
 export type TrackLookupResponse = z.infer<typeof TrackLookupResponseSchema>

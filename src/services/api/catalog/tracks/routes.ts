@@ -9,7 +9,6 @@ import { TrackApiRoutes } from './enums'
 import {
   type Track,
   type TrackCreatePayload,
-  TrackLookupRequestSchema,
   type TrackLookupResponse,
   TrackLookupResponseSchema,
   TrackSchema,

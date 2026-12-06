@@ -1,49 +1,49 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 const ANON_ID_KEY = 'moja_anon_id'
 
-let _anonId: string | null = null
-
+/**
+ * Anonymous ID: crypto.randomUUID persisted once.
+ * Never contains personal info — purely a random identifier for analytics
+ * and guest session tracking.
+ */
 export function useAnonymousId() {
-  const id = ref<string | null>(null)
+  const id = ref<null | string>(null)
 
   function getOrCreate(): string {
-    if (_anonId) return _anonId
+    if (id.value) return id.value
 
-    try {
-      const stored = localStorage.getItem(ANON_ID_KEY)
-      if (stored) {
-        _anonId = stored
-        id.value = stored
-        return stored
+    // Try to load from localStorage first
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        const stored = window.localStorage.getItem(ANON_ID_KEY)
+        if (stored && typeof stored === 'string' && stored.length > 0) {
+          id.value = stored
+          return id.value
+        }
+      } catch {
+        // Storage unavailable — fall through to in-memory
       }
-    } catch {
-      // Storage unavailable — generate in-memory only
     }
 
-    const generated =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-            const r = (Math.random() * 16) | 0
-            const v = c === 'x' ? r : (r & 0x3) | 0x8
-            return v.toString(16)
-          })
+    // Generate a new UUID
+    const newId = crypto.randomUUID()
+    id.value = newId
 
-    _anonId = generated
-    id.value = generated
-
-    try {
-      localStorage.setItem(ANON_ID_KEY, generated)
-    } catch {
-      // Storage unavailable — in-memory only
+    // Persist once
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        window.localStorage.setItem(ANON_ID_KEY, newId)
+      } catch {
+        // Storage unavailable — keep in memory only
+      }
     }
 
-    return generated
+    return newId
   }
 
   return {
-    id,
     getOrCreate,
+    id: computed(() => id.value ?? null),
   }
 }

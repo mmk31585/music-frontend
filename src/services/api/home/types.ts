@@ -9,8 +9,10 @@ export const HomeSectionItemSchema = TrackSchema.extend({
 export type HomeSectionItem = z.infer<typeof HomeSectionItemSchema>
 
 export const HomeSectionSchema = z.object({
+  cursor: z.string().optional().nullable(),
+  has_more: z.boolean().default(false),
   id: z.string(),
-  title: z.string(),
+  items: z.array(HomeSectionItemSchema).default([]),
   kind: z.enum([
     'starter_picks',
     'new_releases',
@@ -19,10 +21,8 @@ export const HomeSectionSchema = z.object({
     'recently_played',
     'personalized',
   ]),
-  items: z.array(HomeSectionItemSchema).default([]),
+  title: z.string(),
   total: z.number().default(0),
-  has_more: z.boolean().default(false),
-  cursor: z.string().optional().nullable(),
 })
 
 export type HomeSection = z.infer<typeof HomeSectionSchema>
@@ -46,8 +46,8 @@ export const TrackLookupRequestSchema = z.object({
 export type TrackLookupRequest = z.infer<typeof TrackLookupRequestSchema>
 
 export const TrackLookupResponseSchema = z.object({
-  tracks: z.array(TrackSchema).default([]),
   not_found: z.array(z.string().uuid()).default([]),
+  tracks: z.array(TrackSchema).default([]),
 })
 
 export type TrackLookupResponse = z.infer<typeof TrackLookupResponseSchema>

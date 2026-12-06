@@ -1,8 +1,8 @@
 import { computed, onUnmounted, ref } from 'vue'
 
 import { useHomeApi } from '@/services/api/home'
+import { type HomeSectionItem, type HomeSectionState, useHomeStore } from '@/stores/home'
 import { useUserAuthStore } from '@/stores/user-auth'
-import { useHomeStore, type HomeSectionState, type HomeSectionItem } from '@/stores/home'
 
 const SECTION_TIMEOUT_MS = 12000
 const RETRY_DELAY_MS = 1000
@@ -15,26 +15,24 @@ const KNOWN_SECTIONS = [
   'recently_played',
 ] as const
 
-type SectionId = (typeof KNOWN_SECTIONS)[number]
-
-export interface UseHomeSectionResult {
-  sectionId: string
-  state: HomeSectionState
-  items: HomeSectionItem[]
-  error: string | null
-  isRefreshing: boolean
-  hasMore: boolean
-  cursor: string | null
-  fetch: (force?: boolean) => Promise<void>
-  retry: () => Promise<void>
+export interface UseHomeResult {
+  fetchAll: (force?: boolean) => Promise<void>
+  hasError: boolean
+  isLoading: boolean
+  refresh: (sectionId: string) => Promise<void>
+  sections: Record<string, UseHomeSectionResult>
 }
 
-export interface UseHomeResult {
-  sections: Record<string, UseHomeSectionResult>
-  isLoading: boolean
-  hasError: boolean
-  fetchAll: (force?: boolean) => Promise<void>
-  refresh: (sectionId: string) => Promise<void>
+export interface UseHomeSectionResult {
+  cursor: null | string
+  error: null | string
+  fetch: (force?: boolean) => Promise<void>
+  hasMore: boolean
+  isRefreshing: boolean
+  items: HomeSectionItem[]
+  retry: () => Promise<void>
+  sectionId: string
+  state: HomeSectionState
 }
 
 export function useHome(): UseHomeResult {
@@ -46,6 +44,9 @@ export function useHome(): UseHomeResult {
   store.setIdentity(auth.isAuthenticated ? 'user' : 'guest')
 
   const abortControllers = new Map<string, AbortController>()
+  // Sequence number per section — incremented on each fetch so a stale
+  // response from an earlier request can never overwrite a newer one.
+  const sectionSeq = new Map<string, number>()
   const retryCounts = new Map<string, number>()
   const isLoadingRef = ref(false)
   const hasErrorRef = ref(false)
@@ -81,7 +82,7 @@ export function useHome(): UseHomeResult {
   ): UseHomeSectionResult {
     const stateRef = ref<HomeSectionState>(cached?.state ?? 'loading')
     const itemsRef = ref<HomeSectionItem[]>(cached?.items ?? [])
-    const errorRef = ref<string | null>(cached?.error ?? null)
+    const errorRef = ref<null | string>(cached?.error ?? null)
     const isRefreshingRef = ref(cached?.isRefreshing ?? false)
     const cursorRef = ref(cached?.cursor ?? null)
     const hasMoreRef = ref(cached?.hasMore ?? false)
@@ -99,6 +100,10 @@ export function useHome(): UseHomeResult {
         }
       }
 
+      // Increment sequence for this fetch attempt
+      const seq = (sectionSeq.get(sectionId) ?? 0) + 1
+      sectionSeq.set(sectionId, seq)
+
       store.setSectionLoading(sectionId)
       stateRef.value = 'loading'
       errorRef.value = null
@@ -109,15 +114,15 @@ export function useHome(): UseHomeResult {
       abortControllers.set(sectionId, controller)
 
       let config: () => Promise<unknown>
-      switch (sectionId) {
+        switch (sectionId) {
+        case 'featured':
+          config = () => homeApi.getFeatured()
+          break
         case 'new_releases':
           config = () => homeApi.getNewReleases()
           break
         case 'popular':
           config = () => homeApi.getPopular()
-          break
-        case 'featured':
-          config = () => homeApi.getFeatured()
           break
         case 'recently_played':
           config = () => homeApi.getRecentlyPlayed()
@@ -137,6 +142,13 @@ export function useHome(): UseHomeResult {
       try {
         const response = await config()
         clearTimeout(timeoutId)
+
+        // If this section has been re-fetched since this request started,
+        // discard the stale response — it must not overwrite newer data.
+        if (sectionSeq.get(sectionId) !== seq) {
+          return
+        }
+
         abortControllers.delete(sectionId)
         retryCounts.delete(sectionId)
 
@@ -172,7 +184,13 @@ export function useHome(): UseHomeResult {
       } catch (err: unknown) {
         clearTimeout(timeoutId)
 
+        // If this section has been re-fetched, ignore the error from this request
+        if (sectionSeq.get(sectionId) !== seq) {
+          return
+        }
+
         if ((err as DOMException)?.name === 'AbortError') {
+          abortControllers.delete(sectionId)
           return
         }
 
@@ -205,15 +223,15 @@ export function useHome(): UseHomeResult {
     }
 
     return {
+      cursor: computed(() => cursorRef.value),
+      error: computed(() => errorRef.value),
+      fetch: fetchSection,
+      hasMore: computed(() => hasMoreRef.value),
+      isRefreshing: computed(() => isRefreshingRef.value),
+      items: computed(() => itemsRef.value),
+      retry: retrySection,
       sectionId,
       state: computed(() => stateRef.value),
-      items: computed(() => itemsRef.value),
-      error: computed(() => errorRef.value),
-      isRefreshing: computed(() => isRefreshingRef.value),
-      hasMore: computed(() => hasMoreRef.value),
-      cursor: computed(() => cursorRef.value),
-      fetch: fetchSection,
-      retry: retrySection,
     }
   }
 
@@ -228,10 +246,10 @@ export function useHome(): UseHomeResult {
   }
 
   return {
-    sections: computed(() => sectionResults.value),
-    isLoading: computed(() => isLoadingRef.value),
-    hasError: computed(() => hasErrorRef.value),
     fetchAll,
+    hasError: computed(() => hasErrorRef.value),
+    isLoading: computed(() => isLoadingRef.value),
     refresh,
+    sections: computed(() => sectionResults.value),
   }
 }
