@@ -1,13 +1,11 @@
 <template>
   <!-- DESKTOP BAR -->
-  <Transition name="bar-slide">
-    <div
-      v-if="currentTrack"
-      ref="barRef"
-      role="contentinfo"
-      aria-label="Music player"
-      class="fixed inset-x-0 bottom-0 z-50 hidden select-none md:block"
-    >
+  <div
+    ref="barRef"
+    role="contentinfo"
+    aria-label="Music player"
+    class="fixed inset-x-0 bottom-0 z-50 hidden select-none md:block"
+  >
       <div
         class="relative flex flex-col overflow-visible transition-transform duration-300 ease-out"
         :class="collapsed ? 'pb-0' : ''"
@@ -75,7 +73,7 @@
                 type="button"
                 class="flex h-9 w-9 items-center justify-center rounded-full shadow-lg transition-transform duration-200 hover:scale-110 active:scale-90 disabled:opacity-40"
                 :style="{ background: progressColor }"
-                :disabled="!currentTrack || isLoadingTrack"
+                :disabled="!currentTrack || isLoadingTrack || hasRemoteDevice"
                 :aria-label="playAriaLabel"
                 @click="isPlaying ? togglePlayPause() : proceed()"
               >
@@ -129,6 +127,19 @@
                 <span class="text-accent/60">· {{ radio.radioSeedLabel.value }}</span>
               </div>
 
+              <!-- Remote active indicator -->
+              <div
+                v-if="hasRemoteDevice"
+                class="flex items-center justify-center w-full mb-2"
+              >
+                <span
+                  class="flex items-center gap-2 rounded-full border border-spotify/30 bg-spotify/10 px-3 py-1 text-[11px] font-medium text-spotify"
+                >
+                  <span class="h-2.5 w-2.5 rounded-full bg-spotify animate-pulse" aria-hidden="true" />
+                  {{ $t('device.remote.active', { name: remoteDeviceName }) }}
+                </span>
+              </div>
+
               <!-- Playback Controls - Center Section (50%, flex-1) -->
               <div class="flex flex-1 justify-center">
                 <PlaybackControls
@@ -149,6 +160,7 @@
                   :play-previous="playPrevious"
                   :set-shuffle-mode="setShuffleMode"
                   :set-repeat-mode="setRepeatMode"
+                  :disabled="hasRemoteDevice"
                   @seek="playerStore.seekPercent($event)"
                 />
               </div>
@@ -183,6 +195,22 @@
                   @volume="onVolume"
                   @mute="toggleMute"
                 />
+
+                <div class="mx-1 h-6 w-px bg-white/10" />
+
+                <!-- Connect to device button -->
+                <button
+                  type="button"
+                  class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base flex h-9 w-9 items-center justify-center rounded-full text-white/40 transition-transform duration-200 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95"
+                  :aria-label="
+                    hasRemoteDevice
+                      ? $t('device.remote.controls')
+                      : $t('device.picker.title')
+                  "
+                  @click="showDevicePicker = true"
+                >
+                  <span class="h-4 w-4" aria-hidden="true"></span>
+                </button>
 
                 <div class="mx-1 h-6 w-px bg-white/10" />
 
@@ -232,7 +260,6 @@
         </Transition>
       </div>
     </div>
-  </Transition>
 
   <!-- MOBILE BAR -->
   <MobilePlayer
@@ -258,6 +285,9 @@
     :track-title="currentTrack?.title"
     @update:visible="showAddToPlaylist = $event"
   />
+
+  <DevicePicker v-model:visible="showDevicePicker" />
+
 </template>
 
 <script setup lang="ts">
@@ -281,12 +311,13 @@ import type { ContextMenuHeader, ContextMenuSection } from '@/types/context-menu
 
 import ContextMenu from '@/components/common/ContextMenu.vue'
 import GuestPlayGate from '@/components/common/GuestPlayGate.vue'
+import DevicePicker from '@/components/music/player/DevicePicker.vue'
 import { usePlayerControls, useTrackLike } from '@/composables/player'
 import { useRadio } from '@/composables/recommendation/useRadio'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlayerPiPController } from '@/composables/usePlayerPiPController'
-import { usePlayerStore } from '@/stores/player'
+import { useDeviceStore, usePlayerStore } from '@/stores'
 
 import AddToPlaylistDialog from './AddToPlaylistDialog.vue'
 import MobilePlayer from './MobilePlayer.vue'
@@ -324,6 +355,15 @@ const repeatBtnRef = ref<HTMLElement | null>(null)
 const repeatItemRefs = ref<HTMLElement[]>([])
 const showQueuePreview = ref(false)
 const queueBtnRef = ref<HTMLElement | null>(null)
+
+// Device picker state
+const deviceStore = useDeviceStore()
+const showDevicePicker = ref(false)
+const remoteDeviceName = computed(() => {
+  const d = deviceStore.remoteActiveDevice?.value
+  return d?.deviceName ?? ''
+})
+const hasRemoteDevice = computed(() => !!deviceStore.remoteActiveDevice?.value)
 
 // Menu focus management
 watch(showShuffleMenu, async (v) => {

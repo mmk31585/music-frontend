@@ -1,3 +1,5 @@
 export { default as AuthHeroPanel } from './AuthHeroPanel.vue'
 export { default as LoginForm } from './LoginForm.vue'
+export { default as OTPStep } from './OTPStep.vue'
+export { default as PhoneStep } from './PhoneStep.vue'
 export { default as RegisterForm } from './RegisterForm.vue'

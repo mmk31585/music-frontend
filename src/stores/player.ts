@@ -105,6 +105,8 @@ const repeatMode = ref<RepeatMode>('off')
 
   /** Report a completed play to the backend (fire-and-forget). */
   function reportPlay(track: PlaybackTrack, durationSec: number, completed: boolean) {
+    const auth = useUserAuthStore()
+    if (!auth.isAuthenticated || auth.isGuest) return
     if (!track?.id) return
     // Don't double-report the same track consecutively
     if (track.id === lastReportedTrackId && completed) return
@@ -286,6 +288,8 @@ const repeatMode = ref<RepeatMode>('off')
         ),
       fetchTrack: (id: string) => playerApi.getPlaybackTrack(id),
       onPlayHistory: (trackId: string, dur: number) => {
+        const auth = useUserAuthStore()
+        if (!auth.isAuthenticated || auth.isGuest) return
         libraryApi.addPlayHistory({ duration: dur, track_id: trackId }).catch(() => { /* silent fail */ })
       },
     })

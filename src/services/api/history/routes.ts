@@ -11,6 +11,10 @@ import {
   HistoryResponseSchema,
 } from './types'
 
+export interface RecentlyPlayedParams {
+  limit?: number
+}
+
 export interface RecordPlayPayload {
   completed: boolean
   duration: number
@@ -62,6 +66,28 @@ export const useHistoryApi = () => {
   }
 
   /**
+   * Get recently played tracks for the authenticated user.
+   * Backend: GET /library/history/recent → HistoryResponse
+   */
+  const getRecentlyPlayed = async (
+    params?: RecentlyPlayedParams,
+    config?: UseRequestConfig<HistoryResponse>,
+  ) => {
+    return useRequest<HistoryResponse>(
+      HistoryApiRoutes.RECENTLY_PLAYED,
+      {
+        method: 'GET',
+        params,
+      },
+      {
+        schema: HistoryResponseSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  /**
    * Delete a single history entry.
    * Backend: DELETE /history/:id → 204
    */
@@ -83,6 +109,7 @@ export const useHistoryApi = () => {
     clearAllHistory,
     deleteHistoryItem,
     getHistory,
+    getRecentlyPlayed,
     recordPlay,
   }
 }

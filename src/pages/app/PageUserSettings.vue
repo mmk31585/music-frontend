@@ -331,6 +331,11 @@
         </button>
         <p v-if="prefMessage" class="text-spotify text-sm" aria-live="polite">{{ prefMessage }}</p>
       </div>
+
+      <!-- Connected Devices Tab -->
+      <div v-show="activeTab === 'sessions'" class="space-y-6">
+        <ConnectedDevices />
+      </div>
     </template>
   </div>
 </template>
@@ -341,8 +346,10 @@ import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { ConnectedDevices } from '@/components/account'
 import { SkeletonLoader } from '@/components/common'
-import { useRequest, useRTL } from '@/composables'
+import { useRequest } from '@/composables/useRequest'
+import { useRTL } from '@/composables/useRTL'
 import { useUserAuthStore } from '@/stores'
 
 const router = useRouter()
@@ -354,6 +361,7 @@ const activeTab = ref('profile')
 const tabs = [
   { icon: 'pi pi-user', key: 'profile', label: 'Profile' },
   { icon: 'pi pi-lock', key: 'account', label: 'Account' },
+  { icon: 'pi pi-mobile', key: 'sessions', label: 'دستگاه‌های متصل' },
   { icon: 'pi pi-cog', key: 'preferences', label: 'Preferences' },
 ]
 

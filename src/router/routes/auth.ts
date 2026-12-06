@@ -1,37 +1,18 @@
 import type { RouteRecordRaw } from 'vue-router'
 
 import LayoutAuth from '@/layouts/LayoutAuth.vue'
+import AuthView from '@/views/auth/AuthView.vue'
 
 export const authRoutes: RouteRecordRaw[] = [
   {
     children: [
       {
-        component: () => import(/* webpackChunkName: "auth-login" */ '@/pages/auth/PageLogin.vue'),
+        component: AuthView,
         meta: {
           title: 'Login',
         },
-        name: 'auth.login',
-        path: 'login',
-      },
-      {
-        component: () =>
-          import(/* webpackChunkName: "auth-register" */ '@/pages/auth/PageRegister.vue'),
-        meta: {
-          title: 'Register',
-        },
-        name: 'auth.register',
-        path: 'register',
-      },
-      {
-        component: () =>
-          import(
-            /* webpackChunkName: "auth-forgot-password" */ '@/pages/auth/PageForgotPassword.vue'
-          ),
-        meta: {
-          title: 'Forgot Password',
-        },
-        name: 'auth.forgot-password',
-        path: 'forgot-password',
+        name: 'auth',
+        path: '',
       },
     ],
     component: LayoutAuth,

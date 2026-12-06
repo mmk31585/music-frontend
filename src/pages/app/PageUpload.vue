@@ -15,17 +15,17 @@ import {
 import { onMounted, ref } from 'vue'
 
 import { useReputation } from '@/composables/useReputation'
-import { useUpload, type UploadFileState } from '@/composables/useUpload'
+import { type UploadFileState, useUpload } from '@/composables/useUpload'
 import { useUserAuthStore } from '@/stores'
 
 const auth = useUserAuthStore()
 const {
-  queue,
-  isProcessing,
   addFile,
-  retryFile,
-  removeFile,
   clearCompleted,
+  isProcessing,
+  queue,
+  removeFile,
+  retryFile,
 } = useUpload()
 const rep = useReputation(auth.user?.id)
 
@@ -36,24 +36,15 @@ const coverInput = ref<HTMLInputElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const dragActive = ref(false)
 
+function clearCover() {
+  coverFile.value = null
+  coverPreviewUrl.value = null
+}
+
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-}
-
-function getStatusIcon(status: UploadFileState['status']) {
-  switch (status) {
-    case 'done':
-      return CheckCircle
-    case 'error':
-      return AlertTriangle
-    case 'processing':
-    case 'uploading':
-      return Loader2
-    default:
-      return Clock
-  }
 }
 
 function getStatusColor(status: UploadFileState['status']) {
@@ -70,6 +61,20 @@ function getStatusColor(status: UploadFileState['status']) {
   }
 }
 
+function getStatusIcon(status: UploadFileState['status']) {
+  switch (status) {
+    case 'done':
+      return CheckCircle
+    case 'error':
+      return AlertTriangle
+    case 'processing':
+    case 'uploading':
+      return Loader2
+    default:
+      return Clock
+  }
+}
+
 function handleCoverSelected(e: Event) {
   const target = e.target as HTMLInputElement
   if (target.files?.length) {
@@ -80,18 +85,6 @@ function handleCoverSelected(e: Event) {
     coverPreviewUrl.value = null
   }
   target.value = ''
-}
-
-function handleFileSelected(e: Event) {
-  const target = e.target as HTMLInputElement
-  if (target.files?.length) {
-    const file = target.files[0] as File
-    const cover = coverFile.value
-    addFile(file, cover || undefined)
-    target.value = ''
-    coverFile.value = null
-    coverPreviewUrl.value = null
-  }
 }
 
 function handleDragLeave(e: DragEvent) {
@@ -123,9 +116,16 @@ function handleDrop(e: DragEvent) {
   }
 }
 
-function clearCover() {
-  coverFile.value = null
-  coverPreviewUrl.value = null
+function handleFileSelected(e: Event) {
+  const target = e.target as HTMLInputElement
+  if (target.files?.length) {
+    const file = target.files[0] as File
+    const cover = coverFile.value
+    addFile(file, cover || undefined)
+    target.value = ''
+    coverFile.value = null
+    coverPreviewUrl.value = null
+  }
 }
 
 function selectCover() {

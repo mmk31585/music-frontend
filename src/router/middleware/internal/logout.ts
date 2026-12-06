@@ -31,7 +31,7 @@ export const logoutMiddleware = async (
 
     if (from.meta.requiresAuth) {
       // If the original route requires authentication, redirect to log in
-      route = { name: 'auth.login', query: {} }
+      route = { name: 'auth', query: {} }
 
       // @ts-expect-error It may have redirect in query
       if ('redirect' in to.query && isValidInternalRedirectLink(to.query?.redirect)) {

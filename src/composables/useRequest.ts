@@ -3,8 +3,6 @@ import type { ToastServiceMethods } from 'primevue/toastservice'
 
 import { type Router } from 'vue-router'
 
-import type { RefreshToken, RequestHooks } from '@/plugins/client/types'
-
 import { useMaintenance } from '@/composables/useMaintenance'
 import { axiosClient, createRequestWrapper } from '@/plugins'
 import { useAuthApi } from '@/services/api/auth/routes'
@@ -50,7 +48,12 @@ function checkInit() {
  */
 const UIHooks: RequestHooks = {
   clearAuthToken() {
-    useUserAuthStore().clearToken()
+    const store = useUserAuthStore()
+    store.clearToken()
+    store.setAuthStatus('guest')
+    import('@/composables/useCrossTabAuth').then(({ broadcastAuthEvent }) => {
+      broadcastAuthEvent('auth.guest')
+    })
   },
 
   // ---------------- Extras ----------------
@@ -78,8 +81,8 @@ const UIHooks: RequestHooks = {
   async redirectToLogin(currentPath?: string) {
     await router?.push(
       currentPath
-        ? { name: 'auth.login', query: { redirect: currentPath } }
-        : { name: 'auth.login' },
+        ? { name: 'auth', query: { redirect: currentPath } }
+        : { name: 'auth' },
     )
   },
   // ---------------- Refresh token ----------------
@@ -110,6 +113,10 @@ const UIHooks: RequestHooks = {
     const store = useUserAuthStore()
     store.clearUser()
     store.clearToken()
+    store.setAuthStatus('guest')
+    import('@/composables/useCrossTabAuth').then(({ broadcastAuthEvent }) => {
+      broadcastAuthEvent('auth.logout')
+    })
   },
   setAuthToken(token: string) {
     useUserAuthStore().setToken(token)

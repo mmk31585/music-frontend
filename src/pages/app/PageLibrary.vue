@@ -677,7 +677,7 @@ const playlistsApi = usePlaylistsApi()
 const toast = useAppToast()
 
 const loading = ref(false)
-const activeTab = ref<'tracks' | 'albums' | 'artists' | 'playlists' | 'history'>('tracks')
+const activeTab = ref<'albums' | 'artists' | 'history' | 'playlists' | 'tracks'>('tracks')
 
 // Pagination state
 const trackPage = ref(1)
@@ -711,7 +711,7 @@ const sectionErrors = ref<Record<string, boolean>>({})
 const viewMode = ref<'grid' | 'list'>('grid')
 
 // Sort options
-const sortBy = ref<'added_at' | 'title' | 'artist' | 'album'>('added_at')
+const sortBy = ref<'added_at' | 'album' | 'artist' | 'title'>('added_at')
 const sortOptions = [
   { label: 'Recently Added', value: 'added_at' },
   { label: 'Title (A-Z)', value: 'title' },
@@ -771,8 +771,15 @@ const tabs = computed(() => [
   { count: recentTracks.value.length, icon: 'pi pi-history', id: 'history', label: 'History' },
 ])
 
+function cleanupInfiniteScroll() {
+  if (loadMoreObserver.value) {
+    loadMoreObserver.value.disconnect()
+    loadMoreObserver.value = null
+  }
+}
+
 // ── Sort handler ──
-function handleSortChange(value: 'added_at' | 'title' | 'artist' | 'album') {
+function handleSortChange(value: 'added_at' | 'album' | 'artist' | 'title') {
   sortBy.value = value
 }
 
@@ -794,13 +801,6 @@ function setupInfiniteScroll() {
 
   if (loadMoreSentinel.value) {
     loadMoreObserver.value.observe(loadMoreSentinel.value)
-  }
-}
-
-function cleanupInfiniteScroll() {
-  if (loadMoreObserver.value) {
-    loadMoreObserver.value.disconnect()
-    loadMoreObserver.value = null
   }
 }
 
@@ -867,28 +867,14 @@ watch(activeTab, (newTab) => {
   })
 })
 
-// ── Fetch functions ──
-async function fetchTracks(page = 1) {
-  if (page === 1) {
-    loading.value = true
-  } else {
-    trackLoading.value = true
-  }
+// ── Actions ──
+async function deletePlaylist(playlistId: string) {
   try {
-    const data = await libraryApi.getLikedTracks({ page, limit: LIMIT })
-    if (page === 1) {
-      likedTracks.value = Array.isArray(data) ? (data as LibraryTrack[]) : []
-    } else {
-      likedTracks.value.push(...(Array.isArray(data) ? (data as LibraryTrack[]) : []))
-    }
-    sectionErrors.value.tracks = false
-    hasMoreTracks.value = Array.isArray(data) ? (data as LibraryTrack[]).length >= LIMIT : false
+    await playlistsApi.deletePlaylist(playlistId)
+    playlists.value = playlists.value.filter((p) => p.id !== playlistId)
+    toast.success('Removed')
   } catch {
-    sectionErrors.value.tracks = true
-    hasMoreTracks.value = false
-  } finally {
-    loading.value = false
-    trackLoading.value = false
+    toast.error('Failed to delete playlist')
   }
 }
 
@@ -899,7 +885,7 @@ async function fetchAlbums(page = 1) {
     albumLoading.value = true
   }
   try {
-    const data = await libraryApi.getLikedAlbums({ page, limit: LIMIT })
+    const data = await libraryApi.getLikedAlbums({ limit: LIMIT, page })
     if (page === 1) {
       likedAlbums.value = Array.isArray(data) ? (data as LibraryAlbum[]) : []
     } else {
@@ -916,6 +902,25 @@ async function fetchAlbums(page = 1) {
   }
 }
 
+async function fetchAll() {
+  trackPage.value = 1
+  albumPage.value = 1
+  artistPage.value = 1
+  historyPage.value = 1
+  hasMoreTracks.value = true
+  hasMoreAlbums.value = true
+  hasMoreArtists.value = true
+  hasMoreHistory.value = true
+
+  await Promise.all([
+    fetchTracks(),
+    fetchAlbums(),
+    fetchArtists(),
+    fetchPlaylists(),
+    fetchHistory(),
+  ])
+}
+
 async function fetchArtists(page = 1) {
   if (page === 1) {
     loading.value = true
@@ -923,7 +928,7 @@ async function fetchArtists(page = 1) {
     artistLoading.value = true
   }
   try {
-    const data = await libraryApi.getFollowedArtists({ page, limit: LIMIT })
+    const data = await libraryApi.getFollowedArtists({ limit: LIMIT, page })
     if (page === 1) {
       followedArtists.value = Array.isArray(data) ? (data as LibraryArtist[]) : []
     } else {
@@ -937,19 +942,6 @@ async function fetchArtists(page = 1) {
   } finally {
     loading.value = false
     artistLoading.value = false
-  }
-}
-
-async function fetchPlaylists() {
-  loading.value = true
-  try {
-    const data = await playlistsApi.getMyPlaylists()
-    playlists.value = Array.isArray(data) ? (data as PlaylistListItem[]) : []
-    sectionErrors.value.playlists = false
-  } catch {
-    sectionErrors.value.playlists = true
-  } finally {
-    loading.value = false
   }
 }
 
@@ -977,33 +969,65 @@ async function fetchHistory(page = 1) {
   }
 }
 
-async function fetchAll() {
-  trackPage.value = 1
-  albumPage.value = 1
-  artistPage.value = 1
-  historyPage.value = 1
-  hasMoreTracks.value = true
-  hasMoreAlbums.value = true
-  hasMoreArtists.value = true
-  hasMoreHistory.value = true
-
-  await Promise.all([
-    fetchTracks(),
-    fetchAlbums(),
-    fetchArtists(),
-    fetchPlaylists(),
-    fetchHistory(),
-  ])
+async function fetchPlaylists() {
+  loading.value = true
+  try {
+    const data = await playlistsApi.getMyPlaylists()
+    playlists.value = Array.isArray(data) ? (data as PlaylistListItem[]) : []
+    sectionErrors.value.playlists = false
+  } catch {
+    sectionErrors.value.playlists = true
+  } finally {
+    loading.value = false
+  }
 }
 
-// ── Actions ──
-async function deletePlaylist(playlistId: string) {
+// ── Fetch functions ──
+async function fetchTracks(page = 1) {
+  if (page === 1) {
+    loading.value = true
+  } else {
+    trackLoading.value = true
+  }
   try {
-    await playlistsApi.deletePlaylist(playlistId)
-    playlists.value = playlists.value.filter((p) => p.id !== playlistId)
-    toast.success('Removed')
+    const data = await libraryApi.getLikedTracks({ limit: LIMIT, page })
+    if (page === 1) {
+      likedTracks.value = Array.isArray(data) ? (data as LibraryTrack[]) : []
+    } else {
+      likedTracks.value.push(...(Array.isArray(data) ? (data as LibraryTrack[]) : []))
+    }
+    sectionErrors.value.tracks = false
+    hasMoreTracks.value = Array.isArray(data) ? (data as LibraryTrack[]).length >= LIMIT : false
   } catch {
-    toast.error('Failed to delete playlist')
+    sectionErrors.value.tracks = true
+    hasMoreTracks.value = false
+  } finally {
+    loading.value = false
+    trackLoading.value = false
+  }
+}
+
+async function handleCreate() {
+  if (!newName.value.trim() || creating.value) return
+  creating.value = true
+  try {
+    const result = await playlistsApi.createPlaylist({
+      description: newDescription.value.trim() || undefined,
+      is_public: newIsPublic.value,
+      name: newName.value.trim(),
+    })
+    showCreate.value = false
+    newName.value = ''
+    newDescription.value = ''
+    if (result?.id) {
+      await router.push(`/playlist/${result.id}`)
+    } else {
+      await fetchPlaylists()
+    }
+  } catch {
+    toast.error('Failed to create playlist')
+  } finally {
+    creating.value = false
   }
 }
 
@@ -1034,30 +1058,6 @@ async function unfollowArtist(artistId: number | string) {
     toast.success('Removed')
   } catch {
     toast.error('Failed to unfollow artist')
-  }
-}
-
-async function handleCreate() {
-  if (!newName.value.trim() || creating.value) return
-  creating.value = true
-  try {
-    const result = await playlistsApi.createPlaylist({
-      description: newDescription.value.trim() || undefined,
-      is_public: newIsPublic.value,
-      name: newName.value.trim(),
-    })
-    showCreate.value = false
-    newName.value = ''
-    newDescription.value = ''
-    if (result?.id) {
-      await router.push(`/playlist/${result.id}`)
-    } else {
-      await fetchPlaylists()
-    }
-  } catch {
-    toast.error('Failed to create playlist')
-  } finally {
-    creating.value = false
   }
 }
 

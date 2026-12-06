@@ -193,6 +193,15 @@ export const adminRoutes: RouteRecordRaw[] = [
         name: 'admin.settings',
         path: 'settings',
       },
+      {
+        component: () =>
+          import(
+            /* webpackChunkName: "admin-featured" */ '@/pages/admin/PageAdminFeatured.vue'
+          ),
+        meta: { title: 'Featured' },
+        name: 'admin.featured',
+        path: 'featured',
+      },
     ],
     component: LayoutAdmin,
     meta: {

@@ -147,3 +147,16 @@ export function toTrackMutationPayload(
     track_number: payload.track_number ?? null,
   }
 }
+
+export const TrackLookupRequestSchema = z.object({
+  track_ids: z.array(z.string().uuid()).nonempty(),
+})
+
+export type TrackLookupRequest = z.infer<typeof TrackLookupRequestSchema>
+
+export const TrackLookupResponseSchema = z.object({
+  not_found: z.array(z.string().uuid()).default([]),
+  tracks: z.array(TrackSchema).default([]),
+})
+
+export type TrackLookupResponse = z.infer<typeof TrackLookupResponseSchema>

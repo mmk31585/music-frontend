@@ -119,7 +119,7 @@ export default defineConfig({
               },
               networkTimeoutSeconds: 4,
             },
-            urlPattern: /^\/api\/v1\/(?!.*(?:stream|audio|hls|m3u8|ts|mp3|aac|flac|ogg|wav)).*$/,
+            urlPattern: /^\/api\/v1\/(?!.*(?:stream|audio|hls|m3u8|ts|mp3|aac|flac|ogg|wav|auth\/me|home)).*$/,
           },
           {
             handler: 'StaleWhileRevalidate',

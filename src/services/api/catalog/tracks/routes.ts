@@ -6,7 +6,14 @@ import { useRequest } from '@/composables/useRequest'
 import { type UploadResponse, UploadResponseSchema } from '@/services/api/media'
 
 import { TrackApiRoutes } from './enums'
-import { type Track, type TrackCreatePayload, TrackSchema, type TrackUpdatePayload } from './types'
+import {
+  type Track,
+  type TrackCreatePayload,
+  type TrackLookupResponse,
+  TrackLookupResponseSchema,
+  TrackSchema,
+  type TrackUpdatePayload,
+} from './types'
 
 export const useTracksApi = () => {
   const getTracks = async (
@@ -157,6 +164,28 @@ export const useTracksApi = () => {
     )
   }
 
+  /**
+   * Batch lookup tracks by IDs (used to resolve guest history IDs to cards).
+   * Backend: POST /tracks/lookup → TrackLookupResponse
+   */
+  const lookupTracks = async (
+    payload: { track_ids: string[] },
+    config?: UseRequestConfig<TrackLookupResponse>,
+  ) => {
+    return useRequest<TrackLookupResponse>(
+      TrackApiRoutes.LOOKUP,
+      {
+        data: payload,
+        method: 'POST',
+      },
+      {
+        schema: TrackLookupResponseSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
   const adminEnrichTrack = async (
     id: number | string,
     scope?: 'all' | 'artist' | 'cover' | 'lyrics',
@@ -196,5 +225,6 @@ export const useTracksApi = () => {
     getRandomTracks,
     getTrack,
     getTracks,
+    lookupTracks,
   }
 }

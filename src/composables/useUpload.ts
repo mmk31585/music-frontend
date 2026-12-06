@@ -1,19 +1,20 @@
-import { ref, computed } from 'vue'
 import * as musicMetadata from 'music-metadata-browser'
+import { computed, ref } from 'vue'
+
 import { useUploadsApi } from '@/services/api/uploads'
 
 export interface UploadFileState {
-  id: string
-  file: File
-  coverFile?: File
-  status: 'queued' | 'reading' | 'processing' | 'uploading' | 'done' | 'error'
-  progress: number
-  error?: string
-  metadata?: UploadMetadata
-  draftId?: string
-  coverUrl?: string
   audioUrl?: string
+  coverFile?: File
+  coverUrl?: string
+  draftId?: string
+  error?: string
+  file: File
+  id: string
+  metadata?: UploadMetadata
+  progress: number
   sha256?: string
+  status: 'done' | 'error' | 'processing' | 'queued' | 'reading' | 'uploading'
 }
 
 export interface UploadMetadata {
@@ -54,58 +55,6 @@ const AUDIO_MIME_TYPES = [
 
 const AUDIO_EXTENSIONS = ['.mp3', '.flac', '.wav', '.ogg', '.opus', '.aac', '.m4a', '.m4b']
 
-function generateId(): string {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
-}
-
-function isAudioFile(file: File): boolean {
-  const ext = file.name.toLowerCase().slice(file.name.lastIndexOf('.'))
-  return AUDIO_EXTENSIONS.includes(ext) || AUDIO_MIME_TYPES.includes(file.type)
-}
-
-function parseFilename(file: File): { artist: string; title: string } | null {
-  const name = file.name.replace(/\.[^.]+$/, '')
-  const match = name.match(/^\s*(.+?)\s*[-–—]\s*(.+?)\s*$/)
-  if (match) {
-    return { artist: match[1].trim(), title: match[2].trim() }
-  }
-  return null
-}
-
-async function readMetadata(file: File): Promise<UploadMetadata> {
-  const metadata = await musicMetadata.parseBlob(file)
-  const common = metadata.common
-  const format = metadata.format
-
-  const embeddedCover = common.picture?.[0]
-    ? { data: common.picture[0].data, mime: common.picture[0].format }
-    : undefined
-
-  return {
-    title: common.title || '',
-    artist: common.artist || '',
-    album: common.album || undefined,
-    albumArtist: common.albumartist || undefined,
-    genre: common.genre?.[0] || undefined,
-    year: common.year ? Number(common.year) : undefined,
-    trackNo: common.track?.no ? Number(common.track.no) : undefined,
-    discNo: common.disk?.no ? Number(common.disk.no) : undefined,
-    duration: format.duration ? Math.round(format.duration) : undefined,
-    bitrate: format.bitrate ? Math.round(format.bitrate / 1000) : undefined,
-    sampleRate: format.sampleRate ? Number(format.sampleRate) : undefined,
-    lyrics: common.lyrics || undefined,
-    embeddedCover,
-  }
-}
-
-async function computeSha256(file: File): Promise<string> {
-  const buffer = await file.arrayBuffer()
-  const hash = await crypto.subtle.digest('SHA-256', buffer)
-  return Array.from(new Uint8Array(hash))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('')
-}
-
 export function useUpload(options: UploadQueueOptions = {}) {
   const maxConcurrent = options.maxConcurrent ?? 2
   const queue = ref<UploadFileState[]>([])
@@ -123,11 +72,11 @@ export function useUpload(options: UploadQueueOptions = {}) {
 
     const id = generateId()
     const state: UploadFileState = {
-      id,
-      file,
       coverFile,
-      status: 'queued',
+      file,
+      id,
       progress: 0,
+      status: 'queued',
     }
     queue.value.push(state)
     if (maxConcurrent > 0) {
@@ -238,13 +187,65 @@ export function useUpload(options: UploadQueueOptions = {}) {
   }
 
   return {
-    queue,
     activeCount,
-    isProcessing,
     addFile,
-    retryFile,
-    removeFile,
-    clearCompleted,
     clearAll,
+    clearCompleted,
+    isProcessing,
+    queue,
+    removeFile,
+    retryFile,
+  }
+}
+
+async function computeSha256(file: File): Promise<string> {
+  const buffer = await file.arrayBuffer()
+  const hash = await crypto.subtle.digest('SHA-256', buffer)
+  return Array.from(new Uint8Array(hash))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+}
+
+function generateId(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+}
+
+function isAudioFile(file: File): boolean {
+  const ext = file.name.toLowerCase().slice(file.name.lastIndexOf('.'))
+  return AUDIO_EXTENSIONS.includes(ext) || AUDIO_MIME_TYPES.includes(file.type)
+}
+
+function parseFilename(file: File): null | { artist: string; title: string } {
+  const name = file.name.replace(/\.[^.]+$/, '')
+  const match = name.match(/^\s*(.+?)\s*[-–—]\s*(.+?)\s*$/)
+  if (match) {
+    return { artist: match[1].trim(), title: match[2].trim() }
+  }
+  return null
+}
+
+async function readMetadata(file: File): Promise<UploadMetadata> {
+  const metadata = await musicMetadata.parseBlob(file)
+  const common = metadata.common
+  const format = metadata.format
+
+  const embeddedCover = common.picture?.[0]
+    ? { data: common.picture[0].data, mime: common.picture[0].format }
+    : undefined
+
+  return {
+    album: common.album || undefined,
+    albumArtist: common.albumartist || undefined,
+    artist: common.artist || '',
+    bitrate: format.bitrate ? Math.round(format.bitrate / 1000) : undefined,
+    discNo: common.disk?.no ? Number(common.disk.no) : undefined,
+    duration: format.duration ? Math.round(format.duration) : undefined,
+    embeddedCover,
+    genre: common.genre?.[0] || undefined,
+    lyrics: common.lyrics || undefined,
+    sampleRate: format.sampleRate ? Number(format.sampleRate) : undefined,
+    title: common.title || '',
+    trackNo: common.track?.no ? Number(common.track.no) : undefined,
+    year: common.year ? Number(common.year) : undefined,
   }
 }

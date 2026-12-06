@@ -96,13 +96,13 @@
 
         <template v-else>
           <RouterLink
-            to="/auth/login"
+            :to="{ name: 'auth' }"
             class="bg-accent text-accent-text hover:bg-accent-hover rounded-xl px-5 py-2 text-sm font-bold transition"
           >
             ورود به سیستم
           </RouterLink>
           <RouterLink
-            to="/auth/register"
+            :to="{ name: 'auth' }"
             class="border-border-strong text-primary hover:bg-surface-overlay hidden rounded-xl border px-5 py-2 text-sm font-bold transition md:inline-flex"
           >
             ثبت‌نام در میوز

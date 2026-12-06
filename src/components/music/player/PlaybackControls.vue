@@ -21,7 +21,7 @@
               ? 'text-aurora-purple hover:bg-aurora-purple/15'
               : '',
           ]"
-          :disabled="!props.currentTrack"
+          :disabled="props.disabled || !props.currentTrack"
           :aria-label="shuffleAriaLabel"
           @click="showShuffleMenu = !showShuffleMenu"
           @keydown.escape="showShuffleMenu = false"
@@ -80,7 +80,7 @@
       <button
         type="button"
         class="relative flex h-9 w-9 items-center justify-center rounded-full text-white/65 transition-colors duration-150 hover:bg-white/6 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:pointer-events-none disabled:opacity-25"
-        :disabled="!props.hasPrevious"
+        :disabled="props.disabled || !props.hasPrevious"
         aria-label="Previous track"
         @click="props.playPrevious"
       >
@@ -88,12 +88,12 @@
       </button>
 
       <!-- Play/Pause - Main Control -->
-      <GuestPlayGate action="play" #default="{ proceed }">
+      <GuestPlayGate action="play" @proceed="props.togglePlayPause" #default="{ proceed }">
         <button
           type="button"
           class="relative flex size-11 items-center justify-center rounded-full text-white shadow-lg transition-transform duration-150 hover:scale-105 hover:shadow-xl active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-40"
           :style="{ '--accent-color': props.progressColor || 'var(--accent)', background: 'var(--accent-color)' }"
-          :disabled="!props.currentTrack || props.isLoadingTrack"
+          :disabled="props.disabled || !props.currentTrack || props.isLoadingTrack"
           :aria-label="playAriaLabel"
           @click="props.isPlaying ? props.togglePlayPause() : proceed()"
         >
@@ -120,7 +120,7 @@
       <button
         type="button"
         class="relative flex h-9 w-9 items-center justify-center rounded-full text-white/65 transition-colors duration-150 hover:bg-white/6 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:pointer-events-none disabled:opacity-25"
-        :disabled="!props.hasNext"
+        :disabled="props.disabled || !props.hasNext"
         aria-label="Next track"
         @click="props.playNext"
       >
@@ -138,7 +138,7 @@
               ? 'text-aurora-pink hover:bg-aurora-pink/15'
               : '',
           ]"
-          :disabled="!props.currentTrack"
+          :disabled="props.disabled || !props.currentTrack"
           :aria-label="repeatAriaLabel"
           @click="showRepeatMenu = !showRepeatMenu"
           @keydown.escape="showRepeatMenu = false"
@@ -205,7 +205,7 @@
         max="100"
         step="1"
         :value="clampedProgress"
-        :disabled="!props.currentTrack || !props.duration"
+        :disabled="props.disabled || !props.currentTrack || !props.duration"
         aria-label="Seek playback progress"
         class="player-progress min-w-0 flex-1"
         :style="progressTrackStyle"
@@ -238,7 +238,8 @@ import GuestPlayGate from '@/components/common/GuestPlayGate.vue'
 
 const props = defineProps<{
   currentTime: number
-  currentTrack: Record<string, unknown>
+  currentTrack: null | Record<string, unknown>
+  disabled?: boolean
   duration: number
   hasNext: boolean
   hasPrevious: boolean

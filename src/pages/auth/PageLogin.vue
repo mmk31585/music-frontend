@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { useToast } from 'primevue/usetoast'
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-import AuthHeroPanel from '@/components/auth/AuthHeroPanel.vue'
-import LoginForm from '@/components/auth/LoginForm.vue'
+import AuthView from '@/views/auth/AuthView.vue'
 
+const router = useRouter()
+const route = useRoute()
 const toast = useToast()
+
+const status = computed(() => (route.query.status as string) || '')
 
 onMounted(() => {
   const reason = sessionStorage.getItem('auth_redirect_reason')
@@ -22,13 +26,6 @@ onMounted(() => {
 
 <template>
   <div class="bg-surface-base flex min-h-screen">
-    <div class="hidden flex-1 lg:block">
-      <AuthHeroPanel />
-    </div>
-    <div class="flex flex-1 items-center justify-center px-5 py-8">
-      <div class="w-full max-w-105">
-        <LoginForm />
-      </div>
-    </div>
+    <AuthView />
   </div>
 </template>

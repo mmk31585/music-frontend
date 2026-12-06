@@ -1,231 +1,49 @@
 <template>
-  <div
-    class="select-none"
-    @touchstart="onTouchStart"
-    @touchmove="onTouchMove"
-    @touchend="onTouchEnd"
-  >
-    <!-- Pull-to-refresh indicator -->
-    <div
-      v-if="pulling || refreshing"
-      class="flex justify-center"
-      :style="{
-        height: `${pullDistance || (refreshing ? 40 : 0)}px`,
-        overflow: 'hidden',
-        transition: refreshing ? 'height 0.3s ease' : 'none',
-      }"
-    >
-      <div
-        v-if="refreshing"
-        class="border-spotify mt-3 h-5 w-5 animate-spin rounded-full border-2 border-t-transparent"
-      />
-      <div
-        v-else
-        class="mt-3 h-5 w-5 rounded-full border-2 border-white/20"
-        :style="{
-          transform: `rotate(${pullDistance * 3}deg)`,
-          transition: 'transform 0.1s ease',
-        }"
-      />
+  <AppPageContainer>
+    <!-- Hero / Greeting -->
+    <div class="mb-8 px-4 md:px-0 text-start">
+      <h1 class="text-3xl font-bold text-primary md:text-4xl letter-spacing-tight">
+        {{ $t('home.welcome') }}
+      </h1>
+      <p class="text-secondary mt-1 text-sm md:text-base">
+        {{ $t('home.welcome_subtitle') }}
+      </p>
     </div>
 
-    <HomeSkeleton v-if="loading" />
+    <!-- New Releases -->
+    <NewReleasesSection />
 
-    <template v-else-if="error">
-      <div class="flex flex-col items-center justify-center gap-4 py-20">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          class="h-12 w-12 text-white/20"
-        >
-          <circle cx="12" cy="12" r="10" />
-          <line x1="12" y1="8" x2="12" y2="12" />
-          <line x1="12" y1="16" x2="12.01" y2="16" />
-        </svg>
-        <p class="text-white/50">Could not load content</p>
-        <button
-          type="button"
-          class="cursor-pointer rounded-full bg-white/10 px-6 py-2 text-sm font-medium text-white transition hover:bg-white/20"
-          @click="fetchHomeFeed"
-        >
-          Try again
-        </button>
-      </div>
-    </template>
+    <!-- Popular -->
+    <PopularSection />
 
-    <template v-else>
-      <HomeHero
-        :greeting="greeting"
-        :subtitle="greetingSubtitle"
-        :period-label="periodLabel"
-        :art-src="heroArtSrc"
-        :items="popular"
-        @explore="router.push('/search')"
-        @discover="router.push('/search')"
-      />
+    <!-- Featured -->
+    <FeaturedSection />
 
-      <ContinueListening
-        v-if="auth.isAuthenticated && resumeItems.length"
-        :items="resumeItems"
-        @play="handlePlay"
-      />
-
-      <!-- <MoodDiscovery @select="handleMoodSelect" /> -->
-
-      <QuickActionsGrid />
-
-      <MiniWidgets />
-
-      <TrendingChart
-        v-if="auth.isAuthenticated && trendingChart.length"
-        :entries="trendingChart"
-        @play="handlePlay"
-      />
-
-      <ArtistSpotlight
-        v-if="spotlights.length"
-        :artists="spotlights"
-        @play-artist="handlePlayArtist"
-      />
-
-      <AIDiscoveries
-        v-if="personalized.length"
-        :tracks="personalized.slice(0, 8)"
-        @play="handlePlay"
-      />
-
-      <EditorialDiscover v-if="forYou.length" :items="forYou.slice(0, 6)" @play="handlePlay" />
-
-      <PersianHighlights v-if="albums.length" :items="albums.slice(0, 8)" />
-
-      <CommunityActivity v-if="auth.isAuthenticated" :items="[]" />
-
-      <!-- Spacer for player bar -->
-      <div class="h-24" />
-    </template>
-  </div>
+    <!-- Recently Played -->
+    <RecentlyPlayedSection />
+  </AppPageContainer>
 </template>
 
 <script setup lang="ts">
-import { useToast } from 'primevue/usetoast'
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted } from 'vue'
 
-import { useHomePage } from '@/composables/useHomePage'
-import AIDiscoveries from '@/pages/app/home/AIDiscoveries.vue'
-import ArtistSpotlight from '@/pages/app/home/ArtistSpotlight.vue'
-import CommunityActivity from '@/pages/app/home/CommunityActivity.vue'
-import ContinueListening from '@/pages/app/home/ContinueListening.vue'
-import EditorialDiscover from '@/pages/app/home/EditorialDiscover.vue'
-import HomeHero from '@/pages/app/home/HomeHero.vue'
-import HomeSkeleton from '@/pages/app/home/HomeSkeleton.vue'
-import MiniWidgets from '@/pages/app/home/MiniWidgets.vue'
-import PersianHighlights from '@/pages/app/home/PersianHighlights.vue'
-import QuickActionsGrid from '@/pages/app/home/QuickActionsGrid.vue'
-import TrendingChart from '@/pages/app/home/TrendingChart.vue'
+import AppPageContainer from '@/components/common/AppPageContainer.vue'
+import FeaturedSection from '@/components/music/home/FeaturedSection.vue'
+import NewReleasesSection from '@/components/music/home/NewReleasesSection.vue'
+import PopularSection from '@/components/music/home/PopularSection.vue'
+import RecentlyPlayedSection from '@/components/music/home/RecentlyPlayedSection.vue'
+import { useHome } from '@/composables/home/useHome'
 
-const {
-  albums,
-  auth,
-  error,
-  fetchHomeFeed,
-  forYou,
-  greeting,
-  greetingPeriod,
-  greetingSubtitle,
-  handlePlay,
-  loading,
-  personalized,
-  popular,
-  resumeItems,
-  spotlights,
-  trendingChart,
-} = useHomePage()
+const { fetchAll, hasError, isLoading, sections } = useHome()
 
-const router = useRouter()
-const toast = useToast()
-
-const periodLabel = computed(() => {
-  const map: Record<string, string> = {
-    afternoon: '🌤 Afternoon',
-    evening: '🌅 Evening',
-    morning: '☀️ Morning',
-    night: '🌙 Night',
-  }
-  return map[greetingPeriod.value] || 'Featured'
+console.log('[PageHome] mount — fetching home sections', {
+  hasError: hasError.value,
+  isLoading: isLoading.value,
+  sections: Object.keys(sections.value),
 })
-
-const heroArtSrc = computed(() => {
-  if (popular.value.length) {
-    return popular.value[0]?.cover_url || undefined
-  }
-  return undefined
-})
-
-
-function handlePlayArtist(artist: { id: number | string }) {
-  const track = popular.value.find((t) => t.artist_id === String(artist.id))
-  if (track) handlePlay(track)
-}
-
-// ── Pull-to-refresh ──────────────────────────────────────────────
-const touchStartY = ref(0)
-const pulling = ref(false)
-const pullDistance = ref(0)
-const refreshing = ref(false)
-const PULL_THRESHOLD = 80
-
-function onTouchEnd() {
-  if (!pulling.value) return
-  pulling.value = false
-  const distance = pullDistance.value
-  pullDistance.value = 0
-  if (distance >= PULL_THRESHOLD) {
-    refreshing.value = true
-    void fetchHomeFeed().finally(() => {
-      refreshing.value = false
-    })
-  }
-}
-
-function onTouchMove(e: TouchEvent) {
-  if (!pulling.value) return
-  const delta = (e.touches[0]?.clientY ?? 0) - touchStartY.value
-  if (delta > 0) {
-    pullDistance.value = Math.min(delta * 0.5, 120)
-  }
-}
-
-function onTouchStart(e: TouchEvent) {
-  if (window.scrollY > 10) return
-  touchStartY.value = e.touches[0]?.clientY ?? 0
-  pulling.value = true
-}
 
 onMounted(() => {
-  void fetchHomeFeed()
-  const route = router.currentRoute.value
-  if (route.query.onboarded === 'true') {
-    toast.add({
-      detail: 'Your music preferences are set. Start exploring!',
-      life: 5000,
-      severity: 'success',
-      summary: 'Welcome to Muse!',
-    })
-    router.replace({ query: {} })
-  }
+  console.log('[PageHome] onMounted — calling fetchAll()')
+  void fetchAll()
 })
 </script>
-
-<style scoped>
-@media (prefers-reduced-motion: reduce) {
-  .animate-spin {
-    animation: none !important;
-  }
-}
-</style>

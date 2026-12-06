@@ -248,6 +248,7 @@
   --bg-raised: #0e0f14;
   --bg-overlay: rgba(0, 0, 0, 0.72);
   --surface-overlay: rgba(0, 0, 0, 0.8);
+  --bg-accent: var(--accent);
   --bg-gradient: linear-gradient(180deg, var(--surface-1) 0%, var(--surface-0) 100%);
 
   /* Ambient background — subtle radial glow for depth */
@@ -388,6 +389,7 @@ html:not(.app-dark) {
   --bg-base: #ffffff;
   --bg-raised: #f9fafb;
   --bg-overlay: rgba(0, 0, 0, 0.36);
+  --bg-accent: var(--accent);
   --surface-overlay: rgba(0, 0, 0, 0.2);
   --bg-gradient: linear-gradient(180deg, var(--surface-1) 0%, var(--surface-0) 100%);
 

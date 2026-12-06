@@ -107,7 +107,8 @@ export function useAuth() {
       wsClient.disconnect()
       // Reset player state so the next user starts clean.
       player.$reset()
-      await router.push({ name: 'auth.login' })
+      store.setAuthStatus('guest')
+      await router.push({ name: 'auth' })
     }
   }
 

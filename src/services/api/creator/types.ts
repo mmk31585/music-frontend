@@ -33,23 +33,11 @@ export const TrackStatsSchema = z.object({
   track_id: z.string().catch(''),
 })
 
-export const OverviewResponseSchema = z.object({
-  data: CreatorStatsSchema.nullable().optional(),
-  error: z.string().nullable().optional(),
-  success: z.boolean(),
-})
+export const OverviewResponseSchema = CreatorStatsSchema.nullable().optional()
 
-export const DailyStatsResponseSchema = z.object({
-  data: z.array(CreatorDailyStatSchema).optional(),
-  error: z.string().nullable().optional(),
-  success: z.boolean(),
-})
+export const DailyStatsResponseSchema = z.array(CreatorDailyStatSchema)
 
-export const TrackStatsResponseSchema = z.object({
-  data: z.array(TrackStatsSchema).optional(),
-  error: z.string().nullable().optional(),
-  success: z.boolean(),
-})
+export const TrackStatsResponseSchema = z.array(TrackStatsSchema)
 
 // --- Zod schemas for remaining creator data types ---
 

@@ -3,9 +3,10 @@ import { z } from 'zod'
 export const UserSchema = z.object({
   avatarUrl: z.string().optional().nullable(),
   displayName: z.string().optional().nullable(),
-  email: z.string().email(),
+  email: z.string().email().optional().nullable(),
   id: z.union([z.string(), z.number()]),
   name: z.string().optional().nullable(),
+  phone: z.string().optional().nullable(),
   role: z.string().optional().nullable(),
   username: z.string().optional().nullable(),
 })
@@ -153,3 +154,142 @@ export type LoginPayload = z.infer<typeof LoginPayloadSchema>
 export type LogoutPayload = z.infer<typeof LogoutPayloadSchema>
 export type RegisterPayload = z.infer<typeof RegisterPayloadSchema>
 export type User = z.infer<typeof UserSchema>
+
+// --- Phone + OTP types (backend contract: /auth/otp/request|verify|resend) ---
+
+export const OtpRequestPayloadSchema = z.object({
+  deviceId: z.string().optional(),
+  phone: z.string().min(1),
+  purpose: z.enum(['login', 'reset']).optional(),
+})
+
+export const OtpRequestResultSchema = z.object({
+  expiresIn: z.number(),
+  requestId: z.string(),
+  resendAfter: z.number(),
+})
+
+export const OtpResendPayloadSchema = z.object({
+  deviceId: z.string().optional(),
+  requestId: z.string(),
+})
+
+export const OtpVerifyPayloadSchema = z.object({
+  code: z.string().min(1).max(6),
+  requestId: z.string(),
+  username: z.string().optional(),
+})
+
+export const OtpVerifyResponseSchema = z.object({
+  access_token: z.string(),
+  expires_in: z.number(),
+  isNewUser: z.boolean(),
+  refresh_token: z.string(),
+  sessionId: z.string(),
+  token_type: z.string(),
+  user: UserSchema,
+})
+
+/** Machine-readable error codes returned by the OTP endpoints. */
+export type OtpErrorCode =
+  | 'ACCOUNT_DISABLED'
+  | 'ACCOUNT_SUSPENDED'
+  | 'INVALID_PHONE'
+  | 'INVITE_REQUIRED'
+  | 'OTP_ATTEMPTS_EXCEEDED'
+  | 'OTP_EXPIRED'
+  | 'OTP_INVALID'
+  | 'OTP_NOT_FOUND'
+  | 'RATE_LIMITED'
+  | 'SMS_TEMPORARILY_UNAVAILABLE'
+  | string
+export interface OtpErrorPayload {
+  code?: OtpErrorCode
+  message?: string
+  remainingAttempts?: number
+  retryAfter?: number
+  status?: number
+}
+export type OtpRequestPayload = z.infer<typeof OtpRequestPayloadSchema>
+export type OtpRequestResult = z.infer<typeof OtpRequestResultSchema>
+export type OtpResendPayload = z.infer<typeof OtpResendPayloadSchema>
+
+export type OtpVerifyPayload = z.infer<typeof OtpVerifyPayloadSchema>
+
+export type OtpVerifyResponse = z.infer<typeof OtpVerifyResponseSchema>
+
+// --- Session management (backend contract: /sessions GET|DELETE) ---
+
+const _SessionSchema = z.object({
+  createdAt: z.string(),
+  deviceId: z.string().optional().nullable(),
+  deviceName: z.string().optional().nullable(),
+  id: z.string(),
+  ip: z.string().optional().nullable(),
+  isCurrent: z.boolean(),
+  lastUsedAt: z.string().optional().nullable(),
+  platform: z.string().optional().nullable(),
+})
+
+export type Session = z.infer<typeof _SessionSchema>
+
+export const ListSessionsResponseSchema = z.array(_SessionSchema)
+
+export type _ListSessionsResponse = ListSessionsResponse
+export type ListSessionsResponse = z.infer<typeof ListSessionsResponseSchema>
+
+export type RevokeSessionResult = { revoked: number }
+
+// --- Device management (backend contract: /devices GET|POST|DELETE, /ws/ticket POST) ---
+
+const _DeviceSchema = z.object({
+  createdAt: z.string(),
+  deviceId: z.string(),
+  deviceName: z.string().optional().nullable(),
+  deviceType: z.string(),
+  id: z.string(),
+  isCurrent: z.boolean().optional(),
+  lastSeenAt: z.string().optional().nullable(),
+  online: z.boolean(),
+  revokedAt: z.string().optional().nullable(),
+  updatedAt: z.string(),
+})
+
+export type Device = z.infer<typeof _DeviceSchema>
+
+export const DevicesListResponseSchema = z.object({
+  devices: z.array(_DeviceSchema),
+  total: z.number(),
+})
+
+export type DevicesListResponse = z.infer<typeof DevicesListResponseSchema>
+
+export const DeviceRegisterRequestSchema = z.object({
+  deviceId: z.string().min(1),
+  deviceName: z.string().optional(),
+  deviceType: z.enum(['phone', 'web', 'desktop', 'tv', 'speaker']).optional(),
+})
+
+export type DeviceRegisterRequest = z.infer<typeof DeviceRegisterRequestSchema>
+
+export const DeviceResponseSchema = z.object({
+  deviceId: z.string(),
+  deviceName: z.string().optional().nullable(),
+  deviceType: z.string(),
+  online: z.boolean(),
+})
+
+export type DeviceResponse = z.infer<typeof DeviceResponseSchema>
+
+export const RevokeAllDevicesResponseSchema = z.object({
+  revoked: z.number(),
+})
+
+export type RevokeAllDevicesResponse = z.infer<typeof RevokeAllDevicesResponseSchema>
+
+export const WsTicketResponseSchema = z.object({
+  expiresIn: z.number().optional(),
+  ticket: z.string(),
+})
+
+export type WsTicketResponse = z.infer<typeof WsTicketResponseSchema>
