@@ -122,6 +122,12 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
       if (status === ResponseStatuses.HTTP_FORBIDDEN) {
         resetAuthStore()
         clearAuthToken()
+        toast.error({
+          detail: 'جلسه شما از جای دیگری لغو شد. لطفاً دوباره وارد شوید.',
+          life: 5000,
+          severity: 'error',
+          summary: 'جلسه منقضی شده',
+        })
         const currentPath =
           typeof window !== 'undefined'
             ? window.location.pathname + window.location.search

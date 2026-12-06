@@ -3,22 +3,22 @@ import { computed, ref } from 'vue'
 
 import { isValidIranianMobile, normalizePhone } from '@/utils/persian'
 
-interface PhoneStepProps {
-  /** Current phone value (raw, may contain Persian digits/spaces). */
-  modelValue: string
-  sending: boolean
-  error: string | null
-  apiError: string | null
-  inviteCodeRequired: boolean
-  inviteCode: string
-  inviteCodeError: string | null
-}
-
 interface PhoneStepEmits {
   (e: 'update:modelValue', value: string): void
   (e: 'update:inviteCode', value: string): void
   (e: 'submit'): void
   (e: 'back-to-login'): void
+}
+
+interface PhoneStepProps {
+  apiError: null | string
+  error: null | string
+  inviteCode: string
+  inviteCodeError: null | string
+  inviteCodeRequired: boolean
+  mode?: 'login' | 'register'
+  modelValue: string
+  sending: boolean
 }
 
 const props = defineProps<PhoneStepProps>()
@@ -29,20 +29,25 @@ const phoneInput = ref<HTMLInputElement | null>(null)
 const rawPhone = computed({
   get: () => props.modelValue,
   set: (value: string) => {
-    const normalized = normalizePhone(value)
-    emit('update:modelValue', normalized)
+    emit('update:modelValue', normalizePhone(value))
   },
 })
 
 const isValidPhone = computed(() => isValidIranianMobile(props.modelValue))
 
+function focusInput() {
+  phoneInput.value?.focus()
+}
+
 function onInput(event: Event) {
   const target = event.target as HTMLInputElement
-  const value = target.value
-  const normalized = normalizePhone(value)
-  // Keep cursor-friendly: show normalized digits, write back to model
+  const normalized = normalizePhone(target.value)
   emit('update:modelValue', normalized)
   target.value = normalized
+}
+
+function onInviteCodeInput(event: Event) {
+  emit('update:inviteCode', (event.target as HTMLInputElement).value)
 }
 
 function onPaste(event: ClipboardEvent) {
@@ -56,37 +61,38 @@ function onSubmit() {
   emit('submit')
 }
 
-function focusInput() {
-  phoneInput.value?.focus()
-}
-
 defineExpose({ focusInput, isValidPhone })
 </script>
 
 <template>
-  <div class="otp-step phone-step" dir="rtl">
-    <h2 class="otp-title">{{ $t('auth.phone_title') }}</h2>
-    <p class="otp-subtitle">{{ $t('auth.phone_subtitle') }}</p>
+  <div class="phone-step flex flex-col items-center gap-3" dir="rtl">
+    <p class="otp-subtitle text-center text-sm text-tertiary">
+      {{ $t('auth.phone_subtitle') }}
+    </p>
 
-    <form class="phone-form" @submit.prevent="onSubmit">
-      <div class="phone-field group">
-        <label for="otp-phone" class="field-label">
+    <form class="phone-form w-full" @submit.prevent="onSubmit">
+      <!-- Phone field -->
+      <div class="phone-field group w-full">
+        <label
+          for="otp-phone"
+          class="field-label mb-1 block text-sm font-medium text-tertiary"
+        >
           {{ $t('auth.phone') }}
         </label>
-        <span class="phone-wrapper relative block">
-          <span class="country-code">+98</span>
+
+        <span class="phone-wrapper relative flex items-center">
           <input
             ref="phoneInput"
             id="otp-phone"
+            v-model="rawPhone"
             type="text"
             inputmode="tel"
             dir="ltr"
-            v-model="rawPhone"
             :placeholder="$t('auth.phone_placeholder')"
             autocomplete="tel"
             :class="[
-              'phone-input w-full pl-12',
-              { 'input-error': !!props.error },
+              'phone-input flex-1 rounded-md border-2 outline-0! border-accent  px-3 py-2 pl-0! text-left text-base',
+              'transition-all duration-(--duration-fast)',
             ]"
             :aria-invalid="!!props.error"
             aria-label="{{ $t('auth.phone') }}"
@@ -95,11 +101,12 @@ defineExpose({ focusInput, isValidPhone })
             @paste="onPaste"
           />
         </span>
+
         <Transition name="fade-slide">
           <small
             v-if="props.error"
             id="otp-phone-error"
-            class="mt-1 block text-xs text-red-400"
+            class="mt-1 block text-xs text-danger"
             role="alert"
           >
             {{ props.error }}
@@ -107,43 +114,52 @@ defineExpose({ focusInput, isValidPhone })
         </Transition>
       </div>
 
-      <!-- Invite code only when backend requires it -->
-      <div
-        v-if="props.inviteCodeRequired"
-        class="invite-field group mt-4"
-      >
-        <label for="otp-invite-code" class="field-label">
+      <!-- Invite code -->
+      <div v-if="props.inviteCodeRequired" class="invite-field group mt-4 w-full">
+        <label
+          for="otp-invite-code"
+          class="field-label mb-1 block text-sm font-medium text-tertiary"
+        >
           {{ $t('auth.invite_code') }}
         </label>
-        <span class="invite-wrapper relative block">
+
+        <span class="invite-wrapper relative flex">
           <input
             id="otp-invite-code"
             type="text"
             :value="props.inviteCode"
             :placeholder="$t('auth.invite_code_placeholder')"
             autocomplete="off"
-            class="invite-input w-full pl-4"
+            :class="[
+              'invite-input flex-1 rounded-md border bg-surface-2 px-3 py-2 pl-0! text-base text-primary',
+              'transition-all duration-(--duration-fast)',
+              'focus:border-accent! focus:bg-surface-hover focus:ring-(length:--ring-width) focus:ring-accent-muted focus:outline-none',
+              props.inviteCodeError
+                ? 'border-danger! ring-(length:--ring-width) ring-danger-muted'
+                : 'border-surface-border hover:border-surface-border-hover',
+            ]"
             :aria-invalid="!!props.inviteCodeError"
             aria-label="{{ $t('auth.invite_code') }}"
-            @input="emit('update:inviteCode', $event.target.value)"
+            @input="onInviteCodeInput"
           />
         </span>
+
         <small
           v-if="props.inviteCodeError"
-          class="mt-1 block text-xs text-red-400"
+          class="mt-1 block text-xs text-danger"
           role="alert"
         >
           {{ props.inviteCodeError }}
         </small>
       </div>
 
-      <!-- API-level error banner -->
+      <!-- API error banner -->
       <div
         v-if="props.apiError"
-        class="error-banner mt-4 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/8 px-4 py-3 text-sm text-red-300"
+        class="error-banner mt-4 flex items-start gap-2 rounded-xl border border-danger bg-danger-subtle px-4 py-3 text-sm text-danger"
         role="alert"
       >
-        <span class="shrink-0 text-red-400" aria-hidden="true">!</span>
+        <span class="shrink-0" aria-hidden="true">!</span>
         <span>{{ props.apiError }}</span>
       </div>
 
@@ -152,88 +168,44 @@ defineExpose({ focusInput, isValidPhone })
         :label="$t('auth.send_code')"
         :loading="props.sending"
         :disabled="props.sending || !isValidPhone"
-        class="send-btn mt-6 w-full"
+        class="send-btn mt-6 w-full rounded-lg! px-0! py-2! text-base! font-semibold!"
       />
-    </form>
 
-    <div class="otp-footer mt-6 text-center text-sm text-white/40">
-      {{ $t('auth.have_account') }}
-      <button type="button" class="text-spotify hover:text-spotify-hover font-medium transition" @click="$emit('back-to-login')">
-        {{ $t('nav.login') }}
-      </button>
-    </div>
+      <div class="otp-footer mt-6 text-center text-sm text-muted">
+        <template v-if="props.mode === 'login'">
+          {{ $t('auth.no_account') }}
+          <button
+            type="button"
+            class="cursor-pointer border-none bg-transparent p-0 font-[inherit] font-medium text-accent transition-colors duration-(--duration-fast) hover:text-(--accent-hover)"
+            @click="$emit('back-to-login')"
+          >
+            {{ $t('nav.register') }}
+          </button>
+        </template>
+        <template v-else>
+          {{ $t('auth.have_account') }}
+          <button
+            type="button"
+            class="cursor-pointer border-none bg-transparent p-0 font-[inherit] font-medium text-accent transition-colors duration-(--duration-fast) hover:text-(--accent-hover)"
+            @click="$emit('back-to-login')"
+          >
+            {{ $t('nav.login') }}
+          </button>
+        </template>
+      </div>
+    </form>
   </div>
 </template>
 
 <style scoped>
-.phone-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s-3);
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition: opacity var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 
-.phone-field,
-.invite-field {
-  width: 100%;
-}
-
-.field-label {
-  display: block;
-  margin-bottom: var(--s-1);
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--c-on-surface-variant);
-}
-
-.phone-wrapper {
-  display: flex;
-  align-items: center;
-}
-
-.country-code {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 var(--s-2);
-  color: var(--c-on-surface-variant);
-  font-size: 0.875rem;
-  user-select: none;
-}
-
-.phone-input {
-  padding-left: 0 !important;
-  text-align: left;
-}
-
-.input-error {
-  border-color: var(--c-error) !important;
-}
-
-.invite-wrapper {
-  display: flex;
-}
-
-.invite-input {
-  padding-left: 0 !important;
-}
-
-.error-banner {
-  display: flex;
-  align-items: flex-start;
-}
-
-.send-btn {
-  border-radius: var(--r-lg) !important;
-  padding: var(--s-2) 0 !important;
-  font-size: 0.95rem !important;
-  font-weight: 600 !important;
-}
-
-.otp-footer button {
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  font-family: inherit;
+.fade-slide-enter-from,
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 </style>

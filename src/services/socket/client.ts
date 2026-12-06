@@ -56,11 +56,14 @@ function connectInner() {
   const token = getToken()
   if (!token) return
 
-  // Resolve WS URL: if VITE_WS_URL is set use it directly, otherwise derive
-  // from API base URL. Append /realtime/ws path for ticket-based endpoint
+  // Resolve WS URL: if VITE_WS_URL is set use it directly (it already
+  // includes the full path, e.g. ws://host/api/v1/ws). Otherwise derive
+  // from API base URL and append /realtime/ws for ticket-based endpoint
   // (matches backend route registered under /realtime group).
-  const base = WS_URL || `${wsOrigin()}/api/v1`
-  const wsUrl = `${base}/realtime/ws?ticket=${encodeURIComponent(currentTicket ?? '')}`
+  const base = WS_URL || `${wsOrigin()}/api/v1/realtime/ws`
+  const wsUrl = WS_URL
+    ? `${WS_URL}?ticket=${encodeURIComponent(currentTicket ?? '')}`
+    : `${base}?ticket=${encodeURIComponent(currentTicket ?? '')}`
 
   try {
     socket = new WebSocket(wsUrl)

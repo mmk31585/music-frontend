@@ -13,7 +13,7 @@ describe('cross-tab auth', () => {
     const postMessage = vi.fn()
     const close = vi.fn()
     const original = globalThis.BroadcastChannel
-    const instance = { postMessage, close }
+    const instance = { close, postMessage }
     // @ts-expect-error mock BroadcastChannel constructor
     globalThis.BroadcastChannel = vi.fn(function (this: any) {
       Object.assign(this, instance)
@@ -21,9 +21,9 @@ describe('cross-tab auth', () => {
     try {
       broadcastAuthEvent('auth.logout')
       expect(postMessage).toHaveBeenCalledWith({
-        type: 'auth.logout',
         payload: undefined,
         timestamp: expect.any(Number),
+        type: 'auth.logout',
       })
       expect(close).toHaveBeenCalled()
     } finally {
@@ -35,7 +35,7 @@ describe('cross-tab auth', () => {
     const postMessage = vi.fn()
     const close = vi.fn()
     const original = globalThis.BroadcastChannel
-    const instance = { postMessage, close }
+    const instance = { close, postMessage }
     // @ts-expect-error mock BroadcastChannel constructor
     globalThis.BroadcastChannel = vi.fn(function (this: any) {
       Object.assign(this, instance)
@@ -43,9 +43,9 @@ describe('cross-tab auth', () => {
     try {
       broadcastAuthEvent('auth.login', { access_token: 't', user: { id: 'u1' } })
       expect(postMessage).toHaveBeenCalledWith({
-        type: 'auth.login',
         payload: { access_token: 't', user: { id: 'u1' } },
         timestamp: expect.any(Number),
+        type: 'auth.login',
       })
     } finally {
       globalThis.BroadcastChannel = original
@@ -56,7 +56,7 @@ describe('cross-tab auth', () => {
     const postMessage = vi.fn()
     const close = vi.fn()
     const original = globalThis.BroadcastChannel
-    const instance = { postMessage, close }
+    const instance = { close, postMessage }
     // @ts-expect-error mock BroadcastChannel constructor
     globalThis.BroadcastChannel = vi.fn(function (this: any) {
       Object.assign(this, instance)
@@ -64,9 +64,9 @@ describe('cross-tab auth', () => {
     try {
       broadcastAuthEvent('auth.blocked', { reason: 'suspended' })
       expect(postMessage).toHaveBeenCalledWith({
-        type: 'auth.blocked',
         payload: { reason: 'suspended' },
         timestamp: expect.any(Number),
+        type: 'auth.blocked',
       })
     } finally {
       globalThis.BroadcastChannel = original
@@ -77,7 +77,7 @@ describe('cross-tab auth', () => {
     const postMessage = vi.fn()
     const close = vi.fn()
     const original = globalThis.BroadcastChannel
-    const instance = { postMessage, close }
+    const instance = { close, postMessage }
     // @ts-expect-error mock BroadcastChannel constructor
     globalThis.BroadcastChannel = vi.fn(function (this: any) {
       Object.assign(this, instance)
@@ -85,9 +85,9 @@ describe('cross-tab auth', () => {
     try {
       broadcastAuthEvent('auth.expired')
       expect(postMessage).toHaveBeenCalledWith({
-        type: 'auth.expired',
         payload: undefined,
         timestamp: expect.any(Number),
+        type: 'auth.expired',
       })
     } finally {
       globalThis.BroadcastChannel = original

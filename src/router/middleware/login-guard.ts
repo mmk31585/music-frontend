@@ -1,8 +1,7 @@
 import type { RouteLocationNormalized } from 'vue-router'
 
-import i18n from '@/locales'
-
 import { useGlobalToast } from '@/composables/useRequest'
+import i18n from '@/locales'
 import { useUserAuthStore } from '@/stores'
 
 /**
@@ -24,12 +23,12 @@ export async function checkLoginGuard(to: RouteLocationNormalized) {
   // Blocked / expired / disabled → dedicated auth screen with reason
   if (auth.isBlocked) {
     toast?.add({
+      detail: auth.blockedReason ?? '',
       life: 6000,
       severity: 'error',
       summary: t('auth.account_blocked'),
-      detail: auth.blockedReason ?? '',
     })
-    return { name: 'auth.login', query: { status: 'blocked', redirect: to.fullPath } }
+    return { name: 'auth.login', query: { redirect: to.fullPath, status: 'blocked' } }
   }
 
   if (auth.isExpired) {
@@ -38,7 +37,7 @@ export async function checkLoginGuard(to: RouteLocationNormalized) {
       severity: 'warn',
       summary: t('auth.session_expired'),
     })
-    return { name: 'auth.login', query: { status: 'expired', redirect: to.fullPath } }
+    return { name: 'auth.login', query: { redirect: to.fullPath, status: 'expired' } }
   }
 
   // Logged-in users should not visit guest pages like login/register

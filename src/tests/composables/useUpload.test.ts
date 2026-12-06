@@ -4,21 +4,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useUpload } from '@/composables/useUpload'
 
 const mockDraft = {
-  id: 'draft-123',
-  status: 'pending',
-  originalFilename: 'test.mp3',
-  coverUrl: null,
   coverSize: null,
+  coverUrl: null,
+  id: 'draft-123',
   imageHeight: null,
   imageWidth: null,
+  originalFilename: 'test.mp3',
+  status: 'pending',
 }
 
 const mockUploadedFile = {
-  draftId: 'draft-123',
-  fileUrl: 'http://example.com/audio.mp3',
-  fileSize: 1024 * 1024,
-  coverUrl: 'http://example.com/cover.jpg',
   coverSize: 50 * 1024,
+  coverUrl: 'http://example.com/cover.jpg',
+  draftId: 'draft-123',
+  fileSize: 1024 * 1024,
+  fileUrl: 'http://example.com/audio.mp3',
   imageHeight: 720,
   imageWidth: 720,
 }
@@ -28,9 +28,9 @@ const mockFile = new File(['test audio content'], 'test.mp3', { type: 'audio/mpe
 vi.mock('@/services/api/uploads', () => ({
   useUploadsApi: () => ({
     createDraft: vi.fn().mockResolvedValue(mockDraft),
-    uploadDraftFile: vi.fn().mockResolvedValue(mockUploadedFile),
-    getDraft: vi.fn().mockResolvedValue({ ...mockDraft, coverUrl: 'http://example.com/cover.jpg' }),
     discardDraft: vi.fn().mockResolvedValue(undefined),
+    getDraft: vi.fn().mockResolvedValue({ ...mockDraft, coverUrl: 'http://example.com/cover.jpg' }),
+    uploadDraftFile: vi.fn().mockResolvedValue(mockUploadedFile),
   }),
 }))
 
@@ -43,20 +43,20 @@ vi.mock('@/stores', () => ({
 vi.mock('music-metadata-browser', () => ({
   parseBlob: vi.fn().mockResolvedValue({
     common: {
-      title: 'Test Title',
-      artist: 'Test Artist',
       album: 'Test Album',
       albumartist: 'Test Album Artist',
-      genre: ['Test Genre'],
-      year: 2024,
-      track: { no: 1 },
+      artist: 'Test Artist',
       disk: { no: 1 },
+      genre: ['Test Genre'],
       lyrics: 'Test lyrics',
       picture: [],
+      title: 'Test Title',
+      track: { no: 1 },
+      year: 2024,
     },
     format: {
-      duration: 180,
       bitrate: 320000,
+      duration: 180,
       sampleRate: 44100,
     },
   }),

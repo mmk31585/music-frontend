@@ -15,6 +15,7 @@ export enum TrackApiRoutes {
   GET = '/catalog/tracks/:trackId',
   // Public routes
   LIST = '/catalog/tracks',
+  LOOKUP = '/tracks/lookup',
   RANDOM = '/catalog/tracks/random',
   TRACK_ARTISTS = '/catalog/tracks/:trackId/artists',
 }

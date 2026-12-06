@@ -6,11 +6,18 @@ const CHANNEL_NAME = 'muse-auth-channel'
 
 let channel: BroadcastChannel | null = null
 
-function getChannel(): BroadcastChannel {
-  if (!channel && typeof BroadcastChannel !== 'undefined') {
-    channel = new BroadcastChannel(CHANNEL_NAME)
-  }
-  return channel!
+/**
+ * Convenience helper: broadcast common auth lifecycle events.
+ * Call this after store mutations so other tabs react.
+ */
+export function broadcastAuthEvent(
+  type: 'auth.blocked' | 'auth.expired' | 'auth.guest' | 'auth.login' | 'auth.logout',
+  payload?: Record<string, unknown>,
+) {
+  if (typeof BroadcastChannel === 'undefined') return
+  const ch = new BroadcastChannel(CHANNEL_NAME)
+  ch.postMessage({ payload, timestamp: Date.now(), type })
+  ch.close()
 }
 
 /**
@@ -28,7 +35,7 @@ export function useCrossTabAuth() {
   const isSyncEnabled = ref(typeof BroadcastChannel !== 'undefined')
 
   function handleRemoteEvent(event: MessageEvent) {
-    const { type, payload } = event.data ?? {}
+    const { payload, type } = event.data ?? {}
 
     switch (type) {
       case 'auth.blocked':
@@ -70,7 +77,7 @@ export function useCrossTabAuth() {
   function broadcast(type: string, payload?: Record<string, unknown>) {
     if (!isSyncEnabled.value) return
     const ch = getChannel()
-    ch.postMessage({ type, payload, timestamp: Date.now() })
+    ch.postMessage({ payload, timestamp: Date.now(), type })
   }
 
   function destroy() {
@@ -89,16 +96,9 @@ export function useCrossTabAuth() {
   }
 }
 
-/**
- * Convenience helper: broadcast common auth lifecycle events.
- * Call this after store mutations so other tabs react.
- */
-export function broadcastAuthEvent(
-  type: 'auth.logout' | 'auth.login' | 'auth.blocked' | 'auth.expired' | 'auth.guest',
-  payload?: Record<string, unknown>,
-) {
-  if (typeof BroadcastChannel === 'undefined') return
-  const ch = new BroadcastChannel(CHANNEL_NAME)
-  ch.postMessage({ type, payload, timestamp: Date.now() })
-  ch.close()
+function getChannel(): BroadcastChannel {
+  if (!channel && typeof BroadcastChannel !== 'undefined') {
+    channel = new BroadcastChannel(CHANNEL_NAME)
+  }
+  return channel!
 }

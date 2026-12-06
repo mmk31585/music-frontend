@@ -12,16 +12,28 @@ import {
   AuthResponseSchema,
   type CurrentUserResponse,
   CurrentUserResponseSchema,
+  type Device,
+  type DeviceRegisterRequest,
+  type DeviceResponse,
+  DeviceResponseSchema,
+  type DevicesListResponse,
+  DevicesListResponseSchema,
+  type _ListSessionsResponse as ListSessionsResponse,
+  type ListSessionsResponseSchema,
   type LoginPayload,
   type LogoutPayload,
   type OtpRequestPayload,
   type OtpRequestResult,
+  OtpRequestResultSchema,
   type OtpResendPayload,
   type OtpVerifyPayload,
-  type OtpVerifyResponse,
-  OtpRequestResultSchema,
   OtpVerifyResponseSchema,
   type RegisterPayload,
+  type RevokeAllDevicesResponse,
+  RevokeAllDevicesResponseSchema,
+  type Session,
+  type WsTicketResponse,
+  WsTicketResponseSchema,
 } from './types'
 
 export const useAuthApi = () => {
@@ -147,6 +159,105 @@ export const useAuthApi = () => {
     )
   }
 
+  // ==================== SESSIONS ====================
+
+  const listSessions = async (
+    config?: UseRequestConfig<ListSessionsResponse>,
+  ): Promise<Session[]> => {
+    return useRequest<ListSessionsResponse>(
+      AuthApiRoutes.SESSIONS,
+      { method: 'GET' },
+      {
+        schema: ListSessionsResponseSchema,
+        silent: true,
+        ...config,
+      },
+    ).then((r) => r.data ?? [])
+  }
+
+  const deleteSession = async (sessionId: string): Promise<void> => {
+    await useRequest<void>(
+      AuthApiRoutes.SESSION_BY_ID.replace(':id', String(sessionId)),
+      { method: 'DELETE' },
+    )
+  }
+
+  const deleteAllSessions = async (includeCurrent = false): Promise<void> => {
+    await useRequest<void>(
+      AuthApiRoutes.SESSIONS,
+      {
+        method: 'DELETE',
+        params: { include_current: String(includeCurrent) },
+      },
+    )
+  }
+
+  // ==================== DEVICES ====================
+
+  const registerDevice = async (
+    payload: DeviceRegisterRequest,
+    config?: UseRequestConfig<DeviceResponse>,
+  ): Promise<DeviceResponse> => {
+    return useRequest<DeviceResponse>(
+      AuthApiRoutes.DEVICES,
+      {
+        data: payload,
+        method: 'POST',
+      },
+      {
+        schema: DeviceResponseSchema,
+        ...config,
+      },
+    )
+  }
+
+  const listDevices = async (
+    config?: UseRequestConfig<DevicesListResponse>,
+  ): Promise<Device[]> => {
+    return useRequest<DevicesListResponse>(
+      AuthApiRoutes.DEVICES,
+      { method: 'GET' },
+      {
+        schema: DevicesListResponseSchema,
+        silent: true,
+        ...config,
+      },
+    ).then((r) => r.data ?? [])
+  }
+
+  const revokeDevice = async (deviceId: string): Promise<void> => {
+    await useRequest<void>(
+      AuthApiRoutes.DEVICE_REVOKE,
+      {
+        data: { deviceId },
+        method: 'POST',
+      },
+    )
+  }
+
+  const revokeAllDevices = async (): Promise<RevokeAllDevicesResponse> => {
+    return useRequest<RevokeAllDevicesResponse>(
+      AuthApiRoutes.DEVICE_REVOKE_ALL,
+      { method: 'POST' },
+      {
+        schema: RevokeAllDevicesResponseSchema,
+      },
+    )
+  }
+
+  const getWsTicket = async (
+    config?: UseRequestConfig<WsTicketResponse>,
+  ): Promise<WsTicketResponse> => {
+    return useRequest<WsTicketResponse>(
+      AuthApiRoutes.WS_TICKET,
+      { method: 'POST' },
+      {
+        schema: WsTicketResponseSchema,
+        ...config,
+      },
+    )
+  }
+
   // ==================== ADMIN USERS ====================
 
   const adminListUsers = async (
@@ -212,13 +323,21 @@ export const useAuthApi = () => {
     adminGetUser,
     adminListUsers,
     adminUpdateUser,
+    deleteAllSessions,
+    deleteSession,
+    getWsTicket,
+    listDevices,
+    listSessions,
     login,
     logout,
     me,
     refresh,
     register,
+    registerDevice,
     requestOTP,
     resendOTP,
+    revokeAllDevices,
+    revokeDevice,
     verifyOTP,
   }
 }

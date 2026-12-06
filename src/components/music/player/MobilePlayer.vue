@@ -50,7 +50,7 @@
 
         <!-- Controls -->
         <div class="relative flex items-center gap-1 pr-1" @click.stop>
-          <GuestPlayGate action="play" #default="{ proceed }">
+          <GuestPlayGate action="play" @proceed="props.togglePlayPause" #default="{ proceed }">
             <button
               type="button"
               class="bg-surface-active flex h-10 w-10 items-center justify-center rounded-full text-black shadow-lg transition-transform active:scale-90 disabled:opacity-40"

@@ -10,34 +10,35 @@ import type {
   OtpErrorPayload,
   OtpRequestResult,
   OtpVerifyResponse,
+  Session,
   User,
 } from '@/services/api/auth/types'
 
 import { useAuthApi } from '@/services/api/auth'
 import { safeLocalStorage } from '@/services/storage'
 
-export type AuthStatus = 'guest' | 'otp_pending' | 'authenticated' | 'expired' | 'blocked'
+export type AuthStatus = 'authenticated' | 'blocked' | 'expired' | 'guest' | 'otp_pending'
 
-export type OtpFlowStep = 'phone' | 'otp' | 'success'
-
-interface TokenState {
-  access_token: string
-  refresh_token?: string
-}
-
-interface OtpRequestState {
-  requestId: string
-  phone: string
-  expiresIn: number
-  resendAfter: number
-  expiresAt: number
-}
+export type OtpFlowStep = 'otp' | 'phone' | 'success'
 
 interface OtpErrorState {
   code?: OtpErrorPayload['code']
   message?: string
-  retryAfter?: number
   remainingAttempts?: number
+  retryAfter?: number
+}
+
+interface OtpRequestState {
+  expiresAt: number
+  expiresIn: number
+  phone: string
+  requestId: string
+  resendAfter: number
+}
+
+interface TokenState {
+  access_token: string
+  refresh_token?: string
 }
 
 function createSafeNamespace<T>(key: string) {
@@ -74,7 +75,7 @@ export const useUserAuthStore = defineStore('auth', () => {
   const authStatus = ref<AuthStatus>(statusStorage.get() ?? 'guest')
   const loading = ref(false)
   const restoreError = ref(false)
-  const blockedReason = ref<string | null>(null)
+  const blockedReason = ref<null | string>(null)
 
   // Phone + OTP flow state
   const otpRequest = ref<null | OtpRequestState>(otpStorage.get())
@@ -84,6 +85,34 @@ export const useUserAuthStore = defineStore('auth', () => {
   const otpResendLoading = ref(false)
   const otpResendCountdown = ref(0)
   const inviteCodeRequired = ref(false)
+
+  // Resend countdown timer
+  let resendCountdownTimer: null | ReturnType<typeof setInterval> = null
+
+  function startResendCountdown(seconds: number) {
+    stopResendCountdown()
+    otpResendCountdown.value = seconds
+    if (seconds > 0) {
+      resendCountdownTimer = setInterval(() => {
+        if (otpResendCountdown.value > 0) {
+          otpResendCountdown.value--
+        } else {
+          stopResendCountdown()
+        }
+      }, 1000)
+    }
+  }
+
+  function stopResendCountdown() {
+    if (resendCountdownTimer) {
+      clearInterval(resendCountdownTimer)
+      resendCountdownTimer = null
+    }
+  }
+
+  // Session management state
+  const sessions = ref<Session[]>([])
+  const sessionsLoading = ref(false)
 
   const isAuthenticated = computed(() => authStatus.value === 'authenticated')
   const isGuest = computed(() => authStatus.value === 'guest')
@@ -105,6 +134,9 @@ export const useUserAuthStore = defineStore('auth', () => {
     const remaining = Math.ceil((otpRequest.value.expiresAt - Date.now()) / 1000)
     return Math.max(0, remaining)
   })
+
+  const currentSession = computed(() => sessions.value.find((s) => s.isCurrent))
+  const otherSessions = computed(() => sessions.value.filter((s) => !s.isCurrent))
 
   function setAuthStatus(status: AuthStatus, reason?: string) {
     authStatus.value = status
@@ -197,6 +229,7 @@ export const useUserAuthStore = defineStore('auth', () => {
   // ---------------- Phone + OTP flow ----------------
 
   function startOtpFlow() {
+    stopResendCountdown()
     otpStep.value = 'phone'
     otpError.value = null
     otpResendCountdown.value = 0
@@ -211,15 +244,15 @@ export const useUserAuthStore = defineStore('auth', () => {
     otpLoading.value = true
     otpError.value = null
     try {
-      const result = await useAuthApi().requestOTP({ phone, deviceId: deviceIdValue, purpose })
+      const result = await useAuthApi().requestOTP({ deviceId: deviceIdValue, phone, purpose })
 
       const expiresAt = Date.now() + result.expiresIn * 1000
       const requestState: OtpRequestState = {
-        requestId: result.requestId,
-        phone,
-        expiresIn: result.expiresIn,
-        resendAfter: result.resendAfter,
         expiresAt,
+        expiresIn: result.expiresIn,
+        phone,
+        requestId: result.requestId,
+        resendAfter: result.resendAfter,
       }
 
       persistOtpRequest(requestState)
@@ -227,9 +260,7 @@ export const useUserAuthStore = defineStore('auth', () => {
       otpStep.value = 'otp'
       persistOtpStep('otp')
 
-      // Resend cooldown starts from server resendAfter; tolerate clock skew by
-      // anchoring to expiresAt-derived deadline when resendAfter is missing.
-      otpResendCountdown.value = Math.max(0, result.resendAfter)
+      startResendCountdown(Math.max(0, result.resendAfter))
 
       return result
     } catch (error) {
@@ -248,7 +279,7 @@ export const useUserAuthStore = defineStore('auth', () => {
     otpLoading.value = true
     otpError.value = null
     try {
-      const response = await useAuthApi().verifyOTP({ requestId, code, username })
+      const response = await useAuthApi().verifyOTP({ code, requestId, username })
 
       // Successful verify → establish session and clear OTP flow
       setSession({
@@ -256,6 +287,7 @@ export const useUserAuthStore = defineStore('auth', () => {
         refresh_token: response.refresh_token,
         user: response.user,
       })
+      stopResendCountdown()
       clearOtpPersistence()
       setAuthStatus('authenticated')
 
@@ -271,20 +303,20 @@ export const useUserAuthStore = defineStore('auth', () => {
   async function resendOTP(requestId: string): Promise<OtpRequestResult> {
     otpResendLoading.value = true
     try {
-      const result = await useAuthApi().resendOTP({ requestId, deviceId: deviceId.value ?? '' })
+      const result = await useAuthApi().resendOTP({ deviceId: deviceId.value ?? '', requestId })
 
       const expiresAt = Date.now() + result.expiresIn * 1000
       const requestState: OtpRequestState = {
-        requestId: result.requestId,
-        phone: otpRequest.value?.phone ?? '',
-        expiresIn: result.expiresIn,
-        resendAfter: result.resendAfter,
         expiresAt,
+        expiresIn: result.expiresIn,
+        phone: otpRequest.value?.phone ?? '',
+        requestId: result.requestId,
+        resendAfter: result.resendAfter,
       }
 
       persistOtpRequest(requestState)
       otpRequest.value = requestState
-      otpResendCountdown.value = Math.max(0, result.resendAfter)
+      startResendCountdown(Math.max(0, result.resendAfter))
 
       return result
     } catch (error) {
@@ -296,6 +328,7 @@ export const useUserAuthStore = defineStore('auth', () => {
   }
 
   function changeNumber() {
+    stopResendCountdown()
     otpStep.value = 'phone'
     otpError.value = null
     otpResendCountdown.value = 0
@@ -304,12 +337,13 @@ export const useUserAuthStore = defineStore('auth', () => {
   }
 
   function clearOtpFlow() {
+    stopResendCountdown()
     clearOtpPersistence()
     setAuthStatus('guest')
   }
 
   function setOtpError(code?: string, message?: string, retryAfter?: number, remainingAttempts?: number) {
-    otpError.value = { code, message, retryAfter, remainingAttempts }
+    otpError.value = { code, message, remainingAttempts, retryAfter }
   }
 
   function normalizeOtpError(error: unknown): OtpErrorState {
@@ -390,7 +424,54 @@ export const useUserAuthStore = defineStore('auth', () => {
       return { code: 'NETWORK_ERROR', message: 'خطای شبکه. لطفاً اتصال اینترنت را بررسی کنید' }
     }
 
-    return { code, message, retryAfter, remainingAttempts }
+    return { code, message, remainingAttempts, retryAfter }
+  }
+
+  // ---------------- Session management ----------------
+
+  async function fetchSessions(): Promise<void> {
+    sessionsLoading.value = true
+    try {
+      sessions.value = await useAuthApi().listSessions()
+    } finally {
+      sessionsLoading.value = false
+    }
+  }
+
+  async function revokeSession(sessionId: string): Promise<void> {
+    // Optimistic removal; roll back on failure.
+    const removedIndex = sessions.value.findIndex((s) => s.id === sessionId)
+    const removed = removedIndex >= 0 ? sessions.value.splice(removedIndex, 1)[0] : null
+    try {
+      await useAuthApi().deleteSession(sessionId)
+      // Refresh list to stay in sync with server (e.g. isCurrent may change).
+      await fetchSessions()
+    } catch (error) {
+      // Roll back optimistic removal.
+      if (removed) {
+        sessions.value.splice(removedIndex >= 0 ? removedIndex : sessions.value.length, 0, removed)
+      }
+      throw error
+    }
+  }
+
+  async function revokeAllSessions(includeCurrent = false): Promise<void> {
+    try {
+      await useAuthApi().deleteAllSessions(includeCurrent)
+      if (includeCurrent) {
+        // Current session revoked → logout.
+        storeLogoutCurrent()
+      } else {
+        sessions.value = []
+      }
+    } catch (error) {
+      throw error
+    }
+  }
+
+  function storeLogoutCurrent(): void {
+    $reset()
+    setAuthStatus('guest')
   }
 
   function setSession(payload: { access_token: string; refresh_token?: string; user: User }) {
@@ -491,7 +572,7 @@ export const useUserAuthStore = defineStore('auth', () => {
     }
   }
 
-  function markBlocked(reason: string | null) {
+  function markBlocked(reason: null | string) {
     setAuthStatus('blocked', reason)
     clearToken()
     clearUser()
@@ -598,11 +679,13 @@ export const useUserAuthStore = defineStore('auth', () => {
     clearToken,
     clearUser,
     createDeviceId,
+    currentSession,
     device,
     deviceId,
     deviceName,
     entity: state,
     expire: markExpired,
+    fetchSessions,
     inviteCodeRequired,
     isAdmin,
     isAuthenticated,
@@ -610,16 +693,18 @@ export const useUserAuthStore = defineStore('auth', () => {
     isExpired,
     isGuest,
     isLoading,
-    isOtpPending,
     isOtpOtpStep: otpIsOtpStep,
+    isOtpPending,
     isOtpPhoneStep: otpIsPhoneStep,
     isOtpSuccess: otpIsSuccess,
     loading: isLoading,
     login,
     logout,
     markBlocked,
+    markExpired,
     me,
     normalizeOtpError,
+    otherSessions,
     otpError,
     otpHasActiveRequest,
     otpLoading,
@@ -629,10 +714,14 @@ export const useUserAuthStore = defineStore('auth', () => {
     otpSecondsRemaining,
     otpStep,
     ready,
+    requestOTP,
     resendOTP,
     restore,
     restoreError,
-    requestOTP,
+    revokeAllSessions,
+    revokeSession,
+    sessions,
+    sessionsLoading,
     setAuthStatus,
     setOtpError,
     setRefreshToken,
@@ -643,6 +732,5 @@ export const useUserAuthStore = defineStore('auth', () => {
     token,
     user,
     verifyOTP,
-    markExpired,
   }
 })

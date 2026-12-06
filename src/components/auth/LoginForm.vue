@@ -1,151 +1,185 @@
 <template>
-  <div class="auth-card surface-card w-full rounded-2xl border border-white/10 p-8 shadow-2xl">
-    <div class="animate-fade-up mb-8 text-center">
-      <div class="bg-spotify/10 mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl">
-        <Headphones aria-hidden="true" class="text-spotify text-2xl" />
+  <div class="auth-card" style="
+    background: var(--surface-dialog);
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-2xl);
+    padding: var(--space-8);
+    box-shadow: var(--shadow-dialog);
+    width: 100%;
+  ">
+    <div class="animate-fade-up" style="margin-bottom: var(--space-8); text-align: center;">
+      <div style="
+        background: var(--accent-subtle);
+        margin: 0 auto var(--space-5);
+        display: flex;
+        height: 3.5rem;
+        width: 3.5rem;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius-xl);
+      ">
+        <Headphones aria-hidden="true" style="color: var(--accent); font-size: 1.5rem;" />
       </div>
-      <h1 class="font-display text-2xl font-bold tracking-tight text-white">
+      <h1 style="
+        font-family: var(--font-display);
+        font-size: var(--text-2xl);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+      ">
         {{ $t('auth.login_title') }}
       </h1>
     </div>
 
-    <form class="space-y-5" @submit.prevent="onSubmit">
-      <!-- Email -->
-      <div class="group">
-        <label
-          for="login-email"
-          class="group-focus-within:text-spotify mb-1.5 block text-sm font-medium text-white/60 transition-colors duration-200"
-        >
-          {{ $t('auth.email') }}
-        </label>
-        <span class="relative block">
-          <Mail
-            aria-hidden="true"
-            class="absolute top-1/2 left-3 -translate-y-1/2 text-sm text-white/30"
-          />
-          <InputText
-            id="login-email"
-            v-model="form.email"
-            type="email"
-            autocomplete="email"
-            placeholder="you@example.com"
-            class="auth-input w-full pl-10"
-            :class="{ 'ring-1 ring-red-500/50': errors.email }"
-            :aria-describedby="errors.email ? 'login-email-error' : undefined"
-            aria-required="true"
-            @blur="validateField('email')"
-          />
-        </span>
-        <Transition name="fade-slide">
-          <small
-            v-if="errors.email"
-            id="login-email-error"
-            class="mt-1 block text-xs text-red-400"
-            role="alert"
-          >
-            {{ errors.email }}
-          </small>
-        </Transition>
-      </div>
+    <!-- Phone step -->
+    <PhoneStep
+      v-if="isPhoneStep"
+      mode="login"
+      v-model:modelValue="phone"
+      :sending="sending"
+      :error="phoneError"
+      :api-error="apiError"
+      :invite-code-required="inviteCodeRequired"
+      v-model:invite-code="inviteCode"
+      :invite-code-error="inviteCodeError"
+      @submit="onSendCode"
+      @back-to-login="onSwitchToRegister"
+    />
 
-      <!-- Password -->
-      <div class="group">
-        <label
-          for="login-password"
-          class="group-focus-within:text-spotify mb-1.5 block text-sm font-medium text-white/60 transition-colors duration-200"
-        >
-          {{ $t('auth.password') }}
-        </label>
-        <span class="relative block">
-          <Password
-            id="login-password"
-            v-model="form.password"
-            autocomplete="current-password"
-            :placeholder="$t('auth.password_placeholder_login')"
-            class="w-full"
-            input-class="auth-input w-full pl-10"
-            :feedback="false"
-            toggle-mask
-            :class="{ 'ring-1 ring-red-500/50': errors.password }"
-            :aria-describedby="errors.password ? 'login-password-error' : undefined"
-            aria-required="true"
-            @blur="validateField('password')"
-          />
-        </span>
-        <Transition name="fade-slide">
-          <small
-            v-if="errors.password"
-            id="login-password-error"
-            class="mt-1 block text-xs text-red-400"
-            role="alert"
-          >
-            {{ errors.password }}
-          </small>
-        </Transition>
-      </div>
+    <!-- OTP step -->
+    <OTPStep
+      v-else-if="isOtpStep"
+      v-model:modelValue="otpCode"
+      :sending="sending"
+      :resend-countdown="resendCountdown"
+      :resend-disabled="resendCountdown > 0 || resendSending"
+      :error="otpError?.message ?? null"
+      :remaining-attempts="remainingAttempts"
+      @submit="onVerifyCode"
+      @resend="onResendCode"
+      @change-number="onChangeNumber"
+    />
 
-      <!-- Forgot password -->
-      <div class="-mt-3 flex justify-end">
-        <RouterLink
-          to="/auth/forgot-password"
-          class="hover:text-spotify text-xs text-white/40 transition"
-        >
-          {{ $t('auth.forgot_password') }}
-        </RouterLink>
-      </div>
-
-      <!-- API error -->
-      <Transition name="fade-slide">
-        <div
-          v-if="apiError"
-          class="flex items-start gap-2.5 rounded-xl border border-red-500/20 bg-red-500/8 px-4 py-3 text-sm text-red-300"
-          role="alert"
-        >
-          <AlertCircle aria-hidden="true" class="mt-0.5 shrink-0 text-red-400" />
-          <span>{{ apiError }} {{ $t('auth.please_check_credentials') }}</span>
-        </div>
-      </Transition>
-
-      <!-- Submit -->
-      <Button
-        type="submit"
-        :label="$t('nav.login')"
-        icon="pi pi-arrow-right"
-        icon-pos="right"
-        :loading="loading"
-        class="auth-btn bg-spotify hover:bg-spotify-hover w-full border-0 font-semibold text-black transition-[background-color,box-shadow,transform] duration-150 ease-out"
-      />
-
-      <!-- Divider -->
-      <div class="relative my-6">
-        <div class="absolute inset-0 flex items-center">
-          <div class="w-full border-t border-white/6" />
-        </div>
-        <div class="relative flex justify-center text-xs">
-          <span class="bg-black/40 px-3 text-white/30">{{ $t('common.or') }}</span>
-        </div>
-      </div>
-
-      <!-- Switch to register -->
-      <p class="text-center text-sm text-white/40">
-        {{ $t('auth.no_account') }}
-        <RouterLink
-          to="/auth/register"
-          class="text-spotify hover:text-spotify-hover font-medium transition-colors duration-200"
-        >
-          {{ $t('nav.register') }}
-        </RouterLink>
-      </p>
-    </form>
+    <!-- Authenticated → intended route -->
+    <div v-else style="text-align: center; color: var(--success); font-size: var(--text-sm);">
+      {{ $t('auth.signing_in') }}
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { AlertCircle, Headphones, Mail } from 'lucide-vue-next'
+import { Headphones } from 'lucide-vue-next'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-import { useLoginForm } from '@/composables/auth/useLoginForm.ts'
+import OTPStep from '@/components/auth/OTPStep.vue'
+import PhoneStep from '@/components/auth/PhoneStep.vue'
+import { useUserAuthStore } from '@/stores/user-auth'
 
-const { apiError, errors, form, loading, onSubmit, validateField } = useLoginForm()
+const route = useRoute()
+const router = useRouter()
+const store = useUserAuthStore()
+
+const redirectTo = (route.query.redirect as string) || '/'
+
+const phone = ref('')
+const inviteCode = ref('')
+const otpCode = ref('')
+const phoneError = ref<null | string>(null)
+const inviteCodeError = ref<null | string>(null)
+const apiError = ref<null | string>(null)
+
+const isPhoneStep = computed(() => store.isOtpPhoneStep)
+const isOtpStep = computed(() => store.isOtpOtpStep)
+const sending = computed(() => store.otpLoading)
+const resendSending = computed(() => store.otpResendLoading)
+const resendCountdown = computed(() => store.otpResendCountdown)
+const otpError = computed(() => store.otpError)
+const remainingAttempts = computed(() => store.otpError?.remainingAttempts ?? null)
+const inviteCodeRequired = computed(() => store.inviteCodeRequired)
+const deviceId = computed(() => store.deviceId || '')
+
+onMounted(() => {
+  if (!deviceId.value) store.createDeviceId()
+})
+
+function onChangeNumber() {
+  store.changeNumber()
+  phone.value = store.otpRequest?.phone ?? ''
+  apiError.value = null
+}
+
+async function onResendCode() {
+  const requestId = store.otpRequest?.requestId
+  if (!requestId) return
+  apiError.value = null
+  try {
+    await store.resendOTP(requestId)
+  } catch (error) {
+    const normalized = store.normalizeOtpError(error)
+    apiError.value = normalized.message ?? ''
+  }
+}
+
+async function onSendCode() {
+  phoneError.value = null
+  inviteCodeError.value = null
+  apiError.value = null
+
+  try {
+    await store.requestOTP(phone.value, deviceId.value, 'login')
+  } catch (error) {
+    const normalized = store.normalizeOtpError(error)
+    if (normalized.code === 'INVITE_REQUIRED') {
+      store.inviteCodeRequired = true
+      inviteCodeError.value = normalized.message ?? ''
+      return
+    }
+    if (normalized.code === 'INVALID_PHONE') {
+      phoneError.value = normalized.message ?? ''
+      return
+    }
+    apiError.value = normalized.message ?? ''
+  }
+}
+
+function onSwitchToRegister() {
+  store.clearOtpFlow()
+  void router.push({ name: 'auth.register', query: { redirect: redirectTo } })
+}
+
+async function onVerifyCode() {
+  apiError.value = null
+  const requestId = store.otpRequest?.requestId
+  if (!requestId) return
+
+  try {
+    const response = await store.verifyOTP(requestId, otpCode.value)
+    if (response.isNewUser) {
+      await router.push({ name: 'auth.register' })
+      return
+    }
+    await router.push(redirectTo)
+  } catch (error) {
+    const normalized = store.normalizeOtpError(error)
+    if (normalized.code === 'ACCOUNT_SUSPENDED' || normalized.code === 'ACCOUNT_DISABLED') {
+      await router.push({
+        name: 'auth.login',
+        query: { redirect: redirectTo, status: normalized.code.toLowerCase() },
+      })
+      return
+    }
+    apiError.value = normalized.message ?? ''
+  }
+}
+
+watch(
+  () => store.otpRequest?.phone,
+  (value) => {
+    if (value) phone.value = value
+  },
+  { immediate: true },
+)
 </script>
 
 <style scoped>
@@ -162,98 +196,6 @@ const { apiError, errors, form, loading, onSubmit, validateField } = useLoginFor
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-
-:deep(.auth-input) {
-  background: var(--surface-hover) !important;
-  border: 1px solid var(--border-default) !important;
-  color: var(--text-primary) !important;
-  border-radius: 12px !important;
-  padding-top: 10px !important;
-  padding-bottom: 10px !important;
-  font-size: 0.875rem !important;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease !important;
-}
-
-:deep(.auth-input:focus-visible) {
-  background: var(--surface-active) !important;
-  border-color: var(--accent) !important;
-  box-shadow: 0 0 0 3px var(--accent-muted) !important;
-  outline: none !important;
-}
-
-:deep(.auth-input::placeholder) {
-  color: var(--text-muted) !important;
-}
-
-:deep(.auth-btn) {
-  border-radius: 12px !important;
-  padding: 10px 0 !important;
-  font-size: 0.9rem !important;
-  box-shadow: 0 4px 16px var(--accent-glow) !important;
-}
-
-:deep(.auth-btn:hover) {
-  box-shadow: 0 6px 24px var(--accent-glow) !important;
-  transform: translateY(-1px);
-}
-
-:deep(.p-password-input) {
-  /* Password component wraps inputtext, ensure the input gets the same styling */
-}
-
-:deep(.p-password .p-inputtext) {
-  background: var(--surface-hover) !important;
-  border: 1px solid var(--border-default) !important;
-  color: var(--text-primary) !important;
-  border-radius: 12px !important;
-  padding-top: 10px !important;
-  padding-bottom: 10px !important;
-  padding-left: 40px !important;
-  font-size: 0.875rem !important;
-}
-
-:deep(.p-password .p-inputtext:focus-visible) {
-  background: var(--surface-active) !important;
-  border-color: var(--accent) !important;
-  box-shadow: 0 0 0 3px var(--accent-muted) !important;
-  outline: none !important;
-}
-
-:deep(.p-password .p-input-icon) {
-  color: var(--text-tertiary) !important;
-}
-
-:deep(.p-password-panel) {
-  background: var(--surface-elevated) !important;
-  border: 1px solid var(--border-default) !important;
-  border-radius: 12px !important;
-}
-
-/* PrimeVue password toggle icon */
-:deep(.p-password .p-password-toggle-icon) {
-  color: var(--text-tertiary) !important;
-  right: 12px !important;
-}
-
-/* PrimeVue password input wrapper */
-:deep(.p-password) {
-  display: flex !important;
-}
-
-.fade-slide-enter-active,
-.fade-slide-leave-active {
-  transition:
-    opacity 150ms ease,
-    transform 150ms ease;
-}
-
-.fade-slide-enter-from,
-.fade-slide-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
 }
 
 .animate-fade-up {
