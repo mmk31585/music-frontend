@@ -34,7 +34,7 @@ export const HomeSectionsResponseSchema = z.object({
 export type HomeSectionsResponse = z.infer<typeof HomeSectionsResponseSchema>
 
 export const HomeSectionResponseSchema = z.object({
-  section: HomeSectionSchema,
+  section: HomeSectionSchema.optional(),
 })
 
 export type HomeSectionResponse = z.infer<typeof HomeSectionResponseSchema>

@@ -454,7 +454,7 @@ watch(
       noResults.value = false
       highlightedIndex.value = null
       loadRecent()
-      nextTick(() => inputRef.value?.focus())
+      nextTick(() => (inputRef.value?.$el ?? inputRef.value)?.focus?.())
       window.history.pushState(null, '')
     }
   },
@@ -469,7 +469,7 @@ function clearQuery() {
   results.value = { albums: [], artists: [], playlists: [], tracks: [] }
   noResults.value = false
   highlightedIndex.value = null
-  nextTick(() => inputRef.value?.focus())
+  nextTick(() => (inputRef.value?.$el ?? inputRef.value)?.focus?.())
 }
 function clearRecent() {
   localStorage.removeItem('music_recent_searches')
@@ -618,7 +618,7 @@ function onKeybind(e: KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
     e.preventDefault()
     _visible.value = !_visible.value
-    if (_visible.value) nextTick(() => inputRef.value?.focus())
+    if (_visible.value) nextTick(() => (inputRef.value?.$el ?? inputRef.value)?.focus?.())
     return
   }
   if (
@@ -628,7 +628,7 @@ function onKeybind(e: KeyboardEvent) {
     if (!_visible.value) {
       e.preventDefault()
       _visible.value = true
-      nextTick(() => inputRef.value?.focus())
+      nextTick(() => (inputRef.value?.$el ?? inputRef.value)?.focus?.())
     }
   }
 }

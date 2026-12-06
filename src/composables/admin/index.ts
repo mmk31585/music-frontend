@@ -1,6 +1,7 @@
 export * from './useAdminAlbums'
 export * from './useAdminArtists'
 export * from './useAdminCatalog'
+export * from './useAdminFeatured'
 export * from './useAdminGenres'
 export * from './useAdminTracks'
 export * from './useAdminVideos'

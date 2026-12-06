@@ -238,7 +238,7 @@ import GuestPlayGate from '@/components/common/GuestPlayGate.vue'
 
 const props = defineProps<{
   currentTime: number
-  currentTrack: Record<string, unknown>
+  currentTrack: null | Record<string, unknown>
   disabled?: boolean
   duration: number
   hasNext: boolean

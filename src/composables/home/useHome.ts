@@ -104,6 +104,15 @@ export function useHome(): UseHomeResult {
       const seq = (sectionSeq.get(sectionId) ?? 0) + 1
       sectionSeq.set(sectionId, seq)
 
+      // Guest users have no recently played history
+      if (sectionId === 'recently_played' && (!auth.isAuthenticated || auth.isGuest)) {
+        stateRef.value = 'empty'
+        itemsRef.value = []
+        store.setSectionSuccess(sectionId, [], null, false)
+        isLoadingRef.value = false
+        return
+      }
+
       store.setSectionLoading(sectionId)
       stateRef.value = 'loading'
       errorRef.value = null

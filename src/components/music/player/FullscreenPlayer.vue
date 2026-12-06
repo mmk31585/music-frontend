@@ -802,6 +802,7 @@ import {
   RefreshCw,
   SkipBack,
   SkipForward,
+  X,
 } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import draggable from 'vuedraggable'

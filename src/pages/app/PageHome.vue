@@ -25,10 +25,25 @@
 </template>
 
 <script setup lang="ts">
-import AppPageContainer from '@/components/common/AppPageContainer.vue'
+import { onMounted } from 'vue'
 
-import FeaturedSection from './FeaturedSection.vue'
-import NewReleasesSection from './NewReleasesSection.vue'
-import PopularSection from './PopularSection.vue'
-import RecentlyPlayedSection from './RecentlyPlayedSection.vue'
+import AppPageContainer from '@/components/common/AppPageContainer.vue'
+import FeaturedSection from '@/components/music/home/FeaturedSection.vue'
+import NewReleasesSection from '@/components/music/home/NewReleasesSection.vue'
+import PopularSection from '@/components/music/home/PopularSection.vue'
+import RecentlyPlayedSection from '@/components/music/home/RecentlyPlayedSection.vue'
+import { useHome } from '@/composables/home/useHome'
+
+const { fetchAll, hasError, isLoading, sections } = useHome()
+
+console.log('[PageHome] mount — fetching home sections', {
+  hasError: hasError.value,
+  isLoading: isLoading.value,
+  sections: Object.keys(sections.value),
+})
+
+onMounted(() => {
+  console.log('[PageHome] onMounted — calling fetchAll()')
+  void fetchAll()
+})
 </script>

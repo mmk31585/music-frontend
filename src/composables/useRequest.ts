@@ -81,8 +81,8 @@ const UIHooks: RequestHooks = {
   async redirectToLogin(currentPath?: string) {
     await router?.push(
       currentPath
-        ? { name: 'auth.login', query: { redirect: currentPath } }
-        : { name: 'auth.login' },
+        ? { name: 'auth', query: { redirect: currentPath } }
+        : { name: 'auth' },
     )
   },
   // ---------------- Refresh token ----------------

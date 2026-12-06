@@ -8,7 +8,6 @@ import { HOME_CACHE_TTL, STALE_THRESHOLD, useHomeStore } from '@/stores/home'
 
 // Mock localStorage
 const localStorageMap = new Map<string, string>()
-const originalLocalStorage = window.localStorage
 
 beforeEach(() => {
   localStorageMap.clear()

@@ -145,7 +145,7 @@ async function onSendCode() {
 
 function onSwitchToRegister() {
   store.clearOtpFlow()
-  void router.push({ name: 'auth.register', query: { redirect: redirectTo } })
+  void router.push({ name: 'auth', query: { redirect: redirectTo } })
 }
 
 async function onVerifyCode() {
@@ -156,7 +156,7 @@ async function onVerifyCode() {
   try {
     const response = await store.verifyOTP(requestId, otpCode.value)
     if (response.isNewUser) {
-      await router.push({ name: 'auth.register' })
+      await router.push({ name: 'auth' })
       return
     }
     await router.push(redirectTo)
@@ -164,7 +164,7 @@ async function onVerifyCode() {
     const normalized = store.normalizeOtpError(error)
     if (normalized.code === 'ACCOUNT_SUSPENDED' || normalized.code === 'ACCOUNT_DISABLED') {
       await router.push({
-        name: 'auth.login',
+        name: 'auth',
         query: { redirect: redirectTo, status: normalized.code.toLowerCase() },
       })
       return

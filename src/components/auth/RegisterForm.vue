@@ -78,7 +78,7 @@ async function onSendCode() {
 
 function onSwitchToLogin() {
   store.clearOtpFlow()
-  void router.push({ name: 'auth.login', query: { redirect: redirectTo } })
+  void router.push({ name: 'auth', query: { redirect: redirectTo } })
 }
 
 async function onVerifyCode() {
@@ -100,7 +100,7 @@ async function onVerifyCode() {
     const normalized = store.normalizeOtpError(error)
     if (normalized.code === 'ACCOUNT_SUSPENDED' || normalized.code === 'ACCOUNT_DISABLED') {
       await router.push({
-        name: 'auth.login',
+        name: 'auth',
         query: { redirect: redirectTo, status: normalized.code.toLowerCase() },
       })
       return

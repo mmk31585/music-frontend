@@ -28,7 +28,7 @@ export async function checkLoginGuard(to: RouteLocationNormalized) {
       severity: 'error',
       summary: t('auth.account_blocked'),
     })
-    return { name: 'auth.login', query: { redirect: to.fullPath, status: 'blocked' } }
+    return { name: 'auth', query: { redirect: to.fullPath, status: 'blocked' } }
   }
 
   if (auth.isExpired) {
@@ -37,7 +37,7 @@ export async function checkLoginGuard(to: RouteLocationNormalized) {
       severity: 'warn',
       summary: t('auth.session_expired'),
     })
-    return { name: 'auth.login', query: { redirect: to.fullPath, status: 'expired' } }
+    return { name: 'auth', query: { redirect: to.fullPath, status: 'expired' } }
   }
 
   // Logged-in users should not visit guest pages like login/register
@@ -50,7 +50,7 @@ export async function checkLoginGuard(to: RouteLocationNormalized) {
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
     sessionStorage.setItem('auth_redirect_reason', t('auth.login_required'))
     return {
-      name: 'auth.login',
+      name: 'auth',
       query: { redirect: to.fullPath },
     }
   }

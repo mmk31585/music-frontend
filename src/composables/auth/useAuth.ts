@@ -108,7 +108,7 @@ export function useAuth() {
       // Reset player state so the next user starts clean.
       player.$reset()
       store.setAuthStatus('guest')
-      await router.push({ name: 'auth.login' })
+      await router.push({ name: 'auth' })
     }
   }
 

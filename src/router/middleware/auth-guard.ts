@@ -22,7 +22,7 @@ export async function checkAuthGuard(to: RouteLocationNormalized) {
   if (to.meta.requiresRole === 'admin') {
     if (!isAuthenticated) {
       return {
-        name: 'auth.login',
+name: 'auth',
         query: { redirect: to.fullPath },
       }
     }
@@ -56,7 +56,7 @@ export async function checkAuthGuard(to: RouteLocationNormalized) {
         return { name: 'app.home' }
       }
     } catch {
-      return { name: 'auth.login', query: { redirect: to.fullPath } }
+      return { name: 'auth', query: { redirect: to.fullPath } }
     }
   }
 

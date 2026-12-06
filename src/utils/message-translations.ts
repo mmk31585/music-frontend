@@ -23,58 +23,71 @@ const messageMap: Record<string, string> = {
   'artist updated successfully': 'هنرمند با موفقیت به‌روزرسانی شد',
 
   'club not found': 'باشگاه یافت نشد',
+  'description exceeds 400 runes': 'توضیحات بیش از ۴۰۰ نویسه است',
   'email already exists': 'این ایمیل قبلاً ثبت شده است',
+  'end_at must be in the future when publishing': 'تاریخ پایان باید در آینده باشد',
+  // ── Featured ────────────────────────────────────────────────────────
+  'featured track created': 'مورد ویژه با موفقیت ساخته شد',
+  'featured track deleted': 'مورد ویژه با موفقیت حذف شد',
+
+  'featured track not found': 'مورد ویژه یافت نشد',
+  'featured track updated': 'مورد ویژه با موفقیت به‌روزرسانی شد',
   // ── Media / Upload ────────────────────────────────────────────────
   'file not found': 'فایل یافت نشد',
   'file too large': 'حجم فایل بیش از حد مجاز است',
+
   forbidden: 'شما مجوز این کار را ندارید',
   'ingestion approved successfully': 'درخواست ورود با موفقیت تأیید شد',
-
   // ── Ingestion ─────────────────────────────────────────────────────
   'ingestion not found': 'درخواست ورود یافت نشد',
   'ingestion rejected successfully': 'درخواست ورود رد شد',
+
   // ── Generic ───────────────────────────────────────────────────────
   'internal server error': 'خطای داخلی سرور',
   'invalid credentials': 'نام کاربری یا رمز عبور اشتباه است',
-
   'invalid file type': 'نوع فایل مجاز نیست',
   // ── Validation ────────────────────────────────────────────────────
   'invalid input': 'ورودی نامعتبر است',
+
   'invalid media url': 'نشانی رسانه نامعتبر است',
   // ── Auth ──────────────────────────────────────────────────────────
   'invalid refresh token': 'دوباره وارد شوید',
-
   'invalid request body': 'درخواست نامعتبر است',
+  'invalid status': 'وضعیت نامعتبر است',
   'invalid track id': 'شناسه آهنگ نامعتبر است',
+
+  'live featured cap reached': "سقف موارد ویژه فعال به اتمام رسیده است",
   'lyrics already exist': 'متن آهنگ قبلاً برای این زبان ثبت شده است',
   'lyrics created successfully': 'متن آهنگ با موفقیت ذخیره شد',
-
   'lyrics deleted successfully': 'متن آهنگ با موفقیت حذف شد',
+
   // ── Lyrics ────────────────────────────────────────────────────────
   'lyrics not found': 'متن آهنگ یافت نشد',
   'lyrics updated successfully': 'متن آهنگ با موفقیت به‌روزرسانی شد',
   'not a member': 'شما عضو نیستید',
-  'not found': 'یافت نشد',
 
+  'not found': 'یافت نشد',
   // ── Social ────────────────────────────────────────────────────────
   'party not found': 'گوش دادن گروهی یافت نشد',
   'playlist created successfully': 'لیست پخش با موفقیت ساخته شد',
   'playlist deleted successfully': 'لیست پخش با موفقیت حذف شد',
+
   // ── Playlists ─────────────────────────────────────────────────────
   'playlist not found': 'لیست پخش یافت نشد',
-
   'playlist updated successfully': 'لیست پخش با موفقیت به‌روزرسانی شد',
+  'priority must be 0..1000': 'اولویت باید بین ۰ تا ۱۰۰۰ باشد',
   'registration disabled': 'ثبت‌نام فعلاً غیرفعال است',
   'request cancelled': 'درخواست لغو شد',
-
   'request timeout': 'زمان درخواست به پایان رسید',
   'room not found': 'اتاق یافت نشد',
+  'start_at must be before end_at': 'تاریخ شروع باید قبل از تاریخ پایان باشد',
+  'title exceeds 120 runes': 'عنوان بیش از ۱۲۰ نویسه است',
   'token expired': 'نشست شما منقضی شده است، دوباره وارد شوید',
   'too many requests': 'تعداد درخواست‌ها بیش از حد مجاز است',
-
   'track audio not found': 'فایل صوتی این آهنگ یافت نشد',
   'track created successfully': 'آهنگ با موفقیت ساخته شد',
   'track deleted successfully': 'آهنگ با موفقیت حذف شد',
+  'track is not discoverable': 'این آهنگ قابل اكتشف نیست',
   'track is private': 'این آهنگ خصوصی است',
   // ── Tracks ────────────────────────────────────────────────────────
   'track not found': 'آهنگ یافت نشد',

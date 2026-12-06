@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 export const HOME_CACHE_TTL = 5 * 60 * 1000 // 5 minutes
 export const STALE_THRESHOLD = 2 * 60 * 1000 // 2 minutes

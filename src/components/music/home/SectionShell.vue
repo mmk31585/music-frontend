@@ -43,9 +43,9 @@
 </template>
 
 <script setup lang="ts">
+import Button from 'primevue/button'
 import { computed } from 'vue'
 
-import { Button } from '@/components/common'
 import { SkeletonLoader } from '@/components/common'
 import HomeSectionHeader from '@/components/music/home/HomeSectionHeader.vue'
 

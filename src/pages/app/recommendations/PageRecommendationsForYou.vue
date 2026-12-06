@@ -56,7 +56,7 @@
           استمرار به عنوان مهمان
         </RouterLink>
         <RouterLink
-          :to="{ name: 'auth.login', query: { redirect: $route.fullPath } }"
+          :to="{ name: 'auth', query: { redirect: $route.fullPath } }"
           class="bg-spotify hover:bg-spotify-hover flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold text-black transition"
         >
           <LogIn aria-hidden="true" class="text-sm" />
