@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 
+import { useAuthApi } from '@/services/api/auth'
 import { useUserAuthStore } from '@/stores/user-auth'
 
 const WS_URL = import.meta.env.VITE_WS_URL || undefined
@@ -20,17 +21,24 @@ function wsOrigin(): string {
 let socket: null | WebSocket = null
 let reconnectTimer: null | ReturnType<typeof setTimeout> = null
 let pingTimer: null | ReturnType<typeof setInterval> = null
+let pollTimer: null | ReturnType<typeof setInterval> = null
 let messageQueue: { payload?: any; type: string }[] = []
 let intentionalClose = false
 let reconnectAttempts = 0
 const maxReconnectAttempts = 20
+// Base reconnect delay with jitter: 1s * 2^attempts, clamped to 30s, plus jitter.
+const baseReconnectDelay = 1000
+const maxReconnectDelay = 30000
+const POLL_INTERVAL = 5000 // 5s REST polling fallback
 
 const handlers = new Map<string, Set<MessageHandler>>()
 const globalHandlers = new Set<MessageHandler>()
 const subscriptions = new Set<string>()
 
 const isConnected = ref(false)
+const isPolling = ref(false)
 let unsubscribeTokenWatch: (() => void) | null = null
+let currentTicket: null | string = null
 
 // ── Event replay buffer ──
 const MAX_BUFFER_SIZE = 50
@@ -48,16 +56,24 @@ function connectInner() {
   const token = getToken()
   if (!token) return
 
+  // Resolve WS URL: if VITE_WS_URL is set use it directly, otherwise derive
+  // from API base URL. Append /realtime/ws path for ticket-based endpoint
+  // (matches backend route registered under /realtime group).
+  const base = WS_URL || `${wsOrigin()}/api/v1`
+  const wsUrl = `${base}/realtime/ws?ticket=${encodeURIComponent(currentTicket ?? '')}`
+
   try {
-    const base = WS_URL || `${wsOrigin()}/api/v1/ws`
-    socket = new WebSocket(`${base}?token=${encodeURIComponent(token)}`)
+    socket = new WebSocket(wsUrl)
   } catch {
     scheduleReconnect()
+    startPolling()
     return
   }
 
   socket.onopen = () => {
     isConnected.value = true
+    isPolling.value = false
+    stopPolling()
     reconnectAttempts = 0
     resubscribeAll()
     flushQueue()
@@ -96,6 +112,7 @@ function connectInner() {
     stopPing()
     if (!intentionalClose) {
       scheduleReconnect()
+      startPolling()
     }
   }
 
@@ -110,9 +127,25 @@ function flushQueue() {
   batch.forEach((m) => rawSend(m.type, m.payload))
 }
 
+async function getFreshTicket(): Promise<null | string> {
+  try {
+    const authApi = useAuthApi()
+    const resp = await authApi.getWsTicket()
+    return resp.ticket ?? null
+  } catch {
+    return null
+  }
+}
+
 function getToken(): null | string {
   const auth = useUserAuthStore()
   return auth.token
+}
+
+function jitteredDelay(attempt: number): number {
+  const exp = Math.min(baseReconnectDelay * Math.pow(2, attempt), maxReconnectDelay)
+  // Jitter: random 0-50% of the delay to prevent thundering herd
+  return exp + Math.floor(Math.random() * (exp * 0.5))
 }
 
 function pushToBuffer(msg: { payload?: unknown; type: string }) {
@@ -155,10 +188,20 @@ function resubscribeAll() {
 function scheduleReconnect() {
   if (reconnectTimer || reconnectAttempts >= maxReconnectAttempts) return
   reconnectAttempts++
-  const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 30000)
+  const delay = jitteredDelay(reconnectAttempts)
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null
-    connectInner()
+    // Fetch a fresh ticket before reconnecting (tickets are single-use)
+    getFreshTicket().then((ticket) => {
+      if (ticket) {
+        currentTicket = ticket
+        connectInner()
+      } else {
+        // No ticket available — stop trying
+        reconnectAttempts = maxReconnectAttempts
+        startPolling()
+      }
+    })
   }, delay)
 }
 
@@ -171,6 +214,18 @@ function startPing() {
   }, 25000)
 }
 
+function startPolling() {
+  if (pollTimer || isConnected.value) return
+  isPolling.value = true
+  pollTimer = setInterval(() => {
+    // REST polling fallback: fetch devices list as a lightweight liveness check
+    const authApi = useAuthApi()
+    authApi.listDevices().catch(() => {
+      // Silently fail — polling is best-effort
+    })
+  }, POLL_INTERVAL)
+}
+
 function stopPing() {
   if (pingTimer) {
     clearInterval(pingTimer)
@@ -178,12 +233,30 @@ function stopPing() {
   }
 }
 
+function stopPolling() {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+  isPolling.value = false
+}
+
 export const wsClient = {
   clearEventBuffer() {
     eventBuffer.length = 0
   },
 
-  connect() {
+  async connect() {
+    // Obtain a fresh single-use ticket before connecting
+    const ticket = await getFreshTicket()
+    if (!ticket) {
+      if (import.meta.env.DEV) {
+        console.warn('[WS] No ticket available — cannot connect')
+      }
+      startPolling()
+      return
+    }
+    currentTicket = ticket
     connectInner()
     this.setupTokenWatch()
   },
@@ -197,6 +270,7 @@ export const wsClient = {
   disconnect() {
     intentionalClose = true
     stopPing()
+    stopPolling()
     eventBuffer.length = 0
     if (reconnectTimer) {
       clearTimeout(reconnectTimer)
@@ -212,6 +286,7 @@ export const wsClient = {
     globalHandlers.clear()
     socket?.close()
     socket = null
+    currentTicket = null
     isConnected.value = false
   },
 
@@ -236,9 +311,15 @@ export const wsClient = {
     }
   },
 
-  reconnect() {
+  get polling() {
+    return isPolling.value
+  },
+
+  pollingRef: isPolling,
+
+  async reconnect() {
     this.disconnect()
-    this.connect()
+    await this.connect()
   },
 
   send(type: string, payload?: any) {
@@ -254,9 +335,13 @@ export const wsClient = {
     const auth = useUserAuthStore()
     let prev = auth.token
     unsubscribeTokenWatch = auth.$subscribe(() => {
-      if (auth.token && auth.token !== prev) {
+      if (!auth.token && auth.token !== prev) {
+        // Token cleared (logout) — disconnect
         prev = auth.token
-        if (intentionalClose) return
+        this.disconnect()
+      } else if (auth.token && auth.token !== prev) {
+        // Token changed (refresh) — reconnect with new ticket
+        prev = auth.token
         this.reconnect()
       }
     })
