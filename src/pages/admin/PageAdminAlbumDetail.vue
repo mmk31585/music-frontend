@@ -258,8 +258,10 @@ import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
 import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
 import AlbumFormDialog from '@/components/admin/AlbumFormDialog.vue'
 import { usePlayer } from '@/composables/player'
+import { client } from '@/composables/useRequest'
 import { buildPlaybackTrack as factoryBuildPlaybackTrack } from '@/factories/playbackTrack'
 import { useAlbumsApi } from '@/services/api/catalog/albums'
+import { AlbumApiRoutes } from '@/services/api/catalog/albums/enums'
 import { useArtistsApi } from '@/services/api/catalog/artists'
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { formatTimePersian, toPersianDigits } from '@/utils/persian'
@@ -320,7 +322,11 @@ void loadAlbum()
 
 function buildPlaybackTrack(track: Track) {
   return factoryBuildPlaybackTrack({
+    album_id: track.album_id ?? album.value?.id ?? null,
+    album_title: album.value?.title ?? null,
+    artist_id: track.artist_id ?? artist.value?.id ?? null,
     artist_name: track.artist_name || artist.value?.name || 'هنرمند ناشناس',
+    audio_url: track.audio_url ?? null,
     cover_url: track.cover_url || album.value?.cover_url || null,
     duration_seconds: track.duration_seconds ?? null,
     id: String(track.id),
@@ -374,15 +380,52 @@ async function handleEditSubmit(payload: AlbumFormPayload) {
 async function handleEnrich() {
   if (!album.value) return
   enriching.value = true
+  const prevCover = (album.value.cover_url ?? '').trim()
   try {
-    await albumsApi.adminEnrichAlbum(album.value.id)
-    toast.add({
-      detail: 'تصویر کاور از منابع خارجی دریافت شد.',
-      life: 3000,
-      severity: 'success',
-      summary: 'اطلاعات آلبوم تکمیل شد',
-    })
-    await loadAlbum()
+    const response = await client.post<{
+      cover_url?: null | string
+      data?: Album | null
+      message?: string
+      success?: boolean
+      updated?: boolean
+    }>(AlbumApiRoutes.ADMIN_ENRICH.replace(':albumId', String(album.value.id)))
+    const body = response.data ?? {}
+    const enrichedData = body.data ?? null
+    const message = body.message?.trim() ?? ''
+    const nextCover = (enrichedData?.cover_url ?? body.cover_url ?? '').trim()
+
+    const hasNewData =
+      body.updated === false
+        ? false
+        : message && /no new|not found|nothing/i.test(message)
+          ? false
+          : body.updated === true
+            ? true
+            : Boolean(nextCover && nextCover !== prevCover)
+
+    if (hasNewData) {
+      if (enrichedData) {
+        album.value = enrichedData
+        coverFailed.value = false
+      } else if (body.cover_url) {
+        album.value = { ...album.value, cover_url: body.cover_url }
+        coverFailed.value = false
+      }
+      toast.add({
+        detail: 'کاور جدید آلبوم از منابع خارجی دریافت و اعمال شد.',
+        life: 3000,
+        severity: 'success',
+        summary: 'اطلاعات آلبوم تکمیل شد',
+      })
+      await loadAlbum()
+    } else {
+      toast.add({
+        detail: message || 'تصویر کاور جدیدی برای این آلبوم یافت نشد.',
+        life: 3500,
+        severity: 'info',
+        summary: 'کاور جدیدی یافت نشد',
+      })
+    }
   } catch (err) {
     toast.add({
       detail:

@@ -230,7 +230,9 @@ import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import type { AlbumFormPayload } from '@/composables/admin/useAdminAlbums'
 import type { Album } from '@/services/api/catalog/albums'
 
+import { client } from '@/composables/useRequest'
 import { useAlbumsApi } from '@/services/api/catalog/albums'
+import { AlbumApiRoutes } from '@/services/api/catalog/albums/enums'
 import { useArtistsApi } from '@/services/api/catalog/artists'
 import { useMediaApi } from '@/services/api/media/routes'
 
@@ -363,18 +365,51 @@ function clearErrors() {
 async function handleEnrich() {
   if (!props.album?.id) return
   enriching.value = true
+  const prevCover = (form.cover_url ?? props.album.cover_url ?? '').trim()
   try {
-    await albumsApi.adminEnrichAlbum(props.album.id)
-    const refreshed = await albumsApi.getAlbum(props.album.id)
-    if (refreshed) {
-      applyAlbum(refreshed)
+    const response = await client.post<{
+      cover_url?: null | string
+      data?: Album | null
+      message?: string
+      success?: boolean
+      updated?: boolean
+    }>(AlbumApiRoutes.ADMIN_ENRICH.replace(':albumId', String(props.album.id)))
+    const body = response.data ?? {}
+    const enrichedData = body.data ?? null
+    const message = body.message?.trim() ?? ''
+    const nextCover = (enrichedData?.cover_url ?? body.cover_url ?? '').trim()
+
+    const hasNewData =
+      body.updated === false
+        ? false
+        : message && /no new|not found|nothing/i.test(message)
+          ? false
+          : body.updated === true
+            ? true
+            : Boolean(nextCover && nextCover !== prevCover)
+
+    if (hasNewData) {
+      const refreshed = await albumsApi.getAlbum(props.album.id).catch(() => enrichedData)
+      if (refreshed) {
+        applyAlbum(refreshed)
+      } else if (nextCover) {
+        form.cover_url = nextCover
+        coverFailed.value = false
+      }
+      toast.add({
+        detail: 'کاور جدید آلبوم از منابع خارجی دریافت و اعمال شد.',
+        life: 3000,
+        severity: 'success',
+        summary: 'اطلاعات آلبوم تکمیل شد',
+      })
+    } else {
+      toast.add({
+        detail: message || 'تصویر کاور جدیدی برای این آلبوم یافت نشد.',
+        life: 3500,
+        severity: 'info',
+        summary: 'کاور جدیدی یافت نشد',
+      })
     }
-    toast.add({
-      detail: 'اطلاعات و کاور آلبوم از منابع خارجی دریافت شد.',
-      life: 3000,
-      severity: 'success',
-      summary: 'اطلاعات آلبوم تکمیل شد',
-    })
   } catch {
     toast.add({
       detail: 'دریافت اطلاعات آلبوم ممکن نشد. اتصال به سرویس خارجی را بررسی کنید.',

@@ -11,10 +11,12 @@ import Textarea from 'primevue/textarea'
 import { useToast } from 'primevue/usetoast'
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 
+import { client } from '@/composables/useRequest'
 import { useArtistsApi } from '@/services/api/catalog/artists'
-import { useTracksApi } from '@/services/api/catalog/tracks'
+import { type TrackStatus, useTracksApi } from '@/services/api/catalog/tracks'
 import { useLyricsApi } from '@/services/api/lyrics'
-import { usePlayerApi } from '@/services/api/player'
+import { LyricsApiRoutes } from '@/services/api/lyrics/enums'
+import { useUserAuthStore } from '@/stores/user-auth'
 import { formatTimePersian } from '@/utils/persian'
 
 let _parseBlob: null | typeof import('music-metadata-browser').parseBlob = null
@@ -43,6 +45,7 @@ export type TrackFormPayload = {
   lyrics_language: null | string
   lyrics_type: 'plain' | 'synced'
   release_date: null | string
+  status?: TrackStatus
   title: string
 
   track_number: null | number
@@ -97,6 +100,7 @@ type ExistingTrack = Partial<{
     position?: number
     role?: string
   }>
+  audio_media_id: null | string
   audio_url: null | string
   composer: null | string
   cover_url: null | string
@@ -122,6 +126,7 @@ type ExistingTrack = Partial<{
   lyrics_language: null | string
   lyrics_type: 'plain' | 'synced'
   release_date: null | string
+  status: TrackStatus
   title: string
 
   track_number: null | number
@@ -228,6 +233,7 @@ const form = reactive({
   lyrics_language: 'fa' as null | string,
   lyrics_type: 'plain' as 'plain' | 'synced',
   release_date: '' as null | string,
+  status: 'draft' as TrackStatus,
   title: '',
 
   track_number: null as null | number,
@@ -259,6 +265,7 @@ const coverFailed = ref(false)
 const metadataLoading = ref(false)
 const metadataError = ref('')
 const uploadingFiles = ref(false)
+const fetchingCover = ref(false)
 const formSubmitted = ref(false)
 const aiGenerating = ref(false)
 let aiPollTimer: null | ReturnType<typeof setInterval> = null
@@ -269,7 +276,7 @@ const toast = useToast()
 const lyricsApi = useLyricsApi()
 const artistsApi = useArtistsApi()
 const tracksApi = useTracksApi()
-const playerApi = usePlayerApi()
+const authStore = useUserAuthStore()
 
 const detectedArtistNames = ref<string[]>([])
 const detectedAlbumName = ref('')
@@ -301,10 +308,32 @@ const creditRoleOptions = [
   { label: 'ناشر', value: 'publisher' },
 ]
 
+const lyricsLanguageOptions = [
+  { label: 'فارسی (fa)', value: 'fa' },
+  { label: 'انگلیسی (en)', value: 'en' },
+  { label: 'عربی (ar)', value: 'ar' },
+  { label: 'ترکی (tr)', value: 'tr' },
+]
+
 const lyricsTypeOptions = [
   { label: 'متن ساده', value: 'plain' },
   { label: 'همگام‌شده (LRC)', value: 'synced' },
 ]
+
+const statusOptions: Array<{ label: string; value: TrackStatus }> = [
+  { label: 'پیش‌نویس', value: 'draft' },
+  { label: 'نیاز به بررسی', value: 'needs_review' },
+  { label: 'تأیید شده', value: 'approved' },
+  { label: 'منتشر شده', value: 'published' },
+]
+
+const effectiveLyricsLanguageOptions = computed(() => {
+  const current = form.lyrics_language?.trim()
+  if (!current || lyricsLanguageOptions.some((o) => o.value === current)) {
+    return lyricsLanguageOptions
+  }
+  return [...lyricsLanguageOptions, { label: current, value: current }]
+})
 
 const selectedAlbum = computed(() => optionFromModel(albumModel.value))
 const selectedAlbumArtist = computed(() => optionFromModel(albumArtistModel.value))
@@ -332,7 +361,16 @@ const unresolvedAlbumArtistName = computed(() => {
 })
 
 const unresolvedPrimaryArtistNames = computed(() => {
-  return detectedArtistNames.value.filter((name) => !findOptionByName(props.artistsOptions, name))
+  const selectedNames = new Set(
+    [...primaryArtistModels.value, ...featuredArtistModels.value].map((artist) =>
+      normalizeForSearch(artist.name),
+    ),
+  )
+  return detectedArtistNames.value.filter(
+    (name) =>
+      !findOptionByName(props.artistsOptions, name) &&
+      !selectedNames.has(normalizeForSearch(name)),
+  )
 })
 
 watch(coverPreviewUrl, () => {
@@ -439,11 +477,10 @@ async function autoFillFromAudioFile(file: File) {
     }
     if (metadata.artists?.length) {
       detectedArtistNames.value = metadata.artists
-      const matched = toOptionsByNames(props.artistsOptions, metadata.artists)
-      if (matched.length) {
-        primaryArtistModels.value = [matched[0]!]
-        featuredArtistModels.value = matched.slice(1)
-      }
+      const [primaryName, ...featuredNames] = metadata.artists
+      const matchedPrimary = findOptionByName(props.artistsOptions, primaryName)
+      primaryArtistModels.value = matchedPrimary ? [matchedPrimary] : []
+      featuredArtistModels.value = toOptionsByNames(props.artistsOptions, featuredNames)
     }
     if (metadata.album) {
       detectedAlbumName.value = metadata.album
@@ -506,31 +543,113 @@ function closeDialog() {
   internalVisible.value = false
 }
 
-async function fetchCoverFromiTunes() {
+async function fetchCoverFromiTunes(): Promise<boolean> {
   const trackName = form.title?.trim()
   const artistName = primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || ''
   const albumName = getModelText(albumModel.value) || detectedAlbumName.value || ''
-  if (!trackName || !artistName || !albumName) return
+  if (!trackName && !artistName) return false
 
   try {
     const terms = [artistName, albumName || trackName].filter(Boolean).join(' ')
     const url = `https://itunes.apple.com/search?term=${encodeURIComponent(terms)}&entity=song&limit=5`
     const resp = await fetch(url, { headers: { Accept: 'application/json' } })
-    if (!resp.ok) return
+    if (!resp.ok) return false
 
     const data: iTunesResponse = await resp.json()
     const result = data.results?.[0]
-    if (!result?.artworkUrl100) return
+    if (!result?.artworkUrl100) return false
 
     const coverUrl = result.artworkUrl100.replace('/100x100bb.', '/600x600bb.')
+    form.coverFile = null
     form.cover_url = coverUrl
     if (coverPreviewUrl.value?.startsWith('blob:')) {
       URL.revokeObjectURL(coverPreviewUrl.value)
     }
     coverPreviewUrl.value = coverUrl
     coverFailed.value = false
+    return true
   } catch {
-    // Silent fail — cover fetch is best-effort
+    return false
+  }
+}
+
+async function handleFetchCover() {
+  if (props.track?.id) {
+    fetchingCover.value = true
+    try {
+      const data = (await tracksApi.adminEnrichTrack(props.track.id, 'cover')) as {
+        cover_url?: null | string
+        suggestions?: Array<{ field?: string; value?: unknown }>
+      } | null
+      const suggestionCover = data?.suggestions?.find(
+        (s) =>
+          (s.field === 'album_cover_url' || s.field === 'album_cover_url_lastfm') &&
+          typeof s.value === 'string' &&
+          s.value.trim().length > 0,
+      )?.value as string | undefined
+      const coverUrl = data?.cover_url?.trim() || suggestionCover?.trim() || ''
+
+      if (coverUrl && coverUrl !== (coverPreviewUrl.value?.trim() || '')) {
+        form.coverFile = null
+        form.cover_url = coverUrl
+        if (coverPreviewUrl.value?.startsWith('blob:')) {
+          URL.revokeObjectURL(coverPreviewUrl.value)
+        }
+        coverPreviewUrl.value = coverUrl
+        coverFailed.value = false
+        toast.add({
+          detail: 'تصویر کاور از اینترنت دریافت و روی فرم اعمال شد.',
+          life: 3000,
+          severity: 'success',
+          summary: 'کاور آهنگ دریافت شد',
+        })
+      } else {
+        toast.add({
+          detail: 'تصویر کاور جدیدی در منابع خارجی برای این آهنگ یافت نشد.',
+          life: 3500,
+          severity: 'info',
+          summary: 'کاور جدیدی یافت نشد',
+        })
+      }
+    } catch (err) {
+      toast.add({
+        detail: err instanceof Error ? err.message : 'دریافت کاور ممکن نشد.',
+        life: 3500,
+        severity: 'error',
+        summary: 'دریافت کاور ناموفق بود',
+      })
+    } finally {
+      fetchingCover.value = false
+    }
+    return
+  }
+
+  const trackName = form.title?.trim()
+  if (!trackName) {
+    toast.add({ life: 2500, severity: 'warn', summary: 'ابتدا عنوان آهنگ را وارد کنید.' })
+    return
+  }
+
+  fetchingCover.value = true
+  try {
+    const found = await fetchCoverFromiTunes()
+    if (found) {
+      toast.add({
+        detail: 'تصویر کاور از iTunes دریافت و روی فرم اعمال شد.',
+        life: 3000,
+        severity: 'success',
+        summary: 'کاور آهنگ دریافت شد',
+      })
+    } else {
+      toast.add({
+        detail: 'تصویر کاوری در iTunes برای این آهنگ یافت نشد.',
+        life: 3500,
+        severity: 'info',
+        summary: 'کاور جدیدی یافت نشد',
+      })
+    }
+  } finally {
+    fetchingCover.value = false
   }
 }
 
@@ -543,6 +662,17 @@ async function fetchLRCLyrics() {
   }
 
   metadataLoading.value = true
+
+  // Prefer backend pipeline when editing an existing track
+  if (props.track?.id) {
+    try {
+      await fetchLyricsViaPipeline(trackName)
+    } finally {
+      metadataLoading.value = false
+    }
+    return
+  }
+
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), LYRICS_TIMEOUT_MS)
 
@@ -618,10 +748,6 @@ async function fetchLRCLyrics() {
           detectedArtistNames.value = [data.artistName]
         }
       }
-
-      if (!coverPreviewUrl.value && !form.coverFile) {
-        void fetchCoverFromiTunes()
-      }
       return
     }
 
@@ -671,16 +797,40 @@ async function fetchLyricsViaPipeline(trackName: string) {
     return
   }
 
-  try {
-    const result = await lyricsApi.fetchOrGenerateLyrics(trackId)
+  const language = form.lyrics_language?.trim() || 'fa'
 
-    if ((result?.source === 'lrclib' || result?.source === 'openrouter') && result?.data?.content) {
-      await fillLyricsFromResult(
-        result.data.content,
-        result.data.type === 'lrc' || result.data.type === 'synced' ? 'synced' : 'plain',
-        trackName,
-      )
-      return
+  try {
+    const response = await client.post<{
+      data?: { content?: null | string; language?: null | string; type?: null | string }
+      job_id?: string
+      message?: string
+      source: 'ai' | 'lrclib' | 'none' | 'openrouter'
+      success: boolean
+      track_id?: string
+    }>(LyricsApiRoutes.ADMIN_FETCH_OR_GENERATE.replace(':trackId', String(trackId)), { language })
+    const result = response.data
+
+    if (result?.source === 'lrclib' || result?.source === 'openrouter') {
+      const content = result?.data?.content
+      if (content) {
+        form.lyrics_language = result.data?.language?.trim() || language
+        await fillLyricsFromResult(
+          content,
+          result.data?.type === 'lrc' || result.data?.type === 'synced' ? 'synced' : 'plain',
+          trackName,
+        )
+        return
+      }
+      const fetched = await lyricsApi.getTrackLyrics(trackId, language, { silent: true })
+      if (fetched?.content) {
+        form.lyrics_language = fetched.language?.trim() || language
+        await fillLyricsFromResult(
+          fetched.content,
+          fetched.type === 'lrc' || fetched.type === 'synced' ? 'synced' : 'plain',
+          trackName,
+        )
+        return
+      }
     }
 
     if (result?.source === 'ai' && result?.job_id) {
@@ -705,10 +855,16 @@ async function fetchLyricsViaPipeline(trackName: string) {
           if (statusResult?.status === 'completed') {
             stopAiPolling()
             aiGenerating.value = false
-            const lyricsResult = await lyricsApi.getTrackLyrics(trackId, undefined, {
+            let lyricsResult = await lyricsApi.getTrackLyrics(trackId, language, {
               silent: true,
             })
+            if (!lyricsResult?.content) {
+              lyricsResult = await lyricsApi.getTrackLyrics(trackId, undefined, {
+                silent: true,
+              })
+            }
             if (lyricsResult?.content) {
+              form.lyrics_language = lyricsResult.language?.trim() || language
               await fillLyricsFromResult(
                 lyricsResult.content,
                 lyricsResult.type === 'lrc' || lyricsResult.type === 'synced' ? 'synced' : 'plain',
@@ -810,7 +966,7 @@ function hydrateFromTrack(track: ExistingTrack) {
   form.composer = track.composer ?? ''
 
   form.lyrics = track.lyrics ?? ''
-  form.lyrics_language = track.lyrics_language ?? 'fa'
+  form.lyrics_language = track.lyrics_language?.trim() || 'fa'
   form.lyrics_type = track.lyrics_type ?? 'plain'
 
   form.explicit = Boolean(track.explicit)
@@ -818,6 +974,7 @@ function hydrateFromTrack(track: ExistingTrack) {
   form.language = track.language ?? ''
   form.release_date = track.release_date ?? ''
   form.label = track.label ?? ''
+  form.status = track.status ?? 'draft'
 
   albumModel.value = findOptionById(props.albumsOptions, track.album_id ?? null)
   albumArtistModel.value = findOptionById(props.artistsOptions, track.album_artist_id ?? null)
@@ -898,8 +1055,18 @@ function hydrateFromTrack(track: ExistingTrack) {
       .filter((item) => item.artist)
   })
 
-  if (track.id) {
-    audioPreviewUrl.value = playerApi.getTrackStreamUrl(String(track.id))
+  if (track.id && (track.audio_url || track.audio_media_id)) {
+    const apiBase = String(import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
+    const streamUrl = `${apiBase}/admin/player/tracks/${encodeURIComponent(String(track.id))}/stream`
+    const token = authStore.token
+    audioPreviewUrl.value = token
+      ? `${streamUrl}?token=${encodeURIComponent(token)}`
+      : (track.audio_url ?? streamUrl)
+    audioPreviewCurrent.value = 0
+    audioPreviewDuration.value = 0
+    audioPreviewPlaying.value = false
+  } else if (track.audio_url) {
+    audioPreviewUrl.value = track.audio_url
     audioPreviewCurrent.value = 0
     audioPreviewDuration.value = 0
     audioPreviewPlaying.value = false
@@ -1170,6 +1337,7 @@ function resetForm() {
   form.language = ''
   form.release_date = ''
   form.label = ''
+  form.status = 'draft'
   form.uploadedAudioPreviewUrl = null
 
   primaryArtistModels.value = []
@@ -1184,6 +1352,7 @@ function resetForm() {
   coverFailed.value = false
   metadataLoading.value = false
   metadataError.value = ''
+  fetchingCover.value = false
   formSubmitted.value = false
 
   detectedArtistNames.value = []
@@ -1342,14 +1511,36 @@ function seekAudioPreview(event: Event) {
   }
 }
 
-function splitArtists(value?: null | string) {
+function splitArtists(value?: null | string): string[] {
   if (!value) return []
-  return value
-    .replace(/\s+\((feat\.?|ft\.?|featuring)\s+/gi, ' feat. ')
-    .replace(/\)$/g, '')
-    .split(/\s+(?:feat\.?|ft\.?|featuring)\s+|,|&|;|\/|\+/gi)
-    .map((item) => item.trim())
+  const unwrapped = value
+    .replace(
+      /\(\s*(?:feat\.?|ft\.?|featuring|فیت|با\s+همراهی|همراه\s+با|با\s+حضور)\s+([^)]+)\)/gi,
+      ' feat. $1 ',
+    )
+    .replace(
+      /\[\s*(?:feat\.?|ft\.?|featuring|فیت|با\s+همراهی|همراه\s+با|با\s+حضور)\s+([^\]]+)\]/gi,
+      ' feat. $1 ',
+    )
+
+  const parts = unwrapped
+    .split(
+      /\s+(?:feat\.?|ft\.?|featuring|با\s+همراهی|همراه\s+با|با\s+حضور|فیت|و|and|x)\s+|[,،&;/+]/gi,
+    )
+    .map((item) =>
+      item
+        .replace(/^(?:feat\.?|ft\.?|featuring|با\s+همراهی|همراه\s+با|با\s+حضور|فیت)\s+/gi, '')
+        .trim(),
+    )
     .filter(Boolean)
+
+  const seen = new Set<string>()
+  return parts.filter((name) => {
+    const key = normalizeForSearch(name)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 function splitGenres(values?: null | string | string[]): string[] {
@@ -1442,9 +1633,10 @@ async function submitForm() {
     language: form.language?.trim() || null,
 
     lyrics: form.lyrics?.trim() || null,
-    lyrics_language: form.lyrics_language?.trim() || null,
+    lyrics_language: form.lyrics_language?.trim() || 'fa',
     lyrics_type: form.lyrics_type ?? 'plain',
     release_date: form.release_date?.trim() || null,
+    status: form.status,
     title,
 
     track_number: form.track_number,
@@ -1523,7 +1715,7 @@ function toCatalogOption(artist: ArtistRaw): CatalogOption | null {
 
 function toggleAudioPreview() {
   const audio = audioPreviewRef.value
-  const previewUrl = audioPreviewUrl.value || form.uploadedAudioPreviewUrl
+  const previewUrl = form.uploadedAudioPreviewUrl || audioPreviewUrl.value
   if (!audio || !previewUrl) return
 
   if (audio.paused) {
@@ -1662,7 +1854,7 @@ function uniqCredits(items: CreditPayload[]) {
 
             <audio
               ref="audioPreviewRef"
-              :src="audioPreviewUrl ?? form.uploadedAudioPreviewUrl ?? undefined"
+              :src="form.uploadedAudioPreviewUrl ?? audioPreviewUrl ?? undefined"
               preload="metadata"
               hidden
               @timeupdate="onAudioPreviewTimeUpdate"
@@ -1707,6 +1899,17 @@ function uniqCredits(items: CreditPayload[]) {
                 outlined
                 class="border-border-subtle! bg-surface-hover! text-primary! hover:bg-surface-active! min-h-11! rounded-xl!"
                 @click="triggerCoverInput"
+              />
+
+              <Button
+                type="button"
+                icon="pi pi-cloud-download"
+                label="دریافت کاور از اینترنت"
+                aria-label="دریافت کاور از اینترنت"
+                outlined
+                :loading="fetchingCover"
+                class="border-border-subtle! bg-surface-hover! text-accent! hover:bg-surface-active! min-h-11! rounded-xl!"
+                @click="handleFetchCover"
               />
 
               <Button
@@ -1784,7 +1987,10 @@ function uniqCredits(items: CreditPayload[]) {
             </small>
 
             <div
-              v-if="detectedArtistNames.length && !primaryArtistModels.length"
+              v-if="
+                (detectedArtistNames.length && !primaryArtistModels.length) ||
+                unresolvedPrimaryArtistNames.length
+              "
               class="mt-1.5 flex flex-wrap items-center gap-2"
             >
               <span class="text-warning text-xs">
@@ -2052,11 +2258,30 @@ function uniqCredits(items: CreditPayload[]) {
           </div>
         </div>
 
-        <div class="flex min-h-11 items-center gap-2.5">
-          <Checkbox v-model="form.explicit" binary input-id="track-explicit-checkbox" />
-          <label for="track-explicit-checkbox" class="text-secondary cursor-pointer text-sm">
-            دارای محتوای صریح (Explicit)
-          </label>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label for="track-status-select" class="text-secondary mb-1.5 block text-xs font-medium">
+              وضعیت انتشار
+            </label>
+            <Select
+              input-id="track-status-select"
+              v-model="form.status"
+              :options="statusOptions"
+              option-label="label"
+              option-value="value"
+              class="border-border-subtle! bg-surface-hover! text-primary! min-h-11! w-full! rounded-xl!"
+              panel-class="bg-surface-popover! border-border-strong!"
+            />
+          </div>
+
+          <div class="flex min-h-11 items-end pb-1.5">
+            <div class="flex items-center gap-2.5">
+              <Checkbox v-model="form.explicit" binary input-id="track-explicit-checkbox" />
+              <label for="track-explicit-checkbox" class="text-secondary cursor-pointer text-sm">
+                دارای محتوای صریح (Explicit)
+              </label>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -2147,12 +2372,14 @@ function uniqCredits(items: CreditPayload[]) {
             <label for="track-lyrics-lang" class="text-secondary mb-1.5 block text-xs font-medium">
               زبان متن آهنگ
             </label>
-            <InputText
-              id="track-lyrics-lang"
+            <Select
+              input-id="track-lyrics-lang"
               v-model="form.lyrics_language"
-              dir="ltr"
-              placeholder="fa"
-              class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! min-h-11! w-full! rounded-xl! text-start!"
+              :options="effectiveLyricsLanguageOptions"
+              option-label="label"
+              option-value="value"
+              class="border-border-subtle! bg-surface-hover! text-primary! min-h-11! w-full! rounded-xl!"
+              panel-class="bg-surface-popover! border-border-strong!"
             />
           </div>
 

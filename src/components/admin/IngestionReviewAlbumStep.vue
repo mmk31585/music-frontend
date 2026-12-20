@@ -131,17 +131,18 @@
       <Button
         :disabled="ctx.enriching.value"
         :loading="ctx.enrichingAlbum.value"
-        aria-label="دریافت اطلاعات آلبوم از تگ‌های فایل"
+        aria-label="دریافت اطلاعات آلبوم از اینترنت"
         class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
         icon="pi pi-cloud-download"
-        label="دریافت اطلاعات آلبوم"
+        label="دریافت اطلاعات از اینترنت"
         outlined
         severity="secondary"
         size="small"
         @click="ctx.fetchSection('album')"
       />
       <p class="text-tertiary mt-1.5 text-xs">
-        بارگذاری اطلاعات آلبوم از متادیتای توکار فایل صوتی (تگ‌های <span dir="ltr">ID3</span>).
+        دریافت کاور و اطلاعات آلبوم از <span dir="ltr">MusicBrainz</span>،
+        <span dir="ltr">Last.fm</span> و <span dir="ltr">Spotify</span>.
       </p>
     </div>
 
@@ -168,8 +169,22 @@
           <LinkIcon aria-hidden="true" class="me-1.5 h-4 w-4" />
           <span>استفاده از موجود</span>
         </Button>
+        <Button
+          :outlined="ctx.finalMetadata.album.action !== 'skip'"
+          :severity="ctx.finalMetadata.album.action === 'skip' ? 'primary' : 'secondary'"
+          class="min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
+          size="small"
+          @click="setAlbumAction('skip')"
+        >
+          <Ban aria-hidden="true" class="me-1.5 h-4 w-4" />
+          <span>بدون آلبوم (تک‌آهنگ)</span>
+        </Button>
       </div>
     </div>
+
+    <Message v-if="ctx.finalMetadata.album.action === 'skip'" :closable="false" class="mb-6" severity="info">
+      این قطعه بدون آلبوم و به‌عنوان تک‌آهنگ منتشر می‌شود.
+    </Message>
 
     <div v-if="ctx.finalMetadata.album.action === 'link'" class="mb-6">
       <label class="text-tertiary mb-2 block text-xs font-medium" for="album-search-input">
@@ -230,7 +245,10 @@
       </p>
     </div>
 
-    <div class="glass-panel border-border-subtle space-y-4 rounded-2xl border p-4 sm:p-5">
+    <div
+      v-if="ctx.finalMetadata.album.action !== 'skip'"
+      class="glass-panel border-border-subtle space-y-4 rounded-2xl border p-4 sm:p-5"
+    >
       <div class="grid gap-4 md:grid-cols-2">
         <div>
           <label
@@ -348,7 +366,7 @@
 </template>
 
 <script setup lang="ts">
-import { Bot, CheckCircle, Image, Link as LinkIcon, Music2, Plus, Search, Star, Upload } from 'lucide-vue-next'
+import { Ban, Bot, CheckCircle, Image, Link as LinkIcon, Music2, Plus, Search, Star, Upload } from 'lucide-vue-next'
 import { computed } from 'vue'
 
 import { useIngestionReviewContext } from '@/composables/useIngestionReviewContext'
@@ -393,9 +411,9 @@ function selectCover(url: null | string) {
   ctx.hasUnsavedChanges.value = true
 }
 
-function setAlbumAction(action: 'create' | 'link') {
+function setAlbumAction(action: 'create' | 'link' | 'skip') {
   ctx.finalMetadata.album.action = action
-  if (action === 'create') {
+  if (action !== 'link') {
     ctx.finalMetadata.album.existingId = undefined
   }
   ctx.hasUnsavedChanges.value = true

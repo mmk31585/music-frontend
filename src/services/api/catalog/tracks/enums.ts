@@ -6,6 +6,7 @@ export enum TrackApiRoutes {
   ADMIN_ENRICH_ALL = '/admin/catalog/tracks/enrich-all',
   // Admin routes (same URLs, different HTTP methods)
   ADMIN_LIST = '/admin/catalog/tracks',
+  ADMIN_PUBLISH = '/admin/catalog/tracks/:trackId/publish',
 
   ADMIN_REPLACE_ARTISTS = '/admin/catalog/tracks/:trackId/artists',
   ADMIN_REPLACE_CREDITS = '/admin/catalog/tracks/:trackId/credits',

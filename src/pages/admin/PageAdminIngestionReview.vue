@@ -330,6 +330,7 @@ const finalMetadata = reactive<SaveFinalMetadataRequest>({
     durationSeconds: 0,
     explicit: false,
     genre: '',
+    language: 'fa',
     lyrics: '',
     spotifyPreviewUrl: '',
     title: '',
@@ -408,9 +409,13 @@ const albumSearching = ref(false)
 let artistSearchTimer: null | ReturnType<typeof setTimeout> = null
 let albumSearchTimer: null | ReturnType<typeof setTimeout> = null
 
+const albumValid = computed(
+  () => finalMetadata.album.action === 'skip' || finalMetadata.album.title.trim().length > 0,
+)
+
 const canProceed = computed(() => {
   if (step.value === 0) return (finalMetadata.artists[0]?.name?.trim().length ?? 0) > 0
-  if (step.value === 1) return finalMetadata.album.title.trim().length > 0
+  if (step.value === 1) return albumValid.value
   if (step.value === 2) return finalMetadata.track.title.trim().length > 0
   return true
 })
@@ -422,7 +427,7 @@ const extractedAlbum = computed(() => draftDetail.value?.extractedMetadata?.albu
 const isValid = computed(() => {
   return (
     (finalMetadata.artists[0]?.name?.trim().length ?? 0) > 0 &&
-    finalMetadata.album.title.trim().length > 0 &&
+    albumValid.value &&
     finalMetadata.track.title.trim().length > 0
   )
 })
@@ -442,9 +447,16 @@ function addFeaturedArtist() {
   hasUnsavedChanges.value = true
 }
 
+const PERSIAN_SCRIPT_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/
+
+function detectDefaultLyricsLanguage(...samples: (string | undefined)[]): 'en' | 'fa' {
+  return samples.some((s) => (s ? PERSIAN_SCRIPT_RE.test(s) : false)) ? 'fa' : 'en'
+}
+
 function applyEnrichmentToEmptyFields() {
   const mb = enrichment.value?.musicbrainz
   const lfm = enrichment.value?.lastfm
+  const lrc = enrichment.value?.lrclib
   const spot = enrichment.value?.spotify
   const ml = enrichment.value?.ml
   const sug = enrichment.value?.suggestions || []
@@ -467,8 +479,12 @@ function applyEnrichmentToEmptyFields() {
   if (!finalMetadata.album.musicbrainzReleaseId && mb?.albumMbid) {
     finalMetadata.album.musicbrainzReleaseId = mb.albumMbid
   }
-  if (!finalMetadata.track.lyrics && ml?.lyrics) {
-    finalMetadata.track.lyrics = ml.lyrics
+  if (!finalMetadata.track.lyrics) {
+    const candidateLyrics =
+      ml?.lyrics || lrc?.syncedLyrics || lrc?.plainLyrics || sugMap.get('lyrics') || ''
+    if (candidateLyrics) {
+      finalMetadata.track.lyrics = candidateLyrics
+    }
   }
 }
 
@@ -542,33 +558,42 @@ function debouncedArtistSearch() {
   }, 300)
 }
 
-function fetchSection(section: 'album' | 'artist' | 'track') {
-  const tags = draftDetail.value?.extractedMetadata
-  if (!tags) return
+function clearSectionEnriching() {
+  enrichingArtist.value = false
+  enrichingAlbum.value = false
+  enrichingTrack.value = false
+}
 
-  if (section === 'artist' && tags.artist) {
-    const parsedArtists = parseFeatArtists(tags.artist)
-    if (parsedArtists.length > 0) {
-      finalMetadata.artists = parsedArtists.map((name, i) => ({
-        action: 'create' as const,
-        bio: finalMetadata.artists[i]?.bio || '',
-        country: finalMetadata.artists[i]?.country || '',
-        imageUrl: finalMetadata.artists[i]?.imageUrl || '',
-        musicbrainzMbid: finalMetadata.artists[i]?.musicbrainzMbid || '',
-        name,
-      }))
+function sectionEnrichScope(section: 'album' | 'artist' | 'track'): string[] {
+  if (section === 'artist') return ['artist']
+  if (section === 'album') return ['cover']
+  return ['lyrics', 'cover']
+}
+
+async function fetchSection(section: 'album' | 'artist' | 'track') {
+  if (enriching.value) return
+  enriching.value = true
+  enrichmentComplete.value = false
+  enrichingArtist.value = section === 'artist'
+  enrichingAlbum.value = section === 'album'
+  enrichingTrack.value = section === 'track'
+  try {
+    await ingestionApi.enrichDraft(draftId, sectionEnrichScope(section))
+    if (draftDetail.value) {
+      draftDetail.value = { ...draftDetail.value, status: 'enriching' }
     }
+    pollEnrichment()
+  } catch (err) {
+    console.error(`Section enrichment failed (${section}):`, err)
+    enriching.value = false
+    clearSectionEnriching()
+    toast.add({
+      detail: 'دریافت اطلاعات از اینترنت با خطا مواجه شد. لطفاً دوباره تلاش کنید.',
+      life: 4000,
+      severity: 'error',
+      summary: 'خطا در دریافت اطلاعات',
+    })
   }
-  if (section === 'album') {
-    if (tags.album) finalMetadata.album.title = tags.album
-    if (tags.year) finalMetadata.album.releaseYear = toPositiveInt(tags.year)
-  }
-  if (section === 'track') {
-    if (tags.title) finalMetadata.track.title = tags.title
-    if (tags.lyrics) finalMetadata.track.lyrics = tags.lyrics
-    if (tags.trackNumber) finalMetadata.track.trackNumber = toPositiveInt(tags.trackNumber)
-  }
-  hasUnsavedChanges.value = true
 }
 
 function findSuggestion(field: string): EnrichedSuggestion | undefined {
@@ -675,22 +700,63 @@ function onEnrichmentComplete(detail: DraftDetailResponse) {
   })
 }
 
-/** Parse "feat." / "ft." patterns from a raw artist string */
+/** Parse collaboration patterns and separators from a raw artist string */
 function parseFeatArtists(rawArtist: string): string[] {
   if (!rawArtist) return []
-  const parts = rawArtist.split(/\s+(?:feat\.|ft\.|featuring|Feat\.|Ft\.|Featuring)\s+/i)
-  const mainArtist = parts[0]?.trim()
-  if (!mainArtist) return []
-  const result = [mainArtist]
-  if (parts.length > 1) {
-    const featPart = parts.slice(1).join(', ')
-    const featArtists = featPart
-      .split(/\s*[,&]\s*|\s+and\s+/i)
-      .map((s) => s.trim())
-      .filter(Boolean)
-    result.push(...featArtists)
+  const normalized = rawArtist.replace(
+    /\s*[[(]\s*(?:feat\.?|ft\.?|featuring|فیت|با\s+همراهی|همراه\s+با|با\s+حضور)\s+([^\])]+)[\])]/gi,
+    ', $1',
+  )
+  const parts = normalized
+    .split(
+      /\s+(?:feat\.|ft\.)\s*|\s+(?:feat|ft|featuring|فیت|با\s+همراهی|همراه\s+با|با\s+حضور|and|x|×|و)\s+|\s*[,،&;/+]\s*/i,
+    )
+    .map((s) => s.trim())
+    .filter(Boolean)
+
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const part of parts) {
+    const key = part.toLowerCase()
+    if (!seen.has(key)) {
+      seen.add(key)
+      result.push(part)
+    }
   }
   return result
+}
+
+function resolveArtists(extractedArtists: string[] | undefined, rawArtist: string): string[] {
+  if (Array.isArray(extractedArtists) && extractedArtists.length > 0) {
+    const seen = new Set<string>()
+    const result: string[] = []
+    for (const entry of extractedArtists) {
+      const trimmed = entry.trim()
+      if (!trimmed) continue
+      const key = trimmed.toLowerCase()
+      if (!seen.has(key)) {
+        seen.add(key)
+        result.push(trimmed)
+      }
+    }
+    if (result.length > 0) return result
+  }
+  return parseFeatArtists(rawArtist)
+}
+
+function parseSavedFinalMetadata(raw: unknown): Partial<SaveFinalMetadataRequest> | null {
+  if (!raw) return null
+  if (typeof raw === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(raw)
+      return typeof parsed === 'object' && parsed !== null
+        ? (parsed as Partial<SaveFinalMetadataRequest>)
+        : null
+    } catch {
+      return null
+    }
+  }
+  return typeof raw === 'object' ? (raw as Partial<SaveFinalMetadataRequest>) : null
 }
 
 function pollEnrichment() {
@@ -719,14 +785,55 @@ function prefillForm(detail: DraftDetailResponse) {
   const sug = enrichment.value?.suggestions || []
   const mb = enrichment.value?.musicbrainz
   const lfm = enrichment.value?.lastfm
+  const lrc = enrichment.value?.lrclib
   const spot = enrichment.value?.spotify
   const ml = enrichment.value?.ml
 
   const sugMap = buildSuggestionMap(sug)
 
-  // ── Artists (multi-artist with feat. support, always at least 1 primary artist) ──
+  // Hydrate previously saved final metadata for accepted/approved drafts so reopening preserves edits.
+  const isAccepted = detail.status === 'accepted' || detail.status === 'approved'
+  const saved = isAccepted ? parseSavedFinalMetadata(detail.finalMetadata) : null
+  if (saved?.artists && saved.artists.length > 0 && saved.album && saved.track) {
+    finalMetadata.artists = saved.artists.map((a) => ({
+      action: a.action || 'create',
+      bio: a.bio || '',
+      country: a.country || '',
+      existingId: a.existingId || undefined,
+      imageUrl: a.imageUrl || '',
+      musicbrainzMbid: a.musicbrainzMbid || '',
+      name: a.name || '',
+    }))
+    finalMetadata.album.action = saved.album.action || 'create'
+    finalMetadata.album.coverUrl = saved.album.coverUrl || ''
+    finalMetadata.album.existingId = saved.album.existingId || undefined
+    finalMetadata.album.genre = saved.album.genre || ''
+    finalMetadata.album.musicbrainzReleaseId = saved.album.musicbrainzReleaseId || ''
+    finalMetadata.album.releaseYear = toPositiveInt(saved.album.releaseYear)
+    finalMetadata.album.title = saved.album.title || ''
+    finalMetadata.track.coverUrl = saved.track.coverUrl || ''
+    finalMetadata.track.durationSeconds = Math.round(
+      saved.track.durationSeconds || detail.durationSeconds || tags?.duration || 0,
+    )
+    finalMetadata.track.explicit = Boolean(saved.track.explicit)
+    finalMetadata.track.genre = saved.track.genre || ''
+    finalMetadata.track.lyrics = saved.track.lyrics || ''
+    finalMetadata.track.spotifyPreviewUrl = saved.track.spotifyPreviewUrl || ''
+    finalMetadata.track.title = saved.track.title || ''
+    finalMetadata.track.trackNumber = toPositiveInt(saved.track.trackNumber)
+    finalMetadata.track.language =
+      saved.track.language ||
+      detectDefaultLyricsLanguage(
+        finalMetadata.track.title,
+        finalMetadata.artists.map((a) => a.name).join(' '),
+        finalMetadata.track.lyrics,
+      )
+    return
+  }
+
+  // ── Artists (multi-artist with feat./extracted.artists support, always at least 1 primary artist) ──
   const rawArtist = tags?.artist || sugMap.get('artist') || ''
-  const parsedArtists = parseFeatArtists(rawArtist)
+  const parsedArtists = resolveArtists(tags?.artists, rawArtist)
 
   finalMetadata.artists =
     parsedArtists.length > 0
@@ -752,15 +859,9 @@ function prefillForm(detail: DraftDetailResponse) {
     if (mb?.artistMbid) finalMetadata.artists[0].musicbrainzMbid = mb.artistMbid
   }
 
-  const featImage =
-    sugMap.get('artist_image_url') || spot?.artistImageUrl || lfm?.artistImageUrl || ''
-  for (let i = 1; i < finalMetadata.artists.length; i++) {
-    if (!finalMetadata.artists[i]!.imageUrl) {
-      finalMetadata.artists[i]!.imageUrl = featImage
-    }
-  }
-
   // ── Album ──
+  finalMetadata.album.action = 'create'
+  finalMetadata.album.existingId = undefined
   finalMetadata.album.title = tags?.album || sugMap.get('album') || ''
   finalMetadata.album.releaseYear = toPositiveInt(sugMap.get('year') ?? tags?.year)
   finalMetadata.album.genre = sugMap.get('genre') || tags?.genre || ''
@@ -779,7 +880,13 @@ function prefillForm(detail: DraftDetailResponse) {
   finalMetadata.track.trackNumber = toPositiveInt(tags?.trackNumber)
   finalMetadata.track.durationSeconds = Math.round(detail.durationSeconds || tags?.duration || 0)
   finalMetadata.track.genre = sugMap.get('genre') || tags?.genre || ''
-  finalMetadata.track.lyrics = ml?.lyrics || sugMap.get('lyrics') || tags?.lyrics || ''
+  finalMetadata.track.lyrics =
+    ml?.lyrics || lrc?.syncedLyrics || lrc?.plainLyrics || sugMap.get('lyrics') || tags?.lyrics || ''
+  finalMetadata.track.language = detectDefaultLyricsLanguage(
+    finalMetadata.track.title,
+    finalMetadata.artists.map((a) => a.name).join(' '),
+    finalMetadata.track.lyrics,
+  )
   finalMetadata.track.explicit = false
   finalMetadata.track.spotifyPreviewUrl = spot?.previewUrl || ''
   finalMetadata.track.coverUrl =
@@ -818,13 +925,26 @@ async function publish() {
     track: {
       ...finalMetadata.track,
       durationSeconds: Math.max(0, Math.round(finalMetadata.track.durationSeconds || 0)),
+      language:
+        finalMetadata.track.language && finalMetadata.track.language !== 'auto'
+          ? finalMetadata.track.language
+          : undefined,
       trackNumber: toPositiveInt(finalMetadata.track.trackNumber),
     },
   }
 
+  const status = draftDetail.value?.status
+  const alreadyAccepted = status === 'accepted' || status === 'approved'
+
   publishing.value = true
   try {
-    await ingestionApi.saveFinalMetadata(draftId, payload)
+    if (!alreadyAccepted || hasUnsavedChanges.value) {
+      await ingestionApi.saveFinalMetadata(draftId, payload)
+      if (draftDetail.value) {
+        draftDetail.value = { ...draftDetail.value, status: 'accepted' }
+      }
+      hasUnsavedChanges.value = false
+    }
     const result = await ingestionApi.finalizeDraft(draftId)
     publishResult.value = result
     hasUnsavedChanges.value = false

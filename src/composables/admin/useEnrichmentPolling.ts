@@ -12,53 +12,67 @@ export interface PollingOptions {
   onTimeout?: () => void
 }
 
+const DEFAULT_INTERVAL_MS = 2000
+const DEFAULT_MAX_ATTEMPTS = 30
+
 export function useEnrichmentPolling() {
   const ingestionApi = useIngestionApi()
   const polling = ref(false)
   const attempts = ref(0)
 
-  let timer: null | ReturnType<typeof setInterval> = null
-  const opts: Required<PollingOptions> = {
-    intervalMs: 2000,
-    maxAttempts: 30,
-    onComplete: () => {},
-    onError: () => {},
-    onTimeout: () => {},
+  let timer: null | ReturnType<typeof setTimeout> = null
+  let runId = 0
+
+  function isInProgressStatus(status: string): boolean {
+    return status === 'enriching' || status === 'refetching'
   }
 
   function start(draftId: string, options?: PollingOptions) {
     stop()
-    if (options?.intervalMs) opts.intervalMs = options.intervalMs
-    if (options?.maxAttempts) opts.maxAttempts = options.maxAttempts
-    if (options?.onComplete) opts.onComplete = options.onComplete
-    if (options?.onTimeout) opts.onTimeout = options.onTimeout
-    if (options?.onError) opts.onError = options.onError
+    const currentRun = ++runId
+    const intervalMs = options?.intervalMs ?? DEFAULT_INTERVAL_MS
+    const maxAttempts = options?.maxAttempts ?? DEFAULT_MAX_ATTEMPTS
+    const onComplete = options?.onComplete ?? (() => {})
+    const onError = options?.onError ?? (() => {})
+    const onTimeout = options?.onTimeout ?? (() => {})
 
     polling.value = true
     attempts.value = 0
 
-    timer = setInterval(async () => {
-      attempts.value++
-      try {
-        const detail = await ingestionApi.getDraftDetail(draftId)
-        if (detail && detail.status !== 'enriching' && detail.status !== 'refetching') {
+    const scheduleNext = () => {
+      if (currentRun !== runId) return
+      timer = setTimeout(async () => {
+        if (currentRun !== runId) return
+        attempts.value++
+        try {
+          const detail = await ingestionApi.getDraftDetail(draftId)
+          if (currentRun !== runId) return
+          if (detail && !isInProgressStatus(detail.status)) {
+            stop()
+            onComplete(detail)
+            return
+          }
+        } catch (err) {
+          if (currentRun !== runId) return
+          onError(err)
+        }
+        if (currentRun !== runId) return
+        if (attempts.value >= maxAttempts) {
           stop()
-          opts.onComplete(detail)
+          onTimeout()
           return
         }
-      } catch (err) {
-        opts.onError(err)
-      }
-      if (attempts.value >= opts.maxAttempts) {
-        stop()
-        opts.onTimeout()
-      }
-    }, opts.intervalMs)
+        scheduleNext()
+      }, intervalMs)
+    }
+
+    scheduleNext()
   }
 
   function stop() {
+    runId++
     if (timer) {
-      clearInterval(timer)
+      clearTimeout(timer)
       timer = null
     }
     polling.value = false

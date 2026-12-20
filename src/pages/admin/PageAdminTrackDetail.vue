@@ -93,6 +93,12 @@
               </span>
               <span
                 class="rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                :class="trackStatusMeta.className"
+              >
+                {{ trackStatusMeta.label }}
+              </span>
+              <span
+                class="rounded-full border px-2.5 py-0.5 text-xs font-medium"
                 :class="
                   track.is_public
                     ? 'border-accent/25 bg-accent-subtle text-accent'
@@ -150,13 +156,36 @@
             </div>
 
             <!-- Actions -->
-            <div class="mt-6 flex flex-wrap gap-2.5">
+            <div class="mt-6 flex flex-wrap items-center gap-2.5">
+              <Button
+                v-if="trackStatus !== 'published'"
+                label="انتشار"
+                icon="pi pi-send"
+                size="small"
+                :loading="publishing"
+                class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
+                @click="handlePublishTrack"
+              />
               <Button
                 label="ویرایش آهنگ"
                 icon="pi pi-pencil"
                 size="small"
-                class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
+                :severity="trackStatus !== 'published' ? 'secondary' : undefined"
+                :class="
+                  trackStatus !== 'published'
+                    ? 'border-border-subtle! bg-surface-hover! text-primary! hover:bg-surface-active! min-h-11! rounded-xl! border! px-4!'
+                    : 'bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!'
+                "
                 @click="openEdit"
+              />
+              <Select
+                v-model="selectedLyricsLanguage"
+                :options="lyricsLanguageOptions"
+                option-label="label"
+                option-value="value"
+                aria-label="زبان متن آهنگ"
+                class="border-border-subtle! bg-surface-hover! text-primary! min-h-11! w-36! rounded-xl!"
+                panel-class="bg-surface-popover! border-border-strong!"
               />
               <Button
                 :label="aiPolling ? 'در حال تولید متن…' : 'دریافت متن (LRC)'"
@@ -248,6 +277,46 @@
           </p>
         </div>
       </section>
+
+      <!-- Lyrics Display -->
+      <section class="mt-6">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-primary text-base font-semibold">متن آهنگ</h2>
+          <div v-if="trackLyrics?.content" class="flex items-center gap-2">
+            <span
+              class="border-border-subtle bg-surface-hover text-secondary rounded-full border px-2.5 py-0.5 text-xs"
+            >
+              {{ trackLyrics.language || selectedLyricsLanguage }}
+            </span>
+            <span
+              class="rounded-full border px-2.5 py-0.5 text-xs font-medium"
+              :class="
+                trackLyrics.type === 'lrc' || trackLyrics.type === 'synced'
+                  ? 'border-accent/25 bg-accent-subtle text-accent'
+                  : 'border-border-subtle bg-surface-hover text-tertiary'
+              "
+            >
+              {{
+                trackLyrics.type === 'lrc' || trackLyrics.type === 'synced'
+                  ? 'همگام‌شده (LRC)'
+                  : 'متن ساده'
+              }}
+            </span>
+          </div>
+        </div>
+
+        <div class="glass-panel border-border-subtle rounded-2xl border p-5">
+          <p v-if="loadingLyrics" class="text-tertiary text-sm">در حال بارگذاری متن آهنگ…</p>
+          <pre
+            v-else-if="trackLyrics?.content"
+            dir="auto"
+            class="text-secondary max-h-96 overflow-y-auto font-sans text-sm leading-7 whitespace-pre-wrap"
+          >{{ trackLyrics.content }}</pre>
+          <p v-else class="text-tertiary text-sm">
+            هنوز متنی برای این آهنگ ثبت نشده است.
+          </p>
+        </div>
+      </section>
     </template>
 
     <TrackFormDialog
@@ -275,6 +344,7 @@
 <script setup lang="ts">
 import { Book, ChevronLeft, Clock, Headphones, Image, Play, Tag, User } from 'lucide-vue-next'
 import Button from 'primevue/button'
+import Select from 'primevue/select'
 import { useToast } from 'primevue/usetoast'
 import { computed, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -282,7 +352,13 @@ import { useRoute, useRouter } from 'vue-router'
 import type { TrackFormPayload } from '@/components/admin/TrackFormDialog.vue'
 import type { Album } from '@/services/api/catalog/albums'
 import type { Artist } from '@/services/api/catalog/artists'
-import type { Track, TrackArtistRequest, TrackUpdatePayload } from '@/services/api/catalog/tracks'
+import type {
+  Track,
+  TrackArtistRequest,
+  TrackStatus,
+  TrackUpdatePayload,
+} from '@/services/api/catalog/tracks'
+import type { Lyrics } from '@/services/api/lyrics'
 
 import AdminAudioPreview from '@/components/admin/AdminAudioPreview.vue'
 import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
@@ -291,10 +367,12 @@ import TrackFormDialog from '@/components/admin/TrackFormDialog.vue'
 import { useAdminAlbums } from '@/composables/admin/useAdminAlbums'
 import { useAdminArtists } from '@/composables/admin/useAdminArtists'
 import { useAdminGenres } from '@/composables/admin/useAdminGenres'
+import { client } from '@/composables/useRequest'
 import { useAlbumsApi } from '@/services/api/catalog/albums'
 import { useArtistsApi } from '@/services/api/catalog/artists'
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useLyricsApi } from '@/services/api/lyrics'
+import { LyricsApiRoutes } from '@/services/api/lyrics/enums'
 import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
 type CatalogId = number | string
@@ -327,9 +405,38 @@ const { artists, fetchArtists } = useAdminArtists()
 const { albums, fetchAlbums } = useAdminAlbums()
 const { fetchGenres, genres } = useAdminGenres()
 
+const TRACK_STATUS_META: Record<TrackStatus, { className: string; label: string }> = {
+  approved: {
+    className: 'border-info/30 bg-info-subtle text-info',
+    label: 'تأیید شده',
+  },
+  draft: {
+    className: 'border-border-subtle bg-surface-hover text-tertiary',
+    label: 'پیش‌نویس',
+  },
+  needs_review: {
+    className: 'border-warning/30 bg-warning-subtle text-warning',
+    label: 'نیاز به بررسی',
+  },
+  published: {
+    className: 'border-accent/25 bg-accent-subtle text-accent',
+    label: 'منتشر شده',
+  },
+}
+
+const lyricsLanguageOptions = [
+  { label: 'فارسی (fa)', value: 'fa' },
+  { label: 'انگلیسی (en)', value: 'en' },
+  { label: 'عربی (ar)', value: 'ar' },
+  { label: 'ترکی (tr)', value: 'tr' },
+]
+
 const track = ref<null | Track>(null)
 const artist = ref<Artist | null>(null)
 const parentAlbum = ref<Album | null>(null)
+const trackLyrics = ref<Lyrics | null>(null)
+const loadingLyrics = ref(false)
+const selectedLyricsLanguage = ref('fa')
 const loading = ref(true)
 const error = ref('')
 const coverFailed = ref(false)
@@ -339,12 +446,18 @@ const showForm = ref(false)
 const editingTrack = ref<EditingTrack | null>(null)
 const hadExistingLyrics = ref(false)
 const saving = ref(false)
+const publishing = ref(false)
 const showDelete = ref(false)
 const deleting = ref(false)
 const fetchingLrc = ref(false)
 const aiPolling = ref(false)
 const enriching = ref(false)
 let pollTimer: null | ReturnType<typeof setTimeout> = null
+
+const trackStatus = computed<TrackStatus>(() => track.value?.status ?? 'draft')
+const trackStatusMeta = computed(
+  () => TRACK_STATUS_META[trackStatus.value] ?? TRACK_STATUS_META.draft,
+)
 
 const artistOptions = computed(() =>
   normalizeCatalogOptions(artists.value as unknown as Array<Record<string, unknown>>),
@@ -458,6 +571,9 @@ async function handleEditSubmit(payload: TrackFormPayload) {
     if (payload.duration_seconds != null) {
       updatePayload.duration_seconds = payload.duration_seconds
     }
+    if (payload.status) {
+      updatePayload.status = payload.status
+    }
     if (clearedFields.length > 0) {
       updatePayload.cleared_fields = clearedFields
     }
@@ -520,6 +636,7 @@ async function handleEditSubmit(payload: TrackFormPayload) {
     }
 
     closeForm()
+    await refreshLyrics(String(track.value.id), payload.lyrics_language?.trim() || undefined)
     toast.add({ life: 2500, severity: 'success', summary: 'آهنگ به‌روزرسانی شد' })
   } catch (err) {
     toast.add({
@@ -552,26 +669,58 @@ async function handleEnrichTrack() {
   }
 }
 
+async function handlePublishTrack() {
+  if (!track.value) return
+  publishing.value = true
+  try {
+    const updated = await tracksApi.adminPublishTrack(track.value.id)
+    track.value = updated
+    toast.add({
+      detail: `آهنگ «${updated.title}» منتشر شد.`,
+      life: 2500,
+      severity: 'success',
+      summary: 'آهنگ منتشر شد',
+    })
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
+      life: 3000,
+      severity: 'error',
+      summary: 'انتشار آهنگ ناموفق بود',
+    })
+  } finally {
+    publishing.value = false
+  }
+}
+
 async function handleFetchLRC() {
   if (!track.value) return
   fetchingLrc.value = true
   const trackId = String(track.value.id)
+  const language = selectedLyricsLanguage.value || 'fa'
   try {
-    const result = await lyricsApi.fetchOrGenerateLyrics(trackId)
-    if (result.source === 'lrclib') {
+    const response = await client.post<{
+      data?: Lyrics
+      job_id?: string
+      message?: string
+      source: 'ai' | 'lrclib' | 'none' | 'openrouter'
+      success: boolean
+      track_id?: string
+    }>(LyricsApiRoutes.ADMIN_FETCH_OR_GENERATE.replace(':trackId', trackId), { language })
+    const result = response.data
+    if (result.source === 'lrclib' || result.source === 'openrouter') {
+      if (result.data?.content) {
+        trackLyrics.value = result.data
+      }
       toast.add({
         life: 3000,
         severity: 'success',
-        summary: 'متن آهنگ از LRCLIB دریافت و ذخیره شد.',
+        summary:
+          result.source === 'lrclib'
+            ? 'متن آهنگ از LRCLIB دریافت و ذخیره شد.'
+            : 'متن آهنگ با هوش مصنوعی دریافت و ذخیره شد.',
       })
-      await loadTrack()
-    } else if (result.source === 'openrouter') {
-      toast.add({
-        life: 3000,
-        severity: 'success',
-        summary: 'متن آهنگ با هوش مصنوعی دریافت و ذخیره شد.',
-      })
-      await loadTrack()
+      await refreshLyrics(trackId, language)
     } else if (result.source === 'ai') {
       toast.add({
         detail:
@@ -601,6 +750,28 @@ async function handleFetchLRC() {
   }
 }
 
+async function refreshLyrics(trackId: string, preferredLanguage?: string) {
+  loadingLyrics.value = true
+  try {
+    let fetched = await lyricsApi.getTrackLyrics(trackId, preferredLanguage, { silent: true })
+    if (!fetched?.content && preferredLanguage) {
+      fetched = await lyricsApi.getTrackLyrics(trackId, undefined, { silent: true })
+    }
+    if (fetched?.content) {
+      trackLyrics.value = fetched
+      if (fetched.language && lyricsLanguageOptions.some((o) => o.value === fetched.language)) {
+        selectedLyricsLanguage.value = fetched.language
+      }
+    } else {
+      trackLyrics.value = null
+    }
+  } catch {
+    trackLyrics.value = null
+  } finally {
+    loadingLyrics.value = false
+  }
+}
+
 async function loadTrack() {
   const id = String(route.params.id ?? '')
   loading.value = true
@@ -618,6 +789,7 @@ async function loadTrack() {
       loadedTrack.album_id
         ? albumsApi.getAlbum(String(loadedTrack.album_id))
         : Promise.resolve(null),
+      refreshLyrics(id),
     ])
 
     artist.value = artistResult.status === 'fulfilled' ? artistResult.value : null
@@ -703,7 +875,7 @@ function startAiPolling(trackId: string) {
           severity: 'success',
           summary: 'متن آهنگ با هوش مصنوعی تولید و ذخیره شد.',
         })
-        await loadTrack()
+        await refreshLyrics(trackId, selectedLyricsLanguage.value)
         return
       }
       if (status.status === 'failed') {

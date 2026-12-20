@@ -131,17 +131,17 @@
       <Button
         :disabled="ctx.enriching.value"
         :loading="ctx.enrichingTrack.value"
-        aria-label="دریافت متن و کاور از تگ‌های فایل"
+        aria-label="دریافت اطلاعات و متن ترانه از اینترنت"
         class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
         icon="pi pi-cloud-download"
-        label="دریافت متن و کاور"
+        label="دریافت اطلاعات از اینترنت"
         outlined
         severity="secondary"
         size="small"
         @click="ctx.fetchSection('track')"
       />
       <p class="text-tertiary mt-1.5 text-xs">
-        بارگذاری عنوان، شماره قطعه و متن ترانه از متادیتای توکار فایل صوتی (تگ‌های <span dir="ltr">ID3</span>).
+        دریافت متن ترانه از <span dir="ltr">LRCLIB</span> و کاور از منابع خارجی.
       </p>
     </div>
 
@@ -202,7 +202,7 @@
         </div>
       </div>
 
-      <div class="grid gap-4 md:grid-cols-3">
+      <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <div>
           <label class="text-tertiary mb-1.5 block text-xs font-medium" for="track-duration-input">
             مدت زمان (ثانیه)
@@ -226,6 +226,20 @@
             class="min-h-11 w-full"
             dir="auto"
             placeholder="ژانر قطعه"
+          />
+        </div>
+
+        <div>
+          <label class="text-tertiary mb-1.5 block text-xs font-medium" for="track-language-select">
+            زبان متن ترانه
+          </label>
+          <Select
+            v-model="ctx.finalMetadata.track.language"
+            :options="lyricsLanguageOptions"
+            class="min-h-11 w-full"
+            input-id="track-language-select"
+            option-label="label"
+            option-value="value"
           />
         </div>
 
@@ -364,6 +378,7 @@
 
 <script setup lang="ts">
 import { Bot, Info, Music2, Star, User } from 'lucide-vue-next'
+import Select from 'primevue/select'
 import { computed, onUnmounted, ref, watch } from 'vue'
 
 import type { ParsedLine } from '@/composables/lyrics'
@@ -373,6 +388,14 @@ import { parseLRCLines, parsePlainLines } from '@/composables/lyrics'
 import { useIngestionReviewContext } from '@/composables/useIngestionReviewContext'
 
 const ctx = useIngestionReviewContext()
+
+const lyricsLanguageOptions = [
+  { label: 'فارسی (fa)', value: 'fa' },
+  { label: 'انگلیسی (en)', value: 'en' },
+  { label: 'عربی (ar)', value: 'ar' },
+  { label: 'ترکی (tr)', value: 'tr' },
+  { label: 'تشخیص خودکار (auto)', value: 'auto' },
+]
 
 const audioPreviewRef = ref<InstanceType<typeof AdminAudioPreview> | null>(null)
 const syncedLyricLineRefs = ref<HTMLElement[]>([])

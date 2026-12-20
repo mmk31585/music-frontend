@@ -6,6 +6,7 @@ import {
   type Track,
   type TrackArtistRequest,
   type TrackCreatePayload,
+  type TrackStatus,
   type TrackUpdatePayload,
   useTracksApi,
 } from '@/services/api/catalog/tracks'
@@ -45,6 +46,7 @@ export type TrackFormPayload = {
 
   lyrics_type?: 'plain' | 'synced' | null
   release_date?: null | string
+  status?: null | TrackStatus
   title: string
 
   track_number?: null | number
@@ -56,6 +58,7 @@ export function useAdminTracks() {
     adminCreateTrack,
     adminDeleteTrack,
     adminGetTracks,
+    adminPublishTrack,
     adminUpdateTrack,
     adminUploadTrackAudio,
     adminUploadTrackCover,
@@ -72,6 +75,7 @@ export function useAdminTracks() {
   const tracks = ref<Track[]>([])
   const loading = ref(false)
   const saving = ref(false)
+  const publishing = ref(false)
   const deleting = ref(false)
   const error = ref<any>(null)
 
@@ -107,8 +111,8 @@ export function useAdminTracks() {
       return
     }
 
-    const language = payload.lyrics_language || 'en'
-    const type = payload.lyrics_type || 'plain'
+    const language = payload.lyrics_language?.trim() || 'fa'
+    const type = payload.lyrics_type === 'synced' ? 'lrc' : 'plain'
 
     // Try to find existing lyrics with the SAME language first (update path)
     try {
@@ -232,6 +236,24 @@ export function useAdminTracks() {
     }
   }
 
+  async function publishTrack(id: number | string) {
+    publishing.value = true
+    error.value = null
+
+    try {
+      const updated = await adminPublishTrack(id)
+      tracks.value = tracks.value.map((track) =>
+        String(track.id) === String(id) ? updated : track,
+      )
+      return updated
+    } catch (err) {
+      error.value = err
+      throw err
+    } finally {
+      publishing.value = false
+    }
+  }
+
   async function deleteTrack(id: number | string) {
     deleting.value = true
     error.value = null
@@ -259,6 +281,8 @@ export function useAdminTracks() {
     error,
     fetchTracks,
     loading,
+    publishing,
+    publishTrack,
     resetTracks,
     saving,
     tracks,
@@ -323,6 +347,7 @@ function toCreatePayload(payload: TrackFormPayload): TrackCreatePayload {
     explicit: payload.explicit ?? false,
     genre_ids: payload.genre_ids ?? [],
     is_public: true,
+    ...(payload.status ? { status: payload.status } : {}),
     title: payload.title,
     track_number: payload.track_number ?? null,
   }
@@ -366,6 +391,7 @@ function toUpdatePayload(
     result.cover_url = payload.cover_url ?? null
   if (payload.audio_url !== null || clearFields.includes('audio_url'))
     result.audio_url = payload.audio_url ?? null
+  if (payload.status) result.status = payload.status
   if (clearFields.length > 0) result.cleared_fields = clearFields
 
   return result

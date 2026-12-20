@@ -15,17 +15,18 @@
       <Button
         :disabled="ctx.enriching.value"
         :loading="ctx.enrichingArtist.value"
-        aria-label="دریافت اطلاعات هنرمند از تگ‌های فایل"
+        aria-label="دریافت اطلاعات هنرمند از اینترنت"
         class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
         icon="pi pi-cloud-download"
-        label="دریافت اطلاعات هنرمند"
+        label="دریافت اطلاعات از اینترنت"
         outlined
         severity="secondary"
         size="small"
         @click="ctx.fetchSection('artist')"
       />
       <p class="text-tertiary mt-1.5 text-xs">
-        بارگذاری نام هنرمندان از متادیتای توکار فایل صوتی (تگ‌های <span dir="ltr">ID3</span>).
+        دریافت تصویر، زندگی‌نامه و اطلاعات هنرمند از <span dir="ltr">Last.fm</span> و
+        <span dir="ltr">Spotify</span>.
       </p>
     </div>
 
@@ -82,7 +83,7 @@
               class="text-tertiary hover:bg-surface-hover hover:text-primary flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors disabled:opacity-30 motion-reduce:transition-none"
               title="انتقال به بالا"
               type="button"
-              @click="ctx.moveFeaturedArtist(aIdx, -1)"
+              @click="moveArtist(aIdx, -1)"
             >
               <ChevronUp aria-hidden="true" class="h-4 w-4" />
             </button>
@@ -92,7 +93,7 @@
               class="text-tertiary hover:bg-surface-hover hover:text-primary flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors motion-reduce:transition-none"
               title="انتقال به پایین"
               type="button"
-              @click="ctx.moveFeaturedArtist(aIdx, 1)"
+              @click="moveArtist(aIdx, 1)"
             >
               <ChevronDown aria-hidden="true" class="h-4 w-4" />
             </button>
@@ -101,7 +102,7 @@
               class="text-danger/80 hover:bg-danger-subtle hover:text-danger flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors motion-reduce:transition-none"
               title="حذف هنرمند"
               type="button"
-              @click="ctx.removeFeaturedArtist(aIdx)"
+              @click="removeArtist(aIdx)"
             >
               <Trash2 aria-hidden="true" class="h-4 w-4" />
             </button>
@@ -250,26 +251,28 @@
               </InputIcon>
               <InputText
                 :id="`artist-search-${aIdx}`"
-                :model-value="ctx.artistSearchQuery.value"
+                :model-value="artistSearchQuery[aIdx] ?? ''"
                 class="min-h-11 w-full"
                 dir="auto"
                 placeholder="نام هنرمند را وارد کنید…"
-                @update:model-value="onArtistSearchUpdate"
+                @update:model-value="(v) => onArtistSearchUpdate(aIdx, v)"
               />
             </IconField>
 
             <div
-              v-if="ctx.artistSearchResults.value.length > 0"
+              v-if="(artistSearchResults[aIdx]?.length ?? 0) > 0"
               class="border-border-subtle bg-surface-1 mt-2 max-h-44 overflow-y-auto rounded-xl border"
             >
               <button
-                v-for="a in ctx.artistSearchResults.value"
+                v-for="a in artistSearchResults[aIdx]"
                 :key="a.id"
                 :aria-label="`انتخاب ${a.name}`"
                 class="hover:bg-surface-hover flex min-h-11 w-full items-center gap-3 px-3 py-2 text-start text-sm transition-colors motion-reduce:transition-none"
-                :class="{ 'bg-accent-subtle': ctx.selectedArtistId.value === a.id }"
+                :class="{
+                  'bg-accent-subtle': (selectedArtistId[aIdx] ?? artist.existingId) === a.id,
+                }"
                 type="button"
-                @click="ctx.selectExistingArtist(a, aIdx)"
+                @click="selectArtist(a, aIdx)"
               >
                 <img
                   v-if="a.imageUrl"
@@ -292,7 +295,7 @@
               </button>
             </div>
             <p
-              v-else-if="ctx.artistSearchQuery.value && !ctx.artistSearching.value"
+              v-else-if="artistSearchQuery[aIdx] && !artistSearching[aIdx]"
               class="text-tertiary mt-1.5 text-xs"
             >
               هنرمند مشابهی یافت نشد.
@@ -450,12 +453,23 @@ import {
   Upload,
   User,
 } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
+
+import type { ArtistSearchResult } from '@/services/api/ingestion/types'
 
 import { useIngestionReviewContext } from '@/composables/useIngestionReviewContext'
+import { useIngestionApi } from '@/services/api/ingestion/routes'
 import { toPersianDigits } from '@/utils/persian'
 
 const ctx = useIngestionReviewContext()
+const ingestionApi = useIngestionApi()
+
+const artistSearchQuery = ref<Record<number, string>>({})
+const artistSearchResults = ref<Record<number, ArtistSearchResult[]>>({})
+const artistSearching = ref<Record<number, boolean>>({})
+const selectedArtistId = ref<Record<number, string | undefined>>({})
+const artistSearchTimers: Record<number, ReturnType<typeof setTimeout>> = {}
+const artistSearchSeq: Record<number, number> = {}
 
 const artistMbid = computed(() => ctx.enrichment.value?.musicbrainz?.artistMbid || '')
 const lastfmArtistImageUrl = computed(() => ctx.enrichment.value?.lastfm?.artistImageUrl || '')
@@ -467,6 +481,13 @@ function applyArtistMbid(index: number, mbid: string) {
   if (!artist) return
   artist.musicbrainzMbid = mbid
   ctx.hasUnsavedChanges.value = true
+}
+
+function clearTimer(index: number) {
+  if (artistSearchTimers[index]) {
+    clearTimeout(artistSearchTimers[index])
+    delete artistSearchTimers[index]
+  }
 }
 
 function hideBrokenImage(event: Event) {
@@ -481,10 +502,63 @@ function isCustomImage(url?: string): boolean {
   )
 }
 
-function onArtistSearchUpdate(value: string | undefined) {
+function moveArtist(fromIndex: number, direction: -1 | 1) {
+  const toIndex = fromIndex + direction
+  if (toIndex < 1 || toIndex >= ctx.finalMetadata.artists.length) return
+  clearTimer(fromIndex)
+  clearTimer(toIndex)
+  swapRecordEntries(artistSearchQuery.value, fromIndex, toIndex)
+  swapRecordEntries(artistSearchResults.value, fromIndex, toIndex)
+  swapRecordEntries(artistSearching.value, fromIndex, toIndex)
+  swapRecordEntries(selectedArtistId.value, fromIndex, toIndex)
+  ctx.moveFeaturedArtist(fromIndex, direction)
+}
+
+function onArtistSearchUpdate(index: number, value: string | undefined) {
   if (value === undefined) return
-  ctx.artistSearchQuery.value = value
-  ctx.debouncedArtistSearch()
+  artistSearchQuery.value[index] = value
+  clearTimer(index)
+
+  const q = value.trim()
+  if (q.length < 2) {
+    artistSearchResults.value[index] = []
+    artistSearching.value[index] = false
+    return
+  }
+
+  const seq = (artistSearchSeq[index] ?? 0) + 1
+  artistSearchSeq[index] = seq
+  artistSearchTimers[index] = setTimeout(async () => {
+    artistSearching.value[index] = true
+    try {
+      const res = await ingestionApi.searchArtists(q)
+      if (artistSearchSeq[index] !== seq) return
+      artistSearchResults.value[index] = Array.isArray(res) ? res : []
+    } catch (err) {
+      if (artistSearchSeq[index] !== seq) return
+      console.error('Artist search failed:', err)
+      artistSearchResults.value[index] = []
+    } finally {
+      if (artistSearchSeq[index] === seq) {
+        artistSearching.value[index] = false
+      }
+    }
+  }, 300)
+}
+
+function removeArtist(index: number) {
+  if (index === 0) return
+  clearTimer(index)
+  shiftRecordAfterRemoval(artistSearchQuery.value, index)
+  shiftRecordAfterRemoval(artistSearchResults.value, index)
+  shiftRecordAfterRemoval(artistSearching.value, index)
+  shiftRecordAfterRemoval(selectedArtistId.value, index)
+  ctx.removeFeaturedArtist(index)
+}
+
+function selectArtist(a: ArtistSearchResult, index: number) {
+  selectedArtistId.value[index] = a.id
+  ctx.selectExistingArtist(a, index)
 }
 
 function setArtistAction(index: number, action: 'create' | 'link') {
@@ -493,6 +567,7 @@ function setArtistAction(index: number, action: 'create' | 'link') {
   artist.action = action
   if (action === 'create') {
     artist.existingId = undefined
+    selectedArtistId.value[index] = undefined
   }
   ctx.hasUnsavedChanges.value = true
 }
@@ -504,10 +579,38 @@ function setArtistImage(index: number, url: string) {
   ctx.hasUnsavedChanges.value = true
 }
 
+function shiftRecordAfterRemoval<T>(record: Record<number, T>, removedIndex: number) {
+  const maxKey = Math.max(-1, ...Object.keys(record).map(Number))
+  delete record[removedIndex]
+  for (let i = removedIndex + 1; i <= maxKey; i++) {
+    if (i in record) {
+      record[i - 1] = record[i]!
+      delete record[i]
+    }
+  }
+}
+
+function swapRecordEntries<T>(record: Record<number, T>, a: number, b: number) {
+  const hasA = a in record
+  const hasB = b in record
+  const valA = record[a]
+  const valB = record[b]
+  if (hasB) record[a] = valB!
+  else delete record[a]
+  if (hasA) record[b] = valA!
+  else delete record[b]
+}
+
 function updateArtistField(index: number, field: 'bio' | 'country' | 'imageUrl' | 'name', value: string | undefined) {
   const artist = ctx.finalMetadata.artists[index]
   if (!artist || value === undefined) return
   artist[field] = value
   ctx.hasUnsavedChanges.value = true
 }
+
+onUnmounted(() => {
+  for (const key of Object.keys(artistSearchTimers)) {
+    clearTimer(Number(key))
+  }
+})
 </script>

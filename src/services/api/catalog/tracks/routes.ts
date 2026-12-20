@@ -149,6 +149,18 @@ export const useTracksApi = () => {
     )
   }
 
+  const adminPublishTrack = async (id: number | string, config?: UseRequestConfig<Track>) => {
+    return useRequest<Track>(
+      TrackApiRoutes.ADMIN_PUBLISH.replace(':trackId', String(id)),
+      { method: 'PATCH' },
+      {
+        schema: TrackSchema,
+        silent: false,
+        ...config,
+      },
+    )
+  }
+
   const getRandomTracks = async (
     params?: { limit?: number },
     config?: UseRequestConfig<Track[]>,
@@ -219,6 +231,7 @@ export const useTracksApi = () => {
     adminEnrichAllTracks,
     adminEnrichTrack,
     adminGetTracks,
+    adminPublishTrack,
     adminUpdateTrack,
     adminUploadTrackAudio,
     adminUploadTrackCover,

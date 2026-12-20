@@ -179,7 +179,9 @@ import { computed, reactive, ref, watch } from 'vue'
 import type { ArtistFormPayload } from '@/composables/admin/useAdminArtists'
 import type { Artist } from '@/services/api/catalog/artists'
 
+import { client } from '@/composables/useRequest'
 import { useArtistsApi } from '@/services/api/catalog/artists'
+import { ArtistApiRoutes } from '@/services/api/catalog/artists/enums'
 import { useMediaApi } from '@/services/api/media/routes'
 
 const visible = defineModel<boolean>({ default: false })
@@ -250,23 +252,59 @@ function clearErrors() {
 async function handleEnrich() {
   if (!props.artist?.id) return
   enriching.value = true
+  const prevImage = (form.image_url ?? props.artist.image_url ?? '').trim()
+  const prevBio = (form.bio ?? props.artist.bio ?? '').trim()
   try {
-    await artistsApi.adminEnrichArtist(props.artist.id)
-    const refreshed = await artistsApi.getArtist(props.artist.id)
-    if (refreshed) {
-      form.name = refreshed.name
-      form.bio = refreshed.bio ?? null
-      if (refreshed.image_url && refreshed.image_url.length > 5) {
-        form.image_url = refreshed.image_url
+    const response = await client.post<{
+      data?: Artist | null
+      image_url?: null | string
+      message?: string
+      success?: boolean
+      updated?: boolean
+    }>(ArtistApiRoutes.ADMIN_ENRICH.replace(':artistId', String(props.artist.id)))
+    const body = response.data ?? {}
+    const enrichedData = body.data ?? null
+    const message = body.message?.trim() ?? ''
+    const nextImage = (enrichedData?.image_url ?? body.image_url ?? '').trim()
+    const nextBio = (enrichedData?.bio ?? '').trim()
+
+    const hasNewData =
+      body.updated === false
+        ? false
+        : message && /no new|not found|nothing/i.test(message)
+          ? false
+          : body.updated === true
+            ? true
+            : Boolean((nextImage && nextImage !== prevImage) || (nextBio && nextBio !== prevBio))
+
+    if (hasNewData) {
+      const refreshed = await artistsApi.getArtist(props.artist.id).catch(() => enrichedData)
+      if (refreshed) {
+        form.name = refreshed.name
+        form.bio = refreshed.bio ?? null
+        const resolvedImage = refreshed.image_url || body.image_url || null
+        if (resolvedImage && resolvedImage.length > 5) {
+          form.image_url = resolvedImage
+          imageFailed.value = false
+        }
+      } else if (nextImage && nextImage.length > 5) {
+        form.image_url = nextImage
         imageFailed.value = false
       }
+      toast.add({
+        detail: 'اطلاعات جدید هنرمند از منابع خارجی دریافت و اعمال شد.',
+        life: 3000,
+        severity: 'success',
+        summary: 'اطلاعات هنرمند تکمیل شد',
+      })
+    } else {
+      toast.add({
+        detail: message || 'تصویر یا زندگی‌نامه جدیدی برای این هنرمند یافت نشد.',
+        life: 3500,
+        severity: 'info',
+        summary: 'اطلاعات جدیدی یافت نشد',
+      })
     }
-    toast.add({
-      detail: 'اطلاعات هنرمند از منابع خارجی دریافت و به‌روزرسانی شد.',
-      life: 3000,
-      severity: 'success',
-      summary: 'اطلاعات هنرمند تکمیل شد',
-    })
   } catch {
     toast.add({
       detail: 'تکمیل اطلاعات هنرمند ممکن نشد. اتصال به سرویس خارجی را بررسی کنید.',

@@ -424,10 +424,10 @@
 
             <div class="border-border-subtle mt-3 flex items-center gap-2 border-t pt-3">
               <Button
-                v-if="draft.status === 'review' || draft.status === 'enrichment_failed' || draft.status === 'pending'"
+                v-if="canReviewDraft(draft.status)"
+                :icon="reviewActionIcon(draft.status)"
+                :label="reviewActionLabel(draft.status)"
                 class="bg-info-subtle! text-info! border-info/25! hover:bg-info/20! min-h-11! flex-1 rounded-xl! border! motion-reduce:transition-none"
-                icon="pi pi-eye"
-                label="بررسی"
                 severity="info"
                 size="small"
                 type="button"
@@ -536,10 +536,10 @@
               <template #body="{ data }">
                 <div class="flex items-center gap-1">
                   <Button
-                    v-if="data.status === 'review' || data.status === 'enrichment_failed' || data.status === 'pending'"
+                    v-if="canReviewDraft(data.status)"
+                    :icon="reviewActionIcon(data.status)"
+                    :label="reviewActionLabel(data.status)"
                     class="bg-info-subtle! text-info! border-info/25! hover:bg-info/20! min-h-11! rounded-xl! border! px-3! motion-reduce:transition-none"
-                    icon="pi pi-eye"
-                    label="بررسی"
                     severity="info"
                     size="small"
                     type="button"
@@ -655,7 +655,9 @@ const totalItems = ref(0)
 
 const enrichPercent = computed(() => (enrichAttempt.value / enrichMaxAttempts) * 100)
 
-const draftsInReview = computed(() => drafts.value.filter((d) => d.status === 'review').length)
+const draftsInReview = computed(
+  () => drafts.value.filter((d) => d.status === 'review' || d.status === 'needs_review').length,
+)
 const bulkReviewHint = computed(() => draftsInReview.value >= 10)
 
 // ── Delete draft ──
@@ -835,8 +837,29 @@ function formatTrack(num?: number, total?: number): string {
   return ''
 }
 
+function canReviewDraft(status: string): boolean {
+  return (
+    status === 'pending' ||
+    status === 'review' ||
+    status === 'needs_review' ||
+    status === 'enrichment_failed' ||
+    status === 'accepted' ||
+    status === 'approved'
+  )
+}
+
+function reviewActionIcon(status: string): string {
+  return status === 'accepted' || status === 'approved' ? 'pi pi-check-circle' : 'pi pi-eye'
+}
+
+function reviewActionLabel(status: string): string {
+  return status === 'accepted' || status === 'approved' ? 'بررسی و انتشار' : 'بررسی'
+}
+
 function goBulkReview() {
-  const reviewId = drafts.value.find((d) => d.status === 'review')?.id
+  const reviewId = drafts.value.find(
+    (d) => d.status === 'review' || d.status === 'needs_review',
+  )?.id
   if (reviewId) {
     router.push({ name: 'admin.ingestion.review', params: { id: reviewId } })
   }
@@ -900,7 +923,13 @@ function handlePageChange(event: { first: number; rows: number }) {
 }
 
 function hasFeatArtists(artist: string): boolean {
-  return /feat\.|ft\.|featuring/i.test(artist)
+  if (!artist) return false
+  return (
+    /[[(]\s*(?:feat\.?|ft\.?|featuring|فیت|با\s+همراهی|همراه\s+با|با\s+حضور)\s+/i.test(artist) ||
+    /\s+(?:feat\.|ft\.)\s*|\s+(?:feat|ft|featuring|فیت|با\s+همراهی|همراه\s+با|با\s+حضور|and|x|×|و)\s+|[,،&;/+]/i.test(
+      artist,
+    )
+  )
 }
 
 function inferAudioMimeType(file: File): string {
@@ -989,11 +1018,14 @@ function sourceSeverity(source: string) {
 function statusLabel(status: string): string {
   switch (status) {
     case 'accepted':
+    case 'approved':
       return 'تأیید‌شده'
     case 'enriching':
       return 'در حال غنی‌سازی'
     case 'enrichment_failed':
       return 'خطای غنی‌سازی'
+    case 'needs_review':
+      return 'نیازمند بررسی'
     case 'pending':
       return 'در انتظار'
     case 'published':
@@ -1012,11 +1044,14 @@ function statusLabel(status: string): string {
 function statusSeverity(status: string) {
   switch (status) {
     case 'accepted':
+    case 'approved':
       return 'success'
     case 'enriching':
       return 'info'
     case 'enrichment_failed':
       return 'danger'
+    case 'needs_review':
+      return 'info'
     case 'pending':
       return 'warn'
     case 'published':
@@ -1137,7 +1172,7 @@ async function uploadFile(file: File) {
     }
 
     uploadResult.value = result
-    if (result.status === 'enriching') {
+    if (result.status === 'enriching' || result.status === 'refetching') {
       enrichPollingStart(result.draftId)
     }
     await loadDrafts()

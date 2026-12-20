@@ -17,6 +17,10 @@ const TrackArtistSchema = z.object({
   slug: z.string().optional(),
 })
 
+export const TrackStatusSchema = z.enum(['draft', 'needs_review', 'approved', 'published'])
+
+export type TrackStatus = z.infer<typeof TrackStatusSchema>
+
 export const TrackSchema = z.object({
   album_id: IdSchema.optional().nullable().default(null),
   artist_id: IdSchema.optional().nullable().default(null),
@@ -33,7 +37,9 @@ export const TrackSchema = z.object({
   id: IdSchema,
   is_public: z.boolean().optional().default(true),
   play_count: z.number().default(0),
+  published_at: z.string().optional().nullable().default(null),
   slug: z.string().optional(),
+  status: TrackStatusSchema.optional().catch(undefined),
   title: z.string(),
   track_number: z.number().optional().nullable().default(null),
   updated_at: z.string().optional().nullable().default(null),
@@ -62,7 +68,9 @@ export type Track = {
   id: number | string
   is_public: boolean
   play_count: number
+  published_at?: null | string
   slug?: string
+  status?: TrackStatus
   title: string
   track_number: null | number
   updated_at: null | string
@@ -83,6 +91,7 @@ export interface TrackCreatePayload {
   explicit?: boolean | null
   genre_ids?: Array<number | string>
   is_public?: boolean
+  status?: null | TrackStatus
   title: string
   track_number?: null | number
 }
@@ -103,6 +112,7 @@ export interface TrackUpdatePayload {
   explicit?: boolean | null
   genre_ids?: Array<number | string>
   is_public?: boolean | null
+  status?: null | TrackStatus
   title?: null | string
   track_number?: null | number
 }
@@ -145,6 +155,7 @@ export function toTrackMutationPayload(
     duration_seconds: payload.duration_seconds ?? 0,
     explicit: payload.explicit ?? false,
     genre_ids: payload.genre_ids ?? [],
+    ...(payload.status ? { status: payload.status } : {}),
     title: payload.title,
     track_number: payload.track_number ?? null,
   }

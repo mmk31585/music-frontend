@@ -17,21 +17,13 @@ export const usePlayerApi = () => {
   }
 
   const getTrackStreamUrl = (id: string) => {
-    const origin = String(
-      import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1',
-    ).replace(/\/$/, '')
-
-    // In redirect mode, the stream URL comes from the API (presigned URL).
-    // In proxy mode, fall back to the public media proxy endpoint.
-    const streamMode = import.meta.env.VITE_STREAM_MODE || 'proxy'
+    const apiBase = String(import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
+    const streamMode =
+      (import.meta.env as Record<string, string | undefined>).VITE_STREAM_MODE || 'proxy'
     if (streamMode === 'redirect') {
-      // Redirect mode: stream URL is provided by the API via streamUrl field.
-      // This fallback should rarely be used since BuildPlaybackResponse returns
-      // the presigned URL directly. Use public media as last resort.
-      return `${origin}/public/media/audio/${id}`
+      return `${apiBase}/player/tracks/${id}/stream`
     }
-    // Proxy mode: public media endpoint proxies bytes, no auth required.
-    return `${origin}/public/media/audio/${id}`
+    return `${apiBase}/public/media/audio/${id}`
   }
 
   return {

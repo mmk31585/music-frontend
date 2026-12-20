@@ -168,6 +168,12 @@
             <div class="flex items-center justify-between gap-2">
               <div class="flex flex-wrap gap-1.5">
                 <span
+                  class="rounded-full border px-2 py-0.5 text-[10px] font-medium"
+                  :class="getTrackStatusMeta(track).className"
+                >
+                  {{ getTrackStatusMeta(track).label }}
+                </span>
+                <span
                   v-if="isExplicit(track)"
                   class="bg-surface-active text-secondary rounded-md px-2 py-0.5 text-[10px] font-semibold"
                 >
@@ -183,6 +189,18 @@
               </div>
 
               <div class="flex shrink-0 items-center gap-1">
+                <Button
+                  v-if="getTrackStatus(track) !== 'published'"
+                  icon="pi pi-send"
+                  text
+                  rounded
+                  size="small"
+                  :loading="publishingTrackId === String(track.id)"
+                  aria-label="انتشار آهنگ"
+                  v-tooltip.top="'انتشار'"
+                  class="text-accent! hover:bg-accent-subtle! min-h-11! min-w-11!"
+                  @click="handlePublishTrack(track)"
+                />
                 <Button
                   icon="pi pi-pencil"
                   text
@@ -220,6 +238,7 @@
                 <th class="px-5 py-3 text-start font-medium">عنوان</th>
                 <th class="px-5 py-3 text-start font-medium">هنرمندان</th>
                 <th class="hidden px-5 py-3 text-start font-medium lg:table-cell">آلبوم</th>
+                <th class="px-5 py-3 text-start font-medium">وضعیت</th>
                 <th class="hidden px-5 py-3 text-start font-medium xl:table-cell">ژانرها</th>
                 <th class="px-5 py-3 text-end font-medium">
                   <Clock aria-hidden="true" class="ms-auto h-3.5 w-3.5" />
@@ -322,6 +341,15 @@
                   </span>
                 </td>
 
+                <td class="px-5 py-3">
+                  <span
+                    class="inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                    :class="getTrackStatusMeta(track).className"
+                  >
+                    {{ getTrackStatusMeta(track).label }}
+                  </span>
+                </td>
+
                 <td class="hidden px-5 py-3 xl:table-cell">
                   <div class="flex max-w-xs flex-wrap gap-1.5">
                     <span
@@ -353,6 +381,18 @@
                   <div
                     class="flex items-center justify-end gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100 motion-reduce:transition-none"
                   >
+                    <Button
+                      v-if="getTrackStatus(track) !== 'published'"
+                      icon="pi pi-send"
+                      text
+                      rounded
+                      size="small"
+                      :loading="publishingTrackId === String(track.id)"
+                      aria-label="انتشار آهنگ"
+                      v-tooltip.top="'انتشار'"
+                      class="text-accent! hover:bg-accent-subtle! min-h-11! min-w-11!"
+                      @click="handlePublishTrack(track)"
+                    />
                     <Button
                       icon="pi pi-pencil"
                       text
@@ -409,6 +449,12 @@
             </div>
 
             <div class="absolute top-2 start-2 flex flex-wrap gap-1">
+              <span
+                class="rounded-full border px-2 py-0.5 text-[10px] font-medium backdrop-blur-sm"
+                :class="getTrackStatusMeta(track).className"
+              >
+                {{ getTrackStatusMeta(track).label }}
+              </span>
               <span
                 v-if="isExplicit(track)"
                 class="bg-bg-overlay/80 text-primary rounded-sm px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-sm"
@@ -484,6 +530,18 @@
 
             <div class="mt-2 flex items-center justify-end gap-1">
               <Button
+                v-if="getTrackStatus(track) !== 'published'"
+                icon="pi pi-send"
+                text
+                rounded
+                size="small"
+                :loading="publishingTrackId === String(track.id)"
+                aria-label="انتشار آهنگ"
+                v-tooltip.top="'انتشار'"
+                class="text-accent! hover:bg-accent-subtle! min-h-11! min-w-11!"
+                @click="handlePublishTrack(track)"
+              />
+              <Button
                 icon="pi pi-pencil"
                 text
                 rounded
@@ -556,7 +614,7 @@ import { computed, onMounted, ref } from 'vue'
 
 import type { AlbumFormPayload } from '@/composables/admin/useAdminAlbums'
 import type { ArtistFormPayload } from '@/composables/admin/useAdminArtists'
-import type { Track } from '@/services/api/catalog/tracks'
+import type { Track, TrackStatus } from '@/services/api/catalog/tracks'
 
 import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
 import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
@@ -628,8 +686,17 @@ type CatalogOption = {
 
 const toast = useToast()
 
-const { createTrack, deleteTrack, deleting, fetchTracks, loading, saving, tracks, updateTrack } =
-  useAdminTracks()
+const {
+  createTrack,
+  deleteTrack,
+  deleting,
+  fetchTracks,
+  loading,
+  publishTrack,
+  saving,
+  tracks,
+  updateTrack,
+} = useAdminTracks()
 
 const {
   artists: adminArtistsList,
@@ -646,6 +713,7 @@ const tracksApi = useTracksApi()
 const { getTrackLyrics } = useLyricsApi()
 const player = usePlayer()
 const loadingTrackId = ref<null | string>(null)
+const publishingTrackId = ref<null | string>(null)
 const searchQuery = ref('')
 const viewMode = ref<'card' | 'table'>('table')
 const showForm = ref(false)
@@ -658,14 +726,66 @@ const showAlbumForm = ref(false)
 const artistPrefill = ref('')
 const albumPrefill = ref('')
 
+const TRACK_STATUS_META: Record<TrackStatus, { className: string; label: string }> = {
+  approved: {
+    className: 'border-info/30 bg-info-subtle text-info',
+    label: 'تأیید شده',
+  },
+  draft: {
+    className: 'border-border-subtle bg-surface-hover text-tertiary',
+    label: 'پیش‌نویس',
+  },
+  needs_review: {
+    className: 'border-warning/30 bg-warning-subtle text-warning',
+    label: 'نیاز به بررسی',
+  },
+  published: {
+    className: 'border-accent/25 bg-accent-subtle text-accent',
+    label: 'منتشر شده',
+  },
+}
+
 function buildPlaybackTrack(track: Track) {
   return factoryBuildPlaybackTrack({
+    album_id: track.album_id ?? null,
+    artist_id: track.artist_id ?? null,
     artist_name: getTrackPrimaryArtistDisplay(track) || 'هنرمند ناشناس',
+    audio_url: track.audio_url ?? null,
     cover_url: getTrackCoverUrl(track),
     duration_seconds: track.duration_seconds ?? null,
     id: String(track.id),
     title: track.title || 'بدون عنوان',
   })
+}
+
+function getTrackStatus(track: Track): TrackStatus {
+  return track.status ?? 'draft'
+}
+
+function getTrackStatusMeta(track: Track) {
+  return TRACK_STATUS_META[getTrackStatus(track)] ?? TRACK_STATUS_META.draft
+}
+
+async function handlePublishTrack(track: Track) {
+  publishingTrackId.value = String(track.id)
+  try {
+    await publishTrack(track.id)
+    toast.add({
+      detail: `آهنگ «${track.title}» منتشر شد.`,
+      life: 2500,
+      severity: 'success',
+      summary: 'آهنگ منتشر شد',
+    })
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
+      life: 3000,
+      severity: 'error',
+      summary: 'انتشار آهنگ ناموفق بود',
+    })
+  } finally {
+    publishingTrackId.value = null
+  }
 }
 
 async function handlePlayTrack(track: Track) {

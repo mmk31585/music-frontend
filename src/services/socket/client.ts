@@ -167,7 +167,9 @@ function rawSend(type: string, payload?: any) {
 function replayBuffer() {
   if (eventBuffer.length === 0) return
   if (import.meta.env.DEV) {
-    console.log(`[WS] Replaying ${eventBuffer.length} buffered events`)
+    if (import.meta.env.DEV) {
+      console.log(`[WS] Replaying ${eventBuffer.length} buffered events`)
+    }
   }
   for (const msg of eventBuffer) {
     const typeHandlers = handlers.get(msg.type)

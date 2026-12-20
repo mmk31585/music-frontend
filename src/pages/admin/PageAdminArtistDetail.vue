@@ -301,9 +301,11 @@ import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
 import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
 import ArtistFormDialog from '@/components/admin/ArtistFormDialog.vue'
 import { usePlayer } from '@/composables/player'
+import { client } from '@/composables/useRequest'
 import { buildPlaybackTrack as factoryBuildPlaybackTrack } from '@/factories/playbackTrack'
 import { useAlbumsApi } from '@/services/api/catalog/albums'
 import { useArtistsApi } from '@/services/api/catalog/artists'
+import { ArtistApiRoutes } from '@/services/api/catalog/artists/enums'
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
@@ -337,7 +339,10 @@ void loadArtist()
 
 function buildPlaybackTrack(track: Track) {
   return factoryBuildPlaybackTrack({
+    album_id: track.album_id ?? null,
+    artist_id: track.artist_id ?? artist.value?.id ?? null,
     artist_name: artist.value?.name || 'هنرمند ناشناس',
+    audio_url: track.audio_url ?? null,
     cover_url: track.cover_url || null,
     duration_seconds: track.duration_seconds ?? null,
     id: String(track.id),
@@ -398,15 +403,54 @@ async function handleEditSubmit(payload: ArtistFormPayload) {
 async function handleEnrich() {
   if (!artist.value) return
   enriching.value = true
+  const prevImage = (artist.value.image_url ?? '').trim()
+  const prevBio = (artist.value.bio ?? '').trim()
   try {
-    await artistsApi.adminEnrichArtist(artist.value.id)
-    toast.add({
-      detail: 'زندگی‌نامه و تصویر هنرمند از منابع خارجی دریافت شد.',
-      life: 3000,
-      severity: 'success',
-      summary: 'اطلاعات هنرمند تکمیل شد',
-    })
-    await loadArtist()
+    const response = await client.post<{
+      data?: Artist | null
+      image_url?: null | string
+      message?: string
+      success?: boolean
+      updated?: boolean
+    }>(ArtistApiRoutes.ADMIN_ENRICH.replace(':artistId', String(artist.value.id)))
+    const body = response.data ?? {}
+    const enrichedData = body.data ?? null
+    const message = body.message?.trim() ?? ''
+    const nextImage = (enrichedData?.image_url ?? body.image_url ?? '').trim()
+    const nextBio = (enrichedData?.bio ?? '').trim()
+
+    const hasNewData =
+      body.updated === false
+        ? false
+        : message && /no new|not found|nothing/i.test(message)
+          ? false
+          : body.updated === true
+            ? true
+            : Boolean((nextImage && nextImage !== prevImage) || (nextBio && nextBio !== prevBio))
+
+    if (hasNewData) {
+      if (enrichedData) {
+        artist.value = enrichedData
+        imageFailed.value = false
+      } else if (body.image_url) {
+        artist.value = { ...artist.value, image_url: body.image_url }
+        imageFailed.value = false
+      }
+      toast.add({
+        detail: 'اطلاعات جدید هنرمند از منابع خارجی دریافت و اعمال شد.',
+        life: 3000,
+        severity: 'success',
+        summary: 'اطلاعات هنرمند تکمیل شد',
+      })
+      await loadArtist()
+    } else {
+      toast.add({
+        detail: message || 'تصویر یا زندگی‌نامه جدیدی برای این هنرمند یافت نشد.',
+        life: 3500,
+        severity: 'info',
+        summary: 'اطلاعات جدیدی یافت نشد',
+      })
+    }
   } catch (err) {
     toast.add({
       detail: err instanceof Error ? err.message : 'تکمیل اطلاعات هنرمند ممکن نشد.',

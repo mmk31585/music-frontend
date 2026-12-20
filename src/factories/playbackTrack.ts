@@ -1,24 +1,6 @@
 import type { PlaybackTrack } from '@/services/api/player/types'
 
-const STREAM_ORIGIN = String(
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1',
-).replace(/\/$/, '')
-
-// Resolve STREAM_ORIGIN to an absolute URL. If VITE_API_BASE_URL is relative
-// (e.g. "/api/v1"), resolve it against the backend origin (port 8080) so audio
-// requests go directly to the backend instead of through the Vite dev proxy
-// which may not proxy /public/media/* paths.
-function resolveStreamOrigin(origin: string): string {
-  if (origin.startsWith('/')) {
-    return `http://localhost:8080${origin}`
-  }
-  if (origin.startsWith('http://') || origin.startsWith('https://')) {
-    return origin
-  }
-  return `http://localhost:8080${origin}`
-}
-
-const STREAM_BASE = resolveStreamOrigin(STREAM_ORIGIN)
+const API_BASE = String(import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
 
 /**
  * Input shape accepted by the factory.
@@ -63,25 +45,8 @@ export interface PlaybackTrackInput {
 export function buildPlaybackTrack(input: PlaybackTrackInput): PlaybackTrack {
   const id = String(input.id)
 
-  let streamUrl = input.audio_url || input.streamUrl || getTrackStreamUrl(id)
-
-  // In dev mode, route audio through Vite proxy to avoid CORS issues.
-  // Vite proxies http://localhost:3000/uploads/... → http://localhost:8080/uploads/...
-  if (import.meta.env.DEV && streamUrl) {
-    if (streamUrl.startsWith('/api/v1/')) {
-      // API path like /api/v1/public/media/audio/:id won't work without audio_url.
-      // Set to empty so the player shows a proper error instead of a 404.
-      streamUrl = ''
-    } else if (streamUrl.startsWith('http://localhost:8080/')) {
-      streamUrl = streamUrl.replace('http://localhost:8080/', 'http://localhost:3000/')
-    }
-  }
-
-  // Also route cover images through Vite proxy in dev mode.
-  let coverUrl = input.coverUrl || input.cover_url || null
-  if (import.meta.env.DEV && coverUrl && coverUrl.startsWith('http://localhost:8080/')) {
-    coverUrl = coverUrl.replace('http://localhost:8080/', 'http://localhost:3000/')
-  }
+  const streamUrl = input.audio_url || input.streamUrl || getTrackStreamUrl(id)
+  const coverUrl = input.coverUrl || input.cover_url || null
 
   if (import.meta.env.DEV) {
     console.debug('[playbackTrack] buildPlaybackTrack', {
@@ -118,8 +83,10 @@ export function mapToPlaybackTracks(items: PlaybackTrackInput[]): PlaybackTrack[
 }
 
 function getTrackStreamUrl(id: string) {
-  // In redirect mode, the stream URL is provided by the API via streamUrl field.
-  // This fallback should rarely be used since BuildPlaybackResponse returns
-  // the presigned URL directly. Use public media as last resort.
-  return `${STREAM_BASE}/public/media/audio/${id}`
+  const streamMode =
+    (import.meta.env as Record<string, string | undefined>).VITE_STREAM_MODE || 'proxy'
+  if (streamMode === 'redirect') {
+    return `${API_BASE}/player/tracks/${id}/stream`
+  }
+  return `${API_BASE}/public/media/audio/${id}`
 }

@@ -72,13 +72,16 @@
         <div class="space-y-1.5 text-xs leading-relaxed">
           <p class="text-primary">
             <span class="text-tertiary">عملیات:</span>
-            {{ finalMetadata.album.action === 'link' ? 'اتصال به آلبوم موجود' : 'ایجاد آلبوم جدید' }}
+            {{ albumActionLabel(finalMetadata.album.action) }}
           </p>
-          <p class="text-primary">
+          <p v-if="finalMetadata.album.action !== 'skip'" class="text-primary">
             <span class="text-tertiary">عنوان:</span>
             {{ finalMetadata.album.title || '(خالی)' }}
           </p>
-          <p v-if="finalMetadata.album.releaseYear" class="text-primary tabular-nums">
+          <p
+            v-if="finalMetadata.album.action !== 'skip' && finalMetadata.album.releaseYear"
+            class="text-primary tabular-nums"
+          >
             <span class="text-tertiary">سال انتشار:</span>
             {{ toPersianDigits(finalMetadata.album.releaseYear) }}
           </p>
@@ -111,6 +114,10 @@
             <span class="text-tertiary">محتوای صریح:</span>
             {{ finalMetadata.track.explicit ? 'بله' : 'خیر' }}
           </p>
+          <p v-if="finalMetadata.track.language" class="text-primary">
+            <span class="text-tertiary">زبان متن ترانه:</span>
+            <span dir="ltr">{{ finalMetadata.track.language }}</span>
+          </p>
         </div>
       </section>
     </div>
@@ -132,6 +139,12 @@ defineProps<{
   finalMetadata: SaveFinalMetadataRequest
   publishingError: null | string
 }>()
+
+function albumActionLabel(action: string): string {
+  if (action === 'link') return 'اتصال به آلبوم موجود'
+  if (action === 'skip') return 'بدون آلبوم (تک‌آهنگ)'
+  return 'ایجاد آلبوم جدید'
+}
 
 function hideBrokenImage(event: Event) {
   const target = event.target as HTMLImageElement | null
