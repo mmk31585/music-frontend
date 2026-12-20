@@ -4,6 +4,7 @@
       <div
         v-if="isOpen"
         ref="rootEl"
+        dir="rtl"
         role="dialog"
         aria-modal="true"
         aria-label="پخش‌کننده تمام‌صفحه"
@@ -337,9 +338,35 @@
                 @seek="seekTo"
               />
 
-              <div v-else class="flex h-full flex-col items-center justify-center gap-2 text-center">
-                <AlignLeft aria-hidden="true" class="h-8 w-8 text-white/25" />
-                <p class="text-sm text-white/50">متن آهنگی برای این اثر ثبت نشده است</p>
+              <div v-else class="flex h-full flex-col items-center justify-center gap-5 px-6 text-center">
+                <div class="glass-panel flex max-w-sm flex-col items-center gap-4 rounded-3xl border border-white/10 bg-white/4 px-8 py-8 backdrop-blur-xl">
+                  <div class="flex h-12 items-end justify-center gap-1.5" aria-hidden="true">
+                    <span
+                      v-for="bar in 5"
+                      :key="bar"
+                      class="w-1.5 rounded-full transition-all duration-300"
+                      :class="isPlaying ? 'eq-bar-anim' : 'h-2 opacity-35'"
+                      :style="{
+                        background: progressColor,
+                        animationDelay: `${bar * 140}ms`,
+                      }"
+                    />
+                  </div>
+                  <div>
+                    <p class="text-sm font-semibold text-white/85">متن آهنگی برای این اثر ثبت نشده است</p>
+                    <p class="mt-1 text-xs leading-relaxed text-white/50">
+                      از گوش دادن به موسیقی لذت ببرید یا صف پخش بعدی را مدیریت کنید
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/18 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
+                    @click="desktopPanel = 'queue'"
+                  >
+                    <List aria-hidden="true" class="h-3.5 w-3.5" />
+                    <span>مشاهده صف پخش</span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -407,16 +434,25 @@
                         </div>
                       </div>
                       <div class="min-w-0 flex-1 text-start">
-                        <p
-                          class="truncate text-sm font-medium transition-colors"
-                          :class="
-                            track.id === currentTrack?.id
-                              ? 'text-emerald-400'
-                              : 'text-white/90 group-hover:text-white'
-                          "
-                        >
-                          <bdi>{{ track.title }}</bdi>
-                        </p>
+                        <div class="flex items-center gap-2">
+                          <p
+                            class="truncate text-sm font-medium transition-colors"
+                            :class="
+                              track.id === currentTrack?.id
+                                ? 'text-emerald-400'
+                                : 'text-white/90 group-hover:text-white'
+                            "
+                          >
+                            <bdi>{{ track.title }}</bdi>
+                          </p>
+                          <span
+                            v-if="track.id === currentTrack?.id"
+                            class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300"
+                          >
+                            <span v-if="isPlaying" class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                            در حال پخش
+                          </span>
+                        </div>
                         <p class="truncate text-xs text-white/55">
                           <bdi>{{ track.artistName }}</bdi>
                         </p>
@@ -653,21 +689,62 @@
               </p>
             </div>
 
-            <!-- Active lyric preview line -->
-            <div class="mt-4 flex min-h-10 w-full flex-col items-center justify-center px-2">
+            <!-- 3-Line Synced Lyric Preview (Mobile) -->
+            <div class="mt-4 flex min-h-20 w-full flex-col items-center justify-center px-2">
               <div
                 v-if="lyricsLoading"
-                class="shimmer h-5 w-44 max-w-full rounded bg-white/12"
-              />
+                class="flex flex-col items-center gap-1.5"
+              >
+                <div class="shimmer h-3 w-32 rounded bg-white/10" />
+                <div class="shimmer h-4 w-48 rounded bg-white/14" />
+                <div class="shimmer h-3 w-36 rounded bg-white/10" />
+              </div>
               <button
-                v-else-if="activeLineText"
+                v-else-if="parsedLines.length > 0"
                 type="button"
-                class="max-w-full rounded-lg px-2 py-1 text-center text-sm leading-relaxed font-medium text-white/85 transition-opacity hover:text-white"
+                class="flex w-full max-w-sm flex-col items-center gap-1 rounded-2xl px-3 py-2 text-center transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:outline-none"
                 :dir="lyricsDirection"
+                aria-label="باز کردن متن کامل آهنگ"
                 @click="mobileTab = 'lyrics'"
               >
-                <bdi class="wrap-break-word whitespace-pre-wrap">{{ activeLineText }}</bdi>
+                <Transition name="lyric-line" mode="out-in">
+                  <div :key="activeLineIdx" class="flex w-full flex-col items-center gap-1">
+                    <p
+                      v-if="prevLineText"
+                      class="line-clamp-1 max-w-full text-xs leading-relaxed text-white/38 transition-opacity duration-300"
+                    >
+                      <bdi>{{ prevLineText }}</bdi>
+                    </p>
+                    <p
+                      class="line-clamp-2 max-w-full text-sm leading-relaxed font-semibold text-white transition-all duration-300"
+                      :style="{ textShadow: `0 0 24px color-mix(in srgb, ${progressColor} 40%, transparent)` }"
+                    >
+                      <bdi>{{ activeLineText || parsedLines[0]?.text }}</bdi>
+                    </p>
+                    <p
+                      v-if="nextLineText"
+                      class="line-clamp-1 max-w-full text-xs leading-relaxed text-white/42 transition-opacity duration-300"
+                    >
+                      <bdi>{{ nextLineText }}</bdi>
+                    </p>
+                  </div>
+                </Transition>
               </button>
+              <div
+                v-else
+                class="flex items-center gap-2 rounded-full border border-white/8 bg-white/4 px-3.5 py-1.5 text-[11px] text-white/50"
+              >
+                <span class="flex h-3.5 items-end gap-0.5" aria-hidden="true">
+                  <span
+                    v-for="bar in 3"
+                    :key="bar"
+                    class="w-0.5 rounded-full"
+                    :class="isPlaying ? 'eq-bar-anim-sm' : 'h-1 opacity-40'"
+                    :style="{ background: progressColor, animationDelay: `${bar * 150}ms` }"
+                  />
+                </span>
+                <span>متن آهنگی ثبت نشده است</span>
+              </div>
             </div>
 
             <!-- Progress bar (mobile, LTR) -->
@@ -1578,9 +1655,20 @@ const activeLineIdx = computed(() => {
   return -1
 })
 
+const prevLineText = computed(() => {
+  const idx = activeLineIdx.value
+  return idx > 0 ? (parsedLines.value[idx - 1]?.text ?? null) : null
+})
+
 const activeLineText = computed(() => {
   const idx = activeLineIdx.value
   return idx >= 0 ? (parsedLines.value[idx]?.text ?? null) : null
+})
+
+const nextLineText = computed(() => {
+  const idx = activeLineIdx.value
+  if (idx < 0) return parsedLines.value[0]?.text ?? null
+  return idx + 1 < parsedLines.value.length ? (parsedLines.value[idx + 1]?.text ?? null) : null
 })
 
 async function fetchLyrics(id: number | string | undefined) {
@@ -1682,6 +1770,51 @@ onBeforeUnmount(() => {
   opacity: 0;
 }
 
+.lyric-line-enter-active {
+  transition:
+    opacity 240ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lyric-line-leave-active {
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+.lyric-line-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+.lyric-line-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+@keyframes eq-bar {
+  0%,
+  100% {
+    height: 0.5rem;
+  }
+  50% {
+    height: 2.25rem;
+  }
+}
+.eq-bar-anim {
+  animation: eq-bar 0.9s ease-in-out infinite;
+}
+
+@keyframes eq-bar-sm {
+  0%,
+  100% {
+    height: 0.25rem;
+  }
+  50% {
+    height: 0.85rem;
+  }
+}
+.eq-bar-anim-sm {
+  animation: eq-bar-sm 0.85s ease-in-out infinite;
+}
+
 @keyframes pulse {
   0%,
   100% {
@@ -1751,8 +1884,19 @@ onBeforeUnmount(() => {
   }
   .cover-glow,
   .animate-pulse,
-  .shimmer {
+  .shimmer,
+  .eq-bar-anim,
+  .eq-bar-anim-sm {
     animation: none !important;
+  }
+  .lyric-line-enter-active,
+  .lyric-line-leave-active {
+    transition: none !important;
+  }
+  .lyric-line-enter-from,
+  .lyric-line-leave-to {
+    opacity: 1;
+    transform: none;
   }
 }
 </style>

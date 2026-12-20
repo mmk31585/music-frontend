@@ -3,20 +3,21 @@
     <!-- Empty state -->
     <div
       v-if="lines.length === 0"
+      dir="rtl"
       class="flex h-full flex-col items-center justify-center gap-3 px-6 text-center"
     >
-      <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/3">
-        <AlignLeft aria-hidden="true" class="text-2xl text-white/12" />
+      <div class="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
+        <AlignLeft aria-hidden="true" class="h-6 w-6 text-white/35" />
       </div>
-      <p class="text-sm font-medium text-white/20">No synced lyrics</p>
-      <p class="text-xs text-white/10">Lyrics will appear here when available</p>
+      <p class="text-sm font-semibold text-white/60">متن آهنگی ثبت نشده است</p>
+      <p class="text-xs text-white/35">در صورت افزوده شدن متن، به‌صورت هم‌زمان نمایش داده می‌شود</p>
     </div>
 
     <!-- Scrolling lyrics list -->
     <div
       v-else
       ref="scrollRef"
-      class="flex min-h-full flex-col items-center justify-center py-16 md:py-20"
+      class="flex min-h-full flex-col items-center justify-center py-20 md:py-24"
     >
       <button
         v-for="(line, idx) in lines"
@@ -27,21 +28,22 @@
           }
         "
         type="button"
-        class="w-full max-w-2xl px-8 py-1.5 select-none"
-        :class="isRtl ? 'text-right' : 'text-left'"
+        class="lyric-row w-full max-w-2xl px-6 py-2 select-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:px-10"
+        :class="isRtl ? 'text-right font-sans' : 'text-left'"
         :dir="isRtl ? 'rtl' : 'ltr'"
         :style="lineStyle(idx)"
         @click="emit('seek', line.timeSeconds)"
       >
         <span
-          class="relative inline-block text-center leading-[1.8]"
+          class="relative inline-block leading-[2.05]"
           :dir="isRtl ? 'rtl' : 'ltr'"
-          :class="{
-            'font-bold': idx === activeIdx,
-          }"
+          :class="[
+            isRtl ? 'text-right' : 'text-left',
+            idx === activeIdx ? 'font-bold' : 'font-medium',
+          ]"
           :style="{
-            fontSize: idx === activeIdx ? '1.45rem' : '1.05rem',
-            letterSpacing: idx === activeIdx ? '-0.01em' : '0em',
+            fontSize: idx === activeIdx ? (isRtl ? '1.5rem' : '1.45rem') : (isRtl ? '1.12rem' : '1.05rem'),
+            letterSpacing: isRtl ? '0em' : idx === activeIdx ? '-0.01em' : '0em',
           }"
         >
           <!-- Active line: glow pill + particle shimmer -->
@@ -135,13 +137,19 @@ const scrollRef = ref<HTMLElement | null>(null)
 // lineRefs) has settled before attempting to scroll.
 let scrollTimer: null | ReturnType<typeof setTimeout> = null
 
+const prefersReducedMotion =
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 watch(activeIdx, (idx, _oldIdx, onCleanup) => {
   if (scrollTimer) clearTimeout(scrollTimer)
   scrollTimer = setTimeout(() => {
     if (idx < 0 || !containerRef.value) return
     const target = lineRefs.value[idx]
     if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      target.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'center',
+      })
     }
   }, 80)
 
@@ -159,51 +167,55 @@ function hasWordTimings(line: ParsedLine): boolean {
   return line.words.length > 0 && line.words[0]!.timeSeconds >= 0
 }
 
+const transitionCss = prefersReducedMotion
+  ? 'opacity 0.15s ease'
+  : 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease, filter 0.5s ease, color 0.4s ease'
+
 // ── Line opacity/style based on distance ─────
 function lineStyle(idx: number): Record<string, string> {
   const active = activeIdx.value
   if (active < 0) {
     return {
       color: '#fff',
-      opacity: '0.12',
-      transform: 'scale(0.92) translateY(0)',
-      transition: 'all 0.6s cubic-bezier(0.22, 1, 0.36, 1)',
+      opacity: '0.28',
+      transform: 'scale(0.95) translateY(0)',
+      transition: transitionCss,
     }
   }
 
   const dist = Math.abs(idx - active)
 
-  // Active line — bold, bright, dramatic
+  // Active line — bold, bright, crisp
   if (dist === 0) {
     return {
       color: '#fff',
-      filter: 'brightness(1.35) contrast(1.1)',
+      filter: 'brightness(1.2)',
       opacity: '1',
-      textShadow: `0 0 50px ${props.activeColor || 'rgba(168,85,247,0.35)'}, 0 0 100px ${props.activeColor || 'rgba(168,85,247,0.12)'}`,
+      textShadow: `0 0 40px ${props.activeColor || 'rgba(168,85,247,0.35)'}`,
       transform: 'scale(1) translateY(0)',
-      transition: 'all 0.5s cubic-bezier(0.22, 1, 0.36, 1)',
+      transition: transitionCss,
     }
   }
 
-  // Past lines (already sung) — fade out gently
+  // Past lines (already sung) — gentle fade
   if (idx < active) {
-    const fade = Math.max(0.03, 0.3 - dist * 0.12)
+    const fade = Math.max(0.12, 0.45 - dist * 0.12)
     return {
-      color: 'rgba(255,255,255,0.7)',
-      filter: 'blur(0.5px)',
+      color: 'rgba(255,255,255,0.75)',
+      filter: dist > 1 ? 'blur(0.4px)' : 'none',
       opacity: String(fade),
-      transform: `scale(${Math.max(0.82, 1 - dist * 0.06)}) translateY(${dist * 2}px)`,
-      transition: 'all 0.7s cubic-bezier(0.22, 1, 0.36, 1)',
+      transform: `scale(${Math.max(0.88, 1 - dist * 0.04)}) translateY(${dist * 1.5}px)`,
+      transition: transitionCss,
     }
   }
 
-  // Upcoming lines — dim, smaller, with slight upward anticipation
-  const fade = Math.max(0.04, 0.35 - dist * 0.1)
+  // Upcoming lines — readable anticipation
+  const fade = Math.max(0.16, 0.52 - dist * 0.1)
   return {
     color: 'rgba(255,255,255,0.9)',
     opacity: String(fade),
-    transform: `scale(${Math.max(0.84, 1 - dist * 0.05)}) translateY(${-dist * 1.5}px)`,
-    transition: 'all 0.6s cubic-bezier(0.22, 1, 0.36, 1)',
+    transform: `scale(${Math.max(0.9, 1 - dist * 0.035)}) translateY(${-dist * 1.5}px)`,
+    transition: transitionCss,
   }
 }
 
@@ -230,10 +242,14 @@ function wordStyle(line: ParsedLine, wordIdx: number): Record<string, string> {
 }
 const isRtl = computed(() => {
   const lang = props.language?.trim().toLowerCase()
-
-  return /^(fa|fas|far|persian|farsi|ar|ara|arabic|ur|urd|urdu|he|heb|hebrew|ps|pus|pashto|sd|sindhi|ug|uyghur|yi|yiddish)([-_].*)?$/.test(
-    lang ?? '',
-  )
+  if (
+    /^(fa|fas|far|persian|farsi|ar|ara|arabic|ur|urd|urdu|he|heb|hebrew|ps|pus|pashto|sd|sindhi|ug|uyghur|yi|yiddish)([-_].*)?$/.test(
+      lang ?? '',
+    )
+  ) {
+    return true
+  }
+  return props.lines.slice(0, 6).some((l) => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(l.text))
 })
 </script>
 
