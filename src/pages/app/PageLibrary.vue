@@ -24,9 +24,9 @@
       </header>
 
       <!-- ════════════════════════════════════════ -->
-      <!-- TAB NAVIGATION — Frosted Pill Tabs       -->
+      <!-- TAB NAVIGATION — Sticky on Mobile        -->
       <!-- ════════════════════════════════════════ -->
-      <div class="mt-5">
+      <div class="sticky top-0 z-20 -mx-4 mt-4 bg-[#08090c]/85 px-4 py-2 backdrop-blur-xl sm:static sm:mx-0 sm:mt-5 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
         <div
           class="glass-panel no-scrollbar flex snap-x snap-proximity gap-1 overflow-x-auto rounded-2xl p-1.5"
           role="tablist"
@@ -97,8 +97,54 @@
             id="lib-panel-overview"
             role="tabpanel"
             aria-labelledby="lib-tab-overview"
-            class="space-y-8"
+            class="space-y-7 sm:space-y-8"
           >
+            <!-- Mobile Quick-Access 2-Column Spotify-Style Grid -->
+            <section class="grid grid-cols-2 gap-2.5 sm:hidden" aria-label="دسترسی سریع کتابخانه">
+              <button
+                type="button"
+                class="glass-panel flex min-h-[54px] items-center gap-2.5 overflow-hidden rounded-xl pe-2.5 text-start transition active:scale-[0.98]"
+                @click="selectTab('tracks')"
+              >
+                <div class="flex h-13.5 w-13.5 shrink-0 items-center justify-center bg-linear-to-br from-emerald-500/80 via-teal-500/70 to-amber-400/70 text-white">
+                  <Heart aria-hidden="true" class="h-5 w-5" fill="currentColor" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-primary truncate text-xs font-bold">آهنگ‌های پسندیده</p>
+                  <p class="text-tertiary truncate text-[10px] tabular-nums">
+                    {{ toPersianDigits(likedTracks.length) }} آهنگ
+                  </p>
+                </div>
+              </button>
+
+              <RouterLink
+                v-for="playlist in overviewPlaylists.slice(0, 3)"
+                :key="`mob-quick-${playlist.id}`"
+                :to="`/playlist/${playlist.id}`"
+                class="glass-panel flex min-h-[54px] items-center gap-2.5 overflow-hidden rounded-xl pe-2.5 text-start transition active:scale-[0.98]"
+              >
+                <div class="bg-surface-2 flex h-13.5 w-13.5 shrink-0 items-center justify-center overflow-hidden">
+                  <img
+                    v-if="playlist.cover_url"
+                    :src="playlist.cover_url"
+                    :alt="playlist.name"
+                    loading="lazy"
+                    class="h-full w-full object-cover"
+                    @error="onImgError"
+                  />
+                  <ListMusic v-else aria-hidden="true" class="text-muted h-5 w-5" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-primary truncate text-xs font-bold">
+                    <bdi>{{ playlist.name }}</bdi>
+                  </p>
+                  <p class="text-tertiary truncate text-[10px] tabular-nums">
+                    {{ toPersianDigits(playlist.track_count ?? 0) }} آهنگ
+                  </p>
+                </div>
+              </RouterLink>
+            </section>
+
             <!-- 1. پلی‌لیست‌های تو -->
             <section aria-labelledby="overview-playlists-title">
               <div class="mb-3.5 flex items-center justify-between gap-3">
@@ -132,12 +178,12 @@
 
               <div
                 v-else
-                class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+                class="no-scrollbar -mx-4 flex snap-x snap-proximity gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
               >
                 <!-- Quick Create Playlist Card -->
                 <button
                   type="button"
-                  class="group border-border-default bg-surface-1/70 hover:border-accent/45 hover:bg-surface-2/80 focus-visible:outline-accent flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-3 text-center transition"
+                  class="group border-border-default bg-surface-1/70 hover:border-accent/45 hover:bg-surface-2/80 focus-visible:outline-accent flex w-[148px] shrink-0 snap-start flex-col items-center justify-center gap-3 rounded-2xl border border-dashed p-3 text-center transition sm:w-auto sm:shrink"
                   @click="openCreateDialog"
                 >
                   <div
@@ -154,7 +200,7 @@
                 <article
                   v-for="playlist in overviewPlaylists"
                   :key="playlist.id"
-                  class="library-card glass-panel group relative rounded-2xl p-2.5"
+                  class="library-card glass-panel group relative w-[156px] shrink-0 snap-start rounded-2xl p-2.5 sm:w-auto sm:shrink"
                 >
                   <div class="bg-surface-2 border-border-subtle relative mb-2.5 aspect-square overflow-hidden rounded-xl border">
                     <RouterLink
@@ -186,15 +232,15 @@
                     </span>
 
                     <div
-                      class="play-overlay pointer-events-none absolute inset-0 flex items-center justify-center opacity-100 transition-opacity duration-200 group-focus-within:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                      class="play-overlay pointer-events-none absolute inset-0 flex items-end justify-end p-2 opacity-100 transition-opacity duration-200 sm:items-center sm:justify-center sm:p-0 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
                     >
                       <button
                         type="button"
                         :aria-label="`پخش پلی‌لیست ${playlist.name}`"
-                        class="bg-accent text-accent-text hover:bg-accent-hover pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full shadow-lg transition hover:scale-105"
+                        class="bg-accent text-accent-text hover:bg-accent-hover pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full shadow-lg transition hover:scale-105 sm:h-11 sm:w-11"
                         @click.stop="playPlaylist(playlist.id)"
                       >
-                        <Play aria-hidden="true" class="h-5 w-5" />
+                        <Play aria-hidden="true" class="h-4 w-4 sm:h-5 sm:w-5" />
                       </button>
                     </div>
                   </div>
@@ -244,13 +290,13 @@
 
               <div
                 v-else-if="overviewArtists.length"
-                class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7"
+                class="no-scrollbar -mx-4 flex snap-x snap-proximity gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7"
               >
                 <RouterLink
                   v-for="artist in overviewArtists"
                   :key="artist.artist_id"
                   :to="{ name: 'artist.detail', params: { id: artist.artist_id } }"
-                  class="library-card glass-panel group flex flex-col items-center rounded-2xl p-3 text-center"
+                  class="library-card glass-panel group flex w-[118px] shrink-0 snap-start flex-col items-center rounded-2xl p-3 text-center sm:w-auto sm:shrink"
                 >
                   <div
                     class="bg-surface-2 border-border-subtle mb-2.5 aspect-square w-full max-w-[120px] overflow-hidden rounded-full border"

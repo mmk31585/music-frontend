@@ -166,72 +166,72 @@
               </span>
             </div>
 
-            <!-- Action buttons -->
-            <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5 md:justify-start">
-              <button
-                type="button"
-                :disabled="!tracks.length"
-                class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-[44px] items-center gap-2 rounded-full px-7 py-2.5 text-sm font-bold shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10"
-                @click="playAll"
-              >
-                <Play aria-hidden="true" class="h-4 w-4" />
-                <span>پخش</span>
-              </button>
+            <!-- Action buttons (Spotify-style primary 2-col row on mobile + secondary icon/pill bar) -->
+            <div class="mt-6 flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center">
+              <div class="grid grid-cols-2 gap-2.5 md:flex md:items-center">
+                <button
+                  type="button"
+                  :disabled="!tracks.length"
+                  class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10"
+                  @click="playAll"
+                >
+                  <Play aria-hidden="true" class="h-4 w-4" />
+                  <span>پخش</span>
+                </button>
 
-              <button
-                type="button"
-                :disabled="!tracks.length"
-                class="bg-surface-2 border-border-default text-primary hover:bg-surface-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10"
-                @click="playShuffled"
-              >
-                <Shuffle aria-hidden="true" class="h-4 w-4" />
-                <span>پخش تصادفی</span>
-              </button>
+                <button
+                  type="button"
+                  :disabled="!tracks.length"
+                  class="bg-surface-2 border-border-default text-primary hover:bg-surface-3 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10"
+                  @click="playShuffled"
+                >
+                  <Shuffle aria-hidden="true" class="h-4 w-4" />
+                  <span>پخش تصادفی</span>
+                </button>
+              </div>
 
-              <button
-                v-if="isOwner"
-                type="button"
-                class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold transition sm:min-h-10 sm:text-sm"
-                @click="openEditDialog"
-              >
-                <Pencil aria-hidden="true" class="h-4 w-4" />
-                <span>ویرایش جزئیات</span>
-              </button>
+              <div v-if="isOwner" class="flex flex-wrap items-center justify-center gap-2 md:justify-start">
+                <button
+                  type="button"
+                  class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:min-h-10 sm:px-4 sm:text-sm"
+                  @click="openEditDialog"
+                >
+                  <Pencil aria-hidden="true" class="h-4 w-4" />
+                  <span>ویرایش</span>
+                </button>
 
-              <button
-                v-if="isOwner"
-                type="button"
-                class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold transition sm:min-h-10 sm:text-sm"
-                @click="openShareDialog"
-              >
-                <Share2 aria-hidden="true" class="h-4 w-4" />
-                <span>اشتراک‌گذاری</span>
-              </button>
+                <button
+                  type="button"
+                  class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:min-h-10 sm:px-4 sm:text-sm"
+                  @click="openShareDialog"
+                >
+                  <Share2 aria-hidden="true" class="h-4 w-4" />
+                  <span>اشتراک</span>
+                </button>
 
-              <button
-                v-if="isOwner"
-                type="button"
-                class="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold transition sm:min-h-10 sm:text-sm"
-                :class="
-                  playlist.is_collaborative
-                    ? 'bg-info-subtle border-info/40 text-info-hover'
-                    : 'bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary'
-                "
-                @click="toggleCollaborative"
-              >
-                <Users aria-hidden="true" class="h-4 w-4" />
-                <span>{{ playlist.is_collaborative ? 'حالت همکاری فعال' : 'فعال‌سازی همکاری' }}</span>
-              </button>
+                <button
+                  type="button"
+                  class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:min-h-10 sm:px-4 sm:text-sm"
+                  :class="
+                    playlist.is_collaborative
+                      ? 'bg-info-subtle border-info/40 text-info-hover'
+                      : 'bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary'
+                  "
+                  @click="toggleCollaborative"
+                >
+                  <Users aria-hidden="true" class="h-4 w-4" />
+                  <span>{{ playlist.is_collaborative ? 'همکاری فعال' : 'همکاری' }}</span>
+                </button>
 
-              <button
-                v-if="isOwner"
-                type="button"
-                class="border-danger/30 bg-danger-muted text-danger-hover hover:bg-danger-subtle inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold transition sm:min-h-10 sm:text-sm"
-                @click="deleteDialogVisible = true"
-              >
-                <Trash2 aria-hidden="true" class="h-4 w-4" />
-                <span>حذف پلی‌لیست</span>
-              </button>
+                <button
+                  type="button"
+                  class="border-danger/30 bg-danger-muted text-danger-hover hover:bg-danger-subtle inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:min-h-10 sm:px-4 sm:text-sm"
+                  @click="deleteDialogVisible = true"
+                >
+                  <Trash2 aria-hidden="true" class="h-4 w-4" />
+                  <span>حذف</span>
+                </button>
+              </div>
             </div>
 
             <!-- Collaborators -->
