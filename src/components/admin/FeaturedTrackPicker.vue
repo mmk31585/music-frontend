@@ -130,7 +130,7 @@ import { useSearchApi } from '@/services/api/catalog/search'
 
 const visible = defineModel<boolean>({ default: false })
 
-const props = defineProps<{
+defineProps<{
   saving?: boolean
   title?: string
 }>()

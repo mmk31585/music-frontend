@@ -266,18 +266,18 @@
 <script setup lang="ts">
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { Music } from 'lucide-vue-next'
-import { Chip } from 'primevue/chip'
-import { InputText } from 'primevue/inputtext'
-import { Select } from 'primevue/select'
+import Chip from 'primevue/chip'
+import InputText from 'primevue/inputtext'
+import Select from 'primevue/select'
 import { computed, ref } from 'vue'
 
-import {
-  useAdminFeatured,
-  computeFeaturedStatus,
-} from '@/composables/admin/useAdminFeatured'
 import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
 import FeaturedFormDialog from '@/components/admin/FeaturedFormDialog.vue'
-import { FeaturedTrackPicker } from '@/components/admin/FeaturedTrackPicker.vue'
+import FeaturedTrackPicker from '@/components/admin/FeaturedTrackPicker.vue'
+import {
+  computeFeaturedStatus,
+  useAdminFeatured,
+} from '@/composables/admin/useAdminFeatured'
 
 const featured = useAdminFeatured()
 
