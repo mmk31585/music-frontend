@@ -67,7 +67,23 @@ export const useNotificationApi = () => {
     )
   }
 
-  return { getNotifications, markAllRead, markRead }
+  const deleteNotification = async (id: string, config?: UseRequestConfig<void>) => {
+    return useRequest<void>(
+      NotificationApiRoutes.DELETE.replace(':id', id),
+      { method: 'DELETE' },
+      { silent: false, ...config },
+    )
+  }
+
+  const getUnreadCount = async (config?: UseRequestConfig<{ unreadCount: number }>) => {
+    return useRequest<{ unreadCount: number }>(
+      NotificationApiRoutes.UNREAD_COUNT,
+      { method: 'GET' },
+      { silent: true, ...config },
+    )
+  }
+
+  return { deleteNotification, getNotifications, getUnreadCount, markAllRead, markRead }
 }
 
 // Legacy standalone functions — prefer useNotificationApi

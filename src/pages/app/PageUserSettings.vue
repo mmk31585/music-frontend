@@ -408,6 +408,66 @@
                   <span class="toggle-thumb" />
                 </button>
               </div>
+
+              <div class="flex items-center justify-between gap-4">
+                <div class="min-w-0">
+                  <p class="section-title text-sm font-semibold">پیشنهادهای شخصی‌سازی‌شده</p>
+                  <p class="section-muted mt-0.5 text-xs">
+                    پیشنهاد آهنگ‌ها و پلی‌لیست‌های تازه متناسب با سلیقه شنیداری شما
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="preferences.notifyDiscovery"
+                  aria-label="اعلان پیشنهادهای شخصی‌سازی‌شده"
+                  class="toggle-switch shrink-0"
+                  :class="preferences.notifyDiscovery ? 'toggle-switch--on' : ''"
+                  @click="preferences.notifyDiscovery = !preferences.notifyDiscovery"
+                >
+                  <span class="toggle-thumb" />
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between gap-4">
+                <div class="min-w-0">
+                  <p class="section-title text-sm font-semibold">اخبار و کمپین‌های میوز</p>
+                  <p class="section-muted mt-0.5 text-xs">
+                    معرفی قابلیت‌های جدید و رویدادهای موسیقی (اختیاری)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="preferences.notifyMarketing"
+                  aria-label="اعلان اخبار و کمپین‌ها"
+                  class="toggle-switch shrink-0"
+                  :class="preferences.notifyMarketing ? 'toggle-switch--on' : ''"
+                  @click="preferences.notifyMarketing = !preferences.notifyMarketing"
+                >
+                  <span class="toggle-thumb" />
+                </button>
+              </div>
+
+              <div class="flex items-center justify-between gap-4 border-t border-white/6 pt-4">
+                <div class="min-w-0">
+                  <p class="section-title text-sm font-semibold">ساعات سکوت (۲۳:۰۰ تا ۰۸:۰۰)</p>
+                  <p class="section-muted mt-0.5 text-xs">
+                    توقف اعلان‌های غیرضروری در ساعات استراحت شبانه
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  :aria-checked="preferences.quietHoursEnabled"
+                  aria-label="ساعات سکوت"
+                  class="toggle-switch shrink-0"
+                  :class="preferences.quietHoursEnabled ? 'toggle-switch--on' : ''"
+                  @click="preferences.quietHoursEnabled = !preferences.quietHoursEnabled"
+                >
+                  <span class="toggle-thumb" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -499,8 +559,11 @@ const form = reactive({
 const preferences = reactive({
   explicitContent: true,
   lyricsAutoscroll: true,
+  notifyDiscovery: true,
+  notifyMarketing: false,
   notifyReleases: true,
   notifySocial: true,
+  quietHoursEnabled: true,
   rtl: localeStore.locale === 'fa',
 })
 
@@ -553,6 +616,15 @@ function syncPreferencesFromUser() {
   }
   if (typeof parsed.notifySocial === 'boolean') {
     preferences.notifySocial = parsed.notifySocial
+  }
+  if (typeof parsed.notifyDiscovery === 'boolean') {
+    preferences.notifyDiscovery = parsed.notifyDiscovery
+  }
+  if (typeof parsed.notifyMarketing === 'boolean') {
+    preferences.notifyMarketing = parsed.notifyMarketing
+  }
+  if (typeof parsed.quietHoursEnabled === 'boolean') {
+    preferences.quietHoursEnabled = parsed.quietHoursEnabled
   }
   preferences.rtl = typeof parsed.rtl === 'boolean' ? parsed.rtl : localeStore.locale === 'fa'
 }
