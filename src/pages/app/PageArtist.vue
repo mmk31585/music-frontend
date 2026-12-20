@@ -1,37 +1,57 @@
 <template>
   <div
     :key="String(route.params.id)"
-    class="mx-auto w-full max-w-7xl px-4 pt-4 pb-32 md:px-6 lg:px-8"
+    dir="rtl"
+    class="artist-page relative mx-auto w-full max-w-7xl overflow-x-clip px-3.5 pt-4 pb-6 sm:px-6 sm:pt-6 lg:px-8"
   >
-    <div v-if="loading" class="space-y-6">
-      <SkeletonLoader variant="hero" />
-      <div class="space-y-3">
+    <!-- Loading skeleton -->
+    <div v-if="loading" class="space-y-6" aria-busy="true" aria-label="در حال بارگذاری اطلاعات هنرمند">
+      <div class="glass-panel rounded-2xl p-4 sm:rounded-3xl sm:p-6">
+        <SkeletonLoader variant="hero" />
+      </div>
+      <div class="glass-panel space-y-3 rounded-2xl p-3 sm:rounded-3xl sm:p-4">
         <SkeletonLoader v-for="i in 5" :key="i" variant="track" />
       </div>
     </div>
 
-    <AppEmptyState
+    <!-- Error state -->
+    <div
       v-else-if="error"
-      variant="error"
-      icon="pi pi-exclamation-circle"
-      title="Artist not found"
-      description="This artist may have been removed or the link is invalid."
+      class="glass-panel border-danger/20 mx-auto my-8 max-w-xl rounded-3xl px-5 py-6 sm:px-8 sm:py-10"
     >
-      <template #action>
-        <RouterLink
-          to="/"
-          class="bg-spotify hover:bg-spotify-hover inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold text-black transition"
-        >
-          <Home aria-hidden="true" class="" />
-          Go home
-        </RouterLink>
-      </template>
-    </AppEmptyState>
+      <AppEmptyState
+        variant="error"
+        icon="pi pi-exclamation-circle"
+        title="هنرمند پیدا نشد"
+        description="این هنرمند ممکن است حذف شده باشد یا لینک نامعتبر باشد."
+      >
+        <template #action>
+          <RouterLink
+            to="/"
+            class="bg-accent hover:bg-accent-hover text-accent-text hover-lift inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Home aria-hidden="true" class="h-4 w-4 shrink-0" />
+            <span>بازگشت به خانه</span>
+          </RouterLink>
+        </template>
+      </AppEmptyState>
+    </div>
 
+    <!-- Artist content -->
     <template v-else-if="artist">
-      <div class="relative overflow-hidden rounded-2xl border border-white/6" :style="headerBg">
-        <div class="bg-spotify/10 absolute -top-60 -left-40 rounded-full" />
-        <div class="bg-aurora-blue/8 absolute -right-40 -bottom-40 rounded-full" />
+      <!-- Hero banner with dynamic palette tint -->
+      <div
+        class="glass-panel border-border-subtle relative overflow-hidden rounded-2xl sm:rounded-3xl"
+        :style="headerBg"
+      >
+        <div
+          aria-hidden="true"
+          class="bg-accent/15 pointer-events-none absolute -top-28 -start-24 h-64 w-64 rounded-full blur-3xl sm:h-80 sm:w-80"
+        />
+        <div
+          aria-hidden="true"
+          class="bg-accent/10 pointer-events-none absolute -end-24 -bottom-28 h-64 w-64 rounded-full blur-3xl sm:h-80 sm:w-80"
+        />
         <div class="relative z-10">
           <ArtistHero
             :artist="artist"
@@ -45,122 +65,157 @@
       </div>
 
       <!-- Top Tracks -->
-      <section class="mt-14" aria-live="polite">
+      <section class="mt-10 sm:mt-14" aria-live="polite">
         <template v-if="displayedTracks.length">
-          <div class="flex items-baseline justify-between gap-4">
-            <div>
-              <p class="text-[10px] font-bold tracking-[0.3em] text-white/30 uppercase">
-                Top tracks
-              </p>
-              <h2 class="mt-1 text-xl font-bold text-white md:text-2xl">Popular</h2>
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-accent/85 text-xs font-bold">برترین‌ها</p>
+              <h2 class="text-primary mt-1 text-xl font-black sm:text-2xl">آهنگ‌های محبوب</h2>
             </div>
-            <span class="text-xs text-white/25 tabular-nums">{{ tracks.length }} tracks</span>
+            <span
+              class="border-border-subtle bg-surface-2/65 text-secondary shrink-0 rounded-full border px-3 py-1 text-xs font-medium tabular-nums"
+            >
+              {{ toPersianDigits(tracks.length) }} آهنگ
+            </span>
           </div>
-          <div class="mt-5">
-            <TrackList :tracks="displayedTracks" />
+
+          <div class="glass-panel mt-5 overflow-hidden rounded-2xl p-1.5 sm:rounded-3xl sm:p-2">
+            <TrackList
+              :tracks="displayedTracks"
+              empty-message="هنوز آهنگی برای این هنرمند ثبت نشده است."
+              class="border-0! bg-transparent!"
+            />
+          </div>
+
+          <div v-if="tracks.length > 5" class="mt-3 flex justify-start">
             <button
-              v-if="tracks.length > 5"
               type="button"
-              class="mt-3 text-sm font-medium text-white/40 transition hover:text-white"
+              :aria-expanded="showAllTracks"
+              class="text-secondary hover:text-primary hover:bg-surface-2/70 inline-flex min-h-[44px] items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               @click="showAllTracks = !showAllTracks"
             >
-              {{ showAllTracks ? 'Show less' : `Show all (${tracks.length} tracks)` }}
+              {{
+                showAllTracks
+                  ? 'نمایش کمتر'
+                  : `نمایش همه (${toPersianDigits(tracks.length)} آهنگ)`
+              }}
             </button>
           </div>
         </template>
-        <AppEmptyState
-          v-else
-          icon="pi pi-music"
-          title="No tracks found"
-          description="No tracks found for this artist"
-        />
+
+        <div v-else class="glass-panel border-border-subtle rounded-2xl px-4 sm:rounded-3xl">
+          <AppEmptyState
+            icon="pi pi-music"
+            title="آهنگی پیدا نشد"
+            description="هنوز آهنگی برای این هنرمند ثبت نشده است."
+          />
+        </div>
       </section>
 
       <!-- Section divider -->
-      <div v-if="albums.length || related.length || artist.bio" class="relative mt-14">
-        <div class="absolute inset-0 flex items-center">
-          <div class="w-full border-t border-white/6" />
-        </div>
-      </div>
+      <div
+        v-if="albums.length || related.length || artist.bio"
+        aria-hidden="true"
+        class="border-border-subtle mt-10 border-t sm:mt-14"
+      />
 
       <!-- Albums -->
-      <section class="mt-14">
+      <section class="mt-10 sm:mt-14">
         <template v-if="albums.length">
-          <div class="flex items-baseline justify-between gap-4">
-            <div>
-              <p class="text-[10px] font-bold tracking-[0.3em] text-white/30 uppercase">
-                Discography
-              </p>
-              <h2 class="mt-1 text-xl font-bold text-white md:text-2xl">Albums</h2>
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-accent/85 text-xs font-bold">مجموعه آثار</p>
+              <h2 class="text-primary mt-1 text-xl font-black sm:text-2xl">آلبوم‌ها</h2>
             </div>
-            <span class="text-xs text-white/25 tabular-nums"
-              >{{ albums.length }} album{{ albums.length === 1 ? '' : 's' }}</span
-            >
-          </div>
-          <div class="mt-5">
-            <HomeCarousel>
-              <AlbumCard v-for="album in albums" :key="String(album.id)" :album="album" />
-            </HomeCarousel>
-          </div>
-        </template>
-        <AppEmptyState
-          v-else
-          icon="pi pi-inbox"
-          title="No albums yet"
-          description="Albums will appear here once they're released."
-        />
-      </section>
-
-      <!-- Related -->
-      <section class="mt-14">
-        <template v-if="related.length">
-          <div class="flex items-baseline justify-between gap-4">
-            <div>
-              <p class="text-[10px] font-bold tracking-[0.3em] text-white/30 uppercase">
-                You might also like
-              </p>
-              <h2 class="mt-1 text-xl font-bold text-white md:text-2xl">Related Artists</h2>
-            </div>
-          </div>
-          <div class="mt-5">
-            <HomeCarousel>
-              <ArtistCard v-for="a in related" :key="String(a.id)" :artist="a" />
-            </HomeCarousel>
-          </div>
-        </template>
-        <AppEmptyState
-          v-else
-          icon="pi pi-inbox"
-          title="No related artists"
-          description="Check back later for similar artist suggestions."
-        />
-      </section>
-
-      <!-- Bio -->
-      <section v-if="artist.bio" class="mt-14">
-        <div class="relative mb-8">
-          <div class="absolute inset-0 flex items-center">
-            <div class="w-full border-t border-white/6" />
-          </div>
-          <div class="relative flex justify-center">
             <span
-              class="bg-surface-base px-4 text-[10px] font-bold tracking-[0.3em] text-white/20 uppercase"
+              class="border-border-subtle bg-surface-2/65 text-secondary shrink-0 rounded-full border px-3 py-1 text-xs font-medium tabular-nums"
             >
-              Biography
+              {{ toPersianDigits(albums.length) }} آلبوم
             </span>
           </div>
+
+          <div class="mt-5 min-w-0">
+            <HomeCarousel>
+              <AlbumCard
+                v-for="album in albums"
+                :key="String(album.id)"
+                :album="album"
+                class="hover-lift"
+              />
+            </HomeCarousel>
+          </div>
+        </template>
+
+        <div v-else class="glass-panel border-border-subtle rounded-2xl px-4 sm:rounded-3xl">
+          <AppEmptyState
+            icon="pi pi-inbox"
+            title="هنوز آلبومی منتشر نشده است"
+            description="آلبوم‌ها پس از انتشار در این بخش نمایش داده می‌شوند."
+          />
         </div>
-        <div class="mx-auto max-w-3xl rounded-2xl border border-white/4 bg-white/2 p-8">
-          <p class="text-sm leading-relaxed whitespace-pre-line text-white/50">
-            {{ bioExpanded ? artist.bio : truncateBio(artist.bio) }}
+      </section>
+
+      <!-- Related Artists -->
+      <section class="mt-10 sm:mt-14">
+        <template v-if="related.length">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-accent/85 text-xs font-bold">پیشنهاد مشابه</p>
+              <h2 class="text-primary mt-1 text-xl font-black sm:text-2xl">هنرمندان مشابه</h2>
+            </div>
+            <span
+              class="border-border-subtle bg-surface-2/65 text-secondary shrink-0 rounded-full border px-3 py-1 text-xs font-medium tabular-nums"
+            >
+              {{ toPersianDigits(related.length) }} هنرمند
+            </span>
+          </div>
+
+          <div class="mt-5 min-w-0">
+            <HomeCarousel>
+              <ArtistCard
+                v-for="a in related"
+                :key="String(a.id)"
+                :artist="a"
+                class="hover-lift"
+              />
+            </HomeCarousel>
+          </div>
+        </template>
+
+        <div v-else class="glass-panel border-border-subtle rounded-2xl px-4 sm:rounded-3xl">
+          <AppEmptyState
+            icon="pi pi-users"
+            title="هنرمند مشابهی یافت نشد"
+            description="بعداً برای دیدن پیشنهادهای مشابه دوباره سر بزنید."
+          />
+        </div>
+      </section>
+
+      <!-- Biography -->
+      <section v-if="artist.bio" class="mt-10 sm:mt-14">
+        <div class="mb-6 flex items-center gap-4 sm:mb-8">
+          <div aria-hidden="true" class="border-border-subtle flex-1 border-t" />
+          <span class="text-tertiary shrink-0 text-xs font-bold">درباره هنرمند</span>
+          <div aria-hidden="true" class="border-border-subtle flex-1 border-t" />
+        </div>
+
+        <div
+          class="glass-panel border-border-subtle mx-auto max-w-3xl rounded-2xl p-5 sm:rounded-3xl sm:p-8"
+        >
+          <h2 class="text-primary mb-3 text-base font-bold sm:text-lg">زندگی‌نامه</h2>
+          <p
+            class="text-secondary text-sm leading-loose whitespace-pre-line sm:text-[15px]"
+          >
+            <bdi>{{ bioExpanded ? artist.bio : truncateBio(artist.bio) }}</bdi>
           </p>
           <button
             v-if="artist.bio.length > 300"
             type="button"
-            class="text-spotify mt-3 text-sm font-medium transition hover:underline"
+            :aria-expanded="bioExpanded"
+            class="text-accent hover:text-accent-hover mt-3 inline-flex min-h-[44px] items-center rounded-full px-2 text-sm font-semibold transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             @click="bioExpanded = !bioExpanded"
           >
-            {{ bioExpanded ? 'Show less' : 'Show more' }}
+            {{ bioExpanded ? 'نمایش کمتر' : 'نمایش بیشتر' }}
           </button>
         </div>
       </section>
@@ -179,6 +234,7 @@ import { useArtist } from '@/composables/catalog/useArtist'
 import { usePlayer } from '@/composables/player'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { mapToPlaybackTracks } from '@/factories/playbackTrack'
+import { toPersianDigits } from '@/utils/persian'
 
 const route = useRoute()
 const artistId = String(route.params.id)
@@ -200,10 +256,14 @@ const { palette } = useAlbumColors(artistImageUrl)
 
 const headerBg = computed(() => {
   const p = palette.value
-  if (!artistImageUrl.value)
-    return { background: 'linear-gradient(135deg, #0a0a0a 0%, #121212 100%)' }
+  if (!artistImageUrl.value) {
+    return {
+      background:
+        'linear-gradient(135deg, color-mix(in oklch, var(--accent) 12%, var(--surface-1)) 0%, var(--surface-1) 58%, var(--surface-2) 100%)',
+    }
+  }
   return {
-    background: `linear-gradient(180deg, ${p.dark} 0%, ${p.dominant}99 40%, ${p.muted} 100%)`,
+    background: `linear-gradient(160deg, color-mix(in oklch, ${p.dominant} 38%, var(--surface-1)) 0%, color-mix(in oklch, ${p.muted} 28%, var(--surface-1)) 52%, var(--surface-1) 100%)`,
   }
 })
 
@@ -216,7 +276,7 @@ const displayedTracks = computed(() =>
 )
 
 function truncateBio(bio: string) {
-  return bio.length > 300 ? bio.slice(0, 300) + '...' : bio
+  return bio.length > 300 ? `${bio.slice(0, 300)}…` : bio
 }
 
 onMounted(() => {
@@ -236,3 +296,12 @@ function shuffleAll() {
   player.setQueueAndPlay(queue, 0)
 }
 </script>
+
+<style scoped>
+@media (prefers-reduced-motion: reduce) {
+  .artist-page :deep(*) {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>

@@ -1,104 +1,138 @@
 <template>
-  <div class="relative overflow-hidden rounded-2xl">
+  <div dir="rtl" class="artist-hero relative overflow-hidden">
+    <!-- Atmospheric scrim adapted to current theme -->
     <div
-      class="from-spotify/20 via-surface-raised/60 to-surface-raised absolute inset-0 bg-linear-to-b"
+      aria-hidden="true"
+      class="from-surface-1/85 via-surface-1/35 pointer-events-none absolute inset-0 bg-linear-to-t to-transparent"
     />
-    <div class="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent" />
+    <div
+      aria-hidden="true"
+      class="from-accent/10 pointer-events-none absolute inset-0 bg-linear-to-bl via-transparent to-transparent"
+    />
 
     <div
-      class="relative z-10 flex flex-col items-center gap-6 px-6 pt-16 pb-8 text-center md:flex-row md:items-end md:gap-8 md:pt-8 md:text-left"
+      class="relative z-10 flex flex-col items-center gap-6 px-4 pt-10 pb-7 text-center sm:px-6 sm:pt-12 sm:pb-8 md:flex-row md:items-end md:gap-8 md:px-8 md:pt-10 md:text-start lg:px-10 lg:py-10"
     >
+      <!-- Artist portrait -->
       <div
-        class="h-48 w-48 shrink-0 overflow-hidden rounded-full border-4 border-white/10 shadow-2xl md:h-56 md:w-56"
+        class="ring-border-strong bg-surface-2 relative h-36 w-36 shrink-0 overflow-hidden rounded-full shadow-2xl ring-2 sm:h-44 sm:w-44 md:h-52 md:w-52 lg:h-56 lg:w-56"
       >
         <img
-          v-if="artist?.image_url"
-          :src="artist.image_url"
-          :alt="artist?.name"
-          loading="lazy"
+          v-if="resolvedImageUrl && !imgFailed"
+          :src="resolvedImageUrl"
+          :alt="artist?.name || 'تصویر هنرمند'"
+          loading="eager"
           class="h-full w-full object-cover"
-          @error="onImgError"
+          @error="imgFailed = true"
         />
         <div
           v-else
-          class="from-spotify/30 to-surface-raised flex h-full w-full items-center justify-center bg-linear-to-br text-5xl text-white/40"
+          class="from-accent/25 via-surface-2 to-surface-1 flex h-full w-full items-center justify-center bg-linear-to-br"
         >
-          <User aria-hidden="true" class="" />
+          <User aria-hidden="true" class="text-tertiary h-14 w-14 sm:h-16 sm:w-16" />
         </div>
       </div>
 
-      <div class="flex-1">
+      <!-- Artist identity & actions -->
+      <div class="min-w-0 flex-1">
         <div
-          v-if="artist?.is_verified"
-          class="mb-2 flex items-center justify-center gap-1.5 md:justify-start"
+          v-if="artist?.is_verified || artist?.country"
+          class="mb-2.5 flex flex-wrap items-center justify-center gap-2 md:justify-start"
         >
-          <BadgeCheck aria-hidden="true" class="text-spotify text-sm" />
-          <span class="text-spotify text-xs font-medium">Verified Artist</span>
+          <span
+            v-if="artist?.is_verified"
+            class="border-accent/25 bg-accent-subtle text-accent inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold"
+          >
+            <BadgeCheck aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+            <span>هنرمند تأییدشده</span>
+          </span>
+
+          <span
+            v-if="artist?.country"
+            class="border-border-subtle bg-surface-2/70 text-secondary inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium"
+          >
+            <MapPin aria-hidden="true" class="text-tertiary h-3.5 w-3.5 shrink-0" />
+            <bdi>{{ artist.country }}</bdi>
+          </span>
         </div>
 
-        <h1 class="text-4xl leading-tight font-black text-white md:text-6xl">
-          {{ artist?.name || 'Artist' }}
+        <h1
+          class="text-primary text-2xl leading-tight font-black tracking-tight break-words sm:text-4xl md:text-5xl lg:text-6xl"
+        >
+          <bdi>{{ artist?.name || 'هنرمند' }}</bdi>
         </h1>
 
-        <div
-          class="mt-3 flex flex-wrap items-center justify-center gap-4 text-sm text-slate-400 md:justify-start"
+        <p
+          class="text-secondary mt-3 flex flex-wrap items-center justify-center gap-1.5 text-sm md:justify-start"
         >
-          <span class="font-semibold text-white">
-            {{ formatNumber(monthlyListeners) }}
+          <span class="text-primary font-bold tabular-nums">
+            {{ formatListeners(monthlyListeners) }}
           </span>
-          monthly listeners
-        </div>
+          <span>شنونده ماهانه</span>
+        </p>
 
-        <div class="mt-6 flex flex-wrap items-center justify-center gap-3 md:justify-start">
+        <div
+          class="mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 md:justify-start"
+        >
           <button
             type="button"
-            class="bg-spotify hover:bg-spotify-hover inline-flex items-center gap-2 rounded-full px-8 py-3 text-sm font-bold text-black transition hover:scale-105"
+            class="artist-action-primary bg-accent hover:bg-accent-hover text-accent-text hover-lift inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-8"
             @click="$emit('playAll')"
           >
-            <Play aria-hidden="true" class="" />
-            Play
+            <Play aria-hidden="true" class="h-4 w-4 shrink-0 fill-current" />
+            <span>پخش</span>
           </button>
 
           <button
             type="button"
-            class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-8 py-3 text-sm font-bold text-white transition hover:bg-white/15"
+            class="artist-action-secondary border-border-default bg-surface-2/70 text-primary hover:border-border-strong hover:bg-surface-3/80 hover-lift inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-bold backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-7"
             @click="$emit('shuffle')"
           >
-            <Shuffle aria-hidden="true" class="" />
-            Shuffle
+            <Shuffle aria-hidden="true" class="h-4 w-4 shrink-0" />
+            <span>پخش تصادفی</span>
           </button>
 
           <button
             type="button"
+            :aria-pressed="isFollowing"
             :class="[
-              'inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold transition',
+              'artist-action-secondary hover-lift inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-bold backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-6',
               isFollowing
-                ? 'border-spotify/50 bg-spotify/10 text-spotify hover:bg-spotify/20 border'
-                : 'border border-white/15 bg-white/10 text-white hover:bg-white/15',
+                ? 'border-accent/45 bg-accent-subtle text-accent hover:bg-accent/20'
+                : 'border-border-default bg-surface-2/70 text-primary hover:border-border-strong hover:bg-surface-3/80',
             ]"
             @click="$emit('toggleFollow')"
           >
-            <component :is="isFollowing ? Check : Plus" aria-hidden="true" class="text-xs" />
-            {{ isFollowing ? 'Following' : 'Follow' }}
+            <component
+              :is="isFollowing ? Check : Plus"
+              aria-hidden="true"
+              class="h-4 w-4 shrink-0"
+            />
+            <span>{{ isFollowing ? 'دنبال‌شده' : 'دنبال کردن' }}</span>
           </button>
         </div>
 
-        <div v-if="artist?.bio" class="mt-4 max-w-lg text-sm leading-relaxed text-slate-400">
-          {{ truncateBio(artist.bio) }}
-        </div>
+        <p
+          v-if="artist?.bio"
+          class="text-secondary mx-auto mt-5 line-clamp-2 max-w-xl text-sm leading-relaxed md:mx-0"
+        >
+          <bdi>{{ truncateBio(artist.bio) }}</bdi>
+        </p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { BadgeCheck, Check, Play, Plus, Shuffle, User } from 'lucide-vue-next'
+import { BadgeCheck, Check, MapPin, Play, Plus, Shuffle, User } from 'lucide-vue-next'
+import { computed, ref, watch } from 'vue'
 
 import type { Artist } from '@/services/api/catalog/artists'
 
-import { onImgError } from '@/utils/helpers'
+import { normalizeMediaUrl } from '@/utils/helpers'
+import { toPersianDigits } from '@/utils/persian'
 
-defineProps<{
+const props = defineProps<{
   artist: Artist | null
   isFollowing: boolean
   monthlyListeners: number
@@ -110,13 +144,50 @@ defineEmits<{
   toggleFollow: []
 }>()
 
-function formatNumber(n: number) {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
-  return String(n)
+const imgFailed = ref(false)
+const resolvedImageUrl = computed(() => normalizeMediaUrl(props.artist?.image_url))
+
+watch(
+  () => props.artist?.image_url,
+  () => {
+    imgFailed.value = false
+  },
+)
+
+function formatListeners(n: number): string {
+  const safe = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
+  if (safe >= 1_000_000) {
+    const val = (safe / 1_000_000).toFixed(1).replace(/\.0$/, '')
+    return `${toPersianDigits(val)} میلیون`
+  }
+  if (safe >= 1_000) {
+    const val = (safe / 1_000).toFixed(1).replace(/\.0$/, '')
+    return `${toPersianDigits(val)} هزار`
+  }
+  return toPersianDigits(safe)
 }
 
-function truncateBio(bio: string) {
-  return bio.length > 200 ? bio.slice(0, 200) + '...' : bio
+function truncateBio(bio: string): string {
+  return bio.length > 200 ? `${bio.slice(0, 200)}…` : bio
 }
 </script>
+
+<style scoped>
+.artist-action-primary,
+.artist-action-secondary {
+  transition:
+    background-color var(--motion-normal) var(--ease-smooth),
+    border-color var(--motion-normal) var(--ease-smooth),
+    color var(--motion-normal) var(--ease-smooth),
+    transform var(--motion-normal) var(--ease-out-expo),
+    box-shadow var(--motion-normal) var(--ease-smooth);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .artist-action-primary,
+  .artist-action-secondary {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+</style>
