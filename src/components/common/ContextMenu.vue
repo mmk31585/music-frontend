@@ -7,6 +7,8 @@
         ref="backdropRef"
         class="ctx-backdrop"
         tabindex="0"
+        role="button"
+        aria-label="Close menu"
         @click="close"
         @contextmenu.prevent="close"
         @keydown.escape="close"
@@ -140,6 +142,8 @@
         ref="sheetBackdropRef"
         class="ctx-sheet-backdrop"
         tabindex="0"
+        role="button"
+        aria-label="Close menu"
         @click="close"
         @keydown.escape="close"
       >
