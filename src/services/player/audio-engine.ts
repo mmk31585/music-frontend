@@ -320,6 +320,9 @@ class AudioEngine {
           case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
             message = 'Audio format not supported or stream unavailable'
             break
+          default:
+            // Keep default message 'Audio playback error'
+            break
         }
       }
       const error = new Error(message)

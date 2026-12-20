@@ -85,7 +85,7 @@ const repeatMode = ref<RepeatMode>('off')
   // engine.on('error') listener) and resetFailureGuard() (called from
   // playTrack / toggleTrack / etc.) share the same closure scope.
   let consecutiveFailures = 0
-  const maxConsecutiveFailures = 3
+  const maxConsecutiveFailures = 5
   let playbackStopped = false
 
   // Play tracking: reports plays to backend for gamification (XP, challenges, badges)

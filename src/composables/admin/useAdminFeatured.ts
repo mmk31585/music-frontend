@@ -11,10 +11,10 @@ import type {
 import { useFeaturedApi } from '@/services/api/featured'
 import { translateMessage } from '@/utils/message-translations'
 
-const FEATURED_TITLE_MAX = 120
-const FEATURED_DESC_MAX = 400
-const FEATURED_PRIORITY_MIN = 0
-const FEATURED_PRIORITY_MAX = 1000
+export const FEATURED_TITLE_MAX = 120
+export const FEATURED_DESC_MAX = 400
+export const FEATURED_PRIORITY_MIN = 0
+export const FEATURED_PRIORITY_MAX = 1000
 
 const TEHRAN_OFFSET_MINUTES = 3 * 60 + 30 // Asia/Tehran = UTC+3:30
 

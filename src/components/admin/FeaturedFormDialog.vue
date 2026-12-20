@@ -256,7 +256,6 @@ import {
   runeCount,
   toTehranLocal,
   toUtcIso,
-  useAdminFeatured,
 } from '@/composables/admin/useAdminFeatured'
 import { useFeaturedApi } from '@/services/api/featured'
 
@@ -273,7 +272,6 @@ const emit = defineEmits<{
   save: [payload: any]
 }>()
 
-const { FEATURED_DESC_MAX, FEATURED_PRIORITY_MAX, FEATURED_PRIORITY_MIN, FEATURED_TITLE_MAX, runeCount, toTehranLocal, toUtcIso } = useAdminFeatured()
 const featuredApi = useFeaturedApi()
 
 const isEditing = computed(() => !!props.item)
