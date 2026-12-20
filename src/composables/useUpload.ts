@@ -126,8 +126,8 @@ export function useUpload(options: UploadQueueOptions = {}) {
       state.progress = 90
 
       const updatedDraft = await uploadsApi.getDraft(draft.id)
-      state.coverUrl = updatedDraft.coverUrl
-      state.audioUrl = updatedDraft.coverUrl // audio URL not returned in draft, but file is stored
+      state.coverUrl = updatedDraft.coverUrl ?? undefined
+      state.audioUrl = updatedDraft.coverUrl ?? undefined // audio URL not returned in draft, but file is stored
 
       state.status = 'done'
       state.progress = 100
@@ -169,7 +169,7 @@ export function useUpload(options: UploadQueueOptions = {}) {
     const idx = queue.value.findIndex((f) => f.id === id)
     if (idx !== -1) {
       const state = queue.value[idx]
-      if (['processing', 'reading', 'uploading'].includes(state.status)) {
+      if (!state || ['processing', 'reading', 'uploading'].includes(state.status)) {
         return false
       }
       queue.value.splice(idx, 1)
@@ -218,7 +218,7 @@ function isAudioFile(file: File): boolean {
 function parseFilename(file: File): null | { artist: string; title: string } {
   const name = file.name.replace(/\.[^.]+$/, '')
   const match = name.match(/^\s*(.+?)\s*[-–—]\s*(.+?)\s*$/)
-  if (match) {
+  if (match?.[1] && match[2]) {
     return { artist: match[1].trim(), title: match[2].trim() }
   }
   return null
@@ -242,7 +242,7 @@ async function readMetadata(file: File): Promise<UploadMetadata> {
     duration: format.duration ? Math.round(format.duration) : undefined,
     embeddedCover,
     genre: common.genre?.[0] || undefined,
-    lyrics: common.lyrics || undefined,
+    lyrics: Array.isArray(common.lyrics) ? common.lyrics.join('\n') || undefined : undefined,
     sampleRate: format.sampleRate ? Number(format.sampleRate) : undefined,
     title: common.title || '',
     trackNo: common.track?.no ? Number(common.track.no) : undefined,

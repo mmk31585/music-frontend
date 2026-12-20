@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import type { FeaturedListItem } from '@/services/api/featured'
+
 import {
   computeFeaturedStatus,
   featuredStatusLabel,
@@ -9,30 +11,39 @@ import {
   toUtcIso,
 } from '@/composables/admin/useAdminFeatured'
 
+function makeFeaturedItem(overrides: Partial<FeaturedListItem> = {}): FeaturedListItem {
+  return {
+    end_at: null,
+    featured_id: '00000000-0000-0000-0000-000000000001',
+    is_expired: false,
+    is_live: false,
+    priority: 0,
+    start_at: null,
+    status: 'published',
+    ...overrides,
+  }
+}
+
 describe('computeFeaturedStatus', () => {
   it('returns disabled for disabled items', () => {
-    expect(
-      computeFeaturedStatus({ end_at: null, start_at: null, status: 'disabled' as any }),
-    ).toBe('disabled')
+    expect(computeFeaturedStatus(makeFeaturedItem({ status: 'disabled' }))).toBe('disabled')
   })
 
   it('returns draft for draft items', () => {
-    expect(
-      computeFeaturedStatus({ end_at: null, start_at: null, status: 'draft' as any }),
-    ).toBe('draft')
+    expect(computeFeaturedStatus(makeFeaturedItem({ status: 'draft' }))).toBe('draft')
   })
 
   it('returns expired when end_at is in the past', () => {
     const past = new Date(Date.now() - 100000).toISOString()
-    expect(
-      computeFeaturedStatus({ end_at: past, start_at: null, status: 'published' }),
-    ).toBe('expired')
+    expect(computeFeaturedStatus(makeFeaturedItem({ end_at: past, status: 'published' }))).toBe(
+      'expired',
+    )
   })
 
   it('returns scheduled when start_at is in the future', () => {
     const future = new Date(Date.now() + 100000).toISOString()
     expect(
-      computeFeaturedStatus({ end_at: null, start_at: future, status: 'published' }),
+      computeFeaturedStatus(makeFeaturedItem({ start_at: future, status: 'published' })),
     ).toBe('scheduled')
   })
 
@@ -40,7 +51,9 @@ describe('computeFeaturedStatus', () => {
     const past = new Date(Date.now() - 100000).toISOString()
     const future = new Date(Date.now() + 100000).toISOString()
     expect(
-      computeFeaturedStatus({ end_at: future, start_at: past, status: 'published' }),
+      computeFeaturedStatus(
+        makeFeaturedItem({ end_at: future, start_at: past, status: 'published' }),
+      ),
     ).toBe('published')
   })
 })

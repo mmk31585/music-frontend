@@ -223,8 +223,8 @@ function applyTheme(current: ThemeState) {
   const primary = primaryPalettes[current.primary] ?? primaryPalettes[DEFAULT_THEME.primary]
   const surface = surfacePalettes[current.surface] ?? surfacePalettes[DEFAULT_THEME.surface]
 
-  setCssShades(root, 'color-primary', primary)
-  setCssShades(root, 's', surface!)
+  if (primary) setCssShades(root, 'color-primary', primary)
+  if (surface) setCssShades(root, 's', surface)
 }
 
 function loadThemeState(): ThemeState {

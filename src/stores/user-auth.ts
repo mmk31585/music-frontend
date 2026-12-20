@@ -412,7 +412,8 @@ export const useUserAuthStore = defineStore('auth', () => {
     }
 
     let retryAfter: number | undefined
-    const rawRetryAfter = data.retryAfter ?? axiosErr?.response?.headers?.['retry-after']
+    const headers = axiosErr?.response?.headers as Record<string, unknown> | undefined
+    const rawRetryAfter = data.retryAfter ?? headers?.['retry-after']
     if (rawRetryAfter != null) retryAfter = Number(rawRetryAfter) || undefined
 
     let remainingAttempts: number | undefined
@@ -615,7 +616,7 @@ export const useUserAuthStore = defineStore('auth', () => {
   }
 
   function markBlocked(reason: null | string) {
-    setAuthStatus('blocked', reason)
+    setAuthStatus('blocked', reason ?? undefined)
     clearToken()
     clearUser()
   }

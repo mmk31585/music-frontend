@@ -107,7 +107,7 @@ function handleDrop(e: DragEvent) {
   const files = e.dataTransfer?.files
   if (files?.length) {
     const file = files[0]
-    if (file.type.startsWith('audio/') || file.name.match(/\.(mp3|flac|wav|ogg|opus|aac|m4a)$/i)) {
+    if (file && (file.type.startsWith('audio/') || file.name.match(/\.(mp3|flac|wav|ogg|opus|aac|m4a)$/i))) {
       const cover = coverFile.value
       addFile(file, cover || undefined)
       coverFile.value = null
@@ -356,7 +356,6 @@ onMounted(async () => {
             v-if="item.status !== 'uploading' && item.status !== 'processing' && item.status !== 'reading'"
             class="flex items-center gap-1.5 text-xs text-white/40 hover:text-red-400 transition-colors"
             @click="removeFile(item.id)"
-            :disabled="item.status === 'uploading' || item.status === 'processing'"
           >
             <Trash2 aria-hidden="true" class="text-[10px]" />
             Remove

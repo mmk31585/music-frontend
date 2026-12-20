@@ -52,10 +52,11 @@ export function useUploader() {
         }
         // Persist cover info on the draft state so the UI can reflect it immediately.
         const idx = drafts.value.findIndex((d) => d.id === draft.id)
-        if (idx !== -1) {
-          drafts.value[idx] = { ...drafts.value[idx], ...cover }
+        const existing = drafts.value[idx]
+        if (existing) {
+          drafts.value[idx] = { ...existing, ...cover }
         } else {
-          drafts.value.push({ ...draft, ...cover } as Draft)
+          drafts.value.push({ ...draft, ...cover })
         }
       }
     }

@@ -3,6 +3,8 @@ import type { ToastServiceMethods } from 'primevue/toastservice'
 
 import { type Router } from 'vue-router'
 
+import type { RefreshToken, RequestHooks } from '@/plugins/client/types'
+
 import { useMaintenance } from '@/composables/useMaintenance'
 import { axiosClient, createRequestWrapper } from '@/plugins'
 import { useAuthApi } from '@/services/api/auth/routes'

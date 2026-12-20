@@ -213,16 +213,12 @@ describe('playback events dedupe and retry queue', () => {
   it('dedupes events by (play_session_id, type)', () => {
     const { enqueue, queueLength } = usePlaybackEvents()
     enqueue({
-      play_session_id: 'session-1',
       position_ms: 0,
-      timestamp: new Date().toISOString(),
       track_id: 'track-1',
       type: 'started',
     })
     enqueue({
-      play_session_id: 'session-1',
       position_ms: 0,
-      timestamp: new Date().toISOString(),
       track_id: 'track-1',
       type: 'started',
     })
@@ -232,16 +228,12 @@ describe('playback events dedupe and retry queue', () => {
   it('allows different types for same session', () => {
     const { enqueue, queueLength } = usePlaybackEvents()
     enqueue({
-      play_session_id: 'session-1',
       position_ms: 0,
-      timestamp: new Date().toISOString(),
       track_id: 'track-1',
       type: 'started',
     })
     enqueue({
-      play_session_id: 'session-1',
       position_ms: 5000,
-      timestamp: new Date().toISOString(),
       track_id: 'track-1',
       type: 'paused',
     })
@@ -252,9 +244,7 @@ describe('playback events dedupe and retry queue', () => {
     const { enqueue, queueLength } = usePlaybackEvents()
     for (let i = 0; i < 150; i++) {
       enqueue({
-        play_session_id: `session-${i}`,
         position_ms: 0,
-        timestamp: new Date().toISOString(),
         track_id: `track-${i}`,
         type: 'started',
       })

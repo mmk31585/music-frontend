@@ -6,8 +6,10 @@
         v-if="visible && !isMobile"
         ref="backdropRef"
         class="ctx-backdrop"
+        tabindex="0"
         @click="close"
         @contextmenu.prevent="close"
+        @keydown.escape="close"
       >
         <div
           ref="menuRef"
@@ -137,7 +139,9 @@
         v-if="visible && isMobile"
         ref="sheetBackdropRef"
         class="ctx-sheet-backdrop"
+        tabindex="0"
         @click="close"
+        @keydown.escape="close"
       >
         <div
           ref="sheetRef"

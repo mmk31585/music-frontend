@@ -290,7 +290,7 @@ describe('user-auth store session management', () => {
     expect(store.sessions).toHaveLength(2)
     expect(store.currentSession?.id).toBe('s1')
     expect(store.otherSessions).toHaveLength(1)
-    expect(store.otherSessions[0].id).toBe('s2')
+    expect(store.otherSessions[0]?.id).toBe('s2')
   })
 
   it('revokeSession removes session optimistically and rolls back on failure', async () => {
@@ -307,7 +307,7 @@ describe('user-auth store session management', () => {
     ])
     await store.revokeSession('s2')
     expect(store.sessions).toHaveLength(1)
-    expect(store.sessions[0].id).toBe('s1')
+    expect(store.sessions[0]?.id).toBe('s1')
 
     // Failure case → rollback
     store.sessions = [

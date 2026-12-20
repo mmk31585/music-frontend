@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { broadcastAuthEvent, useCrossTabAuth } from '@/composables/useCrossTabAuth'
 
@@ -96,7 +96,6 @@ describe('cross-tab auth', () => {
 
   it('no-op when BroadcastChannel is undefined', () => {
     const original = globalThis.BroadcastChannel
-    // @ts-expect-error testing fallback
     delete (globalThis as any).BroadcastChannel
     expect(() => broadcastAuthEvent('auth.logout')).not.toThrow()
     globalThis.BroadcastChannel = original
@@ -105,7 +104,6 @@ describe('cross-tab auth', () => {
   describe('useCrossTabAuth composable', () => {
     it('initializes without BroadcastChannel gracefully', () => {
       const original = globalThis.BroadcastChannel
-      // @ts-expect-error testing fallback
       delete (globalThis as any).BroadcastChannel
       const { isSyncEnabled } = useCrossTabAuth()
       expect(isSyncEnabled.value).toBe(false)

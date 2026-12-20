@@ -70,7 +70,7 @@
 
       <!-- Listen Along button -->
       <button
-        v-if="musicStatus?.playing && !isOwnProfile"
+        v-if="musicStatus?.playing && currentTrackInfo && !isOwnProfile"
         aria-label="Listen along"
         class="bg-accent hover:bg-accent-hover focus-visible:outline-primary shrink-0 rounded-full px-4 py-2 text-xs font-bold text-black transition-transform duration-200 hover:scale-105 focus-visible:outline-2 active:scale-95"
         @click="$emit('listenAlong', currentTrackInfo.id)"

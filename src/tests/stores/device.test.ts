@@ -80,7 +80,7 @@ describe('device store', () => {
     expect(store.currentDeviceId).toBe('d1')
     expect(store.hasOtherDevices).toBe(true)
     expect(store.otherDevices).toHaveLength(1)
-    expect(store.otherDevices[0].deviceId).toBe('d2')
+    expect(store.otherDevices[0]?.deviceId).toBe('d2')
   })
 
   it('registerDevice calls API and updates current device', async () => {

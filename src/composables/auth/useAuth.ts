@@ -1,6 +1,8 @@
 import { useToast } from 'primevue/usetoast'
 import { useRoute, useRouter } from 'vue-router'
 
+import type { RegisterPayload } from '@/services/api/auth/types'
+
 import { useAuthApi } from '@/services/api/auth'
 import { wsClient } from '@/services/socket/client'
 import { useUserAuthStore } from '@/stores'
@@ -60,12 +62,7 @@ export function useAuth() {
     }
   }
 
-  async function register(payload: {
-    displayName: string
-    email: string
-    password: string
-    username: string
-  }) {
+  async function register(payload: RegisterPayload) {
     try {
       const response = await api.register(payload)
 

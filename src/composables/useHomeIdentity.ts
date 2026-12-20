@@ -18,7 +18,7 @@ export function useHomeIdentity() {
 
   // Sync on login/logout via auth status changes
   watch(
-    () => auth.status.value,
+    () => auth.status,
     () => {
       syncIdentity()
     },

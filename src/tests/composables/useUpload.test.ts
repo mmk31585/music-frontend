@@ -1,7 +1,13 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { useUpload } from '@/composables/useUpload'
+import { type UploadFileState, useUpload } from '@/composables/useUpload'
+
+function getQueueItem(queue: UploadFileState[], index = 0): UploadFileState {
+  const item = queue[index]
+  if (!item) throw new Error(`Expected queue item at index ${index}`)
+  return item
+}
 
 const mockDraft = {
   coverSize: null,
@@ -92,8 +98,9 @@ describe('useUpload', () => {
     const id = await upload.addFile(mockFile)
     expect(id).toBeDefined()
     expect(upload.queue.value).toHaveLength(1)
-    expect(upload.queue.value[0].file).toBe(mockFile)
-    expect(upload.queue.value[0].status).toBe('queued')
+    const item = getQueueItem(upload.queue.value)
+    expect(item.file).toBe(mockFile)
+    expect(item.status).toBe('queued')
   })
 
   it('addFile throws for non-audio files', async () => {
@@ -113,7 +120,7 @@ describe('useUpload', () => {
   it('removeFile removes completed file', async () => {
     const upload = useUpload({ maxConcurrent: 0 })
     const id = await upload.addFile(mockFile)
-    upload.queue.value[0].status = 'done'
+    getQueueItem(upload.queue.value).status = 'done'
     const result = upload.removeFile(id)
     expect(result).toBe(true)
     expect(upload.queue.value).toHaveLength(0)
@@ -122,7 +129,7 @@ describe('useUpload', () => {
   it('removeFile returns false for uploading file', async () => {
     const upload = useUpload({ maxConcurrent: 0 })
     const id = await upload.addFile(mockFile)
-    upload.queue.value[0].status = 'uploading'
+    getQueueItem(upload.queue.value).status = 'uploading'
     const result = upload.removeFile(id)
     expect(result).toBe(false)
     expect(upload.queue.value).toHaveLength(1)
@@ -132,11 +139,11 @@ describe('useUpload', () => {
     const upload = useUpload({ maxConcurrent: 0 })
     await upload.addFile(mockFile)
     const id2 = await upload.addFile(mockFile)
-    upload.queue.value[0].status = 'done'
-    upload.queue.value[1].status = 'uploading'
+    getQueueItem(upload.queue.value, 0).status = 'done'
+    getQueueItem(upload.queue.value, 1).status = 'uploading'
     upload.clearCompleted()
     expect(upload.queue.value).toHaveLength(1)
-    expect(upload.queue.value[0].id).toBe(id2)
+    expect(getQueueItem(upload.queue.value).id).toBe(id2)
   })
 
   it('clearAll empties queue', async () => {
@@ -150,18 +157,20 @@ describe('useUpload', () => {
   it('retryFile resets error file to queued', async () => {
     const upload = useUpload({ maxConcurrent: 0 })
     const id = await upload.addFile(mockFile)
-    upload.queue.value[0].status = 'error'
-    upload.queue.value[0].error = 'Test error'
+    const item = getQueueItem(upload.queue.value)
+    item.status = 'error'
+    item.error = 'Test error'
     upload.retryFile(id)
-    expect(upload.queue.value[0].status).toBe('queued')
-    expect(upload.queue.value[0].error).toBeUndefined()
+    const retried = getQueueItem(upload.queue.value)
+    expect(retried.status).toBe('queued')
+    expect(retried.error).toBeUndefined()
   })
 
   it('retryFile does nothing for non-error file', async () => {
     const upload = useUpload({ maxConcurrent: 0 })
     const id = await upload.addFile(mockFile)
-    upload.queue.value[0].status = 'done'
+    getQueueItem(upload.queue.value).status = 'done'
     upload.retryFile(id)
-    expect(upload.queue.value[0].status).toBe('done')
+    expect(getQueueItem(upload.queue.value).status).toBe('done')
   })
 })

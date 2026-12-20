@@ -41,7 +41,7 @@ function submit() {
   <form class="flex flex-col items-center gap-6" dir="rtl" @submit.prevent="submit">
     <div class="space-y-2">
       <h1 class="text-2xl font-bold text-white">
-        دوست Dari بشناسمت؟
+        دوست داری بشناسمت؟
       </h1>
 
       <p class="text-sm leading-6 text-zinc-400">

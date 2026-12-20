@@ -169,7 +169,19 @@ const MOCK_GENRES = [
   { description: 'National and patriotic songs', id: '8', name: 'Patriotic', slug: 'patriotic', track_count: 980 },
 ]
 
-const MOCK_PLAYLISTS = [
+const MOCK_PLAYLISTS: Array<{
+  cover_url: null | string
+  created_at: string
+  description: string
+  duration_seconds: number
+  id: string
+  is_public: boolean
+  owner: typeof MOCK_USER
+  title: string
+  track_count: number
+  tracks: (typeof MOCK_TRACKS)[number][]
+  updated_at: string
+}> = [
   {
     cover_url: '/covers/persian-classics.jpg',
     created_at: '2024-01-15T10:00:00Z',
@@ -903,7 +915,9 @@ export const handlers = [
       return HttpResponse.json({ code: 'NOT_FOUND', message: 'Track not in playlist', success: false }, { status: 404 })
     }
     const [track] = playlist.tracks.splice(idx, 1)
-    playlist.tracks.splice(body.new_position, 0, track)
+    if (track) {
+      playlist.tracks.splice(body.new_position, 0, track)
+    }
     playlist.updated_at = new Date().toISOString()
     return HttpResponse.json({ data: playlist, message: 'Track reordered', success: true })
   }),
@@ -1158,7 +1172,7 @@ export const handlers = [
     await delay(100)
     const authErr = requireAuth(request)
     if (authErr) return authErr
-    const body = await request.json().catch(() => ({}))
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
     return HttpResponse.json({ data: { ...MOCK_USER, ...body }, message: 'Profile updated', success: true })
   }),
 ]

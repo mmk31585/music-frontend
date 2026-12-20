@@ -42,14 +42,29 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
   // Fetch all liked track IDs once — singleton across all callers
   if (!_fetched && auth.isAuthenticated) {
     _fetched = true
-    fetchLikedTracks()
+    void fetchLikedTracks()
   }
+
+  watch(
+    () => auth.isAuthenticated,
+    (isAuth) => {
+      if (!isAuth) {
+        _fetched = false
+        _likedTrackIds.value = new Set()
+        liked.value = false
+      } else if (!_fetched) {
+        _fetched = true
+        void fetchLikedTracks()
+      }
+    },
+  )
 
   async function fetchLikedTracks() {
     if (!auth.isAuthenticated) return
     try {
       const tracks = await libraryApi.getLikedTracks()
       _likedTrackIds.value = new Set((tracks || []).map((t: any) => String(t.track_id)))
+      checkLiked(trackIdRef.value)
     } catch {
       _fetched = false
     }
@@ -66,6 +81,18 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
 
   // Watch track changes
   watch(trackIdRef, (id) => checkLiked(id), { immediate: true })
+
+  // Reset the singleton cache on logout/login so a different user's liked
+  // tracks don't leak into the session (T-10).
+  watch(
+    () => auth.isAuthenticated,
+    (isAuthenticated) => {
+      if (!isAuthenticated) {
+        _fetched = false
+        _likedTrackIds.value = new Set()
+      }
+    },
+  )
 
   const toast = useToast()
 

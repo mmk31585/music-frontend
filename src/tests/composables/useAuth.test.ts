@@ -96,6 +96,7 @@ describe('useAuth', () => {
     await auth.register({
       displayName: 'New User',
       email: 'new@example.com',
+      inviteCode: 'TEST-INVITE',
       password: 'SecurePass1!',
       username: 'newuser',
     })
@@ -119,6 +120,7 @@ describe('useAuth', () => {
       auth.register({
         displayName: 'Fail User',
         email: 'exists@example.com',
+        inviteCode: 'TEST-INVITE',
         password: 'pass123',
         username: 'failuser',
       }),

@@ -24,8 +24,8 @@ export function normalizePhone(raw: string): string {
 /** Convert Persian/Arabic digits to ASCII (English) digits. */
 export function toEnglishDigits(num: string): string {
   return String(num)
-    .replace(/[۰-۹]/g, (d) => String(PERSIAN_DIGITS.indexOf(d)))
-    .replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String((PERSIAN_DIGITS as readonly string[]).indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String((ARABIC_DIGITS as readonly string[]).indexOf(d)))
 }
 
 /** Convert ASCII digits to Persian digits. */
@@ -45,7 +45,7 @@ export function formatJalaliDate(isoString: null | string | undefined): string {
   const d = new Date(isoString)
   if (Number.isNaN(d.getTime())) return '—'
   const [jy, jm, jd] = gregorianToJalali(d.getFullYear(), d.getMonth() + 1, d.getDate())
-  return `${toPersianDigits(jy)}/${String(jm).padStart(2, '0').replace(/\d/g, (c) => PERSIAN_DIGITS[Number(c)])}/${String(jd).padStart(2, '0').replace(/\d/g, (c) => PERSIAN_DIGITS[Number(c)])}`
+  return `${toPersianDigits(jy)}/${toPersianDigits(String(jm).padStart(2, '0'))}/${toPersianDigits(String(jd).padStart(2, '0'))}`
 }
 
 /** Format relative time ago in Persian (e.g. "۲ ساعت پیش"). */

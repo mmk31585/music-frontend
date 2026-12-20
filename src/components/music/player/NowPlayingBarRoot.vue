@@ -109,7 +109,7 @@
                 aria-hidden="true"
               />
               <Pause v-else-if="isPlaying" class="h-4 w-4" aria-hidden="true" />
-              <Play v-else class="h-4 w-4 translate-x-[1px]" aria-hidden="true" />
+              <Play v-else class="h-4 w-4 translate-x-px" aria-hidden="true" />
             </button>
           </GuestPlayGate>
 
