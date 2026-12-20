@@ -276,6 +276,7 @@ import {
   Link2,
   ListMusic,
   Monitor,
+  MonitorSpeaker,
   MoreHorizontal,
   Music2,
   Play,
@@ -284,6 +285,7 @@ import {
   Settings2,
   Share2,
   SkipForward,
+  Sparkles,
   UserRound,
 } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -411,6 +413,7 @@ const iconMap: Record<string, typeof Component> = {
   Link2,
   ListMusic,
   Monitor,
+  MonitorSpeaker,
   MoreHorizontal,
   Music2,
   Play,
@@ -419,6 +422,7 @@ const iconMap: Record<string, typeof Component> = {
   Settings2,
   Share2,
   SkipForward,
+  Sparkles,
   UserRound,
 }
 

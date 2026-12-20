@@ -1,6 +1,6 @@
 <template>
   <div
-    class="group bg-surface-overlay/50 hover:bg-surface-active/80 relative overflow-hidden rounded-2xl transition-transform duration-200"
+    class="group glass-panel border-border-subtle relative overflow-hidden rounded-2xl border transition-transform duration-200"
   >
     <div
       v-if="albumCover"
@@ -195,6 +195,8 @@ import { computed } from 'vue'
 
 import type { PlaybackTrack } from '@/services/api/player/types'
 
+import { formatTimePersian } from '@/utils/persian'
+
 const props = defineProps<{
   accentColor?: null | string
   albumCover?: null | string
@@ -230,10 +232,8 @@ const repeatLabel = computed(() => {
 })
 
 function formatTime(seconds?: null | number) {
-  if (typeof seconds !== 'number' || !isFinite(seconds)) return '0:00'
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
+  if (typeof seconds !== 'number' || !isFinite(seconds)) return '۰:۰۰'
+  return formatTimePersian(seconds)
 }
 
 function onSeekClick(e: MouseEvent) {

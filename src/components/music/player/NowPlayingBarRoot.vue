@@ -1,6 +1,7 @@
 <template>
   <!-- DESKTOP BAR (lg+ so it never overlaps MobileBottomNav which is lg:hidden) -->
   <div
+    v-if="currentTrack"
     ref="barRef"
     role="contentinfo"
     aria-label="Music player"
@@ -495,22 +496,30 @@ function cycleSleepTimer() {
   const current = sleepTimerMinutes.value
   if (current === 0) {
     setSleepTimer(15)
+    toast.info('تایمر خواب روی ۱۵ دقیقه تنظیم شد')
     return
   }
   if (current === 15) {
     setSleepTimer(30)
+    toast.info('تایمر خواب روی ۳۰ دقیقه تنظیم شد')
     return
   }
   if (current === 30) {
     setSleepTimer(60)
+    toast.info('تایمر خواب روی ۶۰ دقیقه تنظیم شد')
     return
   }
   clearSleepTimer()
+  toast.info('تایمر خواب خاموش شد')
 }
 
 function handleTogglePiP() {
+  if (!pip.isSupported.value) {
+    toast.info('مرورگر شما از پخش‌کننده شناور پشتیبانی نمی‌کند')
+    return
+  }
   pip.toggle().catch(() => {
-    // PiP not supported or user denied
+    toast.error('باز کردن پخش‌کننده شناور انجام نشد')
   })
 }
 
@@ -548,23 +557,9 @@ function copyTrackLink() {
 
 function cycleCrossfade() {
   const current = crossfadeDuration.value
-  if (current === 0) {
-    playerStore.setCrossfadeDuration(3)
-    return
-  }
-  if (current === 3) {
-    playerStore.setCrossfadeDuration(5)
-    return
-  }
-  if (current === 5) {
-    playerStore.setCrossfadeDuration(8)
-    return
-  }
-  if (current === 8) {
-    playerStore.setCrossfadeDuration(12)
-    return
-  }
-  playerStore.setCrossfadeDuration(0)
+  const next = current === 0 ? 3 : current === 3 ? 5 : current === 5 ? 8 : current === 8 ? 12 : 0
+  playerStore.setCrossfadeDuration(next)
+  toast.info(next > 0 ? `محو بین آهنگ‌ها روی ${next} ثانیه تنظیم شد` : 'محو بین آهنگ‌ها خاموش شد')
 }
 
 function goToAlbumFromOverflow() {

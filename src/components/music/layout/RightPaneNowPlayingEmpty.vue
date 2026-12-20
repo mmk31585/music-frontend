@@ -1,11 +1,11 @@
 <template>
-  <div class="flex flex-col items-center justify-center gap-4 px-6 py-16 text-center">
-    <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/5">
-      <Music :size="28" class="text-slate-500" />
+  <div class="glass-panel flex flex-col items-center justify-center gap-3.5 rounded-2xl border border-border-subtle px-6 py-12 text-center">
+    <div class="bg-surface-3/80 border-border-subtle flex h-14 w-14 items-center justify-center rounded-2xl border">
+      <Music :size="24" class="text-tertiary" aria-hidden="true" />
     </div>
     <div>
-      <p class="text-sm font-bold text-slate-400">آهنگی در حال پخش نیست</p>
-      <p class="mt-1 text-xs text-slate-500">یک آهنگ را برای شروع پخش انتخاب کنید</p>
+      <p class="text-primary text-sm font-bold">آهنگی در حال پخش نیست</p>
+      <p class="text-tertiary mt-1 text-xs leading-relaxed">یک آهنگ را برای شروع پخش انتخاب کنید</p>
     </div>
   </div>
 </template>

@@ -1,17 +1,17 @@
 <template>
-  <div v-if="items.length > 0">
-    <div class="flex items-center justify-between px-1 py-3">
-      <h3 class="text-tertiary flex items-center gap-2 text-[11px] font-bold">
-        <List :size="12" aria-hidden="true" />
+  <div v-if="items.length > 0" class="rounded-2xl border border-border-subtle bg-surface-2/50 p-3">
+    <div class="flex items-center justify-between px-1 pb-2.5">
+      <h3 class="text-secondary flex items-center gap-2 text-xs font-bold">
+        <List :size="13" aria-hidden="true" class="text-accent" />
         صف پخش
         <span
-          class="bg-surface-active text-secondary flex h-4 min-w-4 items-center justify-center rounded-full px-1.5 text-[9px] font-bold"
+          class="bg-surface-4 text-primary flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold"
           >{{ items.length }}</span
         >
       </h3>
       <button
         type="button"
-        class="text-tertiary hover:text-primary text-[10px] font-bold transition-colors duration-150 motion-reduce:transition-none"
+        class="text-tertiary hover:text-primary text-[11px] font-medium transition-colors duration-150 motion-reduce:transition-none"
         @click="$emit('clear')"
       >
         پاک کردن
@@ -80,6 +80,7 @@ import type { PlaybackTrack } from '@/services/api/player/types'
 import ContextMenu from '@/components/common/ContextMenu.vue'
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { onImgError } from '@/utils/helpers'
+import { formatTimePersian } from '@/utils/persian'
 
 const props = defineProps<{
   items: PlaybackTrack[]
@@ -99,10 +100,8 @@ const visibleItems = computed(() => {
 })
 
 function formatTime(seconds?: null | number) {
-  if (typeof seconds !== 'number' || !isFinite(seconds)) return '0:00'
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
+  if (typeof seconds !== 'number' || !isFinite(seconds)) return '۰:۰۰'
+  return formatTimePersian(seconds)
 }
 
 // ── Context menu ──────────────────────────────────────────────────

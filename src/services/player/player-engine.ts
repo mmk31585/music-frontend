@@ -457,7 +457,24 @@ export class PlayerEngine {
     })
 
     if (!track.streamUrl || track.streamUrl.trim() === '') {
-      const msg = `No stream URL for track ${track.id}`
+      if (this.providers.fetchTrack) {
+        try {
+          const fresh = await this.providers.fetchTrack(track.id)
+          if (fresh?.streamUrl && fresh.streamUrl.trim() !== '') {
+            track = { ...track, ...fresh }
+            this.setCurrentTrack({
+              ...track,
+              coverUrl: track.coverUrl ?? undefined,
+            })
+          }
+        } catch {
+          // Fall through to error check below
+        }
+      }
+    }
+
+    if (!track.streamUrl || track.streamUrl.trim() === '') {
+      const msg = 'فایل صوتی این آهنگ در دسترس نیست'
       console.error('[player-engine] doPlay error', msg)
       this.emit('buffering', false)
       this.emit('error', msg)
@@ -483,7 +500,10 @@ export class PlayerEngine {
     this.providers.onPlayHistory?.(track.id, track.durationSeconds ?? 0)
 
     const nextTrack = this.queue.getNext()
-    if (nextTrack) {
+    const saveData =
+      typeof navigator !== 'undefined' &&
+      Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData)
+    if (nextTrack?.streamUrl && !saveData) {
       this.preload.preload(nextTrack.streamUrl)
     }
 

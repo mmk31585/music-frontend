@@ -34,7 +34,7 @@
         >
           <button
             type="button"
-            class="flex h-10 w-10 items-center justify-center rounded-full text-white/70 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
+            class="flex h-11 w-11 items-center justify-center rounded-full text-white/70 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:h-10 md:w-10"
             aria-label="بستن پخش‌کننده"
             title="بستن"
             @click="close"
@@ -50,7 +50,7 @@
             <!-- Lyrics toggle -->
             <button
               type="button"
-              class="flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
+              class="flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:h-10 md:w-10"
               :class="
                 isLyricsTabActive
                   ? 'bg-white/15 text-white'
@@ -67,7 +67,7 @@
             <!-- Queue toggle -->
             <button
               type="button"
-              class="flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
+              class="flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:h-10 md:w-10"
               :class="
                 isQueueTabActive
                   ? 'bg-white/15 text-white'
@@ -84,7 +84,7 @@
             <!-- Pop out to Picture-in-Picture -->
             <button
               type="button"
-              class="flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
+              class="hidden h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:flex"
               :class="
                 isPiPActive
                   ? 'bg-white/15 text-white'
@@ -109,7 +109,8 @@
               <div class="relative">
                 <div
                   class="aspect-square w-60 overflow-hidden rounded-3xl border border-white/10 shadow-2xl transition-transform duration-700 lg:w-88"
-                  :class="isPlaying ? 'cover-glow scale-100' : 'scale-95 opacity-85'"
+                  :class="isPlaying ? 'scale-100' : 'scale-95 opacity-85'"
+                  :style="isPlaying ? { boxShadow: `0 20px 64px color-mix(in srgb, ${progressColor} 30%, transparent)` } : undefined"
                 >
                   <img
                     v-if="coverUrl && !coverFailed"
@@ -465,6 +466,34 @@
             />
           </div>
 
+          <!-- Mobile Segmented View Switcher -->
+          <div class="mx-auto mt-1 mb-2 flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/6 p-1 backdrop-blur-md">
+            <button
+              type="button"
+              class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors"
+              :class="mobileTab === 'now-playing' ? 'bg-white/16 text-white' : 'text-white/60 hover:text-white'"
+              @click="mobileTab = 'now-playing'"
+            >
+              در حال پخش
+            </button>
+            <button
+              type="button"
+              class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors"
+              :class="mobileTab === 'lyrics' ? 'bg-white/16 text-white' : 'text-white/60 hover:text-white'"
+              @click="mobileTab = 'lyrics'"
+            >
+              متن آهنگ
+            </button>
+            <button
+              type="button"
+              class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors"
+              :class="mobileTab === 'queue' ? 'bg-white/16 text-white' : 'text-white/60 hover:text-white'"
+              @click="mobileTab = 'queue'"
+            >
+              صف پخش
+            </button>
+          </div>
+
           <!-- Mobile Lyrics Tab -->
           <div
             v-if="mobileTab === 'lyrics'"
@@ -548,7 +577,7 @@
                 </div>
                 <button
                   type="button"
-                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/45 hover:bg-white/12 hover:text-white"
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/45 hover:bg-white/12 hover:text-white"
                   aria-label="حذف از صف"
                   @click.stop="removeFromQueue(index)"
                 >
@@ -580,7 +609,8 @@
               <div class="relative">
                 <div
                   class="aspect-square w-[min(280px,74vw)] overflow-hidden rounded-2xl border border-white/10 shadow-2xl transition-transform duration-700"
-                  :class="isPlaying ? 'cover-glow scale-100' : 'scale-95 opacity-85'"
+                  :class="isPlaying ? 'scale-100' : 'scale-95 opacity-85'"
+                  :style="isPlaying ? { boxShadow: `0 20px 56px color-mix(in srgb, ${progressColor} 28%, transparent)` } : undefined"
                 >
                   <CoverImage
                     v-if="coverUrl && !coverFailed"
@@ -686,11 +716,11 @@
               </div>
             </div>
 
-            <!-- Playback controls (mobile, LTR transport order, >=40px tap targets) -->
-            <div dir="ltr" class="mt-4 flex items-center justify-center gap-2 sm:gap-3">
+            <!-- Playback controls (mobile, LTR transport order, >=44px tap targets) -->
+            <div dir="ltr" class="mt-4 flex items-center justify-center gap-1.5 sm:gap-2.5">
               <button
                 type="button"
-                class="flex h-10 w-10 items-center justify-center rounded-full transition-colors active:scale-95"
+                class="flex h-11 w-11 items-center justify-center rounded-full transition-colors active:scale-95"
                 :class="liked ? 'text-rose-400' : 'text-white/60 hover:text-white'"
                 :disabled="!currentTrack"
                 :aria-label="liked ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'"
@@ -707,7 +737,7 @@
               <button
                 type="button"
                 data-shuffle-btn
-                class="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors active:scale-95"
+                class="relative flex h-11 w-11 items-center justify-center rounded-full transition-colors active:scale-95"
                 :class="shuffleMode !== 'off' ? 'text-emerald-400' : 'text-white/60 hover:text-white'"
                 :aria-label="shuffleAriaLabel"
                 :aria-expanded="showShuffleMenu"
@@ -726,7 +756,7 @@
 
               <button
                 type="button"
-                class="flex h-10 w-10 items-center justify-center rounded-full text-white/80 transition-transform active:scale-95 disabled:opacity-25"
+                class="flex h-11 w-11 items-center justify-center rounded-full text-white/80 transition-transform active:scale-95 disabled:opacity-25"
                 :disabled="!hasPrevious"
                 aria-label="آهنگ قبلی"
                 @click="playPrevious"

@@ -36,6 +36,7 @@ type NativeEventName =
   | 'pause'
   | 'play'
   | 'playing'
+  | 'stalled'
   | 'volumechange'
   | 'waiting'
 
@@ -265,6 +266,12 @@ class AudioEngine {
     this.nativeHandlers.set('waiting', onWaiting)
     this.audio.addEventListener('waiting', onWaiting)
 
+    const onStalled: EventListener = () => {
+      this.emit('waiting', undefined)
+    }
+    this.nativeHandlers.set('stalled', onStalled)
+    this.audio.addEventListener('stalled', onStalled)
+
     const onPlaying: EventListener = () => {
       this.emit('playing', undefined)
     }
@@ -304,24 +311,27 @@ class AudioEngine {
     this.audio.addEventListener('volumechange', onVolumechange)
 
     const onError: EventListener = () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        this.emit('error', new Error('اینترنت شما قطع است — اتصال را بررسی کنید'))
+        return
+      }
       const mediaError = this.audio.error
-      let message = 'Audio playback error'
+      let message = 'خطا در پخش صدا'
       if (mediaError) {
         switch (mediaError.code) {
           case MediaError.MEDIA_ERR_ABORTED:
-            message = 'Playback was aborted'
+            message = 'پخش متوقف شد'
             break
           case MediaError.MEDIA_ERR_DECODE:
-            message = 'Could not decode audio'
+            message = 'فایل صوتی قابل رمزگشایی نیست'
             break
           case MediaError.MEDIA_ERR_NETWORK:
-            message = 'Network error — check your connection'
+            message = 'خطای شبکه — اتصال اینترنت خود را بررسی کنید'
             break
           case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
-            message = 'Audio format not supported or stream unavailable'
+            message = 'فرمت صدا پشتیبانی نمی‌شود یا فایل در دسترس نیست'
             break
           default:
-            // Keep default message 'Audio playback error'
             break
         }
       }

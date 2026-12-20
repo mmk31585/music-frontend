@@ -4,6 +4,8 @@ import { computed, ref } from 'vue'
 import type { PlaybackTrack } from '@/services/api/player/types'
 
 import { buildPlaybackTrack, mapToPlaybackTracks } from '@/factories/playbackTrack'
+import { useAnonymousId } from '@/composables/useAnonymousId'
+import { useRequest } from '@/composables/useRequest'
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useHistoryApi } from '@/services/api/history'
 import { useLibraryApi } from '@/services/api/library'
@@ -102,6 +104,44 @@ const repeatMode = ref<RepeatMode>('off')
   })()
   let lastReportedTrackId: null | string = null
   let playStartTime = 0
+  let activeTrackPlaySessionId: null | string = null
+  let qualifiedReportedForSession = false
+  const { getOrCreate: getAnonymousId } = useAnonymousId()
+
+  function newUuid(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID()
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0
+      const v = c === 'x' ? r : (r & 0x3) | 0x8
+      return v.toString(16)
+    })
+  }
+
+  /** Report playback_started / qualified_play to POST /api/v1/events for recent tracks & personalization. */
+  function emitHomePlaybackEvent(
+    eventType: 'playback_started' | 'qualified_play',
+    trackId: string,
+    sessionUuid: string,
+    listenedMs?: number,
+  ) {
+    if (!trackId || !sessionUuid) return
+    useRequest(
+      '/events',
+      {
+        data: {
+          anonymous_id: getAnonymousId(),
+          event_type: eventType,
+          listened_ms: listenedMs,
+          play_session_id: sessionUuid,
+          track_id: trackId,
+        },
+        method: 'POST',
+      },
+      { silent: true },
+    ).catch(() => {})
+  }
 
   /** Report a completed play to the backend (fire-and-forget). */
   function reportPlay(track: PlaybackTrack, durationSec: number, completed: boolean) {
@@ -373,6 +413,14 @@ const repeatMode = ref<RepeatMode>('off')
 
         currentTrack.value = track ? { ...track } : null
         playStartTime = track ? Date.now() : 0
+        if (track?.id) {
+          activeTrackPlaySessionId = newUuid()
+          qualifiedReportedForSession = false
+          emitHomePlaybackEvent('playback_started', track.id, activeTrackPlaySessionId)
+        } else {
+          activeTrackPlaySessionId = null
+          qualifiedReportedForSession = false
+        }
         updateMusicStatus(track?.id)
       }),
     )
@@ -395,6 +443,24 @@ const repeatMode = ref<RepeatMode>('off')
       engine.on('timeupdate', (payload) => {
         currentTime.value = payload.currentTime
         duration.value = payload.duration
+
+        if (
+          currentTrack.value?.id &&
+          activeTrackPlaySessionId &&
+          !qualifiedReportedForSession &&
+          payload.currentTime > 0
+        ) {
+          const thresholdSec = payload.duration > 0 ? Math.min(30, payload.duration * 0.5) : 30
+          if (payload.currentTime >= thresholdSec) {
+            qualifiedReportedForSession = true
+            emitHomePlaybackEvent(
+              'qualified_play',
+              currentTrack.value.id,
+              activeTrackPlaySessionId,
+              Math.round(payload.currentTime * 1000),
+            )
+          }
+        }
       }),
     )
 
