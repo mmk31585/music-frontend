@@ -1,83 +1,107 @@
 <template>
-  <div :key="String(route.params.id)" class="relative mx-auto min-h-screen pb-36">
-    <!-- Ambient background derived from cover art -->
+  <div dir="rtl" class="relative min-h-full overflow-x-clip pb-6">
+    <!-- Container-scoped ambient background derived from cover art -->
     <div
-      class="pointer-events-none fixed inset-0 transition-transform duration-1000"
-      :style="ambientBg"
+      class="ambient-mask pointer-events-none absolute inset-x-0 top-0 h-[520px] overflow-hidden"
       aria-hidden="true"
-    />
-    <div
-      class="pointer-events-none fixed inset-0 opacity-[0.015]"
-      style="
-        background-image: repeating-radial-gradient(
-          circle at 50% 50%,
-          transparent 0,
-          transparent 2px,
-          rgba(255, 255, 255, 0.04) 2px,
-          rgba(255, 255, 255, 0.04) 3px
-        );
-        background-size: 6px 6px;
-      "
-      aria-hidden="true"
-    />
+    >
+      <div
+        class="ambient-layer absolute inset-0 transition-[background,opacity] duration-700 motion-reduce:transition-none"
+        :style="ambientBg"
+      />
+      <div class="ambient-grain absolute inset-0 opacity-[0.025]" />
+    </div>
 
-    <div class="relative z-10 mx-auto w-full max-w-7xl px-4 pt-4 md:px-6 lg:px-8">
-      <!-- Back button -->
-      <button
-        type="button"
-        class="mb-6 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-white/50 transition hover:bg-white/6 hover:text-white"
-        @click="goBack"
-      >
-        <ArrowLeft aria-hidden="true" class="text-xs" />
-        Back
-      </button>
+    <div class="relative z-10 mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 md:pt-6 lg:px-8">
+      <!-- Top navigation bar -->
+      <div class="mb-5 flex items-center justify-between gap-3 sm:mb-7">
+        <button
+          type="button"
+          class="border-border-subtle bg-surface-1/60 text-secondary hover:border-border-strong hover:bg-surface-2/80 hover:text-primary inline-flex min-h-[44px] items-center gap-2 rounded-full border ps-3 pe-4 text-sm font-semibold backdrop-blur-md transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+          @click="goBack"
+        >
+          <ArrowRight aria-hidden="true" class="h-4 w-4 shrink-0" />
+          <span>بازگشت</span>
+        </button>
 
-      <!-- Loading -->
-      <div v-if="loading" class="space-y-6">
-        <div class="flex flex-col gap-10 md:flex-row">
-          <SkeletonLoader variant="card" class="h-85 w-85 shrink-0" />
-          <div class="flex-1 space-y-4">
-            <SkeletonLoader variant="lines" :lines="1" class="max-w-sm" />
-            <SkeletonLoader variant="lines" :lines="1" class="max-w-xs" />
-            <SkeletonLoader variant="lines" :lines="2" class="max-w-md" />
-            <div class="mt-8 flex gap-4">
-              <SkeletonLoader variant="card" class="h-12 w-32 rounded-full" />
-              <SkeletonLoader variant="card" class="h-12 w-32 rounded-full" />
+        <RouterLink
+          v-if="track && isAdmin"
+          :to="`/admin/catalog/tracks/${trackId}`"
+          class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-4 text-xs font-bold text-amber-300 backdrop-blur-md transition-colors hover:bg-amber-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 motion-reduce:transition-none"
+        >
+          <Pencil aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+          <span>مدیریت آهنگ</span>
+        </RouterLink>
+      </div>
+
+      <!-- Loading state -->
+      <div v-if="loading" class="space-y-8" aria-busy="true" aria-label="در حال بارگذاری آهنگ">
+        <div class="flex flex-col items-center gap-7 md:flex-row md:items-end md:gap-10">
+          <SkeletonLoader
+            variant="card"
+            class="h-56 w-56 shrink-0 rounded-2xl sm:h-72 sm:w-72 sm:rounded-3xl md:h-80 md:w-80"
+          />
+          <div class="w-full flex-1 space-y-4">
+            <SkeletonLoader variant="lines" :lines="1" class="mx-auto max-w-24 md:mx-0" />
+            <SkeletonLoader variant="lines" :lines="2" class="mx-auto max-w-md md:mx-0" />
+            <SkeletonLoader variant="lines" :lines="1" class="mx-auto max-w-xs md:mx-0" />
+            <div class="flex flex-wrap justify-center gap-2.5 pt-3 md:justify-start">
+              <SkeletonLoader variant="card" class="h-11 w-28 rounded-full" />
+              <SkeletonLoader variant="card" class="h-11 w-24 rounded-full" />
+              <SkeletonLoader variant="card" class="h-11 w-28 rounded-full" />
+              <SkeletonLoader variant="card" class="h-11 w-24 rounded-full" />
             </div>
           </div>
         </div>
+        <SkeletonLoader variant="card" class="h-24 w-full rounded-2xl" />
         <div class="space-y-2">
           <SkeletonLoader v-for="i in 5" :key="i" variant="track" />
         </div>
       </div>
 
-      <!-- Error -->
-      <div v-else-if="error" class="flex flex-col items-center gap-4 py-24 text-center">
-        <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/4">
-          <AlertCircle aria-hidden="true" class="text-3xl text-slate-500" />
-        </div>
-        <h2 class="text-xl font-bold text-white">Track not found</h2>
-        <p class="text-sm text-slate-400">
-          This track may have been removed or the link is invalid.
-        </p>
-        <RouterLink
-          to="/"
-          class="text-spotify mt-2 text-sm font-medium underline underline-offset-2"
+      <!-- Error state -->
+      <div
+        v-else-if="error"
+        class="glass-panel mx-auto my-12 flex max-w-lg flex-col items-center gap-4 rounded-3xl px-6 py-16 text-center sm:px-10"
+        role="alert"
+      >
+        <div
+          class="bg-surface-2/80 ring-border-subtle flex h-16 w-16 items-center justify-center rounded-2xl ring-1"
         >
-          Go home
-        </RouterLink>
+          <AlertCircle aria-hidden="true" class="text-tertiary h-8 w-8" />
+        </div>
+        <h1 class="text-primary text-xl font-black sm:text-2xl">آهنگ پیدا نشد</h1>
+        <p class="text-secondary max-w-sm text-sm leading-7">
+          ممکن است این آهنگ حذف شده باشد یا نشانی آن نادرست باشد.
+        </p>
+        <div class="mt-2 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            class="border-border-subtle bg-surface-2/70 text-primary hover:border-border-strong hover:bg-surface-3/80 inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-sm font-semibold transition-colors motion-reduce:transition-none"
+            @click="retryLoad"
+          >
+            <RotateCcw aria-hidden="true" class="h-4 w-4" />
+            <span>تلاش مجدد</span>
+          </button>
+          <RouterLink
+            to="/"
+            class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-[44px] items-center justify-center rounded-full px-6 text-sm font-bold transition-colors motion-reduce:transition-none"
+          >
+            بازگشت به خانه
+          </RouterLink>
+        </div>
       </div>
 
-      <!-- Content -->
+      <!-- Track content -->
       <template v-else-if="track">
         <!-- ════════════════════════════════════════ -->
         <!-- HERO SECTION                           -->
         <!-- ════════════════════════════════════════ -->
-        <div class="flex flex-col gap-10 md:flex-row md:items-end">
-          <!-- Left: Cover Art -->
+        <section class="flex flex-col items-center gap-7 md:flex-row md:items-end md:gap-10">
+          <!-- Cover art -->
           <div class="group shrink-0">
             <div
-              class="relative h-75 w-75 overflow-hidden rounded-2xl bg-white/6 shadow-2xl ring-1 ring-white/10 transition-transform duration-500 md:h-85 md:w-85"
+              class="bg-surface-2/80 relative h-56 w-56 overflow-hidden rounded-2xl ring-1 ring-white/10 transition-transform duration-500 sm:h-72 sm:w-72 sm:rounded-3xl md:h-80 md:w-80 motion-reduce:transition-none"
               :style="coverGlowStyle"
             >
               <img
@@ -89,606 +113,659 @@
                 @error="onImgError"
               />
               <div v-else class="flex h-full items-center justify-center">
-                <Disc3 aria-hidden="true" class="text-5xl text-slate-500" />
+                <Disc3 aria-hidden="true" class="text-tertiary h-14 w-14" />
               </div>
 
-              <!-- Playing indicator overlay -->
+              <!-- Playing indicator overlay (scoped to this track only) -->
               <div
-                v-if="isPlaying"
-                class="absolute inset-0 flex items-center justify-center bg-black/20"
+                v-if="isThisTrackPlaying"
+                class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-[1px]"
+                aria-hidden="true"
               >
-                <div class="flex items-end gap-0.75">
-                  <span class="now-playing-bar h-5 w-0.75 rounded-full bg-white" />
+                <div class="flex items-end gap-1">
+                  <span class="now-playing-bar h-5 w-1 rounded-full bg-white" />
                   <span
-                    class="now-playing-bar h-8 w-0.75 rounded-full bg-white"
+                    class="now-playing-bar h-9 w-1 rounded-full bg-white"
                     style="animation-delay: 0.15s"
                   />
                   <span
-                    class="now-playing-bar h-6 w-0.75 rounded-full bg-white"
+                    class="now-playing-bar h-6 w-1 rounded-full bg-white"
                     style="animation-delay: 0.3s"
                   />
                   <span
-                    class="now-playing-bar h-4 w-0.75 rounded-full bg-white"
+                    class="now-playing-bar h-4 w-1 rounded-full bg-white"
                     style="animation-delay: 0.45s"
                   />
                   <span
-                    class="now-playing-bar h-7 w-0.75 rounded-full bg-white"
+                    class="now-playing-bar h-7 w-1 rounded-full bg-white"
                     style="animation-delay: 0.2s"
                   />
                 </div>
               </div>
 
-              <!-- Admin edit overlay -->
-              <RouterLink
-                v-if="isAdmin"
-                :to="`/admin/catalog/tracks/${trackId}`"
-                class="surface-card absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black/70"
-                title="Edit track in admin"
-                @click.stop
-              >
-                <Pencil aria-hidden="true" class="text-xs" />
-              </RouterLink>
+              <!-- Inner sleeve highlight ring -->
+              <div
+                class="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-white/[0.06] ring-inset sm:rounded-3xl"
+                aria-hidden="true"
+              />
             </div>
-            <!-- Sleeve frame accent -->
-            <div
-              class="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-white/4 ring-inset"
-              aria-hidden="true"
-            />
           </div>
 
-          <!-- Right: Track Info + Controls -->
-          <div class="flex-1">
-            <!-- Eyebrow + Admin badge -->
-            <div class="flex items-center gap-3">
-              <p class="text-[10px] font-bold tracking-[0.35em] text-white/30 uppercase">Track</p>
+          <!-- Metadata & primary actions -->
+          <div class="min-w-0 flex-1 text-center md:text-start">
+            <!-- Eyebrow badges -->
+            <div class="flex flex-wrap items-center justify-center gap-2 md:justify-start">
               <span
-                v-if="isAdmin"
-                class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[9px] font-bold text-amber-400"
-                >Admin</span
+                class="border-accent/25 bg-accent-subtle text-accent inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold"
               >
-            </div>
-
-            <!-- Title -->
-            <div class="mt-3 flex items-start gap-3">
-              <h1 class="text-3xl leading-[1.1] font-black text-white md:text-4xl lg:text-5xl">
-                {{ track.title }}
-              </h1>
+                آهنگ
+              </span>
               <span
                 v-if="track.explicit"
-                class="mt-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded bg-white/15 text-[11px] font-bold tracking-wide text-white"
-                title="Explicit"
-                >E</span
+                class="border-border-strong bg-surface-2/80 text-primary inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold"
+                title="محتوای صریح"
               >
-            </div>
-
-            <!-- Artists (all) -->
-            <div class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
-              <template v-for="(a, i) in trackArtists" :key="String(a.artistId || i)">
-                <RouterLink
-                  :to="`/artist/${a.artistId}`"
-                  class="hover:text-spotify hover:decoration-accent inline-flex items-center gap-1.5 font-bold text-white underline decoration-white/20 underline-offset-4 transition"
-                >
-                  {{ a.name }}
-                </RouterLink>
-                <span
-                  v-if="a.role && !['main', 'primary'].includes(a.role as string)"
-                  class="rounded-full bg-purple-500/15 px-1.5 py-0.5 text-[9px] font-medium text-purple-400"
-                  >feat.</span
-                >
-                <span v-if="i < trackArtists.length - 1" class="text-white/30">,</span>
-              </template>
-              <span v-if="track.album_title" class="text-white/30">&middot;</span>
-              <RouterLink
-                v-if="track.album_title"
-                :to="`/album/${track.album_id}`"
-                class="text-white/70 transition hover:text-white"
-              >
-                {{ track.album_title }}
-              </RouterLink>
-            </div>
-
-            <!-- Genres -->
-            <div v-if="genreList.length > 0" class="mt-4 flex flex-wrap items-center gap-1.5">
+                ویژه
+              </span>
               <span
-                v-for="g in genreList"
-                :key="g.id"
-                class="hover:border-spotify/30 rounded-full border border-white/10 bg-white/6 px-3 py-0.5 text-xs font-medium text-slate-300 transition hover:text-white"
+                v-if="isAdmin"
+                class="inline-flex items-center rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-[11px] font-bold text-amber-300"
               >
-                {{ g.name }}
+                مدیر
               </span>
             </div>
 
-            <!-- Play count -->
-            <p v-if="track.play_count > 0" class="mt-3 text-xs text-slate-500">
-              {{ formatPlayCount(track.play_count) }} plays
-            </p>
+            <!-- Track title -->
+            <h1
+              class="text-primary mt-3 text-2xl leading-tight font-black tracking-tight sm:mt-4 sm:text-4xl lg:text-5xl"
+            >
+              <bdi>{{ track.title }}</bdi>
+            </h1>
 
-            <!-- Main Controls (prev / play / next) -->
-            <div class="mt-8 flex items-center gap-4">
-              <button
-                type="button"
-                aria-label="Previous track"
-                class="flex h-10 w-10 items-center justify-center rounded-full text-slate-400 transition hover:bg-white/10 hover:text-white"
-                @click="player.playPrevious"
-              >
-                <SkipBack aria-hidden="true" class="text-lg" />
-              </button>
+            <!-- Artists & album line -->
+            <div
+              class="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 text-sm sm:mt-4 md:justify-start"
+            >
+              <template v-if="trackArtists.length > 0">
+                <template v-for="(artist, index) in trackArtists" :key="String(artist.key)">
+                  <RouterLink
+                    v-if="artist.artistId"
+                    :to="`/artist/${artist.artistId}`"
+                    class="text-primary decoration-border-strong hover:text-accent hover:decoration-accent font-bold underline underline-offset-4 transition-colors motion-reduce:transition-none"
+                  >
+                    <bdi>{{ artist.name }}</bdi>
+                  </RouterLink>
+                  <span v-else class="text-primary font-bold">
+                    <bdi>{{ artist.name }}</bdi>
+                  </span>
+                  <span
+                    v-if="artist.isFeatured"
+                    class="border-accent/20 bg-accent-muted text-accent rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                  >
+                    همراه
+                  </span>
+                  <span v-if="index < trackArtists.length - 1" class="text-tertiary">،</span>
+                </template>
+              </template>
+              <span v-else-if="track.artist_name" class="text-primary font-bold">
+                <bdi>{{ track.artist_name }}</bdi>
+              </span>
 
-              <button
-                type="button"
-                aria-label="Toggle play"
-                class="hover:bg-spotify relative flex h-14 w-14 items-center justify-center rounded-full bg-white text-black shadow-2xl transition-transform hover:scale-105 hover:text-white active:scale-95 md:h-16 md:w-16"
-                @click="togglePlay"
-              >
-                <component
-                  :is="isPlaying ? Pause : Play"
-                  aria-hidden="true"
-                  class="ml-0.5 text-xl md:text-2xl"
-                />
-              </button>
-
-              <button
-                type="button"
-                aria-label="Next track"
-                class="flex h-10 w-10 items-center justify-center rounded-full text-slate-400 transition hover:bg-white/10 hover:text-white"
-                @click="player.playNext"
-              >
-                <SkipForward aria-hidden="true" class="text-lg" />
-              </button>
+              <template v-if="track.album_title">
+                <span class="text-tertiary" aria-hidden="true">·</span>
+                <RouterLink
+                  v-if="track.album_id"
+                  :to="`/album/${track.album_id}`"
+                  class="text-secondary hover:text-primary transition-colors motion-reduce:transition-none"
+                >
+                  <bdi>{{ track.album_title }}</bdi>
+                </RouterLink>
+                <span v-else class="text-secondary">
+                  <bdi>{{ track.album_title }}</bdi>
+                </span>
+              </template>
             </div>
 
-            <!-- Progress bar -->
-            <div class="mt-5 flex w-full max-w-md items-center gap-3">
-              <span class="min-w-10 text-right text-xs font-medium text-slate-500 tabular-nums">
-                {{ formatTime(player.currentTime.value) }}
+            <!-- Genre pills -->
+            <div
+              v-if="translatedGenres.length > 0"
+              class="mt-4 flex flex-wrap items-center justify-center gap-1.5 md:justify-start"
+            >
+              <span
+                v-for="genre in translatedGenres"
+                :key="genre.key"
+                class="border-border-subtle bg-surface-2/60 text-secondary hover:border-accent/30 hover:text-primary rounded-full border px-3 py-1 text-xs font-medium backdrop-blur-sm transition-colors motion-reduce:transition-none"
+              >
+                {{ genre.label }}
+              </span>
+            </div>
+
+            <!-- Quick numeric meta -->
+            <div
+              class="text-tertiary mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs md:justify-start"
+            >
+              <span v-if="track.play_count > 0" class="inline-flex items-center gap-1 tabular-nums">
+                <Play aria-hidden="true" class="h-3 w-3" />
+                {{ formatCompactCount(track.play_count) }} پخش
+              </span>
+              <span
+                v-if="track.play_count > 0 && displayDuration > 0"
+                class="text-tertiary/60"
+                aria-hidden="true"
+              >
+                ·
+              </span>
+              <span v-if="displayDuration > 0" class="inline-flex items-center gap-1 tabular-nums">
+                <Clock aria-hidden="true" class="h-3 w-3" />
+                {{ formatTimePersian(displayDuration) }}
+              </span>
+            </div>
+
+            <!-- Action buttons -->
+            <div
+              class="mt-6 flex flex-wrap items-center justify-center gap-2.5 md:justify-start"
+            >
+              <button
+                type="button"
+                class="bg-accent text-accent-text hover:bg-accent-hover shadow-elevated inline-flex min-h-[44px] items-center gap-2 rounded-full px-7 text-sm font-bold transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none"
+                @click="togglePlay"
+              >
+                <component :is="isThisTrackPlaying ? Pause : Play" aria-hidden="true" class="h-4 w-4 fill-current" />
+                <span>{{ isThisTrackPlaying ? 'توقف' : 'پخش' }}</span>
+              </button>
+
+              <!-- Compact previous / next transport -->
+              <div
+                dir="ltr"
+                class="border-border-subtle bg-surface-1/70 inline-flex items-center rounded-full border p-0.5 backdrop-blur-md"
+              >
+                <button
+                  type="button"
+                  aria-label="آهنگ قبلی"
+                  title="آهنگ قبلی"
+                  class="text-secondary hover:bg-surface-2 hover:text-primary flex h-11 w-11 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
+                  @click="player.playPrevious"
+                >
+                  <SkipBack aria-hidden="true" class="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="آهنگ بعدی"
+                  title="آهنگ بعدی"
+                  class="text-secondary hover:bg-surface-2 hover:text-primary flex h-11 w-11 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
+                  @click="player.playNext"
+                >
+                  <SkipForward aria-hidden="true" class="h-4 w-4" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                :aria-pressed="isLiked"
+                :disabled="likeLoading"
+                class="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-semibold backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 motion-reduce:transition-none"
+                :class="
+                  isLiked
+                    ? 'border-accent/35 bg-accent-subtle text-accent'
+                    : 'border-border-subtle bg-surface-1/70 text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-primary'
+                "
+                @click="toggleLike"
+              >
+                <Heart
+                  aria-hidden="true"
+                  class="h-4 w-4 shrink-0"
+                  :class="isLiked ? 'fill-current' : ''"
+                />
+                <span>{{ isLiked ? 'پسندیده شد' : 'پسندیدن' }}</span>
+              </button>
+
+              <button
+                type="button"
+                class="border-border-subtle bg-surface-1/70 text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-primary inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-semibold backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                @click="showAddToPlaylist = true"
+              >
+                <Plus aria-hidden="true" class="h-4 w-4 shrink-0" />
+                <span>افزودن به پلی‌لیست</span>
+              </button>
+
+              <button
+                type="button"
+                class="border-border-subtle bg-surface-1/70 text-secondary hover:border-accent/40 hover:bg-accent-muted hover:text-accent inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-semibold backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                @click="handleStartRadio"
+              >
+                <Radio aria-hidden="true" class="h-4 w-4 shrink-0" />
+                <span>شروع رادیو</span>
+              </button>
+
+              <button
+                type="button"
+                class="border-border-subtle bg-surface-1/70 text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-primary inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-semibold backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                @click="shareTrack"
+              >
+                <Share2 aria-hidden="true" class="h-4 w-4 shrink-0" />
+                <span>اشتراک‌گذاری</span>
+              </button>
+
+              <button
+                type="button"
+                class="border-border-subtle bg-surface-1/70 text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-primary inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-semibold backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                @click="goToCreateEdit"
+              >
+                <VideoIcon aria-hidden="true" class="h-4 w-4 shrink-0" />
+                <span>ساخت ویدیو</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ════════════════════════════════════════ -->
+        <!-- PLAYBACK PROGRESS & QUEUE STRIP        -->
+        <!-- ════════════════════════════════════════ -->
+        <section class="glass-panel mt-7 rounded-2xl p-4 sm:mt-8 sm:rounded-3xl sm:px-6 sm:py-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+            <!-- Range slider (reuses global RTL-aware .player-range from main.css) -->
+            <div class="flex flex-1 items-center gap-3">
+              <span class="text-tertiary min-w-10 text-start text-xs font-medium tabular-nums">
+                {{ formatTimePersian(displayCurrentTime) }}
               </span>
               <input
                 type="range"
                 min="0"
                 max="100"
                 step="0.1"
-                aria-label="Seek"
+                :disabled="!isCurrentTrack"
+                aria-label="جستجو در زمان پخش"
+                :title="isCurrentTrack ? 'جستجو در زمان پخش' : 'برای جابه‌جایی زمان، ابتدا این آهنگ را پخش کنید'"
                 class="player-range flex-1"
-                :style="{ '--range-progress': `${Number(player.progressPercent.value || 0)}%` }"
-                :value="player.progressPercent.value"
+                :style="{ '--range-progress': `${displayProgressPercent}%` }"
+                :value="displayProgressPercent"
                 @input="onSeek"
               />
-              <span class="min-w-10 text-xs font-medium text-slate-500 tabular-nums">
-                {{ formatTime(player.duration.value || track.duration_seconds || 0) }}
+              <span class="text-tertiary min-w-10 text-end text-xs font-medium tabular-nums">
+                {{ formatTimePersian(displayDuration) }}
               </span>
             </div>
 
-            <!-- Action Buttons -->
-            <div class="mt-6 flex flex-wrap items-center gap-3">
+            <!-- Secondary playback toggles -->
+            <div class="flex flex-wrap items-center justify-center gap-1.5 sm:justify-end">
               <button
                 type="button"
-                class="glow-green bg-spotify hover:bg-spotify-hover inline-flex items-center gap-2.5 rounded-full px-7 py-2.5 text-sm font-bold text-black transition hover:scale-105"
-                @click="togglePlay"
-              >
-                <component :is="isPlaying ? Pause : Play" aria-hidden="true" />
-                {{ isPlaying ? 'Pause' : 'Play' }}
-              </button>
-
-              <button
-                type="button"
-                class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/4 px-5 py-2.5 text-sm font-bold transition"
+                :aria-pressed="isShuffleEnabled"
+                class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
                 :class="
-                  isLiked
-                    ? 'border-spotify/30 text-spotify'
-                    : 'text-white/80 hover:border-white/30 hover:bg-white/8 hover:text-white'
+                  isShuffleEnabled
+                    ? 'bg-accent-subtle text-accent'
+                    : 'text-secondary hover:bg-surface-2/80 hover:text-primary'
                 "
-                @click="toggleLike"
-              >
-                <component :is="isLiked ? Heart : Heart" aria-hidden="true" />
-                {{ isLiked ? 'Liked' : 'Like' }}
-              </button>
-
-              <button
-                type="button"
-                class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/3 px-5 py-2.5 text-sm font-bold text-white/60 transition hover:bg-white/8 hover:text-white"
-                @click="showAddToPlaylist = true"
-              >
-                <Plus aria-hidden="true" class="" />
-                Playlist
-              </button>
-
-              <button
-                type="button"
-                class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/3 px-5 py-2.5 text-sm font-bold text-white/60 transition hover:bg-white/8 hover:text-white"
-                @click="shareTrack"
-              >
-                <Share2 aria-hidden="true" class="" />
-                Share
-              </button>
-
-              <button
-                type="button"
-                class="border-border-default text-secondary hover:border-accent hover:text-accent inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-medium transition-transform"
-                @click="handleStartRadio"
-              >
-                <Radio aria-hidden="true" class="text-base" />
-                <span>رادیو</span>
-              </button>
-
-              <!-- Admin edit button -->
-              <RouterLink
-                v-if="isAdmin"
-                :to="`/admin/catalog/tracks/${trackId}`"
-                class="inline-flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-500/10 px-5 py-2.5 text-sm font-bold text-amber-400 transition hover:bg-amber-500/20"
-              >
-                <Pencil aria-hidden="true" class="text-sm" />
-                Edit
-              </RouterLink>
-
-              <!-- Create edit (always shown) -->
-              <button
-                type="button"
-                class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/3 px-5 py-2.5 text-sm font-bold text-white/60 transition hover:bg-white/8 hover:text-white"
-                @click="goToCreateEdit"
-              >
-                <Video aria-hidden="true" class="text-sm" />
-                Edit Video
-              </button>
-            </div>
-
-            <!-- Secondary Controls -->
-            <div class="mt-6 flex items-center gap-6">
-              <button
-                type="button"
-                class="flex items-center gap-2 text-sm font-medium transition"
-                :class="player.shuffleMode ? 'text-spotify' : 'text-slate-400 hover:text-white'"
                 @click="player.toggleShuffle"
               >
-                <ArrowUpDown aria-hidden="true" class="text-lg" />
-                Shuffle
+                <Shuffle aria-hidden="true" class="h-4 w-4 shrink-0" />
+                <span>تصادفی</span>
               </button>
 
               <button
                 type="button"
-                class="relative flex items-center gap-2 text-sm font-medium transition"
+                :aria-label="repeatLabel"
+                :title="repeatLabel"
+                class="relative inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
                 :class="
-                  player.repeatMode.value !== 'off'
-                    ? 'text-spotify'
-                    : 'text-slate-400 hover:text-white'
+                  repeatMode !== 'off'
+                    ? 'bg-accent-subtle text-accent'
+                    : 'text-secondary hover:bg-surface-2/80 hover:text-primary'
                 "
                 @click="player.toggleRepeat"
               >
-                <RefreshCw aria-hidden="true" class="text-lg" />
-                <span
-                  v-if="player.repeatMode.value === 'one'"
-                  class="bg-spotify absolute -top-1 -right-3 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold text-black"
-                  >1</span
-                >
-                Repeat
+                <component
+                  :is="repeatMode === 'one' ? Repeat1 : Repeat"
+                  aria-hidden="true"
+                  class="h-4 w-4 shrink-0"
+                />
+                <span>{{ repeatShortLabel }}</span>
               </button>
 
               <button
                 type="button"
-                class="flex items-center gap-2 text-sm font-medium text-slate-400 transition hover:text-white"
+                class="text-secondary hover:bg-surface-2/80 hover:text-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none"
                 @click="showQueue = true"
               >
-                <List aria-hidden="true" class="text-lg" />
-                Queue
+                <List aria-hidden="true" class="h-4 w-4 shrink-0" />
+                <span>صف پخش</span>
               </button>
             </div>
           </div>
-        </div>
+        </section>
 
         <!-- ════════════════════════════════════════ -->
-        <!-- MUSIC VISUALIZER                       -->
+        <!-- WAVEFORM VISUALIZER                    -->
         <!-- ════════════════════════════════════════ -->
-        <section class="mx-auto mt-16 w-full max-w-2xl">
-          <div class="surface-card relative h-28 overflow-hidden rounded-2xl border border-white/4">
-            <div class="flex h-full items-end justify-center gap-0.5 px-4 pb-3">
+        <section class="mt-8 sm:mt-10" aria-label="نمایش موج صدا">
+          <div
+            class="glass-panel group relative h-24 overflow-hidden rounded-2xl sm:h-28 sm:rounded-3xl"
+          >
+            <div
+              class="flex h-full items-end justify-center gap-[2px] px-3 pb-3 sm:gap-[3px] sm:px-6"
+              aria-hidden="true"
+            >
               <div
-                v-for="i in 96"
-                :key="i"
-                class="visualizer-bar w-[2.5px] rounded-t-full"
-                :class="isPlaying ? 'bg-white/20' : 'bg-white/4'"
+                v-for="barIndex in barHeights.length"
+                :key="barIndex"
+                class="visualizer-bar w-[2px] rounded-t-full sm:w-[3px]"
+                :class="isThisTrackPlaying ? 'visualizer-bar--active bg-accent/65' : 'bg-white/10'"
                 :style="{
-                  height: isPlaying ? `${getBarHeight(i)}%` : '8%',
-                  animationDelay: isPlaying ? `${i * 0.025}s` : '0s',
+                  animationDelay: isThisTrackPlaying ? `${(barIndex % 16) * 0.06}s` : '0s',
+                  height: isThisTrackPlaying ? `${getBarHeight(barIndex - 1)}%` : `${Math.max(10, getBarHeight(barIndex - 1) * 0.32)}%`,
                 }"
               />
             </div>
 
-            <!-- Center play indicator -->
-            <div
-              class="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/10 opacity-0 transition hover:opacity-100"
+            <button
+              type="button"
+              :aria-label="isThisTrackPlaying ? 'توقف پخش آهنگ' : 'پخش آهنگ'"
+              class="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-opacity duration-200 hover:bg-black/20 hover:opacity-100 focus-visible:bg-black/20 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
               @click="togglePlay"
             >
-              <div
-                class="bg-spotify/90 surface-card flex h-12 w-12 items-center justify-center rounded-full text-black shadow-xl transition-transform hover:scale-110"
+              <span
+                class="bg-accent text-accent-text shadow-elevated flex h-12 w-12 items-center justify-center rounded-full"
               >
-                <component :is="isPlaying ? Pause : Play" aria-hidden="true" class="text-lg" />
-              </div>
-            </div>
+                <component
+                  :is="isThisTrackPlaying ? Pause : Play"
+                  aria-hidden="true"
+                  class="h-5 w-5 fill-current"
+                />
+              </span>
+            </button>
           </div>
         </section>
 
         <!-- ════════════════════════════════════════ -->
         <!-- MUSIC VIDEOS SECTION                   -->
         <!-- ════════════════════════════════════════ -->
-        <section v-if="trackVideos.length > 0" class="mt-16">
-          <div class="relative mb-6">
-            <div class="absolute inset-0 flex items-center">
-              <div class="w-full border-t border-white/6" />
+        <section v-if="trackVideos.length > 0" class="mt-12 sm:mt-14">
+          <div class="mb-5 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <span class="bg-accent h-5 w-1 rounded-full" aria-hidden="true" />
+              <h2 class="text-primary text-lg font-extrabold sm:text-xl">موزیک ویدیوها</h2>
             </div>
-            <div class="relative flex items-center justify-between">
-              <span
-                class="bg-surface-base px-4 text-[10px] font-bold tracking-[0.3em] text-white/20 uppercase"
-              >
-                Music Videos
-              </span>
-              <RouterLink
-                to="/videos"
-                class="bg-surface-base text-spotify hover:text-spotify-hover px-4 text-xs font-medium transition"
-              >
-                Browse all &rarr;
-              </RouterLink>
-            </div>
-          </div>
-          <!-- Mobile: horizontal snap scroll | Desktop: grid -->
-          <div
-            class="scrollbar-hidden flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 sm:grid sm:snap-none sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-4 lg:grid-cols-5"
-          >
-            <div
-              v-for="v in trackVideos"
-              :key="String(v.id)"
-              role="button"
-              tabindex="0"
-              class="group w-[45vw] shrink-0 cursor-pointer snap-start overflow-hidden rounded-xl bg-white/5 transition-transform duration-150 hover:bg-white/8 hover:shadow-lg hover:shadow-black/20 sm:w-auto sm:shrink"
-              @click="openVideo(v)"
-              @keydown.enter="openVideo(v)"
-              @keydown.space.prevent="openVideo(v)"
+            <RouterLink
+              to="/videos"
+              class="text-accent hover:text-accent-hover inline-flex min-h-[44px] items-center gap-1 rounded-full px-2 text-xs font-bold transition-colors sm:text-sm motion-reduce:transition-none"
             >
-              <div class="relative aspect-9/16 w-full overflow-hidden">
+              <span>مشاهده همه</span>
+              <ChevronLeft aria-hidden="true" class="h-4 w-4" />
+            </RouterLink>
+          </div>
+
+          <div
+            class="scrollbar-hidden flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:grid sm:snap-none sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:pb-0 md:grid-cols-4 lg:grid-cols-5"
+          >
+            <RouterLink
+              v-for="video in trackVideos"
+              :key="String(video.id)"
+              :to="`/music-video/${video.id}`"
+              class="glass-panel hover-lift group w-[48vw] max-w-[200px] shrink-0 snap-start overflow-hidden rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-auto sm:max-w-none sm:shrink motion-reduce:transform-none motion-reduce:transition-none"
+            >
+              <div class="bg-surface-2/80 relative aspect-9/16 w-full overflow-hidden">
                 <img
-                  v-if="v.thumbnail_url || v.thumbnail_path || v.track_cover_url"
-                  :src="(v.thumbnail_url || v.thumbnail_path || v.track_cover_url) ?? undefined"
-                  :alt="v.title"
-                  class="h-full w-full object-cover transition-transform duration-150 group-hover:scale-[1.03]"
+                  v-if="video.thumbnail_url || video.thumbnail_path || video.track_cover_url"
+                  :src="
+                    (video.thumbnail_url || video.thumbnail_path || video.track_cover_url) ??
+                    undefined
+                  "
+                  :alt="video.title"
                   loading="lazy"
-                  @error="($event.target as HTMLImageElement).style.display = 'none'"
+                  class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none motion-reduce:transition-none"
+                  @error="onVideoImgError"
                 />
-                <div v-else class="flex h-full items-center justify-center bg-white/3">
-                  <Video aria-hidden="true" class="text-2xl text-slate-500" />
+                <div v-else class="flex h-full items-center justify-center">
+                  <VideoIcon aria-hidden="true" class="text-tertiary h-8 w-8" />
                 </div>
 
-                <!-- Overlay gradient -->
                 <div
-                  class="pointer-events-none absolute inset-0 bg-linear-to-t from-black/70 via-transparent to-transparent"
+                  class="pointer-events-none absolute inset-0 bg-linear-to-t from-black/80 via-black/10 to-transparent"
+                  aria-hidden="true"
                 />
 
-                <!-- Type badge -->
-                <div
-                  class="surface-card absolute top-2 right-2 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                <span
+                  class="absolute top-2.5 end-2.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md"
                   :class="
-                    v.type === 'official_mv'
-                      ? 'bg-spotify/20 text-spotify'
-                      : 'bg-blue-500/20 text-blue-400'
+                    video.type === 'official_mv'
+                      ? 'border-accent/35 bg-accent/20 text-accent'
+                      : 'border-sky-400/30 bg-sky-500/20 text-sky-300'
                   "
                 >
-                  {{ v.type === 'official_mv' ? 'MV' : 'Edit' }}
-                </div>
+                  {{ video.type === 'official_mv' ? 'رسمی' : 'ادیت' }}
+                </span>
 
-                <!-- Bottom stats -->
-                <div class="absolute right-2 bottom-2 left-2 flex items-center justify-between">
-                  <div class="flex items-center gap-2 text-[11px] font-medium text-white/80">
-                    <span class="flex items-center gap-1">
-                      <Eye aria-hidden="true" class="text-[10px]" />
-                      {{ formatCount(v.view_count) }}
+                <div class="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 text-[11px] font-medium text-white/85 tabular-nums">
+                    <span class="inline-flex items-center gap-1">
+                      <Eye aria-hidden="true" class="h-3 w-3" />
+                      {{ formatCompactCount(video.view_count) }}
                     </span>
-                    <span class="flex items-center gap-1">
-                      <Heart aria-hidden="true" class="text-[10px]" />
-                      {{ formatCount(v.like_count) }}
+                    <span class="inline-flex items-center gap-1">
+                      <Heart aria-hidden="true" class="h-3 w-3" />
+                      {{ formatCompactCount(video.like_count) }}
                     </span>
                   </div>
-                  <div
-                    class="flex h-7 w-7 items-center justify-center rounded-full bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100"
+                  <span
+                    class="flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100 motion-reduce:transition-none"
+                    aria-hidden="true"
                   >
-                    <Play aria-hidden="true" class="text-xs" />
-                  </div>
+                    <Play class="h-3.5 w-3.5 fill-current" />
+                  </span>
                 </div>
               </div>
-              <div class="p-2.5">
-                <p class="truncate text-xs font-semibold text-white/90">{{ v.title }}</p>
-                <p v-if="v.uploader" class="mt-0.5 truncate text-[10px] text-white/40">
-                  {{ v.uploader.username }}
+              <div class="p-3">
+                <p class="text-primary truncate text-xs font-bold sm:text-sm">
+                  <bdi>{{ video.title }}</bdi>
+                </p>
+                <p v-if="video.uploader" class="text-tertiary mt-0.5 truncate text-[11px]">
+                  <bdi>{{ video.uploader.username }}</bdi>
                 </p>
               </div>
-            </div>
+            </RouterLink>
           </div>
         </section>
 
         <!-- ════════════════════════════════════════ -->
         <!-- LYRICS SECTION                         -->
         <!-- ════════════════════════════════════════ -->
-        <section class="mt-16">
-          <div class="relative mb-6">
-            <div class="absolute inset-0 flex items-center">
-              <div class="w-full border-t border-white/6" />
+        <section class="mt-12 sm:mt-14">
+          <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="bg-accent h-5 w-1 rounded-full" aria-hidden="true" />
+              <h2 class="text-primary text-lg font-extrabold sm:text-xl">متن آهنگ</h2>
             </div>
-            <div class="relative flex justify-center">
-              <span
-                class="bg-surface-base px-4 text-[10px] font-bold tracking-[0.3em] text-white/20 uppercase"
-              >
-                Lyrics
-              </span>
-            </div>
-          </div>
 
-          <div class="mb-4 flex items-center justify-between">
-            <h2 class="text-lg font-bold text-white">Lyrics</h2>
             <button
-              v-if="lyrics && lyrics.content"
+              v-if="lyrics?.content"
               type="button"
-              class="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold transition hover:bg-white/15"
-              :class="karaokeActive ? 'bg-spotify/15 text-spotify' : 'text-white/60'"
+              :aria-pressed="karaokeActive"
+              class="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:text-sm motion-reduce:transition-none"
+              :class="
+                karaokeActive
+                  ? 'border-accent/35 bg-accent-subtle text-accent'
+                  : 'border-border-subtle bg-surface-1/70 text-secondary hover:border-border-strong hover:text-primary'
+              "
               @click="karaokeActive = !karaokeActive"
             >
-              <Mic aria-hidden="true" class="text-[10px]" />
-              Karaoke
+              <Mic aria-hidden="true" class="h-4 w-4 shrink-0" />
+              <span>حالت کارائوکه</span>
             </button>
           </div>
 
           <div
             v-if="karaokeActive && lyrics?.content"
-            class="surface-card overflow-hidden rounded-2xl border border-white/6"
-            style="height: 400px"
+            class="glass-panel h-[380px] overflow-hidden rounded-2xl sm:h-[420px] sm:rounded-3xl"
           >
             <KaraokeLyrics
               :content="lyrics.content"
-              :type="lyrics.type || 'plain'"
-              :language="lyrics.language || 'en'"
-              :current-time="player.currentTime.value"
-              :loading="loading"
+              :current-time="isCurrentTrack ? player.currentTime.value : 0"
               :karaoke="true"
-              @seek="player.seek"
+              :language="lyrics.language || 'fa'"
+              :loading="lyricsLoading"
+              :type="lyrics.type || 'plain'"
+              @seek="onLyricsSeek"
             />
           </div>
-          <div v-else class="surface-card rounded-2xl border border-white/6 p-6">
-            <LyricsDisplay :lyrics="lyrics" :loading="loading" :error="lyrics! && loading!" />
+          <div v-else class="glass-panel rounded-2xl p-5 sm:rounded-3xl sm:p-7">
+            <LyricsDisplay :error="false" :loading="lyricsLoading" :lyrics="lyrics" />
           </div>
         </section>
 
         <!-- ════════════════════════════════════════ -->
-        <!-- CREDITS SECTION                        -->
+        <!-- CREDITS & DETAILS SECTION              -->
         <!-- ════════════════════════════════════════ -->
-        <section v-if="trackArtists.length > 0 || trackCredits.length > 0" class="mt-16">
-          <div class="relative mb-8">
-            <div class="absolute inset-0 flex items-center">
-              <div class="w-full border-t border-white/6" />
-            </div>
-            <div class="relative flex justify-center">
-              <span
-                class="bg-surface-base px-4 text-[10px] font-bold tracking-[0.3em] text-white/20 uppercase"
-              >
-                Credits
-              </span>
-            </div>
+        <section v-if="hasCreditsOrDetails" class="mt-12 sm:mt-14">
+          <div class="mb-5 flex items-center gap-3">
+            <span class="bg-accent h-5 w-1 rounded-full" aria-hidden="true" />
+            <h2 class="text-primary text-lg font-extrabold sm:text-xl">عوامل و جزئیات</h2>
           </div>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <!-- Artists -->
+
+          <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            <!-- Track artists -->
             <div
-              v-for="(a, i) in trackArtists"
-              :key="String(a.artistId || i)"
-              class="group flex items-center gap-4 rounded-2xl border border-white/4 bg-white/2 px-5 py-4 transition hover:border-white/8 hover:bg-white/4"
+              v-for="artist in trackArtists"
+              :key="artist.key"
+              class="glass-panel hover-lift group flex items-center gap-3.5 rounded-2xl p-4 motion-reduce:transform-none motion-reduce:transition-none"
             >
               <div
-                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-white/8 to-white/2 text-sm font-bold text-white/70 ring-1 ring-white/4"
+                class="bg-accent-subtle text-accent ring-accent/20 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-black ring-1"
+                aria-hidden="true"
               >
-                {{ String(a.name).charAt(0).toUpperCase() }}
+                {{ getInitial(artist.name) }}
               </div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
                   <RouterLink
-                    :to="`/artist/${a.artistId}`"
-                    class="group-hover:text-spotify block truncate text-sm font-semibold text-white transition"
+                    v-if="artist.artistId"
+                    :to="`/artist/${artist.artistId}`"
+                    class="text-primary group-hover:text-accent block truncate text-sm font-bold transition-colors motion-reduce:transition-none"
                   >
-                    {{ a.name }}
+                    <bdi>{{ artist.name }}</bdi>
                   </RouterLink>
+                  <p v-else class="text-primary truncate text-sm font-bold">
+                    <bdi>{{ artist.name }}</bdi>
+                  </p>
                   <span
-                    v-if="a.role && !['main', 'primary'].includes(a.role as string)"
-                    class="rounded-full bg-purple-500/15 px-1.5 py-0.5 text-[9px] font-medium text-purple-400"
-                    >feat.</span
+                    v-if="artist.isFeatured"
+                    class="bg-accent-muted text-accent shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
                   >
+                    همراه
+                  </span>
                 </div>
-                <p class="mt-0.5 text-xs text-white/30">
-                  {{
-                    a.role && !['main', 'primary'].includes(a.role as string)
-                      ? a.role
-                      : 'Main artist'
-                  }}
-                </p>
+                <p class="text-tertiary mt-0.5 text-xs">{{ artist.roleLabel }}</p>
               </div>
             </div>
 
-            <!-- Credits -->
-            <div
-              v-for="c in trackCredits"
-              :key="String(c.id)"
-              class="group flex items-center gap-4 rounded-2xl border border-white/4 bg-white/2 px-5 py-4 transition hover:border-white/8 hover:bg-white/4"
-            >
-              <div
-                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-white/8 to-white/2 text-sm font-bold text-white/70 ring-1 ring-white/4"
-              >
-                {{ String(c.artistName).charAt(0).toUpperCase() }}
+            <!-- Extra track details card -->
+            <div class="glass-panel flex flex-col justify-center gap-2 rounded-2xl p-4">
+              <div v-if="track.album_title" class="flex items-center justify-between gap-3 text-xs">
+                <span class="text-tertiary shrink-0">آلبوم</span>
+                <RouterLink
+                  v-if="track.album_id"
+                  :to="`/album/${track.album_id}`"
+                  class="text-primary hover:text-accent truncate font-semibold transition-colors"
+                >
+                  <bdi>{{ track.album_title }}</bdi>
+                </RouterLink>
+                <span v-else class="text-primary truncate font-semibold">
+                  <bdi>{{ track.album_title }}</bdi>
+                </span>
               </div>
-              <div class="min-w-0">
-                <p class="truncate text-sm font-semibold text-white">{{ c.artistName }}</p>
-                <p class="mt-0.5 text-xs text-white/40 capitalize">{{ c.creditType }}</p>
+              <div v-if="displayDuration > 0" class="flex items-center justify-between gap-3 text-xs">
+                <span class="text-tertiary shrink-0">مدت زمان</span>
+                <span class="text-primary font-semibold tabular-nums">
+                  {{ formatTimePersian(displayDuration) }}
+                </span>
+              </div>
+              <div v-if="track.play_count > 0" class="flex items-center justify-between gap-3 text-xs">
+                <span class="text-tertiary shrink-0">تعداد پخش</span>
+                <span class="text-primary font-semibold tabular-nums">
+                  {{ formatCompactCount(track.play_count) }} بار
+                </span>
+              </div>
+              <div
+                v-if="translatedGenres.length > 0"
+                class="flex items-center justify-between gap-3 text-xs"
+              >
+                <span class="text-tertiary shrink-0">سبک</span>
+                <span class="text-primary truncate font-semibold">
+                  {{ translatedGenres.map((g) => g.label).join('، ') }}
+                </span>
               </div>
             </div>
           </div>
         </section>
 
         <!-- ════════════════════════════════════════ -->
-        <!-- YOU MIGHT LIKE                         -->
+        <!-- SIMILAR TRACKS                         -->
         <!-- ════════════════════════════════════════ -->
-        <section v-if="similarTracks.length" class="mt-16" aria-live="polite">
-          <div class="relative mb-8">
-            <div class="absolute inset-0 flex items-center">
-              <div class="w-full border-t border-white/6" />
-            </div>
-            <div class="relative flex justify-center">
-              <span
-                class="bg-surface-base px-4 text-[10px] font-bold tracking-[0.3em] text-white/20 uppercase"
-              >
-                You might like
-              </span>
-            </div>
+        <section v-if="similarTracks.length > 0" class="mt-12 sm:mt-14" aria-live="polite">
+          <div class="mb-5 flex items-center gap-3">
+            <span class="bg-accent h-5 w-1 rounded-full" aria-hidden="true" />
+            <h2 class="text-primary text-lg font-extrabold sm:text-xl">آهنگ‌های مشابه</h2>
           </div>
-          <div class="space-y-1">
-            <div
-              v-for="(st, index) in similarTracks"
-              :key="st.id"
-              class="group grid grid-cols-[48px_1fr_auto] items-center gap-4 rounded-xl px-3 py-2.5 transition-transform duration-200 hover:bg-white/8"
-            >
-              <!-- Play button -->
-              <button
-                type="button"
-                aria-label="Play track"
-                class="hover:bg-spotify relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-white/10 text-white transition-transform duration-200 hover:scale-105 hover:text-black"
-                :class="{ 'bg-spotify text-black': isCurrentSimilarTrack(st) }"
-                @click="playSimilar(st, index)"
+
+          <div class="glass-panel rounded-2xl p-2 sm:rounded-3xl sm:p-3">
+            <ul class="space-y-1">
+              <li
+                v-for="(similar, index) in similarTracks"
+                :key="similar.id"
+                class="group grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-2 py-2 transition-colors duration-150 hover:bg-white/[0.045] sm:gap-4 sm:px-3 motion-reduce:transition-none"
               >
-                <img
-                  v-if="st.cover_url"
-                  :src="st.cover_url"
-                  :alt="st.title"
-                  class="absolute inset-0 h-full w-full object-cover opacity-60 transition group-hover:opacity-35"
-                  loading="lazy"
-                  @error="onImgError"
-                />
-                <span class="relative z-10 flex items-center justify-center">
-                  <template v-if="isCurrentSimilarTrack(st) && player.isPlaying.value">
-                    <span class="flex h-4 items-end gap-0.5" aria-label="Playing">
-                      <span class="similar-eq-bar h-2" />
-                      <span class="similar-eq-bar animation-delay-150 h-4" />
-                      <span class="similar-eq-bar animation-delay-300 h-3" />
-                    </span>
-                  </template>
-                  <Play v-else aria-hidden="true" class="text-sm" />
-                </span>
-              </button>
-
-              <div class="min-w-0">
-                <RouterLink
-                  :to="`/track/${st.id}`"
-                  class="truncate text-sm font-semibold transition hover:underline"
-                  :class="isCurrentSimilarTrack(st) ? 'text-spotify' : 'text-white'"
-                  @click.stop
+                <button
+                  type="button"
+                  :aria-label="`پخش ${similar.title}`"
+                  class="bg-surface-2 relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl text-white transition-transform duration-150 hover:scale-[1.04] focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none"
+                  :class="isCurrentSimilarTrack(similar) ? 'ring-accent/60 ring-2' : ''"
+                  @click="playSimilar(index)"
                 >
-                  {{ st.title }}
-                </RouterLink>
-                <p class="mt-0.5 truncate text-xs text-slate-400">{{ st.artist_name }}</p>
-              </div>
+                  <img
+                    v-if="similar.cover_url"
+                    :src="similar.cover_url"
+                    :alt="similar.title"
+                    loading="lazy"
+                    class="absolute inset-0 h-full w-full object-cover opacity-75 transition-opacity group-hover:opacity-40 motion-reduce:transition-none"
+                    @error="onImgError"
+                  />
+                  <span
+                    class="relative z-10 flex h-full w-full items-center justify-center transition-colors"
+                    :class="
+                      isCurrentSimilarTrack(similar)
+                        ? 'bg-accent/80 text-accent-text'
+                        : 'bg-black/25 group-hover:bg-black/40'
+                    "
+                  >
+                    <template v-if="isCurrentSimilarTrack(similar) && player.isPlaying.value">
+                      <span class="flex h-4 items-end gap-0.5" aria-hidden="true">
+                        <span class="similar-eq-bar h-2" />
+                        <span class="similar-eq-bar animation-delay-150 h-4" />
+                        <span class="similar-eq-bar animation-delay-300 h-3" />
+                      </span>
+                    </template>
+                    <Play v-else aria-hidden="true" class="h-4 w-4 fill-current" />
+                  </span>
+                </button>
 
-              <div class="flex items-center gap-4 text-xs text-slate-400">
-                <span class="tabular-nums">{{ formatTime(st.duration_seconds) }}</span>
-              </div>
-            </div>
+                <div class="min-w-0">
+                  <RouterLink
+                    :to="`/track/${similar.id}`"
+                    class="block truncate text-sm font-bold transition-colors hover:underline motion-reduce:transition-none"
+                    :class="isCurrentSimilarTrack(similar) ? 'text-accent' : 'text-primary'"
+                  >
+                    <bdi>{{ similar.title }}</bdi>
+                  </RouterLink>
+                  <p v-if="similar.artist_name" class="text-secondary mt-0.5 truncate text-xs">
+                    <bdi>{{ similar.artist_name }}</bdi>
+                  </p>
+                </div>
+
+                <span class="text-tertiary ps-2 text-xs font-medium tabular-nums">
+                  {{ formatTimePersian(similar.duration_seconds) }}
+                </span>
+              </li>
+            </ul>
           </div>
         </section>
       </template>
@@ -709,8 +786,9 @@
 <script setup lang="ts">
 import {
   AlertCircle,
-  ArrowLeft,
-  ArrowUpDown,
+  ArrowRight,
+  ChevronLeft,
+  Clock,
   Disc3,
   Eye,
   Heart,
@@ -721,371 +799,508 @@ import {
   Play,
   Plus,
   Radio,
-  RefreshCw,
+  Repeat,
+  Repeat1,
+  RotateCcw,
   Share2,
+  Shuffle,
   SkipBack,
   SkipForward,
-  Video,
+  Video as VideoIcon,
 } from 'lucide-vue-next'
-import { computed, inject, onMounted, ref } from 'vue'
+import { useToast } from 'primevue/usetoast'
+import { computed, inject, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import type { Track } from '@/services/api/catalog/tracks'
+import type { Lyrics } from '@/services/api/lyrics'
+import type { RecommendationTrack } from '@/services/api/recommendation'
 import type { VideoItem } from '@/services/api/video/types'
 
 import { SkeletonLoader } from '@/components/common'
 import { AddToPlaylistDialog, KaraokeLyrics, LyricsDisplay, QueuePanel } from '@/components/music'
-import { useTrack } from '@/composables/catalog/useTrack'
-import { usePlayer } from '@/composables/player'
+import { usePlayer, useTrackLike } from '@/composables/player'
 import { useSocialShare } from '@/composables/social'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { buildPlaybackTrack, mapToPlaybackTracks } from '@/factories/playbackTrack'
+import { useTracksApi } from '@/services/api/catalog/tracks'
+import { useLyricsApi } from '@/services/api/lyrics'
+import { useRecommendationsApi } from '@/services/api/recommendation'
 import { useVideoApi } from '@/services/api/video'
 import { useUserAuthStore } from '@/stores'
+import { translateGenreName } from '@/utils/genre'
 import { onImgError } from '@/utils/helpers'
-import { formatCount } from '@/utils/number'
+import { formatTimePersian, toPersianDigits } from '@/utils/persian'
+
+interface NormalizedArtist {
+  artistId: null | string
+  isFeatured: boolean
+  key: string
+  name: string
+  roleLabel: string
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  arranger: 'تنظیم‌کننده',
+  composer: 'آهنگ‌ساز',
+  feat: 'هنرمند مهمان',
+  featured: 'هنرمند مهمان',
+  lyricist: 'ترانه‌سرا',
+  main: 'خواننده اصلی',
+  primary: 'خواننده اصلی',
+  producer: 'تهیه‌کننده',
+}
 
 const route = useRoute()
 const router = useRouter()
-const trackId = String(route.params.id)
+const toast = useToast()
 
-const {
-  error,
-  fetchTrack,
-  genreList,
-  isLiked,
-  loading,
-  lyrics,
-  similarTracks,
-  toggleLike,
-  track,
-  trackArtists: _trackArtists,
-  trackCredits: _trackCredits,
-} = useTrack(trackId)
-
-const trackArtists = computed(() => _trackArtists.value as unknown as Record<string, unknown>[])
-const trackCredits = computed(() => _trackCredits.value as unknown as Record<string, unknown>[])
-const player = usePlayer()
+const tracksApi = useTracksApi()
+const lyricsApi = useLyricsApi()
+const recsApi = useRecommendationsApi()
 const videoApi = useVideoApi()
+const player = usePlayer()
 const authStore = useUserAuthStore()
+const { getShareText, getShareUrl } = useSocialShare()
+
+const openRadio = inject<((trackId: string, seedLabel?: string) => void) | null>('openRadio', null)
+
+const trackId = computed(() => String(route.params.id ?? ''))
+const likeTrackId = computed<string | undefined>(() => trackId.value || undefined)
+
+const { liked: isLiked, loading: likeLoading, toggleLike } = useTrackLike(likeTrackId)
+
+const track = ref<null | Track>(null)
+const lyrics = ref<Lyrics | null>(null)
+const similarTracks = ref<RecommendationTrack[]>([])
+const trackVideos = ref<VideoItem[]>([])
+
+const loading = ref(true)
+const lyricsLoading = ref(false)
+const error = ref(false)
 const showQueue = ref(false)
 const showAddToPlaylist = ref(false)
 const karaokeActive = ref(false)
-const trackVideos = ref<VideoItem[]>([])
 
 const isAdmin = computed(() => authStore.isAdmin)
-const isPlaying = player.isPlaying
 
-// ── Ambient background from cover art ──
+// ── Playback state scoped to this track ──
+const isCurrentTrack = computed(
+  () => Boolean(trackId.value) && player.currentTrack.value?.id === trackId.value,
+)
+const isThisTrackPlaying = computed(() => isCurrentTrack.value && player.isPlaying.value)
+const isShuffleEnabled = computed(() => Boolean(player.shuffleMode.value))
+const repeatMode = computed(() => player.repeatMode.value)
+
+const displayCurrentTime = computed(() =>
+  isCurrentTrack.value ? player.currentTime.value : 0,
+)
+const displayDuration = computed(() => {
+  if (isCurrentTrack.value && player.duration.value > 0) return player.duration.value
+  return track.value?.duration_seconds ?? 0
+})
+const displayProgressPercent = computed(() => {
+  if (!isCurrentTrack.value) return 0
+  return Math.min(100, Math.max(0, Number(player.progressPercent.value || 0)))
+})
+
+const repeatShortLabel = computed(() => {
+  if (repeatMode.value === 'one') return `تکرار ${toPersianDigits(1)}`
+  if (repeatMode.value === 'all') return 'تکرار همه'
+  return 'تکرار'
+})
+
+const repeatLabel = computed(() => {
+  if (repeatMode.value === 'one') return 'تکرار یک آهنگ فعال است'
+  if (repeatMode.value === 'all') return 'تکرار همه آهنگ‌ها فعال است'
+  return 'تکرار خاموش است'
+})
+
+// ── Normalized artists & genres ──
+const trackArtists = computed<NormalizedArtist[]>(() => {
+  const list = track.value?.artists ?? []
+  return list.map((artist, index) => {
+    const rawRole = (artist.role ?? '').trim().toLowerCase()
+    const isFeatured = Boolean(rawRole) && !['main', 'primary'].includes(rawRole)
+    const roleLabel =
+      (rawRole && ROLE_LABELS[rawRole]) || (isFeatured ? 'هنرمند مهمان' : 'خواننده اصلی')
+    return {
+      artistId: artist.artist_id != null ? String(artist.artist_id) : null,
+      isFeatured,
+      key: `${artist.artist_id ?? 'artist'}-${index}`,
+      name: artist.name,
+      roleLabel,
+    }
+  })
+})
+
+const translatedGenres = computed(() => {
+  const raw = track.value?.genres ?? []
+  const seen = new Set<string>()
+  const result: Array<{ key: string; label: string }> = []
+
+  raw.forEach((item, index) => {
+    const slug = typeof item === 'string' ? item : item?.slug ?? null
+    const name = typeof item === 'string' ? item : item?.name ?? null
+    const label = translateGenreName(slug, name)
+    if (!label || seen.has(label)) return
+    seen.add(label)
+    const key =
+      typeof item === 'object' && item?.id != null ? String(item.id) : `${label}-${index}`
+    result.push({ key, label })
+  })
+
+  return result
+})
+
+const hasCreditsOrDetails = computed(
+  () =>
+    trackArtists.value.length > 0 ||
+    Boolean(track.value?.album_title) ||
+    displayDuration.value > 0 ||
+    (track.value?.play_count ?? 0) > 0 ||
+    translatedGenres.value.length > 0,
+)
+
+// ── Ambient color extraction ──
 const coverUrl = computed(() => track.value?.cover_url || null)
 const { palette } = useAlbumColors(coverUrl)
 const accentColor = computed(() => palette.value.vibrant || 'var(--accent)')
 
 const ambientBg = computed(() => {
-  if (!coverUrl.value) return { background: 'var(--bg-base)' }
-  const c = accentColor.value
+  if (!coverUrl.value) {
+    return {
+      background:
+        'radial-gradient(ellipse 75% 60% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent) 0%, transparent 72%)',
+    }
+  }
+  const color = accentColor.value
   return {
     background: `
-      radial-gradient(ellipse 80% 50% at 50% 0%, ${c}1A 0%, transparent 70%),
-      radial-gradient(ellipse 60% 40% at 100% 100%, ${c}0D 0%, transparent 50%),
-      var(--bg-base)
+      radial-gradient(ellipse 75% 60% at 50% -6%, color-mix(in srgb, ${color} 22%, transparent) 0%, transparent 70%),
+      radial-gradient(ellipse 45% 40% at 85% 18%, color-mix(in srgb, ${color} 12%, transparent) 0%, transparent 65%)
     `,
   }
 })
 
 const coverGlowStyle = computed(() => {
   if (!coverUrl.value) return {}
-  const c = accentColor.value
+  const color = accentColor.value
   return {
-    boxShadow: `0 0 40px ${c}40, 0 0 80px ${c}20, 0 0 120px ${c}10`,
-    transition: 'box-shadow 0.6s ease',
+    boxShadow: `0 20px 60px color-mix(in srgb, ${color} 28%, transparent), 0 8px 24px rgba(0, 0, 0, 0.52)`,
   }
 })
 
+// ── Data fetching with stale-request guard ──
+let activeFetchGen = 0
+
+async function loadTrack(id: string) {
+  const gen = ++activeFetchGen
+  loading.value = true
+  lyricsLoading.value = true
+  error.value = false
+  karaokeActive.value = false
+  track.value = null
+  lyrics.value = null
+  similarTracks.value = []
+  trackVideos.value = []
+
+  try {
+    const trackData = await tracksApi.getTrack(id)
+    if (gen !== activeFetchGen) return
+    if (!trackData) {
+      error.value = true
+      lyricsLoading.value = false
+      return
+    }
+    track.value = trackData
+  } catch {
+    if (gen !== activeFetchGen) return
+    error.value = true
+    lyricsLoading.value = false
+    return
+  } finally {
+    if (gen === activeFetchGen) loading.value = false
+  }
+
+  // Secondary sections load non-blocking in parallel
+  void lyricsApi
+    .getTrackLyrics(id)
+    .then((data) => {
+      if (gen === activeFetchGen) lyrics.value = data
+    })
+    .catch(() => {
+      if (gen === activeFetchGen) lyrics.value = null
+    })
+    .finally(() => {
+      if (gen === activeFetchGen) lyricsLoading.value = false
+    })
+
+  void recsApi
+    .getSimilar(id, { limit: 8 })
+    .then((res) => {
+      if (gen === activeFetchGen && res?.items) {
+        similarTracks.value = res.items.slice(0, 8)
+      }
+    })
+    .catch(() => {
+      if (gen === activeFetchGen) similarTracks.value = []
+    })
+
+  void videoApi
+    .getTrackVideos(id)
+    .then((res) => {
+      if (gen === activeFetchGen) {
+        trackVideos.value = (res?.items || []).slice(0, 10)
+      }
+    })
+    .catch(() => {
+      if (gen === activeFetchGen) trackVideos.value = []
+    })
+}
+
+function retryLoad() {
+  if (trackId.value) void loadTrack(trackId.value)
+}
+
+watch(
+  [() => route.name, trackId],
+  ([name, id]) => {
+    if (name !== 'track.detail' || !id) return
+    void loadTrack(id)
+  },
+  { immediate: true },
+)
+
+// ── Helpers & formatters ──
+function formatCompactCount(count?: null | number): string {
+  const value = Number(count ?? 0)
+  if (!Number.isFinite(value) || value <= 0) return '۰'
+  if (value >= 1_000_000) {
+    return `${toPersianDigits((value / 1_000_000).toFixed(1).replace(/\.0$/, ''))} میلیون`
+  }
+  if (value >= 1_000) {
+    return `${toPersianDigits((value / 1_000).toFixed(1).replace(/\.0$/, ''))} هزار`
+  }
+  return toPersianDigits(Math.floor(value))
+}
+
+function getInitial(name: string): string {
+  const trimmed = name.trim()
+  return trimmed ? trimmed.charAt(0).toUpperCase() : '♪'
+}
+
+// ── Navigation ──
 function goBack() {
   if (window.history.length > 1) {
     router.back()
   } else {
-    router.push('/')
+    void router.push('/')
   }
 }
 
 function goToCreateEdit() {
-  router.push({ name: 'app.create-edit', query: { trackId } })
+  void router.push({ name: 'app.create-edit', query: { trackId: trackId.value } })
 }
 
-// ── Navigation ──
-function isCurrentSimilarTrack(st: { id: string }): boolean {
-  return player.currentTrack.value?.id === String(st.id)
+// ── Radio ──
+function handleStartRadio() {
+  if (!track.value) return
+  openRadio?.(String(track.value.id), track.value.title)
+}
+
+function isCurrentSimilarTrack(item: RecommendationTrack): boolean {
+  return player.currentTrack.value?.id === String(item.id)
+}
+
+function onLyricsSeek(seconds: number) {
+  if (!isCurrentTrack.value) {
+    togglePlay()
+  }
+  player.seek(seconds)
 }
 
 function onSeek(event: Event) {
+  if (!isCurrentTrack.value) return
   const target = event.target as HTMLInputElement
   player.seekPercent(Number(target.value))
 }
 
-function openVideo(v: VideoItem) {
-  router.push(`/music-video/${v.id}`)
+function onVideoImgError(event: Event) {
+  const img = event.target as HTMLImageElement | null
+  if (img) img.style.display = 'none'
 }
 
-function playSimilar(
-  st: {
-    artist_name?: null | string
-    cover_url?: null | string
-    duration_seconds?: null | number
-    id: string
-    title: string
-  },
-  index: number,
-) {
+function playSimilar(index: number) {
   const queue = mapToPlaybackTracks(
-    similarTracks.value.map((t) => ({
-      ...t,
-      audio_url: t.audio_url || undefined,
+    similarTracks.value.map((item) => ({
+      ...item,
+      audio_url: item.audio_url || undefined,
     })),
   )
-
   player.setQueueAndPlay(queue, index)
 }
 
-// ── Playback ──
+// ── Share with navigator.share + Persian clipboard toast fallback ──
+async function shareTrack() {
+  if (!track.value) return
+  const sharePayload = {
+    artistName: track.value.artist_name,
+    coverUrl: track.value.cover_url,
+    id: trackId.value,
+    title: track.value.title,
+    type: 'track' as const,
+  }
+  const url = getShareUrl(sharePayload)
+  const text = getShareText(sharePayload)
+
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ text, title: track.value.title, url })
+      return
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return
+      }
+    }
+  }
+
+  try {
+    await navigator.clipboard.writeText(url)
+    toast.add({
+      detail: `نشانی «${track.value.title}» در کلیپ‌بورد کپی شد.`,
+      life: 2600,
+      severity: 'success',
+      summary: 'لینک کپی شد',
+    })
+  } catch {
+    toast.add({
+      detail: 'کپی کردن نشانی آهنگ ممکن نشد.',
+      life: 3000,
+      severity: 'error',
+      summary: 'خطا در اشتراک‌گذاری',
+    })
+  }
+}
+
+// ── Playback actions ──
 function togglePlay() {
   if (!track.value) return
-  const pb = buildPlaybackTrack({
+  if (isThisTrackPlaying.value) {
+    player.pause()
+    return
+  }
+  if (isCurrentTrack.value) {
+    void player.resume()
+    return
+  }
+  const playbackTrack = buildPlaybackTrack({
     album_title: track.value.album_title || null,
-    artist_name: track.value.artist_name || 'Unknown',
+    artist_name: track.value.artist_name || 'نامشخص',
     audio_url: track.value.audio_url || undefined,
     cover_url: track.value.cover_url || null,
     duration_seconds: track.value.duration_seconds ?? null,
-    id: trackId,
+    id: trackId.value,
     title: track.value.title,
   })
-
-  if (isPlaying.value && player.currentTrack.value?.id === trackId) {
-    player.pause()
-  } else {
-    player.playTrack(pb)
-  }
+  void player.playTrack(playbackTrack)
 }
 
-// ── Share ──
-const { copyLink } = useSocialShare()
-function shareTrack() {
-  if (!track.value) return
-  copyLink({
-    artistName: track.value.artist_name,
-    coverUrl: track.value.cover_url,
-    id: trackId,
-    title: track.value.title,
-    type: 'track',
-  })
-}
-
-// ── Radio ──
-const openRadio = inject<((trackId: string, seedLabel?: string) => void) | null>('openRadio', null)
-
-// ── Load track videos ──
-async function fetchTrackVideos() {
-  try {
-    const res = await videoApi.getTrackVideos(trackId)
-    trackVideos.value = (res?.items || []).slice(0, 10)
-  } catch {
-    trackVideos.value = []
-  }
-}
-
-function formatPlayCount(count: number) {
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`
-  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`
-  return String(count)
-}
-
-// ── Formatters ──
-function formatTime(seconds?: null | number) {
-  if (!seconds && seconds !== 0) return '0:00'
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
-}
-
-function handleStartRadio() {
-  if (track.value?.id) {
-    openRadio?.(String(track.value.id), track.value.title)
-  }
-}
-
-// ── Visualizer bars ──
-const barHeights = Array.from({ length: 96 }, (_, i) => {
-  const center = 48
+// ── Deterministic symmetrical waveform heights ──
+const barHeights = Array.from({ length: 64 }, (_, i) => {
+  const center = 31.5
   const distance = Math.abs(i - center) / center
-  return 15 + Math.cos(distance * Math.PI * 0.5) * 55 + Math.random() * 10
+  const envelope = Math.cos(distance * Math.PI * 0.48)
+  const ripple = Math.sin(i * 0.85) * 14 + Math.cos(i * 1.9) * 8
+  return Math.max(16, Math.min(92, Math.round(28 + envelope * 44 + ripple)))
 })
 
-function getBarHeight(i: number) {
-  return barHeights[i] ?? 20
+function getBarHeight(index: number): number {
+  return barHeights[index] ?? 28
 }
-
-onMounted(() => {
-  fetchTrack()
-  fetchTrackVideos()
-})
 </script>
 
 <style scoped>
-/* ── Now Playing bars (on cover art overlay) ── */
+.ambient-mask {
+  mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
+}
+
+.ambient-grain {
+  background-image: repeating-radial-gradient(
+    circle at 50% 50%,
+    transparent 0,
+    transparent 2px,
+    rgba(255, 255, 255, 0.05) 2px,
+    rgba(255, 255, 255, 0.05) 3px
+  );
+  background-size: 6px 6px;
+}
+
+/* ── Now Playing bars (cover overlay) ── */
 .now-playing-bar {
   animation: now-playing 1s ease-in-out infinite alternate;
+  transform-origin: bottom;
 }
-@media (prefers-reduced-motion: reduce) {
-  .now-playing-bar {
-    animation: none !important;
-  }
-}
+
 @keyframes now-playing {
   0% {
-    transform: scaleY(0.3);
-    opacity: 0.5;
+    opacity: 0.55;
+    transform: scaleY(0.32);
   }
   100% {
-    transform: scaleY(1);
     opacity: 1;
+    transform: scaleY(1);
   }
 }
 
-/* ── Visualizer bars ── */
+/* ── Waveform visualizer bars ── */
 .visualizer-bar {
-  animation: viz-pulse 1.2s ease-in-out infinite alternate;
+  transition: height 280ms var(--ease-out-expo, ease-out);
 }
-@media (prefers-reduced-motion: reduce) {
-  .visualizer-bar {
-    animation: none !important;
-  }
-}
-.visualizer-bar:nth-child(even) {
-  animation-delay: 0.1s;
-}
-.visualizer-bar:nth-child(3n) {
-  animation-delay: 0.25s;
-}
-.visualizer-bar:nth-child(5n + 2) {
-  animation-delay: 0.05s;
-}
-.visualizer-bar:nth-child(7n + 4) {
-  animation-delay: 0.35s;
-}
-/* ── Similar tracks equalizer bars ── */
-.similar-eq-bar {
-  width: 3px;
-  border-radius: 999px;
-  background: currentColor;
-  animation: similar-equalizer 850ms ease-in-out infinite alternate;
-  will-change: transform, opacity;
-}
-@media (prefers-reduced-motion: reduce) {
-  .similar-eq-bar {
-    animation: none !important;
-  }
-}
-.animation-delay-150 {
-  animation-delay: 150ms;
-}
-.animation-delay-300 {
-  animation-delay: 300ms;
-}
-@keyframes similar-equalizer {
-  from {
-    transform: scaleY(0.45);
-    opacity: 0.6;
-  }
-  to {
-    transform: scaleY(1);
-    opacity: 1;
-  }
+
+.visualizer-bar--active {
+  animation: viz-pulse 1.15s ease-in-out infinite alternate;
+  transform-origin: bottom;
 }
 
 @keyframes viz-pulse {
   0% {
-    transform: scaleY(0.4);
-    opacity: 0.3;
+    opacity: 0.35;
+    transform: scaleY(0.42);
   }
   100% {
+    opacity: 0.9;
     transform: scaleY(1);
-    opacity: 0.7;
   }
 }
 
-/* ── Player range slider ── */
-.player-range {
-  --range-progress: 0%;
-  width: 100%;
-  height: 18px;
-  cursor: pointer;
-  appearance: none;
-  background: transparent;
-}
-
-.player-range::-webkit-slider-runnable-track {
-  height: 4px;
+/* ── Similar tracks equalizer bars ── */
+.similar-eq-bar {
+  animation: similar-equalizer 850ms ease-in-out infinite alternate;
+  background: currentColor;
   border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    var(--accent) 0%,
-    var(--accent) var(--range-progress),
-    var(--surface-3) var(--range-progress),
-    var(--surface-3) 100%
-  );
+  transform-origin: bottom;
+  width: 3px;
 }
 
-.player-range::-webkit-slider-thumb {
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
-  border-radius: 999px;
-  appearance: none;
-  background: #fff;
-  box-shadow: 0 0 16px rgba(29, 185, 84, 0.6);
-  opacity: 0;
-  transition:
-    opacity 160ms ease,
-    transform 160ms ease;
+.animation-delay-150 {
+  animation-delay: 150ms;
 }
 
-.player-range:hover::-webkit-slider-thumb,
-.player-range:active::-webkit-slider-thumb {
-  opacity: 1;
+.animation-delay-300 {
+  animation-delay: 300ms;
 }
 
-.player-range:active::-webkit-slider-thumb {
-  transform: scale(1.25);
-}
-
-.player-range::-moz-range-track {
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.player-range::-moz-range-progress {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--accent);
-}
-
-.player-range::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border: 0;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 0 16px rgba(29, 185, 84, 0.6);
-  opacity: 0;
-  transition:
-    opacity 160ms ease,
-    transform 160ms ease;
-}
-
-.player-range:hover::-moz-range-thumb,
-.player-range:active::-moz-range-thumb {
-  opacity: 1;
+@keyframes similar-equalizer {
+  from {
+    opacity: 0.6;
+    transform: scaleY(0.45);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
 }
 
 /* ── Horizontal scroll carousel (mobile) ── */
@@ -1093,7 +1308,20 @@ onMounted(() => {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
 .scrollbar-hidden::-webkit-scrollbar {
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .now-playing-bar,
+  .visualizer-bar--active,
+  .similar-eq-bar {
+    animation: none !important;
+  }
+
+  .visualizer-bar {
+    transition: none !important;
+  }
 }
 </style>
