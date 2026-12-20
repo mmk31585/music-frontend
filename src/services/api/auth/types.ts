@@ -2,13 +2,17 @@ import { z } from 'zod'
 
 export const UserSchema = z.object({
   avatarUrl: z.string().optional().nullable(),
+  bio: z.string().nullable().optional(),
   displayName: z.string().optional().nullable(),
   email: z.string().email().optional().nullable(),
   id: z.union([z.string(), z.number()]),
+  location: z.string().nullable().optional(),
   name: z.string().optional().nullable(),
   phone: z.string().optional().nullable(),
+  preferences: z.string().nullable().optional(),
   role: z.string().optional().nullable(),
   username: z.string().optional().nullable(),
+  website: z.string().nullable().optional(),
 })
 
 export const LoginPayloadSchema = z.object({
@@ -159,6 +163,7 @@ export type User = z.infer<typeof UserSchema>
 
 export const OtpRequestPayloadSchema = z.object({
   deviceId: z.string().optional(),
+  inviteCode: z.string().optional(),
   phone: z.string().min(1),
   purpose: z.enum(['login', 'reset']).optional(),
 })
@@ -180,16 +185,27 @@ export const OtpVerifyPayloadSchema = z.object({
   username: z.string().optional(),
 })
 
-export const OtpVerifyResponseSchema = z.object({
-  access_token: z.string(),
-  expires_in: z.number(),
-  isNewUser: z.boolean(),
-  refresh_token: z.string(),
-  sessionId: z.string(),
-  token_type: z.string(),
-  user: UserSchema,
+export const OtpCompletePayloadSchema = z.object({
+  completionToken: z.string().min(1),
+  username: z.string().min(3).max(32),
 })
 
+export const OtpVerifyResponseSchema = z.object({
+  access_token: z.string().optional(),
+  completionExpiresIn: z.number().optional(),
+  completionToken: z.string().optional(),
+  expires_in: z.number().optional(),
+  isNewUser: z.boolean(),
+  refresh_token: z.string().optional(),
+  requiresCompletion: z.boolean().optional(),
+  resumePath: z.string().optional(),
+  sessionId: z.string().optional(),
+  suggestedUsername: z.string().optional(),
+  token_type: z.string().optional(),
+  user: UserSchema.optional(),
+})
+
+export type OtpCompletePayload = z.infer<typeof OtpCompletePayloadSchema>
 /** Machine-readable error codes returned by the OTP endpoints. */
 export type OtpErrorCode =
   | 'ACCOUNT_DISABLED'
@@ -212,8 +228,8 @@ export interface OtpErrorPayload {
 }
 export type OtpRequestPayload = z.infer<typeof OtpRequestPayloadSchema>
 export type OtpRequestResult = z.infer<typeof OtpRequestResultSchema>
-export type OtpResendPayload = z.infer<typeof OtpResendPayloadSchema>
 
+export type OtpResendPayload = z.infer<typeof OtpResendPayloadSchema>
 export type OtpVerifyPayload = z.infer<typeof OtpVerifyPayloadSchema>
 
 export type OtpVerifyResponse = z.infer<typeof OtpVerifyResponseSchema>
@@ -267,7 +283,7 @@ export type DevicesListResponse = z.infer<typeof DevicesListResponseSchema>
 export const DeviceRegisterRequestSchema = z.object({
   deviceId: z.string().min(1),
   deviceName: z.string().optional(),
-  deviceType: z.enum(['phone', 'web', 'desktop', 'tv', 'speaker']).optional(),
+  deviceType: z.enum(['phone', 'tablet', 'web', 'desktop', 'tv', 'speaker']).optional(),
 })
 
 export type DeviceRegisterRequest = z.infer<typeof DeviceRegisterRequestSchema>

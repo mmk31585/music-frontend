@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import { toEnglishDigits } from '@/utils/persian'
 
@@ -23,6 +23,7 @@ interface OTPStepEmits {
 interface OTPStepProps {
   error: null | string
   modelValue: string
+  phone?: string
   remainingAttempts: null | number
   resendCountdown: number
   resendDisabled: boolean
@@ -207,14 +208,17 @@ function syncFromModel(value: string) {
   boxes.value = digits.split('').concat(Array(OTP_LENGTH - digits.length).fill(''))
 }
 
+let otpAbortController: AbortController | null = null
+
 // WebOTP API: listen for OTP SMS on supported browsers
 onMounted(() => {
+  focusInput()
   if (typeof window === 'undefined' || !('OTPCredential' in window)) return
-  const ac = new AbortController()
+  otpAbortController = new AbortController()
   navigator.credentials
     .get({
       otp: { transport: ['sms'] },
-      signal: ac.signal,
+      signal: otpAbortController.signal,
     } as OTPCredentialRequestOptions)
     .then((cred) => {
       const otpCred = cred as null | OTPCredential
@@ -225,6 +229,11 @@ onMounted(() => {
     })
 })
 
+onUnmounted(() => {
+  otpAbortController?.abort()
+  otpAbortController = null
+})
+
 watch(() => props.modelValue, syncFromModel, { immediate: true })
 
 defineExpose({ focusInput })
@@ -232,9 +241,21 @@ defineExpose({ focusInput })
 
 <template>
   <div class="otp-step otp-step-view flex flex-col items-center gap-3" dir="rtl">
-    <p class="otp-subtitle m-0 text-center text-sm text-tertiary">
-      {{ $t('auth.otp_subtitle') }}
-    </p>
+
+    <header class="space-y-1.5 text-center">
+      <h2 class="text-xl font-bold tracking-tight">
+        کد تأیید ۶ رقمی
+      </h2>
+
+      <!-- Phone number -->
+      <p
+        v-if="props.phone"
+        class="otp-phone text-center text-sm font-medium text-secondary tabular-nums"
+        dir="ltr"
+      >
+        {{ props.phone }}
+      </p>
+    </header>
 
     <!-- Username (required when creating a new account) -->
     <div v-if="props.usernameRequired" class="username-field mt-4 w-full">
@@ -290,14 +311,14 @@ defineExpose({ focusInput })
         maxlength="6"
         tabindex="-1"
         class="otp-hidden-input pointer-events-none absolute m-0 h-0 w-0 border-0 p-0 opacity-0"
-        aria-label="{{ $t('auth.otp_code') }}"
+        :aria-label="$t('auth.otp_code')"
         :aria-invalid="!!props.error"
         aria-describedby="otp-error"
         @paste="onPaste"
       />
 
       <div
-        class="otp-boxes flex justify-center gap-1"
+        class="otp-boxes flex w-full justify-center gap-1.5 sm:gap-2"
         role="region"
         dir="ltr"
         :aria-label="$t('auth.otp_code')"
@@ -317,7 +338,7 @@ defineExpose({ focusInput })
           spellcheck="false"
           :value="boxes[i]"
           :class="[
-            'otp-box flex h-14 w-14 items-center justify-center rounded-md border bg-surface-2 text-center text-2xl font-bold uppercase tabular-nums text-primary transition-all duration-(--duration-fast)',
+            'otp-box flex h-12 w-10 min-w-0 flex-1 max-w-14 items-center justify-center rounded-md border bg-surface-2 text-center text-xl font-bold uppercase tabular-nums text-primary transition-all duration-(--duration-fast) sm:h-14 sm:w-14 sm:text-2xl',
             'focus:outline-none focus:ring-(length:--ring-width) focus:ring-accent-muted',
             boxes[i] && 'filled bg-surface-3!',
             props.error
@@ -342,11 +363,20 @@ defineExpose({ focusInput })
       </Transition>
     </div>
 
-    <!-- Manual verify (used when a username is required for new accounts) -->
+    <!-- Manual verify (new accounts requiring username or fallback if auto-submit fails) -->
     <Button
       v-if="props.usernameRequired"
       type="button"
       :label="$t('auth.continue_button')"
+      :loading="props.sending"
+      :disabled="props.sending || code.length !== OTP_LENGTH"
+      class="verify-btn mt-5 w-full rounded-lg! px-0! py-2! text-base! font-semibold!"
+      @click="emit('submit')"
+    />
+    <Button
+      v-else
+      type="button"
+      label="تأیید و ادامه"
       :loading="props.sending"
       :disabled="props.sending || code.length !== OTP_LENGTH"
       class="verify-btn mt-5 w-full rounded-lg! px-0! py-2! text-base! font-semibold!"
@@ -374,11 +404,6 @@ defineExpose({ focusInput })
         {{ $t('auth.change_number') }}
       </button>
     </div>
-
-    <!-- Auto-submit hint -->
-    <p class="otp-hint mt-3 max-w-sm text-center text-xs text-muted">
-      {{ $t('auth.otp_auto_submit') }}
-    </p>
   </div>
 </template>
 
@@ -402,5 +427,15 @@ defineExpose({ focusInput })
 
 .otp-box.error {
   animation: shake 250ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-slide-enter-active,
+  .fade-slide-leave-active {
+    transition: none;
+  }
+  .otp-box.error {
+    animation: none;
+  }
 }
 </style>

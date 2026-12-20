@@ -135,7 +135,7 @@ describe('useAuth', () => {
     vi.spyOn(store, '$reset').mockImplementation(() => {})
 
     await auth.logout()
-    expect(mockRouterPush).toHaveBeenCalledWith({ name: 'auth.login' })
+    expect(mockRouterPush).toHaveBeenCalledWith({ name: 'auth' })
   })
 
   it('logout resets store on failure', async () => {
@@ -146,6 +146,6 @@ describe('useAuth', () => {
 
     await auth.logout()
     expect(store.$reset).toHaveBeenCalled()
-    expect(mockRouterPush).toHaveBeenCalledWith({ name: 'auth.login' })
+    expect(mockRouterPush).toHaveBeenCalledWith({ name: 'auth' })
   })
 })

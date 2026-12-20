@@ -17,11 +17,11 @@ import type {
 import { useAuthApi } from '@/services/api/auth'
 import { safeLocalStorage } from '@/services/storage'
 
-export type AuthStatus = 'authenticated' | 'blocked' | 'expired' | 'guest' | 'otp_pending' | 'onboarding'
+export type AuthStatus = 'authenticated' | 'blocked' | 'expired' | 'guest' | 'onboarding' | 'otp_pending'
+
+export type AuthStep = 'otp' | 'phone' | 'username'
 
 export type OtpFlowStep = 'otp' | 'phone' | 'success' | 'username'
-
-export type AuthStep = 'phone' | 'otp' | 'username'
 
 interface OtpErrorState {
   code?: OtpErrorPayload['code']
@@ -82,6 +82,7 @@ export const useUserAuthStore = defineStore('auth', () => {
   // Phone + OTP flow state
   const otpRequest = ref<null | OtpRequestState>(otpStorage.get())
   const otpStep = ref<OtpFlowStep>(otpStepStorage.get() ?? 'phone')
+  const otpCompletionToken = ref<null | string>(null)
   const otpError = ref<null | OtpErrorState>(null)
   const otpLoading = ref(false)
   const otpResendLoading = ref(false)
@@ -249,7 +250,7 @@ export const useUserAuthStore = defineStore('auth', () => {
     otpLoading.value = true
     otpError.value = null
     try {
-      const result = await useAuthApi().requestOTP({ deviceId: deviceIdValue, phone, purpose, inviteCode: inviteCodeValue })
+      const result = await useAuthApi().requestOTP({ deviceId: deviceIdValue, inviteCode: inviteCodeValue, phone, purpose })
 
       const expiresAt = Date.now() + result.expiresIn * 1000
       const requestState: OtpRequestState = {
@@ -286,12 +287,17 @@ export const useUserAuthStore = defineStore('auth', () => {
     try {
       const response = await useAuthApi().verifyOTP({ code, requestId, username })
 
-      if (response.isNewUser) {
+      if (response.isNewUser || response.requiresCompletion) {
         // New user → set step for username collection
+        otpCompletionToken.value = response.completionToken ?? null
         step.value = 'username'
         otpStep.value = 'username'
         persistOtpStep('username')
         return response
+      }
+
+      if (!response.access_token || !response.refresh_token || !response.user) {
+        throw new Error('Invalid OTP verification response: missing session tokens')
       }
 
       // Existing user → establish session
@@ -303,20 +309,6 @@ export const useUserAuthStore = defineStore('auth', () => {
       stopResendCountdown()
       clearOtpPersistence()
       setAuthStatus('authenticated')
-
-      /**
-       * Resume from server-provided state if available.
-       * Otherwise use the redirect query param (validated internally).
-       */
-      const destination = response.resumePath
-        ? `/${response.resumePath}`
-        : redirectTo.value
-
-      // Wait for next tick so UI can update before navigation
-      ;(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 0))
-        await router.replace(destination)
-      })()
 
       return response
     } catch (error) {
@@ -366,13 +358,29 @@ export const useUserAuthStore = defineStore('auth', () => {
   function clearOtpFlow() {
     stopResendCountdown()
     clearOtpPersistence()
+    otpCompletionToken.value = null
     setAuthStatus('guest')
   }
 
   async function completeProfile(username: string): Promise<void> {
-    const result = await useAuthApi().completeProfile({ username })
-    user.value = result.user
-    persistUser(result.user)
+    if (!otpCompletionToken.value) {
+      throw new Error('Missing OTP completion token')
+    }
+    const result = await useAuthApi().completeOTP({
+      completionToken: otpCompletionToken.value,
+      username,
+    })
+    if (!result.access_token || !result.refresh_token || !result.user) {
+      throw new Error('Invalid OTP completion response: missing session tokens')
+    }
+    setSession({
+      access_token: result.access_token,
+      refresh_token: result.refresh_token,
+      user: result.user,
+    })
+    otpCompletionToken.value = null
+    stopResendCountdown()
+    clearOtpPersistence()
     setAuthStatus('authenticated')
   }
 
@@ -712,6 +720,7 @@ export const useUserAuthStore = defineStore('auth', () => {
     clearOtpPersistence,
     clearToken,
     clearUser,
+    completeProfile,
     createDeviceId,
     currentSession,
     device,

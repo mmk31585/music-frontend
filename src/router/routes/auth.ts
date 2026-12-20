@@ -1,13 +1,13 @@
 import type { RouteRecordRaw } from 'vue-router'
 
 import LayoutAuth from '@/layouts/LayoutAuth.vue'
-import AuthView from '@/views/auth/AuthView.vue'
+import AuthPage from '@/pages/auth/AuthPage.vue'
 
 export const authRoutes: RouteRecordRaw[] = [
   {
     children: [
       {
-        component: AuthView,
+        component: AuthPage,
         meta: {
           title: 'Login',
         },

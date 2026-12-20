@@ -36,6 +36,7 @@ export enum AuthApiRoutes {
   LOGIN = '/auth/login',
   LOGOUT = '/auth/logout',
   ME = '/auth/me',
+  OTP_COMPLETE = '/auth/otp/complete',
   OTP_REQUEST = '/auth/otp/request',
   OTP_RESEND = '/auth/otp/resend',
   OTP_VERIFY = '/auth/otp/verify',

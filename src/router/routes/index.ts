@@ -17,6 +17,16 @@ const routes: RouteRecordRaw[] = [
   },
   ...authRoutes,
   {
+    component: () =>
+      import(/* webpackChunkName: "legal-privacy" */ '@/pages/legal/PrivacyPage.vue'),
+    meta: {
+      layout: 'layout-empty',
+      title: 'حریم خصوصی و قوانین — MUSE',
+    },
+    name: 'privacy',
+    path: '/privacy',
+  },
+  {
     children: [
       {
         component: () =>

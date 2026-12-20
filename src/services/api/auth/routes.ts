@@ -19,14 +19,16 @@ import {
   type DevicesListResponse,
   DevicesListResponseSchema,
   type _ListSessionsResponse as ListSessionsResponse,
-  type ListSessionsResponseSchema,
+  ListSessionsResponseSchema,
   type LoginPayload,
   type LogoutPayload,
+  type OtpCompletePayload,
   type OtpRequestPayload,
   type OtpRequestResult,
   OtpRequestResultSchema,
   type OtpResendPayload,
   type OtpVerifyPayload,
+  type OtpVerifyResponse,
   OtpVerifyResponseSchema,
   type RegisterPayload,
   type RevokeAllDevicesResponse,
@@ -154,6 +156,23 @@ export const useAuthApi = () => {
       },
       {
         schema: OtpRequestResultSchema,
+        ...config,
+      },
+    )
+  }
+
+  const completeOTP = async (
+    payload: OtpCompletePayload,
+    config?: UseRequestConfig<OtpVerifyResponse>,
+  ): Promise<OtpVerifyResponse> => {
+    return useRequest<OtpVerifyResponse>(
+      AuthApiRoutes.OTP_COMPLETE,
+      {
+        data: payload,
+        method: 'POST',
+      },
+      {
+        schema: OtpVerifyResponseSchema,
         ...config,
       },
     )
@@ -323,6 +342,7 @@ export const useAuthApi = () => {
     adminGetUser,
     adminListUsers,
     adminUpdateUser,
+    completeOTP,
     deleteAllSessions,
     deleteSession,
     getWsTicket,

@@ -7,8 +7,8 @@ interface UsernameStepEmits {
 }
 
 interface UsernameStepProps {
-  modelValue: string
   error?: null | string
+  modelValue: string
   sending?: boolean
 }
 
@@ -38,7 +38,7 @@ function submit() {
 </script>
 
 <template>
-  <form class="flex flex-col items-center gap-6" dir="rtl">
+  <form class="flex flex-col items-center gap-6" dir="rtl" @submit.prevent="submit">
     <div class="space-y-2">
       <h1 class="text-2xl font-bold text-white">
         دوست Dari بشناسمت؟
