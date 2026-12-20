@@ -1,297 +1,648 @@
 <template>
-  <div class="relative mx-auto min-h-screen w-full pb-36">
-    <!-- ── Ambient Aurora ── -->
-    <div class="overflow-none pointer-events-none fixed relative inset-0" aria-hidden="true">
-      <div class="absolute rounded-full" />
-      <div class="absolute rounded-full" />
-    </div>
+  <div dir="rtl" class="relative min-h-full w-full pb-28">
+    <!-- Subtle Ambient Glow -->
+    <div class="playlist-ambient pointer-events-none fixed inset-0" aria-hidden="true" />
 
-    <div class="relative z-10 px-4 pt-8 md:px-6 lg:px-8">
-      <div class="mx-auto max-w-6xl">
-        <!-- Loading -->
-        <div v-if="loading" class="space-y-6">
-          <div class="flex gap-6">
-            <div class="shimmer h-56 w-56 shrink-0 rounded-2xl" />
-            <div class="flex-1 space-y-3">
-              <div class="shimmer h-4 w-24 rounded-lg" />
-              <div class="shimmer h-8 w-64 rounded-lg" />
-              <div class="shimmer h-4 w-48 rounded-lg" />
+    <div class="relative z-10 mx-auto w-full max-w-[1440px] px-4 pt-5 sm:px-6 lg:px-8">
+      <!-- Back link -->
+      <div class="mb-4">
+        <RouterLink
+          to="/library?tab=playlists"
+          class="text-secondary hover:text-primary inline-flex items-center gap-1.5 rounded-full py-1 text-xs font-semibold transition"
+        >
+          <ArrowRight aria-hidden="true" class="h-4 w-4" />
+          <span>بازگشت به کتابخانه</span>
+        </RouterLink>
+      </div>
+
+      <!-- Loading -->
+      <div v-if="loading" class="space-y-6" aria-busy="true">
+        <div class="glass-panel flex flex-col gap-6 rounded-3xl p-6 md:flex-row md:items-end">
+          <div class="shimmer h-48 w-48 shrink-0 rounded-2xl sm:h-56 sm:w-56" />
+          <div class="flex-1 space-y-3">
+            <div class="shimmer h-5 w-28 rounded-full" />
+            <div class="shimmer h-10 w-64 rounded-xl" />
+            <div class="shimmer h-4 w-52 rounded-lg" />
+            <div class="flex gap-2 pt-2">
+              <div class="shimmer h-11 w-28 rounded-full" />
+              <div class="shimmer h-11 w-32 rounded-full" />
             </div>
-          </div>
-          <div class="space-y-2">
-            <div v-for="i in 5" :key="i" class="shimmer h-15 rounded-2xl" />
           </div>
         </div>
-
-        <!-- Error -->
-        <div v-else-if="error" class="flex flex-col items-center gap-4 py-24 text-center">
-          <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/4">
-            <AlertCircle aria-hidden="true" class="text-3xl text-white/20" />
-          </div>
-          <h2 class="text-xl font-bold text-white">Playlist not found</h2>
-          <RouterLink to="/library" class="text-spotify text-sm font-medium hover:underline">
-            Back to library
-          </RouterLink>
+        <div class="space-y-2">
+          <div v-for="i in 5" :key="i" class="shimmer h-14 rounded-2xl" />
         </div>
+      </div>
 
-        <!-- ── Content ── -->
-        <template v-else-if="playlist">
-          <div class="flex flex-col gap-8 md:flex-row md:items-end">
-            <!-- Cover -->
-            <div
-              class="group relative h-56 w-56 shrink-0 overflow-hidden rounded-2xl shadow-2xl ring-1 ring-white/6"
-            >
-              <!-- Custom cover image -->
-              <img
-                v-if="playlist.cover_url"
-                :src="playlist.cover_url"
-                :alt="playlist.name"
-                loading="lazy"
-                class="h-full w-full object-cover"
-                @error="onImgError"
-              />
-              <!-- Default: 4-track grid collage -->
-              <PlaylistCoverGrid
-                v-else
-                :covers="trackCoverUrls"
-                :track-count="tracks.length"
-                class="h-full w-full"
-              />
+      <!-- Error -->
+      <div
+        v-else-if="error"
+        class="glass-panel flex flex-col items-center gap-4 rounded-3xl px-6 py-20 text-center"
+      >
+        <div
+          class="bg-surface-2 border-border-subtle text-tertiary flex h-16 w-16 items-center justify-center rounded-2xl border"
+        >
+          <AlertCircle aria-hidden="true" class="h-8 w-8" />
+        </div>
+        <h2 class="text-primary text-xl font-bold">پلی‌لیست پیدا نشد</h2>
+        <p class="text-tertiary max-w-sm text-sm">
+          ممکن است این پلی‌لیست حذف شده باشد یا دسترسی مشاهده آن محدود شده باشد.
+        </p>
+        <RouterLink
+          to="/library?tab=playlists"
+          class="bg-accent text-accent-text hover:bg-accent-hover inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold transition"
+        >
+          بازگشت به پلی‌لیست‌ها
+        </RouterLink>
+      </div>
 
-              <!-- Edit cover overlay (owner only) -->
-              <div
-                v-if="isOwner"
-                class="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/50 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                @click="triggerCoverUpload"
-              >
-                <div class="flex flex-col items-center gap-1.5 text-white">
-                  <div class="flex h-10 w-10 items-center justify-center rounded-full bg-white/20">
-                    <Camera aria-hidden="true" class="text-lg" />
-                  </div>
-                  <span class="text-xs font-bold">{{
-                    playlist.cover_url ? 'Change cover' : 'Add cover'
-                  }}</span>
-                </div>
-              </div>
-
-              <!-- Hidden file input -->
-              <input
-                ref="coverFileInput"
-                type="file"
-                accept="image/*"
-                class="hidden"
-                @change="onCoverFileSelected"
-              />
-            </div>
-
-            <!-- Info -->
-            <div class="flex-1">
-              <div class="flex items-center gap-2">
-                <p class="text-spotify text-[10px] font-bold tracking-[0.25em] uppercase">
-                  Playlist
-                </p>
-                <span
-                  v-if="playlist.is_collaborative"
-                  class="rounded-full bg-blue-500/10 px-2 py-0.5 text-[10px] font-medium text-blue-400"
-                >
-                  <Users class="mr-1 text-[8px]" aria-hidden="true" />Collaborative
-                </span>
-              </div>
-              <h1 class="mt-2 text-3xl font-black text-white md:text-5xl">{{ playlist.name }}</h1>
-
-              <div class="mt-3 flex flex-wrap items-center gap-2 text-sm text-white/40">
-                <span>{{ tracks.length }} {{ tracks.length === 1 ? 'track' : 'tracks' }}</span>
-                <span>• Updated {{ timeAgo }}</span>
-                <span v-if="collaborators.length" class="text-white/30">
-                  • {{ collaborators.length }}
-                  {{ collaborators.length === 1 ? 'collaborator' : 'collaborators' }}
-                </span>
-              </div>
-
-              <p
-                v-if="playlist.description"
-                class="mt-2 max-w-lg text-sm leading-relaxed text-white/40"
-              >
-                {{ playlist.description }}
-              </p>
-
-              <div class="mt-6 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  :disabled="!tracks.length"
-                  class="bg-spotify hover:bg-spotify-hover inline-flex items-center gap-2 rounded-full px-8 py-3 text-sm font-bold text-black transition hover:scale-105 disabled:opacity-40 disabled:hover:scale-100"
-                  @click="playAll"
-                >
-                  <Play aria-hidden="true" class="" /> Play
-                </button>
-
-                <button
-                  v-if="isOwner"
-                  type="button"
-                  class="inline-flex items-center gap-2 rounded-full border px-6 py-3 text-sm font-bold transition"
-                  :class="
-                    playlist.is_collaborative
-                      ? 'border-blue-500/50 bg-blue-500/10 text-blue-400'
-                      : 'border-white/6 bg-white/4 text-white/60 hover:bg-white/8 hover:text-white'
-                  "
-                  @click="toggleCollaborative"
-                >
-                  <Users aria-hidden="true" class="text-xs" />
-                  {{ playlist.is_collaborative ? 'Collaborative' : 'Make Collaborative' }}
-                </button>
-
-                <button
-                  v-if="isOwner"
-                  type="button"
-                  class="inline-flex items-center gap-2 rounded-full border border-red-500/20 px-6 py-3 text-sm font-bold text-red-400 transition hover:bg-red-500/10"
-                  @click="deletePlaylist"
-                >
-                  <Trash2 aria-hidden="true" class="text-xs" />
-                  Delete
-                </button>
-              </div>
-
-              <!-- Collaborators -->
-              <div v-if="isOwner && collaborators.length" class="mt-4 flex flex-wrap gap-2">
-                <div
-                  v-for="c in collaborators"
-                  :key="String(c.user_id)"
-                  class="flex items-center gap-2 rounded-full bg-white/4 px-3 py-1.5 text-xs text-white/50"
-                >
-                  <User aria-hidden="true" class="text-[10px]" />
-                  <span>{{ c.is_creator ? 'You' : `User #${String(c.user_id)}` }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- ── Tracks Section ── -->
-          <section class="mt-10">
-            <div class="mb-4 flex items-center justify-between">
-              <h2 class="text-lg font-bold text-white">Tracks</h2>
-              <div v-if="tracks.length" class="flex items-center gap-2">
-                <button
-                  v-if="isOwner || isCollaborator"
-                  type="button"
-                  class="inline-flex items-center gap-1.5 rounded-full border border-white/6 bg-white/4 px-4 py-1.5 text-xs font-medium text-white/60 transition hover:bg-white/8 hover:text-white"
-                  @click="showAddTrack = true"
-                >
-                  <Plus aria-hidden="true" class="text-[10px]" />
-                  Add Track
-                </button>
-              </div>
-            </div>
-
-            <div
-              v-if="tracks.length"
-              class="overflow-hidden rounded-2xl border border-white/6 bg-white/2"
-              aria-live="polite"
-            >
-              <div
-                v-for="(item, index) in tracks"
-                :key="item.playlist_track_id"
-                :draggable="isOwner || isCollaborator"
-                class="group flex items-center gap-3 px-4 py-2.5 transition"
-                :class="{
-                  'hover:bg-white/4': true,
-                  'opacity-50': dragIndex === index,
-                  'border-spotify border-t-2': dropTargetIndex === index,
-                }"
-                @dragstart="onDragStart(index)"
-                @dragover="onDragOver(index)"
-                @dragleave="onDragLeave(index)"
-                @drop="onDrop(index)"
-                @dragend="onDragEnd"
-                @contextmenu.prevent="openContextMenu($event, item)"
-              >
-                <!-- Drag handle -->
-                <span
-                  v-if="isOwner || isCollaborator"
-                  class="flex w-6 cursor-grab items-center justify-center text-white/20 active:cursor-grabbing"
-                >
-                  <GripVertical class="text-xs opacity-0 transition group-hover:opacity-100" />
-                </span>
-
-                <!-- Number / Play -->
-                <span class="flex w-6 items-center justify-center">
-                  <span class="text-xs font-bold text-white/20 group-hover:hidden">{{
-                    index + 1
-                  }}</span>
-                  <Play aria-hidden="true" class="hidden text-xs text-white group-hover:block" />
-                </span>
-
-                <!-- Cover -->
-                <div
-                  class="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/5 ring-1 ring-white/6"
-                >
-                  <img
-                    v-if="item.cover_url"
-                    :src="item.cover_url"
-                    :alt="item.title"
-                    loading="lazy"
-                    class="h-full w-full object-cover"
-                    @error="onImgError"
-                  />
-                  <div v-else class="flex h-full items-center justify-center">
-                    <Music aria-hidden="true" class="text-xs text-white/20" />
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Play track"
-                    class="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-hover:opacity-100"
-                    @click="playTrack(index)"
-                  >
-                    <Play aria-hidden="true" class="text-xs text-white" />
-                  </button>
-                </div>
-
-                <!-- Info -->
-                <div class="min-w-0 flex-1">
-                  <p class="truncate text-sm font-medium text-white">{{ item.title }}</p>
-                  <p class="truncate text-xs text-white/40">{{ item.artist_name }}</p>
-                </div>
-
-                <!-- Duration -->
-                <span class="shrink-0 text-xs text-white/30 tabular-nums">
-                  {{ formatTime(item.duration_seconds) }}
-                </span>
-
-                <!-- Remove -->
-                <button
-                  v-if="isOwner || isCollaborator"
-                  type="button"
-                  aria-label="Remove from playlist"
-                  class="shrink-0 rounded-full p-1.5 text-white/20 opacity-0 transition group-hover:opacity-100 hover:bg-white/6 hover:text-red-400"
-                  @click="removeTrack(item.track_id)"
-                >
-                  <X aria-hidden="true" class="text-xs" />
-                </button>
-              </div>
-            </div>
-
+      <!-- ── Content ── -->
+      <template v-else-if="playlist">
+        <header
+          class="glass-panel flex flex-col gap-6 rounded-3xl p-5 sm:p-7 md:flex-row md:items-end lg:gap-8"
+        >
+          <!-- Cover -->
+          <div
+            class="bg-surface-2 border-border-subtle group relative mx-auto h-48 w-48 shrink-0 overflow-hidden rounded-2xl border shadow-2xl sm:h-56 sm:w-56 md:mx-0"
+          >
+            <img
+              v-if="playlist.cover_url"
+              :src="playlist.cover_url"
+              :alt="playlist.name"
+              loading="lazy"
+              class="h-full w-full object-cover"
+              @error="onImgError"
+            />
+            <PlaylistCoverGrid
+              v-else-if="tracks.length > 0"
+              :covers="trackCoverUrls"
+              class="h-full w-full"
+            />
             <div
               v-else
-              class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-white/6 bg-white/2 px-6 py-16 text-center"
+              class="playlist-fallback flex h-full w-full flex-col items-center justify-center gap-2"
             >
-              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/4">
-                <List aria-hidden="true" class="text-xl text-white/20" />
+              <ListMusic aria-hidden="true" class="text-muted h-12 w-12" />
+              <span class="text-tertiary text-xs font-medium">پلی‌لیست خالی</span>
+            </div>
+
+            <!-- Edit cover overlay (owner only) -->
+            <button
+              v-if="isOwner"
+              type="button"
+              :disabled="uploadingCover"
+              class="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/55 opacity-0 transition-opacity duration-200 focus-visible:opacity-100 group-hover:opacity-100"
+              :class="uploadingCover ? 'opacity-100' : ''"
+              :aria-label="playlist.cover_url ? 'تغییر تصویر کاور' : 'افزودن تصویر کاور'"
+              @click="triggerCoverUpload"
+            >
+              <div class="flex flex-col items-center gap-1.5 text-white">
+                <div class="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
+                  <Loader2 v-if="uploadingCover" aria-hidden="true" class="h-5 w-5 animate-spin" />
+                  <Camera v-else aria-hidden="true" class="h-5 w-5" />
+                </div>
+                <span class="text-xs font-bold">
+                  {{
+                    uploadingCover
+                      ? 'در حال بارگذاری…'
+                      : playlist.cover_url
+                        ? 'تغییر کاور'
+                        : 'افزودن کاور'
+                  }}
+                </span>
               </div>
-              <h3 class="text-base font-bold text-white">Empty playlist</h3>
-              <p class="text-sm text-white/40">Add tracks from search or your library</p>
-              <button
-                v-if="isOwner || isCollaborator"
-                type="button"
-                class="bg-spotify hover:bg-spotify-hover rounded-full px-6 py-2.5 text-sm font-bold text-black transition"
-                @click="showAddTrack = true"
+            </button>
+
+            <input
+              ref="coverFileInput"
+              type="file"
+              accept="image/*"
+              class="hidden"
+              @change="onCoverFileSelected"
+            />
+          </div>
+
+          <!-- Info -->
+          <div class="min-w-0 flex-1 text-center md:text-start">
+            <div class="flex flex-wrap items-center justify-center gap-2 md:justify-start">
+              <span class="text-accent text-xs font-bold">پلی‌لیست</span>
+
+              <span
+                class="bg-surface-2 border-border-subtle text-secondary inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
               >
-                <Plus aria-hidden="true" class="mr-1 text-xs" />
-                Add Track
+                <Globe v-if="playlist.is_public" aria-hidden="true" class="h-3 w-3 text-accent" />
+                <Lock v-else aria-hidden="true" class="h-3 w-3" />
+                <span>{{ playlist.is_public ? 'عمومی' : 'خصوصی' }}</span>
+              </span>
+
+              <span
+                v-if="playlist.is_collaborative"
+                class="bg-info-subtle border-info/30 text-info-hover inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+              >
+                <Users aria-hidden="true" class="h-3 w-3" />
+                <span>همکاری</span>
+              </span>
+            </div>
+
+            <h1 class="text-primary mt-2 text-2xl font-black tracking-tight sm:text-4xl lg:text-5xl">
+              <bdi>{{ playlist.name }}</bdi>
+            </h1>
+
+            <p
+              v-if="playlist.description"
+              class="text-secondary mx-auto mt-2.5 max-w-2xl text-sm leading-relaxed md:mx-0"
+            >
+              <bdi>{{ playlist.description }}</bdi>
+            </p>
+
+            <div
+              class="text-tertiary mt-3 flex flex-wrap items-center justify-center gap-2 text-xs font-medium tabular-nums sm:text-sm md:justify-start"
+            >
+              <span>{{ toPersianDigits(tracks.length) }} آهنگ</span>
+              <span v-if="totalDurationSeconds > 0">• {{ formatTimePersian(totalDurationSeconds) }}</span>
+              <span v-if="timeAgo">• به‌روزرسانی: {{ timeAgo }}</span>
+              <span v-if="collaborators.length">
+                • {{ toPersianDigits(collaborators.length) }} همکار
+              </span>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5 md:justify-start">
+              <button
+                type="button"
+                :disabled="!tracks.length"
+                class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-[44px] items-center gap-2 rounded-full px-7 py-2.5 text-sm font-bold shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10"
+                @click="playAll"
+              >
+                <Play aria-hidden="true" class="h-4 w-4" />
+                <span>پخش</span>
+              </button>
+
+              <button
+                type="button"
+                :disabled="!tracks.length"
+                class="bg-surface-2 border-border-default text-primary hover:bg-surface-3 inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10"
+                @click="playShuffled"
+              >
+                <Shuffle aria-hidden="true" class="h-4 w-4" />
+                <span>پخش تصادفی</span>
+              </button>
+
+              <button
+                v-if="isOwner"
+                type="button"
+                class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold transition sm:min-h-10 sm:text-sm"
+                @click="openEditDialog"
+              >
+                <Pencil aria-hidden="true" class="h-4 w-4" />
+                <span>ویرایش جزئیات</span>
+              </button>
+
+              <button
+                v-if="isOwner"
+                type="button"
+                class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold transition sm:min-h-10 sm:text-sm"
+                @click="openShareDialog"
+              >
+                <Share2 aria-hidden="true" class="h-4 w-4" />
+                <span>اشتراک‌گذاری</span>
+              </button>
+
+              <button
+                v-if="isOwner"
+                type="button"
+                class="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold transition sm:min-h-10 sm:text-sm"
+                :class="
+                  playlist.is_collaborative
+                    ? 'bg-info-subtle border-info/40 text-info-hover'
+                    : 'bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary'
+                "
+                @click="toggleCollaborative"
+              >
+                <Users aria-hidden="true" class="h-4 w-4" />
+                <span>{{ playlist.is_collaborative ? 'حالت همکاری فعال' : 'فعال‌سازی همکاری' }}</span>
+              </button>
+
+              <button
+                v-if="isOwner"
+                type="button"
+                class="border-danger/30 bg-danger-muted text-danger-hover hover:bg-danger-subtle inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold transition sm:min-h-10 sm:text-sm"
+                @click="deleteDialogVisible = true"
+              >
+                <Trash2 aria-hidden="true" class="h-4 w-4" />
+                <span>حذف پلی‌لیست</span>
               </button>
             </div>
-          </section>
-        </template>
-      </div>
+
+            <!-- Collaborators -->
+            <div
+              v-if="isOwner && collaborators.length"
+              class="mt-4 flex flex-wrap justify-center gap-2 md:justify-start"
+            >
+              <div
+                v-for="c in collaborators"
+                :key="String(c.user_id)"
+                class="bg-surface-2/80 border-border-subtle text-secondary inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs"
+              >
+                <User aria-hidden="true" class="h-3 w-3" />
+                <span>
+                  {{ c.is_creator ? 'شما' : `کاربر ${toPersianDigits(String(c.user_id))}` }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- ── Tracks Section ── -->
+        <section class="mt-8">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-primary text-lg font-bold">آهنگ‌های پلی‌لیست</h2>
+            <div class="flex items-center gap-2">
+              <button
+                v-if="canEdit && tracks.length"
+                type="button"
+                class="bg-surface-2 border-border-subtle text-primary hover:bg-surface-3 inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold transition"
+                @click="showAddTrack = true"
+              >
+                <Plus aria-hidden="true" class="h-3.5 w-3.5" />
+                <span>افزودن آهنگ</span>
+              </button>
+            </div>
+          </div>
+
+          <div
+            v-if="tracks.length"
+            class="glass-panel overflow-hidden rounded-2xl p-1.5 sm:p-2"
+            aria-live="polite"
+          >
+            <div
+              v-for="(item, index) in tracks"
+              :key="item.playlist_track_id"
+              :draggable="canEdit"
+              class="group hover:bg-surface-hover flex items-center gap-2.5 rounded-xl px-2.5 py-2 transition sm:gap-3 sm:px-3"
+              :class="{
+                'opacity-50': dragIndex === index,
+                'border-accent border-t-2': dropTargetIndex === index,
+              }"
+              @dragstart="onDragStart(index)"
+              @dragover.prevent="onDragOver(index)"
+              @dragleave="onDragLeave(index)"
+              @drop="onDrop(index)"
+              @dragend="onDragEnd"
+              @contextmenu.prevent="openContextMenu($event, item)"
+            >
+              <!-- Drag handle -->
+              <span
+                v-if="canEdit"
+                class="text-muted flex w-5 shrink-0 cursor-grab items-center justify-center active:cursor-grabbing"
+                aria-hidden="true"
+              >
+                <GripVertical class="h-4 w-4 opacity-40 transition group-hover:opacity-100" />
+              </span>
+
+              <!-- Track number / play icon -->
+              <span class="flex w-6 shrink-0 items-center justify-center">
+                <span class="text-tertiary text-xs font-bold tabular-nums group-hover:hidden">
+                  {{ toPersianDigits(index + 1) }}
+                </span>
+                <button
+                  type="button"
+                  :aria-label="`پخش ${item.title}`"
+                  class="text-primary hidden group-hover:block"
+                  @click="playTrack(index)"
+                >
+                  <Play aria-hidden="true" class="h-3.5 w-3.5" />
+                </button>
+              </span>
+
+              <!-- Cover -->
+              <div
+                class="bg-surface-2 border-border-subtle relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border"
+              >
+                <img
+                  v-if="item.cover_url"
+                  :src="item.cover_url"
+                  :alt="item.title"
+                  loading="lazy"
+                  class="h-full w-full object-cover"
+                  @error="onImgError"
+                />
+                <div v-else class="flex h-full items-center justify-center">
+                  <Music aria-hidden="true" class="text-muted h-4 w-4" />
+                </div>
+                <button
+                  type="button"
+                  :aria-label="`پخش ${item.title}`"
+                  class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-hover:opacity-100"
+                  @click="playTrack(index)"
+                >
+                  <Play aria-hidden="true" class="h-3.5 w-3.5 text-white" />
+                </button>
+              </div>
+
+              <!-- Track info -->
+              <div class="min-w-0 flex-1 text-start">
+                <p class="text-primary truncate text-sm font-semibold">
+                  <bdi>{{ item.title }}</bdi>
+                </p>
+                <p class="text-tertiary truncate text-xs">
+                  <bdi>{{ item.artist_name || 'هنرمند ناشناس' }}</bdi>
+                </p>
+              </div>
+
+              <!-- Duration -->
+              <span class="text-tertiary shrink-0 text-xs tabular-nums">
+                {{ formatTimePersian(item.duration_seconds) }}
+              </span>
+
+              <!-- Remove -->
+              <button
+                v-if="canEdit"
+                type="button"
+                :aria-label="`حذف ${item.title} از پلی‌لیست`"
+                class="text-tertiary hover:bg-danger-subtle hover:text-danger-hover shrink-0 rounded-full p-2 opacity-100 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+                @click="handleRemoveTrack(item.track_id)"
+              >
+                <X aria-hidden="true" class="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <!-- Inviting Empty State -->
+          <div
+            v-else
+            class="border-border-default bg-surface-1/60 flex flex-col items-center gap-3 rounded-3xl border border-dashed px-6 py-16 text-center"
+          >
+            <div
+              class="bg-surface-2 border-border-subtle text-accent flex h-16 w-16 items-center justify-center rounded-2xl border"
+            >
+              <ListMusic aria-hidden="true" class="h-7 w-7" />
+            </div>
+            <h3 class="text-primary text-lg font-bold">این پلی‌لیست هنوز خالی است</h3>
+            <p class="text-tertiary max-w-md text-sm leading-relaxed">
+              آهنگ‌های مورد علاقه‌ات را جستجو کن و به این پلی‌لیست اضافه کن، یا به بخش کشف موسیقی سر بزن.
+            </p>
+            <div class="mt-2 flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                v-if="canEdit"
+                type="button"
+                class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-[42px] items-center gap-2 rounded-full px-6 py-2 text-sm font-bold transition"
+                @click="showAddTrack = true"
+              >
+                <Plus aria-hidden="true" class="h-4 w-4" />
+                <span>افزودن آهنگ</span>
+              </button>
+              <RouterLink
+                to="/search"
+                class="bg-surface-2 border-border-default text-primary hover:bg-surface-3 inline-flex min-h-[42px] items-center gap-2 rounded-full border px-5 py-2 text-sm font-semibold transition"
+              >
+                <Compass aria-hidden="true" class="h-4 w-4" />
+                <span>کشف موسیقی</span>
+              </RouterLink>
+              <RouterLink
+                to="/"
+                class="text-secondary hover:text-primary inline-flex min-h-[42px] items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition"
+              >
+                <span>صفحه اصلی</span>
+              </RouterLink>
+            </div>
+          </div>
+        </section>
+      </template>
     </div>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- EDIT DETAILS DIALOG                      -->
+    <!-- ════════════════════════════════════════ -->
+    <Dialog
+      v-model:visible="editDialogVisible"
+      :modal="true"
+      :draggable="false"
+      dir="rtl"
+      :style="{ maxWidth: '28rem', width: 'calc(100vw - 2rem)' }"
+      :pt="{
+        root: 'detail-dialog flex w-[calc(100vw-2rem)] max-w-md max-h-[85dvh] flex-col overflow-hidden rounded-3xl',
+        header: 'detail-dialog-header shrink-0 border-b px-4 py-3.5 sm:px-6 sm:py-4',
+        content: 'detail-dialog-content min-h-0 flex-1 overflow-y-auto p-0',
+        mask: 'detail-dialog-mask',
+      }"
+    >
+      <template #header>
+        <div dir="rtl" class="flex items-center gap-2.5">
+          <div class="bg-accent/15 text-accent flex h-8 w-8 items-center justify-center rounded-xl">
+            <Pencil aria-hidden="true" class="h-4 w-4" />
+          </div>
+          <span class="text-primary text-sm font-bold">ویرایش جزئیات پلی‌لیست</span>
+        </div>
+      </template>
+
+      <form dir="rtl" class="space-y-4 p-4 sm:space-y-5 sm:p-6" @submit.prevent="saveDetails">
+        <div>
+          <label for="edit-playlist-name" class="text-secondary mb-2 block text-xs font-semibold">
+            نام پلی‌لیست
+          </label>
+          <input
+            id="edit-playlist-name"
+            v-model="editName"
+            type="text"
+            placeholder="نام پلی‌لیست"
+            class="bg-surface-2/80 border-border-default text-primary placeholder:text-tertiary focus:border-accent min-h-[44px] w-full rounded-xl border px-4 py-2.5 text-base outline-none transition sm:min-h-10 sm:text-sm"
+          />
+        </div>
+
+        <div>
+          <label
+            for="edit-playlist-description"
+            class="text-secondary mb-2 block text-xs font-semibold"
+          >
+            توضیحات (اختیاری)
+          </label>
+          <textarea
+            id="edit-playlist-description"
+            v-model="editDescription"
+            rows="3"
+            placeholder="توضیح کوتاهی درباره این پلی‌لیست…"
+            class="bg-surface-2/80 border-border-default text-primary placeholder:text-tertiary focus:border-accent w-full resize-none rounded-xl border px-4 py-2.5 text-base outline-none transition sm:text-sm"
+          />
+        </div>
+
+        <div
+          class="bg-surface-2/60 border-border-subtle flex items-center justify-between gap-3 rounded-2xl border px-4 py-3"
+        >
+          <div class="min-w-0">
+            <label
+              for="edit-playlist-public"
+              class="text-primary block cursor-pointer text-sm font-semibold"
+            >
+              {{ editIsPublic ? 'پلی‌لیست عمومی' : 'پلی‌لیست خصوصی' }}
+            </label>
+            <p class="text-tertiary mt-0.5 text-xs">
+              {{
+                editIsPublic
+                  ? 'همه کاربران می‌توانند این پلی‌لیست را ببینند.'
+                  : 'فقط خودت به این پلی‌لیست دسترسی داری.'
+              }}
+            </p>
+          </div>
+          <ToggleSwitch v-model="editIsPublic" input-id="edit-playlist-public" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            class="bg-surface-2 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary min-h-[44px] rounded-full border px-4 py-2 text-xs font-semibold transition sm:min-h-9"
+            @click="editDialogVisible = false"
+          >
+            انصراف
+          </button>
+          <button
+            type="submit"
+            :disabled="!editName.trim() || savingDetails"
+            class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
+          >
+            <Loader2 v-if="savingDetails" aria-hidden="true" class="h-3.5 w-3.5 animate-spin" />
+            <span>{{ savingDetails ? 'در حال ذخیره…' : 'ذخیره تغییرات' }}</span>
+          </button>
+        </div>
+      </form>
+    </Dialog>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- SHARE DIALOG                             -->
+    <!-- ════════════════════════════════════════ -->
+    <Dialog
+      v-model:visible="shareDialogVisible"
+      :modal="true"
+      :draggable="false"
+      dir="rtl"
+      :style="{ maxWidth: '28rem', width: 'calc(100vw - 2rem)' }"
+      :pt="{
+        root: 'detail-dialog flex w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-3xl',
+        header: 'detail-dialog-header shrink-0 border-b px-4 py-3.5 sm:px-6 sm:py-4',
+        content: 'detail-dialog-content p-4 sm:p-6',
+        mask: 'detail-dialog-mask',
+      }"
+    >
+      <template #header>
+        <div dir="rtl" class="flex items-center gap-2.5">
+          <div class="bg-accent/15 text-accent flex h-8 w-8 items-center justify-center rounded-xl">
+            <Share2 aria-hidden="true" class="h-4 w-4" />
+          </div>
+          <span class="text-primary text-sm font-bold">اشتراک‌گذاری پلی‌لیست</span>
+        </div>
+      </template>
+
+      <div dir="rtl" class="space-y-4">
+        <p v-if="!playlist?.is_public" class="bg-warning-subtle border-warning/25 text-warning-hover rounded-2xl border px-3.5 py-2.5 text-xs leading-relaxed">
+          این پلی‌لیست در حال حاضر خصوصی است. برای اینکه دیگران بتوانند آن را باز کنند، وضعیت آن را از بخش «ویرایش جزئیات» به عمومی تغییر بده.
+        </p>
+
+        <div>
+          <label for="share-playlist-url" class="text-secondary mb-2 block text-xs font-semibold">
+            لینک پلی‌لیست
+          </label>
+          <div class="flex items-center gap-2">
+            <input
+              id="share-playlist-url"
+              :value="shareUrl"
+              readonly
+              dir="ltr"
+              class="bg-surface-2/80 border-border-default text-secondary min-w-0 flex-1 rounded-xl border px-3.5 py-2.5 text-xs outline-none"
+            />
+            <button
+              type="button"
+              class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition"
+              @click="copyShareLink"
+            >
+              <Check v-if="copiedShareLink" aria-hidden="true" class="h-3.5 w-3.5" />
+              <Copy v-else aria-hidden="true" class="h-3.5 w-3.5" />
+              <span>{{ copiedShareLink ? 'کپی شد' : 'کپی لینک' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <button
+          v-if="canNativeShare"
+          type="button"
+          class="bg-surface-2 border-border-default text-primary hover:bg-surface-3 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition"
+          @click="nativeShare"
+        >
+          <Share2 aria-hidden="true" class="h-4 w-4" />
+          <span>اشتراک‌گذاری با برنامه‌ها</span>
+        </button>
+      </div>
+    </Dialog>
+
+    <!-- ════════════════════════════════════════ -->
+    <!-- DELETE CONFIRM DIALOG                    -->
+    <!-- ════════════════════════════════════════ -->
+    <Dialog
+      v-model:visible="deleteDialogVisible"
+      :modal="true"
+      :closable="!deletingPlaylist"
+      :dismissable-mask="!deletingPlaylist"
+      :draggable="false"
+      dir="rtl"
+      aria-labelledby="detail-delete-playlist-title"
+      aria-describedby="detail-delete-playlist-desc"
+      :style="{ maxWidth: '26rem', width: 'calc(100vw - 2rem)' }"
+      :pt="{
+        root: {
+          class: 'detail-dialog flex w-[calc(100vw-2rem)] max-w-md flex-col overflow-hidden rounded-3xl',
+          role: 'alertdialog',
+        },
+        header: 'detail-dialog-header shrink-0 border-b px-4 py-3.5 sm:px-6 sm:py-4',
+        content: 'detail-dialog-content px-4 py-4 sm:px-6 sm:py-5',
+        footer: 'detail-dialog-footer shrink-0 border-t px-4 py-3 sm:px-6 sm:py-4',
+        mask: 'detail-dialog-mask',
+      }"
+    >
+      <template #header>
+        <div dir="rtl" class="flex items-center gap-2.5">
+          <div class="bg-danger/15 border-danger/25 text-danger-hover flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border">
+            <Trash2 aria-hidden="true" class="h-4 w-4" />
+          </div>
+          <h2 id="detail-delete-playlist-title" class="text-primary text-sm font-bold">
+            حذف پلی‌لیست
+          </h2>
+        </div>
+      </template>
+
+      <div id="detail-delete-playlist-desc" dir="rtl" class="space-y-2">
+        <p class="text-secondary text-sm leading-relaxed">
+          آیا از حذف پلی‌لیست
+          <strong class="text-primary font-bold">
+            <bdi>«{{ playlist?.name }}»</bdi>
+          </strong>
+          مطمئن هستی؟ این عمل قابل بازگشت نیست.
+        </p>
+        <p v-if="tracks.length" class="text-tertiary text-xs tabular-nums">
+          این پلی‌لیست شامل {{ toPersianDigits(tracks.length) }} آهنگ است.
+        </p>
+      </div>
+
+      <template #footer>
+        <div dir="rtl" class="flex w-full items-center justify-end gap-2.5">
+          <button
+            type="button"
+            :disabled="deletingPlaylist"
+            class="bg-surface-2 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary min-h-[44px] rounded-full border px-4 py-2 text-xs font-semibold transition disabled:opacity-50 sm:min-h-9"
+            @click="deleteDialogVisible = false"
+          >
+            انصراف
+          </button>
+          <button
+            type="button"
+            :disabled="deletingPlaylist"
+            class="bg-danger hover:bg-danger-hover inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2 text-xs font-bold text-white transition disabled:opacity-50 sm:min-h-9"
+            @click="confirmDeletePlaylist"
+          >
+            <Loader2 v-if="deletingPlaylist" aria-hidden="true" class="h-3.5 w-3.5 animate-spin" />
+            <span>{{ deletingPlaylist ? 'در حال حذف…' : 'حذف پلی‌لیست' }}</span>
+          </button>
+        </div>
+      </template>
+    </Dialog>
 
     <!-- ════════════════════════════════════════ -->
     <!-- ADD TRACK DIALOG                         -->
@@ -300,100 +651,108 @@
       :visible="showAddTrack"
       modal
       :draggable="false"
-      :style="{ maxWidth: '500px', width: '90vw' }"
+      dir="rtl"
+      :style="{ maxWidth: '31rem', width: 'calc(100vw - 2rem)' }"
       :pt="{
-        root: 'border-none',
-        mask: 'surface-card bg-black/60',
-        header: 'border-b border-white/5',
-        title: 'text-white text-sm font-bold',
-        content: 'p-0',
+        root: 'detail-dialog overflow-hidden rounded-3xl',
+        header: 'detail-dialog-header border-b px-4 py-3.5 sm:px-5',
+        content: 'detail-dialog-content p-0',
+        mask: 'detail-dialog-mask',
       }"
       @update:visible="showAddTrack = $event"
     >
       <template #header>
-        <div class="flex items-center gap-2 px-1">
-          <Search aria-hidden="true" class="text-spotify text-sm" />
-          <span>Add Track</span>
+        <div dir="rtl" class="flex items-center gap-2.5">
+          <div class="bg-accent/15 text-accent flex h-8 w-8 items-center justify-center rounded-xl">
+            <Search aria-hidden="true" class="h-4 w-4" />
+          </div>
+          <span class="text-primary text-sm font-bold">افزودن آهنگ</span>
         </div>
       </template>
 
-      <div class="flex max-h-[70vh] flex-col">
+      <div dir="rtl" class="flex max-h-[70vh] flex-col">
         <div class="shrink-0 p-3">
           <div class="relative">
             <Search
               aria-hidden="true"
-              class="absolute top-1/2 left-3 -translate-y-1/2 text-xs text-white/20"
+              class="text-tertiary pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2"
             />
             <input
               v-model="addTrackQuery"
-              type="text"
-              placeholder="Search tracks…"
-              aria-label="Search tracks to add"
-              class="focus:border-spotify/30 w-full rounded-xl border border-white/6 bg-white/3 py-2.5 pr-3 pl-9 text-sm text-white outline-hidden transition placeholder:text-white/20 focus:bg-white/6"
+              type="search"
+              placeholder="جستجوی آهنگ یا هنرمند…"
+              aria-label="جستجوی آهنگ برای افزودن به پلی‌لیست"
+              class="bg-surface-2/80 border-border-default text-primary placeholder:text-tertiary focus:border-accent w-full rounded-xl border py-2.5 ps-9 pe-3 text-sm outline-none transition"
               @input="onAddTrackSearch"
             />
           </div>
         </div>
 
-        <div class="flex-1 overflow-y-auto px-1">
+        <div class="flex-1 overflow-y-auto px-2 pb-2">
           <div v-if="addTrackLoading" class="flex items-center justify-center py-12">
-            <Loader2 aria-hidden="true" class="animate-spin text-lg text-white/20" />
+            <Loader2 aria-hidden="true" class="text-accent h-5 w-5 animate-spin" />
           </div>
 
           <div
-            v-else-if="addTrackResults.length === 0 && addTrackQuery"
+            v-else-if="addTrackResults.length === 0 && addTrackQuery.trim()"
             class="flex flex-col items-center gap-2 py-12 text-center"
           >
-            <Search aria-hidden="true" class="text-2xl text-white/20" />
-            <p class="text-sm text-white/40">No tracks found</p>
+            <Search aria-hidden="true" class="text-tertiary h-6 w-6" />
+            <p class="text-tertiary text-sm">آهنگی با این عبارت پیدا نشد</p>
           </div>
 
           <div
-            v-else-if="!addTrackQuery"
+            v-else-if="!addTrackQuery.trim()"
             class="flex flex-col items-center gap-2 py-12 text-center"
           >
-            <Music aria-hidden="true" class="text-2xl text-white/20" />
-            <p class="text-sm text-white/40">Type to search tracks</p>
+            <Music aria-hidden="true" class="text-tertiary h-6 w-6" />
+            <p class="text-tertiary text-sm">برای جستجوی آهنگ‌ها تایپ کن</p>
           </div>
 
           <button
             v-for="t in addTrackResults"
-            :key="String(t.id)"
+            :key="t.id"
             type="button"
-            :disabled="addingTrackId === String(t.id)"
-            class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-white/4 disabled:opacity-50"
-            @click="addSelectedTrack(String(t.id))"
+            :disabled="addingTrackId === t.id"
+            class="hover:bg-surface-hover flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start transition disabled:opacity-50"
+            @click="addSelectedTrack(t.id)"
           >
             <div
-              class="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/5 ring-1 ring-white/6"
+              class="bg-surface-2 border-border-subtle relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border"
             >
               <img
-                v-if="t.cover_url"
-                :src="t.cover_url as string"
-                :alt="String(t.title ?? '')"
+                v-if="t.coverUrl"
+                :src="t.coverUrl"
+                :alt="t.title"
                 class="h-full w-full object-cover"
+                @error="onImgError"
               />
               <div v-else class="flex h-full items-center justify-center">
-                <Music aria-hidden="true" class="text-xs text-white/20" />
+                <Music aria-hidden="true" class="text-muted h-4 w-4" />
               </div>
             </div>
             <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-medium text-white">{{ t.title }}</p>
-              <p class="truncate text-xs text-white/40">{{ t.artist_name }}</p>
+              <p class="text-primary truncate text-sm font-semibold">
+                <bdi>{{ t.title }}</bdi>
+              </p>
+              <p class="text-tertiary truncate text-xs">
+                <bdi>{{ getSearchTrackArtist(t) }}</bdi>
+              </p>
             </div>
-            <span class="text-xs text-white/30">{{
-              formatDuration(t.duration_seconds as number)
-            }}</span>
+            <span class="text-tertiary shrink-0 text-xs tabular-nums">
+              {{ formatTimePersian(t.durationSeconds) }}
+            </span>
             <Loader2
               v-if="addingTrackId === t.id"
               aria-hidden="true"
-              class="text-spotify animate-spin text-xs"
+              class="text-accent h-4 w-4 shrink-0 animate-spin"
             />
-            <Plus v-else aria-hidden="true" class="text-xs text-white/30" />
+            <Plus v-else aria-hidden="true" class="text-tertiary h-4 w-4 shrink-0" />
           </button>
         </div>
       </div>
     </Dialog>
+
     <ContextMenu
       v-model:visible="menuVisible"
       :sections="sections"
@@ -407,29 +766,41 @@
 <script setup lang="ts">
 import {
   AlertCircle,
+  ArrowRight,
   Camera,
+  Check,
+  Compass,
+  Copy,
+  Globe,
   GripVertical,
-  List,
+  ListMusic,
   Loader2,
+  Lock,
   Music,
+  Pencil,
   Play,
   Plus,
   Search,
+  Share2,
+  Shuffle,
   Trash2,
   User,
   Users,
   X,
 } from 'lucide-vue-next'
-import { useToast } from 'primevue/usetoast'
+import Dialog from 'primevue/dialog'
+import ToggleSwitch from 'primevue/toggleswitch'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
+import type { SearchResult } from '@/services/api/catalog/search'
+import type { CollaboratorResponse, PlaylistTrackItem } from '@/services/api/playlist'
 
 import ContextMenu from '@/components/common/ContextMenu.vue'
 import { PlaylistCoverGrid } from '@/components/music'
 import { usePlaylistDetail } from '@/composables/catalog/usePlaylistDetail'
-import { usePlayer } from '@/composables/player'
+import { useAppToast } from '@/composables/useAppToast'
 import { useCollaborativePlaylist } from '@/composables/useCollaborativePlaylist'
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { mapToPlaybackTracks } from '@/factories/playbackTrack'
@@ -437,13 +808,20 @@ import { useSearchApi } from '@/services/api/catalog/search'
 import { useMediaApi } from '@/services/api/media'
 import { usePlaylistsApi } from '@/services/api/playlist'
 import { wsClient } from '@/services/socket'
-import { useUserAuthStore } from '@/stores'
-import { formatDuration } from '@/utils/format'
+import { usePlayerStore } from '@/stores/player'
+import { useUserAuthStore } from '@/stores/user-auth'
 import { onImgError } from '@/utils/helpers'
+import {
+  formatRelativeTimeAgo,
+  formatTimePersian,
+  toPersianDigits,
+} from '@/utils/persian'
+
+type SearchTrackItem = SearchResult['tracks'][number]
 
 const route = useRoute()
 const router = useRouter()
-const toast = useToast()
+const toast = useAppToast()
 const playlistId = String(route.params.id)
 
 const {
@@ -455,15 +833,84 @@ const {
   removeTrack,
   tracks,
 } = usePlaylistDetail(playlistId)
-const player = usePlayer()
+const playerStore = usePlayerStore()
 const auth = useUserAuthStore()
 const playlistsApi = usePlaylistsApi()
+const mediaApi = useMediaApi()
+const searchApi = useSearchApi()
 
-const collaborators = ref<Record<string, unknown>[]>([])
+const collaborators = ref<CollaboratorResponse[]>([])
 const isCollaborator = ref(false)
 const dragIndex = ref(-1)
 const dropTargetIndex = ref(-1)
 
+const coverFileInput = ref<HTMLInputElement | null>(null)
+const uploadingCover = ref(false)
+
+// Edit details state
+const editDialogVisible = ref(false)
+const editName = ref('')
+const editDescription = ref('')
+const editIsPublic = ref(false)
+const savingDetails = ref(false)
+
+// Share dialog state
+const shareDialogVisible = ref(false)
+const copiedShareLink = ref(false)
+let copyResetTimer: null | ReturnType<typeof setTimeout> = null
+
+// Delete dialog state
+const deleteDialogVisible = ref(false)
+const deletingPlaylist = ref(false)
+
+// Add Track state
+const showAddTrack = ref(false)
+const addTrackQuery = ref('')
+const addTrackLoading = ref(false)
+const addTrackResults = ref<SearchTrackItem[]>([])
+const addingTrackId = ref<null | string>(null)
+let addTrackDebounce: null | ReturnType<typeof setTimeout> = null
+
+const isOwner = computed(() => {
+  if (!playlist.value) return false
+  return playlist.value.user_id === String(auth.user?.id)
+})
+
+const canEdit = computed(() => isOwner.value || isCollaborator.value)
+
+const trackCoverUrls = computed(() => tracks.value.map((t) => t.cover_url))
+
+const totalDurationSeconds = computed(() =>
+  tracks.value.reduce((sum, item) => sum + (item.duration_seconds ?? 0), 0),
+)
+
+const timeAgo = computed(() => {
+  if (!playlist.value?.updated_at) return ''
+  return formatRelativeTimeAgo(playlist.value.updated_at)
+})
+
+const shareUrl = computed(() => {
+  if (typeof window !== 'undefined') {
+    return `${window.location.origin}/playlist/${playlistId}`
+  }
+  return `/playlist/${playlistId}`
+})
+
+const canNativeShare = computed(
+  () => typeof navigator !== 'undefined' && typeof navigator.share === 'function',
+)
+
+function notifyLibraryUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('library-updated'))
+  }
+}
+
+function getSearchTrackArtist(track: SearchTrackItem): string {
+  return track.artists?.[0]?.name || 'هنرمند ناشناس'
+}
+
+// ── Drag & Drop ──
 function onDragEnd() {
   dragIndex.value = -1
   dropTargetIndex.value = -1
@@ -490,28 +937,23 @@ async function onDrop(targetIndex: number) {
 
   const reordered = [...tracks.value]
   const [moved] = reordered.splice(dragIndex.value, 1)
-  reordered.splice(targetIndex, 0, moved!)
-
+  if (!moved) {
+    onDragEnd()
+    return
+  }
+  reordered.splice(targetIndex, 0, moved)
   tracks.value = reordered
 
   try {
-    // Backend expects { track_id, new_position } (1-indexed position)
-    await playlistsApi.reorderTracks(playlistId, moved!.track_id, targetIndex + 1)
+    await playlistsApi.reorderTracks(playlistId, moved.track_id, targetIndex + 1)
   } catch {
     await fetchPlaylist()
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to reorder' })
+    toast.error('تغییر ترتیب آهنگ‌ها انجام نشد.', 'خطا')
   }
   onDragEnd()
 }
 
-const mediaApi = useMediaApi()
-const coverFileInput = ref<HTMLInputElement | null>(null)
-const uploadingCover = ref(false)
-
-const trackCoverUrls = computed(() => {
-  return tracks.value.map((t) => t.cover_url)
-})
-
+// ── Cover upload ──
 async function onCoverFileSelected(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
@@ -521,7 +963,7 @@ async function onCoverFileSelected(e: Event) {
   try {
     const uploaded = await mediaApi.uploadAdminMedia('playlistCover', file, undefined, {
       onUploadProgress() {
-        // Could add progress bar here
+        // Upload progress hook kept for future bar support
       },
     })
     const url = uploaded.url || uploaded.file_url || uploaded.fileUrl || uploaded.path
@@ -529,12 +971,13 @@ async function onCoverFileSelected(e: Event) {
 
     await playlistsApi.updatePlaylist(playlistId, { cover_url: url })
     playlist.value.cover_url = url
-    toast.add({ life: 2000, severity: 'success', summary: 'Cover updated' })
+    notifyLibraryUpdated()
+    toast.success('تصویر کاور به‌روزرسانی شد.', 'موفق')
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to upload cover' })
+    toast.error('بارگذاری کاور انجام نشد.', 'خطا')
   } finally {
     uploadingCover.value = false
-    input.value = '' // Reset file input
+    input.value = ''
   }
 }
 
@@ -542,36 +985,101 @@ function triggerCoverUpload() {
   coverFileInput.value?.click()
 }
 
-const isOwner = computed(() => {
-  if (!playlist.value) return false
-  return playlist.value.user_id === String(auth.user?.id)
-})
+// ── Edit Details ──
+function openEditDialog() {
+  if (!playlist.value) return
+  editName.value = playlist.value.name
+  editDescription.value = playlist.value.description ?? ''
+  editIsPublic.value = playlist.value.is_public
+  editDialogVisible.value = true
+}
 
-const timeAgo = computed(() => {
-  if (!playlist.value?.updated_at) return ''
-  const diff = Date.now() - new Date(playlist.value.updated_at).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
-})
+async function saveDetails() {
+  const name = editName.value.trim()
+  if (!playlist.value || !name || savingDetails.value) return
+  savingDetails.value = true
+  try {
+    const description = editDescription.value.trim() || null
+    const updated = await playlistsApi.updatePlaylist(playlistId, {
+      description,
+      is_public: editIsPublic.value,
+      name,
+    })
+    playlist.value = {
+      ...playlist.value,
+      description: updated?.description ?? description,
+      is_public: updated?.is_public ?? editIsPublic.value,
+      name: updated?.name ?? name,
+      updated_at: updated?.updated_at ?? new Date().toISOString(),
+    }
+    editDialogVisible.value = false
+    notifyLibraryUpdated()
+    toast.success('جزئیات پلی‌لیست ذخیره شد.', 'موفق')
+  } catch {
+    toast.error('ذخیره تغییرات انجام نشد.', 'خطا')
+  } finally {
+    savingDetails.value = false
+  }
+}
 
+// ── Share ──
+function openShareDialog() {
+  copiedShareLink.value = false
+  shareDialogVisible.value = true
+}
+
+async function copyShareLink() {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareUrl.value)
+    } else {
+      const textarea = document.createElement('textarea')
+      textarea.value = shareUrl.value
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+    }
+    copiedShareLink.value = true
+    toast.success('لینک پلی‌لیست کپی شد.', 'موفق')
+    if (copyResetTimer) clearTimeout(copyResetTimer)
+    copyResetTimer = setTimeout(() => {
+      copiedShareLink.value = false
+    }, 2000)
+  } catch {
+    toast.error('کپی لینک انجام نشد.', 'خطا')
+  }
+}
+
+async function nativeShare() {
+  if (!playlist.value || !canNativeShare.value) return
+  try {
+    await navigator.share({
+      text: playlist.value.description || `پلی‌لیست ${playlist.value.name} در موز`,
+      title: playlist.value.name,
+      url: shareUrl.value,
+    })
+  } catch {
+    // User cancelled share sheet
+  }
+}
+
+// ── Collaborative ──
 const collabHelper = useCollaborativePlaylist(
   playlistId,
   () => {
-    fetchPlaylist()
+    void fetchPlaylist()
   },
   () => {
-    fetchPlaylist()
+    void fetchPlaylist()
   },
   () => {
-    fetchPlaylist()
+    void fetchPlaylist()
   },
   () => {
-    fetchPlaylist()
+    void fetchPlaylist()
   },
 )
 
@@ -581,83 +1089,55 @@ async function toggleCollaborative() {
     const newVal = !playlist.value.is_collaborative
     await playlistsApi.setCollaborative(playlistId, newVal)
     playlist.value.is_collaborative = newVal
-    toast.add({
-      life: 2000,
-      severity: 'success',
-      summary: newVal ? 'Collaborative mode on' : 'Collaborative mode off',
-    })
+    toast.success(
+      newVal ? 'حالت همکاری فعال شد.' : 'حالت همکاری غیرفعال شد.',
+      'موفق',
+    )
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to update' })
+    toast.error('تغییر وضعیت همکاری انجام نشد.', 'خطا')
   }
 }
 
-// TODO: Backend route POST/DELETE /playlists/:id/collaborators not yet registered.
-// Re-enable when backend exposes these routes.
-// async function removeCollab(userId: string) {
-//   try {
-//     await playlistsApi.removeCollaborator(playlistId, userId)
-//     collaborators.value = collaborators.value.filter((c) => String(c.user_id) !== userId)
-//     toast.add({ severity: 'success', summary: 'Collaborator removed', life: 2000 })
-//   } catch {
-//     toast.add({ severity: 'error', summary: 'Failed to remove', life: 3000 })
-//   }
-// }
-
-onMounted(async () => {
-  await fetchPlaylist()
-  wsClient.connect()
-  collabHelper.setup()
-  const collabData = await playlistsApi.listCollaborators(playlistId).catch(() => null)
-  if (collabData) {
-    collaborators.value = Array.isArray(collabData) ? collabData : []
-    isCollaborator.value = collaborators.value.some(
-      (c: Record<string, unknown>) => String(c.user_id) === String(auth.user?.id) && c.is_creator,
-    )
-  }
-})
-
-onUnmounted(() => {
-  collabHelper.teardown()
-})
-
-// ── Add Track ──
-const showAddTrack = ref(false)
-const addTrackQuery = ref('')
-const addTrackLoading = ref(false)
-const addTrackResults = ref<Record<string, unknown>[]>([])
-const addingTrackId = ref<null | string>(null)
-let addTrackDebounce: null | ReturnType<typeof setTimeout> = null
-const searchApi = useSearchApi()
-
+// ── Add / Remove / Delete ──
 async function addSelectedTrack(trackId: string) {
   addingTrackId.value = trackId
   try {
     await playlistsApi.addTrack(playlistId, { track_id: trackId })
-    toast.add({ life: 2500, severity: 'success', summary: 'Track added to playlist' })
+    toast.success('آهنگ به پلی‌لیست اضافه شد.', 'موفق')
     showAddTrack.value = false
     addTrackQuery.value = ''
     addTrackResults.value = []
     await fetchPlaylist()
+    notifyLibraryUpdated()
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to add track' })
+    toast.error('افزودن آهنگ انجام نشد.', 'خطا')
   } finally {
     addingTrackId.value = null
   }
 }
 
-async function deletePlaylist() {
-  const deleted = await remove()
-  if (deleted) {
-    toast.add({ life: 2000, severity: 'success', summary: 'Playlist deleted' })
-    router.push('/library')
+async function handleRemoveTrack(trackId: string) {
+  const prevCount = tracks.value.length
+  await removeTrack(trackId)
+  if (tracks.value.length < prevCount) {
+    notifyLibraryUpdated()
   }
 }
 
-function formatTime(seconds?: null | number) {
-  if (!seconds) return '0:00'
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${m}:${String(s).padStart(2, '0')}`
+async function confirmDeletePlaylist() {
+  if (deletingPlaylist.value) return
+  deletingPlaylist.value = true
+  try {
+    const deleted = await remove()
+    if (deleted) {
+      deleteDialogVisible.value = false
+      notifyLibraryUpdated()
+      toast.success('پلی‌لیست حذف شد.', 'موفق')
+      await router.push('/library?tab=playlists')
+    }
+  } finally {
+    deletingPlaylist.value = false
+  }
 }
 
 function onAddTrackSearch() {
@@ -680,22 +1160,36 @@ function onAddTrackSearch() {
   }, 300)
 }
 
+// ── Playback ──
 function playAll() {
   if (tracks.value.length) playTrack(0)
 }
 
-function playTrack(index: number) {
-  const queue = mapToPlaybackTracks(tracks.value.map((t) => ({ ...t, id: t.track_id })))
-  player.setQueueAndPlay(queue, index)
+function playShuffled() {
+  if (!tracks.value.length) return
+  const shuffled = [...tracks.value]
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const current = shuffled[i]!
+    shuffled[i] = shuffled[j]!
+    shuffled[j] = current
+  }
+  const queue = mapToPlaybackTracks(shuffled.map((t) => ({ ...t, id: t.track_id })))
+  void playerStore.setQueueAndPlay(queue, 0)
 }
 
-// ── Context menu ──────────────────────────────────────────────────
+function playTrack(index: number) {
+  const queue = mapToPlaybackTracks(tracks.value.map((t) => ({ ...t, id: t.track_id })))
+  void playerStore.setQueueAndPlay(queue, index)
+}
+
+// ── Context menu ──
 const menuVisible = ref(false)
 const menuX = ref(0)
 const menuY = ref(0)
 const contextTrack = ref<null | TrackContextItem>(null)
 
-function openContextMenu(e: MouseEvent, item: Record<string, unknown>) {
+function openContextMenu(e: MouseEvent, item: PlaylistTrackItem) {
   menuX.value = e.clientX
   menuY.value = e.clientY
   contextTrack.value = item as unknown as TrackContextItem
@@ -703,4 +1197,65 @@ function openContextMenu(e: MouseEvent, item: Record<string, unknown>) {
 }
 
 const { accentColor, header, sections } = useTrackContextMenu(computed(() => contextTrack.value))
+
+onMounted(async () => {
+  await fetchPlaylist()
+  wsClient.connect()
+  collabHelper.setup()
+  const collabData = await playlistsApi.listCollaborators(playlistId).catch(() => null)
+  if (collabData) {
+    collaborators.value = Array.isArray(collabData) ? collabData : []
+    isCollaborator.value = collaborators.value.some(
+      (c) => String(c.user_id) === String(auth.user?.id) && c.is_creator,
+    )
+  }
+})
+
+onUnmounted(() => {
+  collabHelper.teardown()
+  if (addTrackDebounce) clearTimeout(addTrackDebounce)
+  if (copyResetTimer) clearTimeout(copyResetTimer)
+})
 </script>
+
+<style scoped>
+.playlist-ambient {
+  background: radial-gradient(
+    ellipse 65% 42% at 75% 0%,
+    color-mix(in srgb, var(--accent, #10b981) 9%, transparent),
+    transparent 65%
+  );
+}
+
+.playlist-fallback {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent, #10b981) 14%, transparent),
+    color-mix(in srgb, var(--surface-3, #1a1c24) 90%, transparent)
+  );
+}
+
+:global(.detail-dialog-mask) {
+  background: rgba(5, 5, 7, 0.72) !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+:global(.detail-dialog) {
+  background: color-mix(in srgb, var(--surface-dialog, #141720) 94%, transparent) !important;
+  backdrop-filter: blur(24px) !important;
+  border: 1px solid var(--border-default, rgba(255, 255, 255, 0.1)) !important;
+  box-shadow: var(--shadow-dialog, 0 28px 80px rgba(0, 0, 0, 0.6)) !important;
+  color: var(--text-primary, rgba(255, 255, 255, 0.94)) !important;
+}
+
+:global(.detail-dialog .detail-dialog-header),
+:global(.detail-dialog .detail-dialog-footer) {
+  background: transparent !important;
+  border-color: var(--border-subtle, rgba(255, 255, 255, 0.06)) !important;
+}
+
+:global(.detail-dialog .detail-dialog-content) {
+  background: transparent !important;
+  -webkit-overflow-scrolling: touch;
+}
+</style>
