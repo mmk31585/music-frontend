@@ -1,21 +1,23 @@
 <template>
-  <div class="relative">
-    <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div class="layout-shell relative">
+    <a href="#main-content" class="skip-link">پرش به محتوای اصلی</a>
 
     <div
       v-if="!isOnline"
       role="alert"
-      class="fixed inset-s-0 inset-e-0 top-0 z-9999 flex items-center justify-center gap-2 bg-red-600/90 px-4 py-2 text-sm font-medium text-white"
+      class="fixed inset-s-0 inset-e-0 top-0 z-9999 flex items-center justify-center gap-2 bg-red-600/90 px-3 py-2 text-center text-xs font-medium text-white backdrop-blur-md sm:px-4 sm:text-sm"
       style="padding-top: max(0.5rem, env(safe-area-inset-top, 0.5rem))"
     >
-      <Wifi class="text-xs" aria-hidden="true" />
-      <span>You are offline. Some features may be unavailable.</span>
+      <Wifi class="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>ارتباط شما با اینترنت قطع شده است. برخی امکانات ممکن است در دسترس نباشند.</span>
     </div>
 
-    <div class="flex h-screen overflow-hidden" :dir="rtlDir">
-      <!-- <MusicSidebar /> -->
+    <div class="flex h-dvh overflow-hidden lg:gap-2.5 lg:p-2.5" :dir="rtlDir">
+      <MusicSidebar />
 
-      <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div
+        class="bento-center bg-surface-1/80 flex min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 lg:rounded-2xl lg:border lg:border-white/[0.06] lg:backdrop-blur-xl"
+      >
         <MusicAppHeader
           :page-title="pageTitle"
           :unread-count="unreadCount"
@@ -25,7 +27,7 @@
 
         <main
           id="main-content"
-          class="scroll-bar flex-1 overflow-y-auto scroll-smooth"
+          class="scroll-bar flex-1 overflow-y-auto motion-safe:scroll-smooth"
           :class="mainPadding"
         >
           <ErrorBoundary>
@@ -53,7 +55,10 @@
         :seed-id="radioSeedId"
         :seed-label="radioSeedLabel"
       />
-      <PlayerRegion />
+      <PlayerRegion
+        v-model:fullscreen-open="fullscreenOpen"
+        v-model:show-queue="showQueue"
+      />
       <MobileBottomNav />
     </div>
   </div>
@@ -61,12 +66,12 @@
 
 <script setup lang="ts">
 import { Wifi } from 'lucide-vue-next'
-import { computed, onMounted, provide, ref } from 'vue'
+import { computed, onMounted, onUnmounted, provide, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 import ErrorBoundary from '@/components/common/ErrorBoundary.vue'
 import { MobileBottomNav, MobileNavPanel, MusicAppHeader } from '@/components/layouts'
-import { PlayerRegion, RadioMode, SearchOverlay } from '@/components/music'
+import { MusicSidebar, PlayerRegion, RadioMode, SearchOverlay } from '@/components/music'
 import MusicRightPane from '@/components/music/layout/MusicRightPane.vue'
 import { useNotificationCount, useOnlineStatus, usePageMeta, useRTL } from '@/composables'
 import { usePlayerStore } from '@/stores'
@@ -97,17 +102,49 @@ const { unreadCount } = useNotificationCount()
 
 const barCollapsed = ref(localStorage.getItem('player-bar-collapsed') === 'true')
 
+function onPlayerbarCollapse(e: Event) {
+  barCollapsed.value = Boolean((e as CustomEvent).detail)
+}
+
 onMounted(() => {
-  const handler = (e: Event) => {
-    barCollapsed.value = (e as CustomEvent).detail
-  }
-  window.addEventListener('playerbar-collapse', handler)
+  window.addEventListener('playerbar-collapse', onPlayerbarCollapse)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('playerbar-collapse', onPlayerbarCollapse)
 })
 
 const mainPadding = computed(() => {
   if (playerStore.currentTrack) {
-    return barCollapsed.value ? 'pb-20 lg:pb-16' : 'pb-32 lg:pb-28'
+    return barCollapsed.value
+      ? 'pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] lg:pb-16'
+      : 'pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] lg:pb-28'
   }
-  return 'pb-24 lg:pb-0'
+  return 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:pb-0'
 })
 </script>
+
+<style scoped>
+.layout-shell {
+  background: var(--c-background, #050507);
+  color: var(--text-primary, var(--c-on-surface, rgba(255, 255, 255, 0.93)));
+}
+
+.bento-center {
+  background: color-mix(in srgb, var(--surface-1, var(--c-surface, #0e0f14)) 80%, transparent);
+}
+
+@media (min-width: 1024px) {
+  .bento-center {
+    border-color: var(--border-subtle, var(--c-border, rgba(255, 255, 255, 0.06)));
+    box-shadow: var(--shadow-card, 0 8px 32px rgba(0, 0, 0, 0.36));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: none !important;
+  }
+}
+</style>

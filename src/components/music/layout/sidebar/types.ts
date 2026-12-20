@@ -19,4 +19,11 @@ export interface NavSection {
   label: string
 }
 
-export type NavSectionId = 'ai' | 'community' | 'creator' | 'discover' | 'settings' | 'your-music'
+export type NavSectionId =
+  | 'ai'
+  | 'community'
+  | 'creator'
+  | 'discover'
+  | 'main'
+  | 'settings'
+  | 'your-music'

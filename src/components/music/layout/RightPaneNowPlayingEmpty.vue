@@ -4,8 +4,8 @@
       <Music :size="28" class="text-slate-500" />
     </div>
     <div>
-      <p class="text-sm font-bold text-slate-400">No track playing</p>
-      <p class="mt-1 text-xs text-slate-500">Select a track to start listening</p>
+      <p class="text-sm font-bold text-slate-400">آهنگی در حال پخش نیست</p>
+      <p class="mt-1 text-xs text-slate-500">یک آهنگ را برای شروع پخش انتخاب کنید</p>
     </div>
   </div>
 </template>

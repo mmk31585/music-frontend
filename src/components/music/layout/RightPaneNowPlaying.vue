@@ -38,9 +38,9 @@
           </div>
           <div
             v-if="isPlaying"
-            class="bg-primary absolute -right-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full shadow-lg"
+            class="bg-primary absolute -end-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full shadow-lg"
           >
-            <Music :size="10" class="text-black" />
+            <Music :size="10" aria-hidden="true" class="text-black" />
           </div>
         </div>
 
@@ -54,46 +54,47 @@
           <div class="mt-3 flex items-center gap-1">
             <button
               type="button"
-              aria-label="Like"
-              class="text-secondary hover:bg-surface-active hover:text-primary flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-150 active:scale-90"
+              :aria-label="liked ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'"
+              :aria-pressed="liked"
+              class="text-secondary hover:bg-surface-active hover:text-primary flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
               @click="$emit('toggle-like')"
             >
-              <Heart v-if="liked" :size="14" class="text-accent" fill="currentColor" />
-              <Heart v-else :size="14" />
+              <Heart v-if="liked" :size="14" aria-hidden="true" class="text-accent" fill="currentColor" />
+              <Heart v-else :size="14" aria-hidden="true" />
             </button>
             <button
               type="button"
-              aria-label="Fullscreen"
-              class="text-secondary hover:bg-surface-active hover:text-primary flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-150 active:scale-90"
+              aria-label="تمام‌صفحه"
+              class="text-secondary hover:bg-surface-active hover:text-primary flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
               @click="$emit('toggle-fullscreen')"
             >
-              <Maximize2 :size="14" />
+              <Maximize2 :size="14" aria-hidden="true" />
             </button>
           </div>
         </div>
       </div>
 
-      <div class="mt-5">
+      <div dir="ltr" class="mt-5">
         <div
           role="slider"
           tabindex="0"
           :aria-valuemin="0"
-          :aria-valuemax="1"
-          :aria-valuenow="progressPercent / 100"
-          aria-label="Seek"
-          class="group/progress relative min-h-0! h-2 cursor-pointer rounded-full transition-transform duration-150 hover:h-1.5"
+          :aria-valuemax="100"
+          :aria-valuenow="Math.round(progressPercent)"
+          :aria-valuetext="`${formatTime(currentTime)} از ${formatTime(duration)}`"
+          aria-label="جستجو در زمان آهنگ"
+          class="group/progress relative h-2 min-h-0! cursor-pointer rounded-full transition-transform duration-150 hover:scale-y-125 motion-reduce:transform-none motion-reduce:transition-none"
           :class="isPlaying ? 'bg-surface-active' : 'bg-surface-overlay'"
-          @click="onSeek"
-          @keydown.enter="onSeek"
-          @keydown.space.prevent="onSeek"
+          @click="onSeekClick"
+          @keydown="onSeekKeydown"
         >
           <div
             v-if="isPlaying && accentColor"
-            class="absolute inset-0 rounded-full  opacity-20 transition-opacity"
+            class="absolute inset-0 rounded-full opacity-20 transition-opacity motion-reduce:transition-none"
             :style="{ background: accentColor }"
           />
           <div
-            class="relative h-full  rounded-full transition-transform duration-100"
+            class="relative h-full rounded-full transition-transform duration-100 motion-reduce:transition-none"
             :style="{
               width: `${progressPercent}%`,
               background: accentColor || 'var(--color-primary)',
@@ -113,11 +114,12 @@
         </div>
       </div>
 
-      <div class="mt-4 flex items-center justify-center gap-2">
+      <div dir="ltr" class="mt-4 flex items-center justify-center gap-2">
         <button
           type="button"
-          aria-label="Shuffle"
-          class="flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-90"
+          :aria-label="shuffleMode !== 'off' ? 'غیرفعال کردن پخش تصادفی' : 'پخش تصادفی'"
+          :aria-pressed="shuffleMode !== 'off'"
+          class="flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
           :class="
             shuffleMode !== 'off'
               ? 'text-accent'
@@ -125,41 +127,42 @@
           "
           @click="$emit('toggle-shuffle')"
         >
-          <Shuffle :size="16" />
+          <Shuffle :size="16" aria-hidden="true" />
         </button>
         <button
           type="button"
-          aria-label="Previous track"
-          class="text-secondary hover:bg-surface-active hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 disabled:opacity-30"
+          aria-label="آهنگ قبلی"
+          class="text-secondary hover:bg-surface-active hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 disabled:opacity-30 motion-reduce:transform-none motion-reduce:transition-none"
           :disabled="!hasPrevious"
           @click="$emit('prev')"
         >
-          <SkipBack :size="16" />
+          <SkipBack :size="16" aria-hidden="true" />
         </button>
         <button
           type="button"
-          aria-label="Play or pause"
-          class="bg-primary hover:bg-primary/90 flex h-10 w-10 items-center justify-center rounded-full text-black shadow-lg transition-transform duration-150 active:scale-90 disabled:opacity-40"
+          :aria-label="isPlaying ? 'توقف' : 'پخش'"
+          class="bg-primary hover:bg-primary/90 flex h-10 w-10 items-center justify-center rounded-full text-black shadow-lg transition-transform duration-150 active:scale-90 disabled:opacity-40 motion-reduce:transform-none motion-reduce:transition-none"
           :disabled="!track"
           @click="$emit('toggle-play')"
         >
-          <Loader2 v-if="isLoading || isBuffering" :size="16" class="animate-spin" />
-          <Play v-else-if="!isPlaying" :size="16" class="ml-0.5" />
-          <Pause v-else :size="16" />
+          <Loader2 v-if="isLoading || isBuffering" :size="16" aria-hidden="true" class="animate-spin" />
+          <Play v-else-if="!isPlaying" :size="16" aria-hidden="true" class="ml-0.5" />
+          <Pause v-else :size="16" aria-hidden="true" />
         </button>
         <button
           type="button"
-          aria-label="Next track"
-          class="text-secondary hover:bg-surface-active hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 disabled:opacity-30"
+          aria-label="آهنگ بعدی"
+          class="text-secondary hover:bg-surface-active hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 disabled:opacity-30 motion-reduce:transform-none motion-reduce:transition-none"
           :disabled="!hasNext"
           @click="$emit('next')"
         >
-          <SkipForward :size="16" />
+          <SkipForward :size="16" aria-hidden="true" />
         </button>
         <button
           type="button"
-          aria-label="Repeat"
-          class="flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-90"
+          :aria-label="repeatLabel"
+          :aria-pressed="repeatMode !== 'off'"
+          class="flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
           :class="
             repeatMode !== 'off'
               ? 'text-accent'
@@ -167,7 +170,7 @@
           "
           @click="$emit('toggle-repeat')"
         >
-          <Repeat :size="16" />
+          <Repeat :size="16" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -188,10 +191,11 @@ import {
   SkipBack,
   SkipForward,
 } from 'lucide-vue-next'
+import { computed } from 'vue'
 
 import type { PlaybackTrack } from '@/services/api/player/types'
 
-defineProps<{
+const props = defineProps<{
   accentColor?: null | string
   albumCover?: null | string
   currentTime?: null | number
@@ -219,6 +223,12 @@ const emit = defineEmits<{
   'toggle-shuffle': []
 }>()
 
+const repeatLabel = computed(() => {
+  if (props.repeatMode === 'one') return 'تکرار یک آهنگ'
+  if (props.repeatMode === 'all') return 'تکرار همه'
+  return 'تکرار'
+})
+
 function formatTime(seconds?: null | number) {
   if (typeof seconds !== 'number' || !isFinite(seconds)) return '0:00'
   const m = Math.floor(seconds / 60)
@@ -226,13 +236,28 @@ function formatTime(seconds?: null | number) {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
-function onSeek(e: KeyboardEvent | MouseEvent) {
+function onSeekClick(e: MouseEvent) {
   const bar = e.currentTarget as HTMLElement
   const rect = bar.getBoundingClientRect()
-  const pct = Math.max(
-    0,
-    Math.min(100, (((e as MouseEvent).clientX - rect.left) / rect.width) * 100),
-  )
+  if (rect.width <= 0) return
+  const pct = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100))
   emit('seek', pct)
+}
+
+function onSeekKeydown(e: KeyboardEvent) {
+  const step = e.shiftKey ? 10 : 5
+  if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+    e.preventDefault()
+    emit('seek', Math.min(100, props.progressPercent + step))
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+    e.preventDefault()
+    emit('seek', Math.max(0, props.progressPercent - step))
+  } else if (e.key === 'Home') {
+    e.preventDefault()
+    emit('seek', 0)
+  } else if (e.key === 'End') {
+    e.preventDefault()
+    emit('seek', 100)
+  }
 }
 </script>

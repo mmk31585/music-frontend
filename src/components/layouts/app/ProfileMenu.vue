@@ -1,8 +1,9 @@
 <template>
   <div
+    dir="rtl"
     role="menu"
-    aria-label="User menu"
-    class="border-border-default bg-surface-800/95 absolute top-full z-50 mt-2.5 w-72 overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-md"
+    aria-label="منوی کاربری"
+    class="border-border-default bg-surface-800/95 absolute top-full z-50 mt-2.5 w-72 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-md"
     :class="isRTL ? 'left-0 origin-top-left' : 'right-0 origin-top-right'"
     @click.stop
   >
@@ -25,21 +26,21 @@
         <div class="flex items-center gap-1.5">
           <p class="text-primary truncate text-sm font-semibold">{{ displayName }}</p>
           <span
-            v-if="user?.role"
-            class="bg-accent-subtle text-accent shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase"
+            v-if="roleLabel"
+            class="bg-accent-subtle text-accent shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
           >
-            {{ user.role }}
+            {{ roleLabel }}
           </span>
         </div>
-        <p v-if="user?.email" class="text-muted mt-0.5 truncate text-xs">
+        <p v-if="user?.email" dir="ltr" class="text-muted mt-0.5 truncate text-start text-xs">
           {{ user.email }}
         </p>
       </div>
 
       <button
         type="button"
-        aria-label="Close menu"
-        class="text-tertiary hover:bg-surface-active hover:text-primary -mt-1 -mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors"
+        aria-label="بستن منو"
+        class="text-tertiary hover:bg-surface-active hover:text-primary -mt-1 -me-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors motion-reduce:transition-none"
         @click="$emit('close')"
       >
         <X aria-hidden="true" class="h-4 w-4" />
@@ -87,9 +88,9 @@
       >
         <LogOut
           aria-hidden="true"
-          class="h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+          class="h-4 w-4 shrink-0 rotate-180 transition-transform duration-150 group-hover:-translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
         />
-        <span>Sign out</span>
+        <span>خروج از حساب</span>
       </button>
     </div>
   </div>
@@ -98,11 +99,10 @@
 <script setup lang="ts">
 import { Bookmark, Heart, LogOut, Settings, Shield, User, X } from 'lucide-vue-next'
 import { type Component, computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
 
 import { useRTL } from '@/composables'
-import { wsClient } from '@/services/socket/client'
-import { usePlayerStore, useUserAuthStore } from '@/stores'
+import { useAuth } from '@/composables/auth/useAuth'
+import { useUserAuthStore } from '@/stores'
 
 import AppearancePanel from './AppearancePanel.vue'
 
@@ -120,6 +120,15 @@ interface UserProfile {
   role?: null | string
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'مدیر',
+  artist: 'هنرمند',
+  creator: 'هنرمند',
+  moderator: 'ناظر',
+  super_admin: 'مدیر کل',
+  user: 'کاربر',
+}
+
 const props = defineProps<{
   displayName: string
   initials: string
@@ -131,9 +140,8 @@ const emit = defineEmits<{
 }>()
 
 const { isRTL } = useRTL()
-const router = useRouter()
+const { logout } = useAuth()
 const authStore = useUserAuthStore()
-const playerStore = usePlayerStore()
 
 const avatarFailed = ref(false)
 
@@ -146,20 +154,26 @@ watch(
 
 const showAvatar = computed(() => Boolean(props.user?.avatarUrl && !avatarFailed.value))
 
+const roleLabel = computed(() => {
+  const role = props.user?.role
+  if (!role) return ''
+  return ROLE_LABELS[role.toLowerCase()] ?? role
+})
+
 const navItems = computed<NavItem[]>(() => {
   const items: NavItem[] = [
-    { icon: User, label: 'Profile', to: '/profile' },
-    { icon: Bookmark, label: 'Library', to: '/library' },
-    { icon: Heart, label: 'Favorites', to: '/liked-tracks' },
-    { icon: Settings, label: 'Settings', to: '/settings' },
+    { icon: User, label: 'پروفایل', to: '/profile' },
+    { icon: Bookmark, label: 'کتابخانه', to: '/library' },
+    { icon: Heart, label: 'علاقه‌مندی‌ها', to: '/liked-tracks' },
+    { icon: Settings, label: 'تنظیمات', to: '/settings' },
   ]
 
   if (authStore.isAdmin) {
     items.push({
-      badge: 'Admin',
+      badge: 'مدیر',
       icon: Shield,
       iconClass: 'text-warning',
-      label: 'Admin Panel',
+      label: 'پنل مدیریت',
       to: '/admin',
     })
   }
@@ -169,9 +183,6 @@ const navItems = computed<NavItem[]>(() => {
 
 function handleLogout() {
   emit('close')
-  authStore.logout()
-  wsClient.disconnect()
-  playerStore.$reset()
-  router.push('/')
+  void logout()
 }
 </script>

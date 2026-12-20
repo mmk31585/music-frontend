@@ -1,32 +1,40 @@
 <template>
   <aside
-    class="border-border-subtle bg-surface-raised/40 ease-out-expo z-30 hidden h-screen shrink-0 border-e transition-transform duration-300 xl:flex xl:flex-col"
+    class="right-pane border-border-subtle bg-surface-raised/40 z-30 hidden shrink-0 overflow-hidden backdrop-blur-xl xl:flex xl:h-full xl:flex-col xl:rounded-2xl xl:border xl:border-white/[0.06]"
     :class="collapsed ? 'w-14 items-center' : 'w-88'"
   >
     <div class="flex h-full flex-col overflow-hidden" :class="collapsed ? 'items-center' : ''">
       <div
-        class="flex shrink-0 items-center px-5 py-4"
-        :class="collapsed ? 'flex-col gap-4' : 'border-border-subtle w-full gap-3 border-b'"
+        class="right-pane-header flex shrink-0 items-center px-5 py-4"
+        :class="collapsed ? 'flex-col gap-4' : 'w-full gap-3 border-b'"
       >
         <button
           type="button"
-          class="hover:bg-surface-active flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-transform duration-150 active:scale-90"
-          :class="currentTrack ? 'bg-accent-subtle' : 'bg-surface-overlay'"
-          :title="collapsed ? 'Show now playing panel' : 'Hide now playing panel'"
+          class="right-pane-toggle flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+          :class="currentTrack ? 'right-pane-toggle--active' : ''"
+          :aria-expanded="!collapsed"
+          :aria-label="collapsed ? 'نمایش پنل پخش' : 'بستن پنل پخش'"
+          :title="collapsed ? 'نمایش پنل پخش' : 'بستن پنل پخش'"
           @click="toggleCollapsed"
         >
           <ChevronRight
             v-if="collapsed"
             :size="14"
-            :class="currentTrack ? 'text-accent' : 'text-tertiary'"
+            aria-hidden="true"
+            :class="[currentTrack ? 'text-accent' : 'text-tertiary', { 'rotate-180': !isRTL }]"
           />
-          <ChevronLeft v-else :size="14" :class="currentTrack ? 'text-accent' : 'text-tertiary'" />
+          <ChevronLeft
+            v-else
+            :size="14"
+            aria-hidden="true"
+            :class="[currentTrack ? 'text-accent' : 'text-tertiary', { 'rotate-180': !isRTL }]"
+          />
         </button>
         <template v-if="!collapsed">
-          <div class="bg-accent-subtle flex h-6 w-6 items-center justify-center rounded-lg">
-            <Music :size="12" class="text-accent" />
+          <div class="right-pane-badge flex h-6 w-6 items-center justify-center rounded-lg">
+            <Music :size="12" aria-hidden="true" class="text-accent" />
           </div>
-          <h2 class="text-secondary text-xs font-bold tracking-[0.2em] uppercase">Now Playing</h2>
+          <h2 class="text-secondary text-xs font-bold">در حال پخش</h2>
         </template>
         <template v-else>
           <div v-if="currentTrack" class="flex flex-col items-center gap-2">
@@ -86,11 +94,12 @@
           <div class="flex items-center justify-center pt-2">
             <button
               type="button"
-              class="text-tertiary hover:bg-surface-hover hover:text-primary flex items-center gap-2 rounded-xl px-4 py-2 text-[11px] font-bold transition-transform duration-150 active:scale-95"
+              class="right-pane-queue-btn flex items-center gap-2 rounded-xl px-4 py-2 text-[11px] font-bold"
               @click="$emit('toggle-queue-overlay')"
             >
-              <MoreHorizontal :size="12" />
-              <span>Show Queue &rarr;</span>
+              <MoreHorizontal :size="12" aria-hidden="true" />
+              <span>مشاهده صف</span>
+              <ChevronLeft :size="12" aria-hidden="true" :class="{ 'rotate-180': !isRTL }" />
             </button>
           </div>
 
@@ -108,6 +117,7 @@ import { computed, ref, watch } from 'vue'
 import type { RecommendationTrack } from '@/services/api/recommendation/types'
 
 import CoverImage from '@/components/common/CoverImage.vue'
+import { useRTL } from '@/composables'
 import { usePlayerControls, useTrackLike } from '@/composables/player'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { useRecommendationsApi } from '@/services/api/recommendation'
@@ -126,6 +136,7 @@ defineEmits<{
   'toggle-queue-overlay': []
 }>()
 
+const { isRTL } = useRTL()
 const playerStore = usePlayerStore()
 const pc = usePlayerControls()
 
@@ -179,7 +190,7 @@ watch(
         const result = await recsApi.getSimilar(track.id, { limit: 3 })
         const items = result?.items ?? []
         suggestions.value = items.map((item: RecommendationTrack) => ({
-          artistName: item.artist_name || 'Unknown',
+          artistName: item.artist_name || 'ناشناس',
           coverUrl: item.cover_url,
           durationSeconds: item.duration_seconds,
           id: item.id,
@@ -213,3 +224,62 @@ function playSuggestion(id: string) {
   playerStore.playTrackById(id)
 }
 </script>
+
+<style scoped>
+.right-pane {
+  background: color-mix(in srgb, var(--surface-sidebar, var(--c-surface, #0c0d12)) 74%, transparent);
+  border-color: var(--border-subtle, var(--c-border, rgba(255, 255, 255, 0.06)));
+  box-shadow: var(--shadow-card, 0 8px 32px rgba(0, 0, 0, 0.36));
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.right-pane-header {
+  border-bottom-color: var(--border-subtle, var(--c-border, rgba(255, 255, 255, 0.05)));
+}
+
+.right-pane-toggle {
+  background: var(--surface-2, var(--c-surface-container, #14151c));
+  transition:
+    background-color 160ms ease,
+    transform 150ms ease;
+}
+
+.right-pane-toggle:hover {
+  background: var(--surface-active, rgba(255, 255, 255, 0.09));
+}
+
+.right-pane-toggle:active {
+  transform: scale(0.92);
+}
+
+.right-pane-toggle--active,
+.right-pane-badge {
+  background: var(--accent-subtle, color-mix(in srgb, var(--c-primary, #10b981) 14%, transparent));
+}
+
+.right-pane-queue-btn {
+  color: var(--text-tertiary, var(--c-text-muted, rgba(255, 255, 255, 0.5)));
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 150ms ease;
+}
+
+.right-pane-queue-btn:hover {
+  background: var(--surface-hover, rgba(255, 255, 255, 0.05));
+  color: var(--text-primary, var(--c-on-surface, rgba(255, 255, 255, 0.94)));
+}
+
+.right-pane-queue-btn:active {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .right-pane,
+  .right-pane-toggle,
+  .right-pane-queue-btn {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+</style>

@@ -64,17 +64,16 @@
 
     <!-- ── Player Components ── -->
     <NowPlayingBar
-      @toggle-fullscreen="fullscreenOpen = !fullscreenOpen"
+      @toggle-fullscreen="onToggleFullscreen"
       @toggle-queue="showQueue = !showQueue"
       @toggle-lyrics="onToggleLyrics"
       @toggle-mobile-sheet="mobileSheetOpen = !mobileSheetOpen"
+      @navigate-artist="onNavigateArtist"
     />
     <FullscreenPlayer
-      v-if="!ffEnabled"
       v-model:visible="fullscreenOpen"
       :initial-tab="playerInitialTab"
     />
-    <ExpandedPlayer v-else v-model:visible="fullscreenOpen" />
     <QueuePanel v-model:visible="showQueue" />
     <MobileBottomSheet v-model:visible="mobileSheetOpen" @open-fullscreen="fullscreenOpen = true" />
     <KeyboardShortcuts v-model:visible="showShortcuts" />
@@ -84,11 +83,11 @@
 <script setup lang="ts">
 import { Wifi } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import { AdminSidebar, AdminTopbar } from '@/components/admin'
 import ErrorBoundary from '@/components/common/ErrorBoundary.vue'
 import {
-  ExpandedPlayer,
   FullscreenPlayer,
   KeyboardShortcuts,
   MobileBottomSheet,
@@ -96,9 +95,10 @@ import {
   QueuePanel,
 } from '@/components/music'
 import { useOnlineStatus, useRTL } from '@/composables'
-import { useFeatureFlagsStore, usePlayerStore } from '@/stores'
+import { usePlayerStore } from '@/stores'
 
 const { dir } = useRTL()
+const router = useRouter()
   const { isOnline } = useOnlineStatus()
   const sidebarCollapsed = ref(false)
   const mobileOpen = ref(false)
@@ -109,8 +109,6 @@ const { dir } = useRTL()
   const playerInitialTab = ref<'lyrics' | 'now-playing' | 'queue'>('now-playing')
 
   const playerStore = usePlayerStore()
-  const ff = useFeatureFlagsStore()
-  const ffEnabled = computed(() => ff.isEnabled('redesignedPlayer'))
 
   onMounted(() => {
     // Keyboard shortcuts
@@ -133,6 +131,18 @@ const { dir } = useRTL()
     }
     return 'pb-0'
   })
+
+  function onNavigateArtist(artistId: string) {
+    if (!artistId) return
+    void router.push(`/artist/${artistId}`)
+  }
+
+  function onToggleFullscreen() {
+    if (!fullscreenOpen.value) {
+      playerInitialTab.value = 'now-playing'
+    }
+    fullscreenOpen.value = !fullscreenOpen.value
+  }
 
   function onToggleLyrics() {
     playerInitialTab.value = 'lyrics'
