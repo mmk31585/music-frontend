@@ -1,29 +1,40 @@
 <template>
-  <div class="mb-5 flex items-end justify-between gap-4">
-    <div>
-      <p v-if="eyebrow" class="text-[10px] font-bold tracking-[0.3em] text-white/30 uppercase">
-        {{ eyebrow }}
-      </p>
-      <h2 class="mt-1 text-xl font-bold text-white md:text-2xl" style="letter-spacing: -0.02em">
-        {{ title }}
-      </h2>
-      <p v-if="subtitle" class="mt-1 text-sm text-white/50">
+  <div class="mb-4 flex items-end justify-between gap-2 sm:gap-4 md:mb-5">
+    <div class="min-w-0 flex-1">
+      <div v-if="eyebrow" class="mb-1 flex items-center gap-2">
+        <slot name="leading" />
+        <p class="section-eyebrow text-[11px] font-semibold tracking-wide">
+          {{ eyebrow }}
+        </p>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <slot v-if="!eyebrow" name="leading" />
+        <h2 class="section-title truncate text-lg font-extrabold tracking-tight md:text-2xl">
+          {{ title }}
+        </h2>
+      </div>
+      <p v-if="subtitle" class="section-subtitle mt-0.5 truncate text-xs md:text-sm">
         {{ subtitle }}
       </p>
     </div>
-    <RouterLink
-      v-if="seeAllRoute"
-      :to="seeAllRoute"
-      class="shrink-0 text-xs font-medium whitespace-nowrap text-white/30 transition hover:text-white"
-    >
-      {{ seeAllLabel || 'See all' }}
-      <ChevronLeft aria-hidden="true" class="ml-0.5 text-[10px]" />
-    </RouterLink>
+
+    <div class="flex shrink-0 items-center gap-2">
+      <slot name="actions" />
+      <RouterLink
+        v-if="seeAllRoute"
+        :to="seeAllRoute"
+        class="section-link inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-0"
+      >
+        <span>{{ seeAllLabel || $t('home.see_all') }}</span>
+        <ChevronLeft aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+      </RouterLink>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ChevronLeft } from 'lucide-vue-next'
+
 defineProps<{
   eyebrow?: string
   seeAllLabel?: string
@@ -32,3 +43,38 @@ defineProps<{
   title: string
 }>()
 </script>
+
+<style scoped>
+.section-eyebrow {
+  color: var(--c-primary, var(--accent, #10b981));
+}
+
+.section-title {
+  color: var(--c-on-surface, var(--text-primary, rgba(255, 255, 255, 0.94)));
+  letter-spacing: -0.02em;
+}
+
+.section-subtitle {
+  color: var(--c-text-muted, var(--text-secondary, rgba(255, 255, 255, 0.6)));
+}
+
+.section-link {
+  color: var(--c-text-muted, var(--text-secondary, rgba(255, 255, 255, 0.6)));
+  background: transparent;
+}
+
+.section-link:hover {
+  color: var(--c-on-surface, var(--text-primary, rgba(255, 255, 255, 0.94)));
+  background: color-mix(in srgb, var(--c-surface, var(--surface-2, #14151c)) 80%, transparent);
+}
+
+.section-link:focus-visible {
+  outline-color: var(--c-primary, var(--accent, #10b981));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-link {
+    transition: none;
+  }
+}
+</style>

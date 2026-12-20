@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import { useTracksApi } from '@/services/api/catalog/tracks'
-import { TrackSchema } from '@/services/api/catalog/tracks/types'
+import { type HomeSectionItem, normalizeTrackCard } from '@/services/api/home/types'
 
 export const GUEST_HISTORY_VERSION = 1
 export const GUEST_HISTORY_MAX = 50
@@ -114,37 +114,41 @@ export const useGuestHistoryStore = defineStore('guest-history', () => {
    * Resolve guest history track IDs to Track cards via POST /tracks/lookup.
    * Drops unavailable or invalid items. Returns cards sorted by last_played_at.
    */
-  async function resolveToCards(): Promise<InstanceType<typeof TrackSchema>[]> {
-    const ids = sortedIds.value
+  async function resolveToCards(): Promise<HomeSectionItem[]> {
+    const ids = sortedIds.value.slice(0, 50)
     if (ids.length === 0) return []
 
     const api = useTracksApi()
-    let response: { not_found: string[]; tracks: InstanceType<typeof TrackSchema>[]; }
+    let results: Array<{
+      card?: null | Record<string, unknown>
+      id: string
+      reason?: null | string
+      status: 'not_found' | 'ok' | 'unavailable'
+    }>
     try {
-      response = await api.lookupTracks({ track_ids: ids })
+      const response = await api.lookupTracks({ ids })
+      results = response.results ?? []
     } catch {
       return []
     }
 
-    // Drop not_found and validate each track against schema
-    const notFound = new Set(response.not_found)
-    const validCards: InstanceType<typeof TrackSchema>[] = []
-
-    for (const track of response.tracks) {
-      if (notFound.has(track.id)) continue
-      const parsed = TrackSchema.safeParse(track)
-      if (!parsed.success) {
-        console.warn('[guest-history] Dropping invalid track card:', track.id, parsed.error.message)
-        continue
-      }
-      validCards.push(parsed.data)
+    // Keep only ok results with card payload and normalize to HomeSectionItem
+    const validCards: HomeSectionItem[] = []
+    for (const entry of results) {
+      if (entry.status !== 'ok' || !entry.card) continue
+      const card = normalizeTrackCard(
+        entry.card as Parameters<typeof normalizeTrackCard>[0],
+        { assumePlayable: true, sourceSection: 'recently_played' },
+      )
+      if (!card.id || !card.title) continue
+      validCards.push(card)
     }
 
     // Sort by last_played_at (newest first)
     const playedAtMap = new Map(entries.value.map((e) => [e.track_id, e.last_played_at]))
     validCards.sort((a, b) => {
-      const atA = playedAtMap.get(a.id as string) ?? 0
-      const atB = playedAtMap.get(b.id as string) ?? 0
+      const atA = playedAtMap.get(String(a.id)) ?? 0
+      const atB = playedAtMap.get(String(b.id)) ?? 0
       return atB - atA
     })
 

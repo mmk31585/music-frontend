@@ -1,6 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
+import type { HomeSectionItem } from '@/services/api/home/types'
+import type { HomeFeedSection } from '@/services/api/recommendation'
+
 export const HOME_CACHE_TTL = 5 * 60 * 1000 // 5 minutes
 export const STALE_THRESHOLD = 2 * 60 * 1000 // 2 minutes
 
@@ -74,37 +77,67 @@ export const useHomeStore = defineStore('home', () => {
   const sections = ref<Map<string, HomeSectionData>>(new Map())
   const identity = ref<'guest' | 'user'>('guest')
   const isOnline = ref(true)
+  const featuredKind = ref<'featured' | 'starter_picks'>('featured')
 
-  // Load persisted cache on init
-  const persisted = loadCache()
+  const isLoading = ref(false)
+  const hasError = ref(false)
 
-  function getCacheForIdentity(): HomeCache {
-    return identity.value === 'guest' ? persisted.guest : persisted.user
-  }
+  const personalizedSections = ref<HomeFeedSection[]>([])
+  const personalizedLoading = ref(false)
+  const personalizedError = ref<null | string>(null)
+  const personalizedFetched = ref(false)
+  const personalizedLastFetched = ref<null | number>(null)
 
   function persistCache(): void {
     const cache = loadCache()
-    cache[identity.value] = Object.fromEntries(sections.value.entries()) as HomeCache
+    const nextIdentityCache: HomeCache = {}
+    for (const [key, data] of sections.value.entries()) {
+      if (
+        (data.state === 'success' || data.state === 'stale') &&
+        data.items.length > 0 &&
+        data.lastFetched != null
+      ) {
+        nextIdentityCache[key] = {
+          cursor: data.cursor,
+          hasMore: data.hasMore,
+          items: data.items,
+          lastFetched: data.lastFetched,
+        }
+      }
+    }
+    cache[identity.value] = nextIdentityCache
     saveCache(cache)
   }
 
+  function resetPersonalized(): void {
+    personalizedSections.value = []
+    personalizedLoading.value = false
+    personalizedError.value = null
+    personalizedFetched.value = false
+    personalizedLastFetched.value = null
+  }
+
   function setIdentity(id: 'guest' | 'user'): void {
-    // Wipe personal cache when switching between guest and user identities.
-    // First assignment (null -> guest/user) does not wipe since there's nothing cached yet.
-    if (identity.value !== id) {
-      wipePersonalCache()
+    if (identity.value === id) {
+      return
     }
+    // Wipe personal cache when switching between guest and user identities.
+    wipePersonalCache()
+    resetPersonalized()
+    featuredKind.value = 'featured'
     identity.value = id
+
     // Load sections for the new identity from persisted cache
-    const cache = getCacheForIdentity()
+    const cache = loadCache()[id]
     for (const [key, data] of Object.entries(cache)) {
+      if (!data || !Array.isArray(data.items) || data.items.length === 0) continue
       sections.value.set(key, {
-        cursor: data.cursor,
+        cursor: data.cursor ?? null,
         error: null,
-        hasMore: data.hasMore,
+        hasMore: Boolean(data.hasMore),
         isRefreshing: false,
         items: data.items,
-        lastFetched: data.lastFetched,
+        lastFetched: data.lastFetched ?? null,
         sectionId: key,
         state: 'success',
       })
@@ -112,12 +145,7 @@ export const useHomeStore = defineStore('home', () => {
   }
 
   function wipePersonalCache(): void {
-    const keysToDelete: string[] = []
-    for (const [key] of sections.value) {
-      keysToDelete.push(key)
-    }
-    keysToDelete.forEach((key) => sections.value.delete(key))
-    // Clear persisted cache for current identity
+    sections.value.clear()
     const cache = loadCache()
     cache[identity.value] = {}
     saveCache(cache)
@@ -133,6 +161,10 @@ export const useHomeStore = defineStore('home', () => {
   ): void {
     const existing = sections.value.get(sectionId)
     sections.value.set(sectionId, {
+      cursor: null,
+      error: null,
+      hasMore: false,
+      isRefreshing: false,
       ...existing,
       ...data,
       items: data.items ?? existing?.items ?? [],
@@ -145,39 +177,58 @@ export const useHomeStore = defineStore('home', () => {
   function setSectionError(sectionId: string, error: string): void {
     const existing = sections.value.get(sectionId)
     sections.value.set(sectionId, {
-      ...existing,
+      cursor: existing?.cursor ?? null,
       error,
+      hasMore: existing?.hasMore ?? false,
+      isRefreshing: false,
       items: existing?.items ?? [],
       lastFetched: existing?.lastFetched ?? null,
       sectionId,
       state: 'error',
-    } as HomeSectionData)
+    })
     persistCache()
+  }
+
+  function setSectionUnavailable(sectionId: string, error: null | string = null): void {
+    const existing = sections.value.get(sectionId)
+    sections.value.set(sectionId, {
+      cursor: null,
+      error,
+      hasMore: false,
+      isRefreshing: false,
+      items: existing?.items ?? [],
+      lastFetched: Date.now(),
+      sectionId,
+      state: 'unavailable',
+    })
   }
 
   function setSectionLoading(sectionId: string): void {
     const existing = sections.value.get(sectionId)
+    const hasExistingItems = Boolean(existing && existing.items.length > 0 && existing.state === 'success')
     sections.value.set(sectionId, {
-      ...existing,
-      isRefreshing: existing?.state === 'success',
+      cursor: existing?.cursor ?? null,
+      error: null,
+      hasMore: existing?.hasMore ?? false,
+      isRefreshing: hasExistingItems,
       items: existing?.items ?? [],
       lastFetched: existing?.lastFetched ?? null,
       sectionId,
-      state: existing?.state === 'success' ? 'refreshing' : 'loading',
-    } as HomeSectionData)
-    persistCache()
+      state: hasExistingItems ? 'refreshing' : 'loading',
+    })
   }
 
   function setSectionEmpty(sectionId: string): void {
-    const existing = sections.value.get(sectionId)
     sections.value.set(sectionId, {
-      ...existing,
+      cursor: null,
       error: null,
+      hasMore: false,
+      isRefreshing: false,
       items: [],
       lastFetched: Date.now(),
       sectionId,
       state: 'empty',
-    } as HomeSectionData)
+    })
     persistCache()
   }
 
@@ -196,8 +247,27 @@ export const useHomeStore = defineStore('home', () => {
       lastFetched: Date.now(),
       sectionId,
       state: items.length > 0 ? 'success' : 'empty',
-    } as HomeSectionData)
+    })
     persistCache()
+  }
+
+  function setFeaturedKind(kind: 'featured' | 'starter_picks'): void {
+    featuredKind.value = kind
+  }
+
+  function setPersonalizedState(payload: {
+    error?: null | string
+    fetched?: boolean
+    loading?: boolean
+    sections?: HomeFeedSection[]
+  }): void {
+    if (payload.sections !== undefined) {
+      personalizedSections.value = payload.sections
+      personalizedLastFetched.value = Date.now()
+    }
+    if (payload.loading !== undefined) personalizedLoading.value = payload.loading
+    if (payload.error !== undefined) personalizedError.value = payload.error
+    if (payload.fetched !== undefined) personalizedFetched.value = payload.fetched
   }
 
   function markStale(sectionId: string): void {
@@ -223,6 +293,11 @@ export const useHomeStore = defineStore('home', () => {
     return Date.now() - section.lastFetched > HOME_CACHE_TTL
   }
 
+  function isPersonalizedExpired(): boolean {
+    if (!personalizedLastFetched.value) return true
+    return Date.now() - personalizedLastFetched.value > HOME_CACHE_TTL
+  }
+
   function clearSection(sectionId: string): void {
     sections.value.delete(sectionId)
     persistCache()
@@ -230,6 +305,7 @@ export const useHomeStore = defineStore('home', () => {
 
   function clearAll(): void {
     sections.value.clear()
+    resetPersonalized()
     persistCache()
   }
 
@@ -240,19 +316,32 @@ export const useHomeStore = defineStore('home', () => {
     allSections,
     clearAll,
     clearSection,
+    featuredKind,
     getSection,
+    hasError,
     identity,
+    isLoading,
     isOnline,
+    isPersonalizedExpired,
     isSectionExpired,
     isSectionStale,
     markStale,
+    personalizedError,
+    personalizedFetched,
+    personalizedLastFetched,
+    personalizedLoading,
+    personalizedSections,
+    resetPersonalized,
     sectionCount,
+    setFeaturedKind,
     setIdentity,
+    setPersonalizedState,
     setSection,
     setSectionEmpty,
     setSectionError,
     setSectionLoading,
     setSectionSuccess,
+    setSectionUnavailable,
     wipePersonalCache,
   }
 })

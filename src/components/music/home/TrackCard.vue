@@ -1,120 +1,246 @@
 <template>
   <article
-    class="group relative flex flex-col shrink-0 w-44 space-y-2.5"
-    :style="{ transitionDelay: `${delay}ms` }"
+    class="track-card group relative flex w-full min-w-0 flex-col rounded-2xl p-2.5 transition-all duration-300"
+    :class="{ 'is-playing': isPlaying, 'is-unavailable': unavailable }"
+    :style="cardStyle"
   >
-    <!-- Cover container -->
-    <div
-      class="relative aspect-square overflow-hidden rounded-xl ring-1 ring-transparent transition-all duration-200 hover:ring-accent/40 hover:-translate-y-1 hover:shadow-lg"
+    <!-- Interactive cover trigger -->
+    <button
+      type="button"
+      class="cover-trigger relative aspect-square w-full overflow-hidden rounded-xl text-start focus-visible:outline-2 focus-visible:outline-offset-2"
+      :class="unavailable ? 'cursor-not-allowed' : 'cursor-pointer'"
+      :disabled="unavailable"
+      :aria-label="ariaLabel"
+      @click="onPlayClick"
     >
-      <CoverImage
+      <img
+        v-if="coverSrc && !imageFailed"
         :src="coverSrc"
         :alt="altText"
-        :width="null"
-        :height="null"
-        class="h-full w-full object-cover"
-        lazy
+        class="cover-img h-full w-full object-cover transition-transform duration-500"
+        loading="lazy"
+        decoding="async"
         @error="onImgError"
       />
-
-      <!-- Play overlay -->
+      <!-- Graceful vinyl-inspired fallback -->
       <div
-        v-if="!unavailable"
-        class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+        v-else
+        class="cover-fallback flex h-full w-full items-center justify-center"
+        aria-hidden="true"
       >
-        <button
-          type="button"
-          class="w-10 h-10 rounded-full bg-accent text-black flex items-center justify-center transform group-hover:scale-110 transition-transform"
-          @click.stop="onPlayClick"
-          :aria-label="$t('player.play')"
-        >
-          <Play class="w-5 h-5 text-black" />
-        </button>
+        <div class="cover-fallback-ring flex h-16 w-16 items-center justify-center rounded-full">
+          <Music2 class="h-6 w-6 opacity-75" />
+        </div>
       </div>
 
-      <!-- Unavailable badge -->
-      <div v-if="unavailable" class="absolute inset-0 bg-black/60 flex items-center justify-center">
-        <span class="text-xs text-white/70 bg-red-500/60 px-2 py-1 rounded">
+      <!-- Subtle bottom gradient scrim on hover / playing -->
+      <div
+        v-if="!unavailable"
+        class="cover-scrim pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100"
+        :class="{ 'opacity-100': isPlaying }"
+        aria-hidden="true"
+      />
+
+      <!-- Top start badge (Featured / New / Starter Pick) -->
+      <span
+        v-if="badge && !unavailable"
+        class="card-badge absolute top-2 start-2 z-10 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-sm backdrop-blur-md"
+      >
+        {{ badge }}
+      </span>
+
+      <!-- Optional rank indicator (Popular shelf) -->
+      <span
+        v-if="rank && !badge && !unavailable"
+        class="rank-badge absolute top-2 start-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold tabular-nums backdrop-blur-md"
+      >
+        {{ rank }}
+      </span>
+
+      <!-- Duration pill -->
+      <span
+        v-if="formattedDuration && !unavailable"
+        class="duration-pill absolute start-2 bottom-2 z-10 rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums backdrop-blur-md"
+      >
+        {{ formattedDuration }}
+      </span>
+
+      <!-- Floating Play / Pause pill -->
+      <span
+        v-if="!unavailable"
+        class="play-fab absolute end-2.5 bottom-2.5 z-10 flex h-10 w-10 items-center justify-center rounded-full shadow-xl transition-all duration-300"
+        :class="
+          isPlaying
+            ? 'translate-y-0 scale-100 opacity-100'
+            : 'translate-y-2 scale-90 opacity-0 group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:scale-100 group-focus-within:opacity-100'
+        "
+        aria-hidden="true"
+      >
+        <Pause v-if="isPlaying && isAudioPlaying" class="h-4 w-4 fill-current" />
+        <Play v-else class="h-4 w-4 translate-x-[1px] fill-current" />
+      </span>
+
+      <!-- Playing equalizer overlay on mobile/corner when active -->
+      <div
+        v-if="isPlaying"
+        class="eq-badge absolute top-2 end-2 z-10 flex h-5 items-end gap-0.5 rounded-full px-1.5 py-1 backdrop-blur-md"
+        aria-hidden="true"
+      >
+        <span class="animate-eq eq-bar-el h-1.5 w-0.5 rounded-full" style="animation-delay: 0ms" />
+        <span class="animate-eq eq-bar-el h-3 w-0.5 rounded-full" style="animation-delay: 140ms" />
+        <span class="animate-eq eq-bar-el h-2 w-0.5 rounded-full" style="animation-delay: 280ms" />
+      </div>
+
+      <!-- Unavailable overlay -->
+      <div
+        v-if="unavailable"
+        class="absolute inset-0 z-10 flex items-center justify-center bg-black/65 p-2 text-center backdrop-blur-[2px]"
+      >
+        <span class="rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/85">
           {{ $t('home.unavailable_track') }}
         </span>
       </div>
+    </button>
 
-      <!-- Playing indicator -->
-      <div v-if="isPlaying" class="absolute right-2 bottom-2 flex h-5 items-end gap-0.5 rounded-full px-1.5 py-1 bg-black/60">
-        <span class="bg-accent h-1.5 w-0.5 rounded-full animate-eq" style="animation-delay: 0ms" />
-        <span class="bg-accent h-2.5 w-0.5 rounded-full animate-eq" style="animation-delay: 150ms" />
-        <span class="bg-accent h-2 w-0.5 rounded-full animate-eq" style="animation-delay: 300ms" />
+    <!-- Track metadata -->
+    <div class="mt-2.5 flex min-w-0 flex-1 flex-col gap-0.5 px-0.5">
+      <button
+        type="button"
+        class="track-title truncate text-start text-sm leading-snug font-semibold transition-colors"
+        :class="[
+          isPlaying ? 'is-active-title' : '',
+          unavailable ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
+        ]"
+        :disabled="unavailable"
+        dir="auto"
+        :title="displayTitle"
+        @click="onPlayClick"
+      >
+        {{ displayTitle }}
+      </button>
+
+      <div class="flex min-w-0 items-center gap-1.5">
+        <span
+          v-if="item.explicit"
+          class="explicit-chip inline-flex h-4 shrink-0 items-center justify-center rounded px-1 text-[9px] font-bold uppercase"
+          aria-label="Explicit"
+        >
+          E
+        </span>
+        <p
+          class="track-artist min-w-0 flex-1 truncate text-xs"
+          dir="auto"
+          :title="displayArtist"
+        >
+          {{ displayArtist }}
+        </p>
       </div>
-
-      <!-- Badge -->
-      <div v-if="badge" class="absolute top-2 start-2 z-10 bg-accent/90 rounded-full px-2 py-0.5 text-[10px] font-bold text-black">
-        {{ badge }}
-      </div>
-    </div>
-
-    <!-- Track info -->
-    <div class="space-y-1">
-      <h3 class="text-primary font-semibold text-sm leading-tight truncate dir-auto" :title="item.title || ''">
-        {{ item.title || item.track_title || $t('common.no_title') }}
-      </h3>
-      <p class="text-secondary text-xs truncate dir-auto" :title="item.artist_name || ''">
-        {{ item.artist_name || '' }}
-      </p>
     </div>
   </article>
 </template>
 
 <script setup lang="ts">
-import { Play } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { Music2, Pause, Play } from 'lucide-vue-next'
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
-import CoverImage from '@/components/common/CoverImage.vue'
+import { formatDuration } from '@/composables/home/useHome'
 
-interface Props {
-  badge?: string
-  delay?: number
-  isPlaying?: boolean
-  item: {
-    [key: string]: unknown
-    artist_name?: null | string
-    cover_url?: null | string
-    coverUrl?: null | string
-    duration_seconds?: null | number
-    id: number | string
-    title?: null | string
-    track_title?: null | string
-  }
-  unavailable?: boolean
+interface CardTrackItem {
+  [key: string]: unknown
+  album_title?: null | string
+  artist_name?: null | string
+  cover_large?: null | string
+  cover_medium?: null | string
+  cover_small?: null | string
+  cover_url?: null | string
+  coverUrl?: null | string
+  duration_ms?: null | number
+  duration_seconds?: null | number
+  explicit?: boolean
+  id: number | string
+  title?: null | string
+  track_title?: null | string
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  delay: 0,
-  isPlaying: false,
-  unavailable: false,
-})
+const props = withDefaults(
+  defineProps<{
+    badge?: string
+    delay?: number
+    isAudioPlaying?: boolean
+    isPlaying?: boolean
+    item: CardTrackItem
+    rank?: number
+    unavailable?: boolean
+  }>(),
+  {
+    badge: undefined,
+    delay: 0,
+    isAudioPlaying: true,
+    isPlaying: false,
+    rank: undefined,
+    unavailable: false,
+  },
+)
 
 const emit = defineEmits<{
-  open: [item: Props['item']]
-  play: [item: Props['item']]
+  open: [item: CardTrackItem]
+  play: [item: CardTrackItem]
 }>()
+
+const { t } = useI18n()
+const imageFailed = ref(false)
 
 const coverSrc = computed(() => {
   const item = props.item
   if (!item) return undefined
-  return (item.cover_url ?? item.coverUrl) as string | undefined
+  const src =
+    item.cover_url ?? item.coverUrl ?? item.cover_medium ?? item.cover_large ?? item.cover_small
+  return typeof src === 'string' && src.trim().length > 0 ? src : undefined
+})
+
+watch(coverSrc, () => {
+  imageFailed.value = false
+})
+
+const displayTitle = computed(() => {
+  return String(props.item.title || props.item.track_title || t('common.no_title'))
+})
+
+const displayArtist = computed(() => {
+  return String(props.item.artist_name || props.item.album_title || t('common.unknown_artist'))
+})
+
+const formattedDuration = computed(() => {
+  if (props.item.duration_seconds && props.item.duration_seconds > 0) {
+    return formatDuration(props.item.duration_seconds)
+  }
+  if (props.item.duration_ms && props.item.duration_ms > 0) {
+    return formatDuration(props.item.duration_ms / 1000)
+  }
+  return ''
 })
 
 const altText = computed(() => {
-  const title = props.item.title || props.item.track_title || ''
-  const artist = props.item.artist_name || ''
-  return artist ? `${title} - ${artist}` : title
+  return props.item.artist_name ? `${displayTitle.value} - ${displayArtist.value}` : displayTitle.value
 })
 
-function onImgError(event: Event) {
-  const target = event.target as HTMLImageElement
-  target.src =
-    'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22 viewBox=%220 0 200 200%22%3E%3Crect width=%22200%22 height=%22200%22 fill=%22%231a1a1a%22/%3E%3Ccircle cx=%22100%22 cy=%22100%22 r=%2260%22 fill=%22%232a2a2a%22/%3E%3Ctext x=%22100%22 y=%22105%22 text-anchor=%22middle%22 fill=%22%23666%22 font-size=%2214%22 font-family=%22sans-serif%22%3ENo Cover%3C/text%3E%3C/svg%3E'
-  target.onerror = null
+const ariaLabel = computed(() => {
+  if (props.unavailable) return t('home.unavailable_track')
+  return props.isPlaying && props.isAudioPlaying
+    ? t('home.pause_track', { title: displayTitle.value })
+    : t('home.play_track', { title: displayTitle.value })
+})
+
+const cardStyle = computed(() => {
+  const cappedDelay = Math.min(Math.max(props.delay, 0), 480)
+  return {
+    animationDelay: `${cappedDelay}ms`,
+  }
+})
+
+function onImgError() {
+  imageFailed.value = true
 }
 
 function onPlayClick() {
@@ -124,19 +250,162 @@ function onPlayClick() {
 </script>
 
 <style scoped>
+.track-card {
+  background: color-mix(in srgb, var(--c-surface, var(--surface-1, #0e0f14)) 78%, transparent);
+  border: 1px solid var(--c-border, var(--border-subtle, rgba(255, 255, 255, 0.05)));
+  box-shadow: var(--shadow-card, 0 2px 10px rgba(0, 0, 0, 0.16));
+  animation: card-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.track-card:hover:not(.is-unavailable) {
+  background: color-mix(in srgb, var(--c-surface-container, var(--surface-2, #14151c)) 92%, transparent);
+  border-color: color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 32%, var(--c-border, rgba(255, 255, 255, 0.1)));
+  box-shadow: var(--shadow-elevated, 0 12px 32px rgba(0, 0, 0, 0.34));
+  transform: translateY(-2px);
+}
+
+.track-card.is-playing {
+  border-color: color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 48%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--c-primary, var(--accent, #10b981)) 8%,
+    var(--c-surface, var(--surface-1, #0e0f14))
+  );
+}
+
+.cover-trigger {
+  background: var(--c-surface-container, var(--surface-2, #14151c));
+}
+
+.cover-trigger:focus-visible {
+  outline-color: var(--c-primary, var(--accent, #10b981));
+}
+
+.track-card:hover:not(.is-unavailable) .cover-img {
+  transform: scale(1.06);
+}
+
+.cover-fallback {
+  background: radial-gradient(
+    circle at 30% 25%,
+    color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 20%, var(--surface-2, #14151c)),
+    var(--c-surface-container, var(--surface-2, #14151c)) 70%
+  );
+  color: var(--c-primary, var(--accent, #10b981));
+}
+
+.cover-fallback-ring {
+  border: 1px solid color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 28%, transparent);
+  background: color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 10%, transparent);
+}
+
+.cover-scrim {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.04) 35%, rgba(0, 0, 0, 0.64) 100%);
+}
+
+.card-badge {
+  background: color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 92%, #000 0%);
+  color: var(--accent-text, #050608);
+}
+
+.rank-badge {
+  background: rgba(8, 9, 12, 0.72);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.duration-pill {
+  background: rgba(8, 9, 12, 0.72);
+  color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.play-fab {
+  background: var(--c-primary, var(--accent, #10b981));
+  color: var(--accent-text, #050608);
+  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.play-fab:hover {
+  background: var(--accent-hover, var(--c-primary, #34d399));
+}
+
+.eq-badge {
+  background: rgba(8, 9, 12, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.eq-bar-el {
+  background: var(--c-primary, var(--accent, #10b981));
+}
+
+.track-title {
+  color: var(--c-on-surface, var(--text-primary, rgba(255, 255, 255, 0.94)));
+}
+
+.track-title:hover:not(:disabled),
+.track-title.is-active-title {
+  color: var(--c-primary, var(--accent, #10b981));
+}
+
+.track-artist {
+  color: var(--c-text-muted, var(--text-secondary, rgba(255, 255, 255, 0.6)));
+}
+
+.explicit-chip {
+  background: color-mix(in srgb, var(--c-on-surface, #fff) 12%, transparent);
+  color: var(--c-text-muted, var(--text-secondary, rgba(255, 255, 255, 0.75)));
+}
+
 .animate-eq {
   animation: eqBeat 600ms ease-in-out infinite alternate;
   transform-origin: bottom;
 }
-.animate-eq:nth-child(2) { animation-delay: 150ms; }
-.animate-eq:nth-child(3) { animation-delay: 300ms; }
+
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
 @keyframes eqBeat {
-  from { transform: scaleY(0.4); opacity: 0.5; }
-  to { transform: scaleY(1); opacity: 1; }
+  from {
+    transform: scaleY(0.35);
+    opacity: 0.55;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .play-fab {
+    opacity: 0.94;
+    transform: translateY(0) scale(0.92);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-eq { animation: none !important; }
+  .track-card,
+  .animate-eq {
+    animation: none !important;
+  }
+  .track-card,
+  .cover-img,
+  .cover-scrim,
+  .play-fab,
+  .track-title {
+    transition: none !important;
+  }
+  .track-card:hover:not(.is-unavailable),
+  .track-card:hover:not(.is-unavailable) .cover-img {
+    transform: none !important;
+  }
 }
 </style>

@@ -169,13 +169,13 @@ export const useTracksApi = () => {
    * Backend: POST /tracks/lookup → TrackLookupResponse
    */
   const lookupTracks = async (
-    payload: { track_ids: string[] },
+    payload: { ids: string[] },
     config?: UseRequestConfig<TrackLookupResponse>,
   ) => {
     return useRequest<TrackLookupResponse>(
       TrackApiRoutes.LOOKUP,
       {
-        data: payload,
+        data: { ids: payload.ids },
         method: 'POST',
       },
       {

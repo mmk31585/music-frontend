@@ -3,6 +3,6 @@ export enum HistoryApiRoutes {
   CLEAR_ALL = '/history',
   DELETE_ITEM = '/history/:id',
   LIST = '/history',
-  RECENTLY_PLAYED = '/library/history/recent',
+  RECENTLY_PLAYED = '/library/recently-played',
   RECORD = '/history/record',
 }

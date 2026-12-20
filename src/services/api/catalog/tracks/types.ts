@@ -148,15 +148,47 @@ export function toTrackMutationPayload(
   }
 }
 
+export const TrackLookupCardSchema = z.object({
+  album_id: z.string().nullable().optional().default(null),
+  album_title: z.string().nullable().optional().default(null),
+  artist_id: z.string().nullable().optional().default(null),
+  artist_name: z.string().nullable().optional().default(null),
+  audio_url: z.string().nullable().optional().default(null),
+  cover_large: z.string().nullable().optional().default(null),
+  cover_medium: z.string().nullable().optional().default(null),
+  cover_small: z.string().nullable().optional().default(null),
+  cover_url: z.string().nullable().optional().default(null),
+  duration_ms: z.number().nullable().optional().default(null),
+  duration_seconds: z.number().nullable().optional().default(null),
+  explicit: z.boolean().optional().default(false),
+  id: IdSchema,
+  play_count: z.number().optional().default(0),
+  playable: z.boolean().optional().default(false),
+  published_at: z.string().nullable().optional().default(null),
+  title: z.string().catch(''),
+})
+
 export const TrackLookupRequestSchema = z.object({
-  track_ids: z.array(z.string().uuid()).nonempty(),
+  ids: z.array(z.string().min(1)).min(1).max(50),
 })
 
 export type TrackLookupRequest = z.infer<typeof TrackLookupRequestSchema>
 
+export const TrackLookupResultSchema = z.object({
+  card: TrackLookupCardSchema.nullable().optional().default(null),
+  id: z.string(),
+  reason: z.string().optional().nullable().default(null),
+  status: z.enum(['ok', 'unavailable', 'not_found']),
+})
+
+export type TrackLookupResult = z.infer<typeof TrackLookupResultSchema>
+
 export const TrackLookupResponseSchema = z.object({
-  not_found: z.array(z.string().uuid()).default([]),
-  tracks: z.array(TrackSchema).default([]),
+  results: z
+    .array(TrackLookupResultSchema)
+    .nullable()
+    .optional()
+    .transform((val) => val ?? []),
 })
 
 export type TrackLookupResponse = z.infer<typeof TrackLookupResponseSchema>

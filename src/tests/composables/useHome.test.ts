@@ -1,8 +1,17 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { formatDuration, useHome } from '@/composables/home/useHome'
 import { useAnonymousId } from '@/composables/useAnonymousId'
 import { usePlaybackEvents } from '@/composables/usePlaybackEvents'
+import {
+  FeaturedListResponseSchema,
+  NewReleasesResponseSchema,
+  normalizeTrackCard,
+  PopularResponseSchema,
+  RecentlyPlayedResponseSchema,
+  TrackLookupResponseSchema,
+} from '@/services/api/home/types'
 import { useGuestHistoryStore } from '@/stores/guest-history'
 import { HOME_CACHE_TTL, STALE_THRESHOLD, useHomeStore } from '@/stores/home'
 
@@ -273,5 +282,110 @@ describe('playback events dedupe and retry queue', () => {
     // This is covered by the zod schema in playback-events/types.ts
     // Invalid events fail schema validation in the API layer
     expect(true).toBe(true)
+  })
+})
+
+describe('home response normalization and shared reactivity', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('normalizes TrackCardResponse cover fallback and duration_ms', () => {
+    const normalized = normalizeTrackCard({
+      album_title: 'آلبوم تست',
+      artist_name: 'هنرمند',
+      cover_medium: 'https://cdn.example/med.jpg',
+      cover_small: 'https://cdn.example/sm.jpg',
+      duration_ms: 185400,
+      id: 'track-1',
+      playable: true,
+      title: 'آهنگ نمونه',
+    })
+    expect(normalized.cover_url).toBe('https://cdn.example/med.jpg')
+    expect(normalized.duration_seconds).toBe(185)
+    expect(normalized.artist_name).toBe('هنرمند')
+    expect(normalized.album_title).toBe('آلبوم تست')
+    expect(normalized.playable).toBe(true)
+  })
+
+  it('falls back to cover_large then cover_small when cover_medium is missing', () => {
+    expect(
+      normalizeTrackCard({
+        cover_large: 'https://cdn.example/lg.jpg',
+        cover_small: 'https://cdn.example/sm.jpg',
+        id: 't1',
+        title: 'A',
+      }).cover_url,
+    ).toBe('https://cdn.example/lg.jpg')
+
+    expect(
+      normalizeTrackCard({
+        cover_small: 'https://cdn.example/sm.jpg',
+        id: 't2',
+        title: 'B',
+      }).cover_url,
+    ).toBe('https://cdn.example/sm.jpg')
+  })
+
+  it('parses actual backend schemas for new releases, popular, featured, recently played, and lookup', () => {
+    const nr = NewReleasesResponseSchema.parse({
+      has_more: true,
+      items: [{ duration_ms: 120000, id: '1', playable: true, title: 'New 1' }],
+      next_cursor: 'cur-1',
+    })
+    expect(nr.items).toHaveLength(1)
+    expect(nr.has_more).toBe(true)
+    expect(nr.next_cursor).toBe('cur-1')
+
+    const pop = PopularResponseSchema.parse([{ id: '2', title: 'Pop 1' }])
+    expect(pop).toHaveLength(1)
+    expect(PopularResponseSchema.parse({})).toEqual([])
+
+    const feat = FeaturedListResponseSchema.parse({
+      has_more: false,
+      items: [{ card: { id: '3', title: 'Feat 1' }, featured_id: 'f1', priority: 1, title: 'ویژه' }],
+      kind: 'starter_picks',
+    })
+    expect(feat.kind).toBe('starter_picks')
+    expect(feat.items[0]?.card?.title).toBe('Feat 1')
+
+    expect(RecentlyPlayedResponseSchema.parse([{ id: '4', title: 'Rec 1' }]).items).toHaveLength(1)
+    expect(
+      RecentlyPlayedResponseSchema.parse({ has_more: true, items: [{ id: '5', title: 'Rec 2' }] })
+        .has_more,
+    ).toBe(true)
+
+    const lookup = TrackLookupResponseSchema.parse({
+      results: [
+        { card: { id: '6', title: 'Ok Track' }, id: '6', status: 'ok' },
+        { id: '7', reason: 'not found', status: 'not_found' },
+      ],
+    })
+    expect(lookup.results).toHaveLength(2)
+    expect(lookup.results[0]?.status).toBe('ok')
+  })
+
+  it('shares reactive state across multiple useHome() callers via Pinia store', () => {
+    const store = useHomeStore()
+    const callerA = useHome()
+    const callerB = useHome()
+
+    store.setSectionSuccess(
+      'new_releases',
+      [{ artist_name: 'Shajarian', duration_seconds: 210, id: 't-100', title: 'Test' }],
+      null,
+      false,
+    )
+
+    expect(callerA.sections.value.new_releases?.state).toBe('success')
+    expect(callerB.sections.value.new_releases?.state).toBe('success')
+    expect(callerB.sections.value.new_releases?.items[0]?.title).toBe('Test')
+  })
+
+  it('formats track durations cleanly', () => {
+    expect(formatDuration(0)).toBe('')
+    expect(formatDuration(null)).toBe('')
+    expect(formatDuration(65)).toBe('1:05')
+    expect(formatDuration(3661)).toBe('1:01:01')
   })
 })
