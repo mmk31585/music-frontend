@@ -1,29 +1,33 @@
 <template>
-  <Transition name="slide-right">
+  <Transition name="slide-end">
     <div
       v-if="visible"
-      class="border-border-default shadow-floating surface-card fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l"
+      :dir="dir"
+      role="dialog"
+      aria-modal="true"
+      aria-label="صف پخش"
+      class="border-border-default shadow-floating surface-card fixed inset-y-0 inset-e-0 z-50 flex w-full max-w-md flex-col border-s"
     >
       <div class="border-border-default flex items-center justify-between border-b px-5 py-4">
-        <h2 class="text-primary text-lg font-bold">Queue</h2>
+        <h2 class="text-primary text-lg font-bold">صف پخش</h2>
         <div class="flex items-center gap-1">
           <button
             v-if="queue.length > 0"
             type="button"
-            class="bg-surface-active flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium text-red-400/70 transition hover:text-red-400 active:scale-90"
-            aria-label="Clear queue"
+            class="bg-surface-active flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium text-red-400/70 transition hover:text-red-400 active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
+            aria-label="پاک کردن صف پخش"
             @click="clearQueue"
           >
             <Trash2 aria-hidden="true" class="text-[10px]" />
-            Clear
+            پاک کردن
           </button>
           <button
             type="button"
-            class="text-secondary bg-surface-active hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition active:scale-90"
-            aria-label="Close queue"
+            class="text-secondary bg-surface-active hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
+            aria-label="بستن صف پخش"
             @click="visible = false"
           >
-            <X aria-hidden="true" class="" />
+            <X aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -31,9 +35,7 @@
       <div class="flex-1 overflow-y-auto p-4" aria-live="polite">
         <!-- Now Playing -->
         <div v-if="currentTrack" class="mb-6">
-          <p class="text-muted mb-3 text-[10px] font-semibold tracking-wider uppercase">
-            Now Playing
-          </p>
+          <p class="text-muted mb-3 text-[10px] font-semibold">در حال پخش</p>
           <div
             class="bg-surface-overlay ring-border-subtle flex items-center gap-3 rounded-xl px-4 py-3 ring-1"
           >
@@ -62,20 +64,18 @@
 
         <!-- Next Up -->
         <div v-if="displayQueue.length > 0" class="mb-6">
-          <div
-            class="text-muted mb-3 flex items-center gap-2 text-[10px] font-semibold tracking-wider uppercase"
-          >
+          <div class="text-muted mb-3 flex items-center gap-2 text-[10px] font-semibold">
             <ArrowDown aria-hidden="true" class="text-[9px]" />
-            Up Next
+            در ادامه
             <span
-              class="bg-surface-active text-tertiary flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold"
+              class="bg-surface-active text-tertiary flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[8px] font-bold"
               >{{ displayQueue.length }}</span
             >
             <ArrowUpDown
               v-if="shuffleMode === 'queue'"
               aria-hidden="true"
-              class="text-aurora-purple ml-auto text-[9px]"
-              title="Shuffle is on — showing playback order"
+              class="text-aurora-purple ms-auto text-[9px]"
+              title="پخش تصادفی فعال است — نمایش بر اساس ترتیب پخش"
             />
           </div>
           <draggable
@@ -92,9 +92,9 @@
               <button
                 :id="'queue-item-' + index"
                 type="button"
-                class="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-transform duration-200"
+                class="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start transition-transform duration-200 motion-reduce:transition-none"
                 :class="canReorder ? 'cursor-pointer' : ''"
-                :aria-label="`${track.title} by ${track.artistName}. Press Enter to play, Arrow Up or Down to reorder.`"
+                :aria-label="`${track.title} اثر ${track.artistName}. برای پخش اینتر بزنید، برای جابه‌جایی کلیدهای جهت بالا یا پایین را بزنید.`"
                 @click="$emit('playFromQueue', index)"
                 @contextmenu.prevent="openContextMenu($event, track)"
                 @keydown.up.prevent="moveItem(index, -1)"
@@ -102,8 +102,8 @@
               >
                 <span
                   v-if="canReorder"
-                  class="drag-handle text-secondary hover:text-secondary me-3 flex w-5 cursor-grab items-center justify-center transition-colors active:cursor-grabbing"
-                  aria-label="Drag to reorder, or use Arrow Up/Down keys"
+                  class="drag-handle text-secondary hover:text-secondary me-3 flex w-5 cursor-grab items-center justify-center transition-colors active:cursor-grabbing motion-reduce:transition-none"
+                  aria-label="برای تغییر ترتیب بکشید یا از کلیدهای جهت بالا و پایین استفاده کنید"
                 >
                   <GripVertical class="text-xs" aria-hidden="true" />
                 </span>
@@ -137,7 +137,8 @@
                   <p class="text-tertiary truncate text-xs">{{ track.artistName }}</p>
                 </div>
                 <span
-                  class="text-secondary group-hover:text-secondary font-mono text-[10px] tabular-nums transition-colors"
+                  dir="ltr"
+                  class="text-secondary group-hover:text-secondary font-mono text-[10px] tabular-nums transition-colors motion-reduce:transition-none"
                   >{{ formatTime(track.durationSeconds) }}</span
                 >
               </button>
@@ -151,7 +152,7 @@
           class="flex flex-col items-center gap-3 pt-16 text-center"
         >
           <List aria-hidden="true" class="text-secondary text-3xl" />
-          <p class="text-tertiary text-sm">Queue is empty — add some tracks to get started</p>
+          <p class="text-tertiary text-sm">صف پخش خالی است — برای شروع چند آهنگ اضافه کنید</p>
         </div>
 
         <div
@@ -159,9 +160,7 @@
           class="flex flex-col items-center gap-3 pt-16 text-center"
         >
           <List aria-hidden="true" class="text-secondary text-3xl" />
-          <p class="text-tertiary text-sm">
-            No upcoming tracks — queue will fill as you play more music
-          </p>
+          <p class="text-tertiary text-sm">آهنگی در صف نیست — با ادامه پخش، صف تکمیل می‌شود</p>
         </div>
       </div>
     </div>
@@ -198,6 +197,7 @@ import type { TrackContextItem } from '@/composables/useTrackContextMenu'
 import type { PlaybackTrack } from '@/services/api/player'
 
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import { useRTL } from '@/composables'
 import { usePlayer } from '@/composables/player'
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { queueManager } from '@/services/player/queue-manager'
@@ -209,6 +209,7 @@ defineEmits<{
   playFromQueue: [index: number]
 }>()
 
+const { dir } = useRTL()
 const player = usePlayer()
 
 const toast = useToast()
@@ -216,7 +217,7 @@ const toast = useToast()
 function clearQueue() {
   queueManager.clear()
   player.queue.value = []
-  toast.add({ life: 2000, severity: 'info', summary: 'Queue cleared' })
+  toast.add({ life: 2000, severity: 'info', summary: 'صف پخش پاک شد' })
 }
 const currentTrack = player.currentTrack
 const queue = player.queue
@@ -321,17 +322,20 @@ const { accentColor, header, sections } = useTrackContextMenu(computed(() => con
 </script>
 
 <style scoped>
-.slide-right-enter-active,
-.slide-right-leave-active {
+.slide-end-enter-active,
+.slide-end-leave-active {
   transition:
     transform 0.25s ease,
     opacity 0.25s ease;
 }
-.slide-right-enter-from {
+.slide-end-enter-from,
+.slide-end-leave-to {
+  opacity: 0;
   transform: translateX(100%);
 }
-.slide-right-leave-to {
-  transform: translateX(100%);
+[dir='rtl'].slide-end-enter-from,
+[dir='rtl'].slide-end-leave-to {
+  transform: translateX(-100%);
 }
 .fade-enter-active,
 .fade-leave-active {
@@ -340,5 +344,15 @@ const { accentColor, header, sections } = useTrackContextMenu(computed(() => con
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-end-enter-active,
+  .slide-end-leave-active,
+  .fade-enter-active,
+  .fade-leave-active {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 </style>

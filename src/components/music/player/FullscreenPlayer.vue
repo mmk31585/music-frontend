@@ -3,24 +3,28 @@
     <Transition name="fullscreen">
       <div
         v-if="isOpen"
+        ref="rootEl"
         role="dialog"
         aria-modal="true"
-        aria-label="Now Playing"
-        class="fixed inset-0 z-9999 flex flex-col"
-        :style="{ ...dynamicBg, transition: 'background 0.8s cubic-bezier(0.19, 1, 0.22, 1)' }"
+        aria-label="پخش‌کننده تمام‌صفحه"
+        tabindex="-1"
+        class="fullscreen-root fixed inset-0 z-9999 flex flex-col focus:outline-none"
+        :style="dynamicBg"
       >
-        <!-- Background blur layer with crossfade -->
-        <div class="pointer-events-none absolute -inset-5 z-0 scale-110">
+        <!-- Background blur layer -->
+        <div class="pointer-events-none absolute -inset-5 z-0 scale-110" aria-hidden="true">
           <img
-            v-if="currentTrack?.coverUrl"
-            :src="currentTrack?.coverUrl"
+            v-if="coverUrl && !coverFailed"
+            :src="coverUrl"
             alt=""
-            class="transition: opacity 100ms ease h-full w-full object-cover opacity-40 md:opacity-50"
+            class="h-full w-full object-cover opacity-40 transition-opacity duration-300 md:opacity-50"
             style="filter: blur(100px) saturate(2)"
+            @error="coverFailed = true"
           />
         </div>
         <div
           class="pointer-events-none absolute inset-0 z-1 bg-linear-to-b from-black/70 via-black/30 to-black/90"
+          aria-hidden="true"
         />
 
         <!-- ── Top bar ── -->
@@ -29,128 +33,138 @@
           style="padding-top: max(0.75rem, env(safe-area-inset-top))"
         >
           <button
-            class="text-secondary transition: color 150ms ease, background-color 150ms ease hover:text-primary hover:bg-surface-active flex h-10 w-10 items-center justify-center rounded-full"
-            aria-label="Close"
+            type="button"
+            class="flex h-10 w-10 items-center justify-center rounded-full text-white/70 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
+            aria-label="بستن پخش‌کننده"
+            title="بستن"
             @click="close"
           >
-            <ChevronDown aria-hidden="true" class="text-xl" />
+            <ChevronDown aria-hidden="true" class="h-5 w-5" />
           </button>
-          <p class="text-muted text-[10px] font-semibold tracking-[0.2em] uppercase">Now Playing</p>
+
+          <p class="text-xs font-semibold tracking-wide text-white/60">
+            {{ headerLabel }}
+          </p>
+
           <div class="flex items-center gap-1">
             <!-- Lyrics toggle -->
             <button
               type="button"
-              class="transition: background-color 150ms ease flex h-10 w-10 items-center justify-center rounded-full"
+              class="flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
               :class="
-                activeTab === 'lyrics'
-                  ? 'bg-surface-active text-primary'
-                  : 'text-secondary hover:text-primary hover:bg-surface-active'
+                isLyricsTabActive
+                  ? 'bg-white/15 text-white'
+                  : 'text-white/60 hover:bg-white/10 hover:text-white'
               "
-              aria-label="Show lyrics"
-              @click="activeTab = 'lyrics'"
+              aria-label="نمایش متن آهنگ"
+              :aria-pressed="isLyricsTabActive"
+              title="متن آهنگ"
+              @click="toggleTab('lyrics')"
             >
-              <AlignLeft aria-hidden="true" class="text-lg" />
+              <AlignLeft aria-hidden="true" class="h-5 w-5" />
             </button>
+
             <!-- Queue toggle -->
             <button
               type="button"
-              class="transition: background-color 150ms ease flex h-10 w-10 items-center justify-center rounded-full"
+              class="flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
               :class="
-                activeTab === 'queue'
-                  ? 'bg-surface-active text-primary'
-                  : 'text-secondary hover:text-primary hover:bg-surface-active'
+                isQueueTabActive
+                  ? 'bg-white/15 text-white'
+                  : 'text-white/60 hover:bg-white/10 hover:text-white'
               "
-              aria-label="Show queue"
-              @click="activeTab = 'queue'"
+              aria-label="نمایش صف پخش"
+              :aria-pressed="isQueueTabActive"
+              title="صف پخش"
+              @click="toggleTab('queue')"
             >
-              <List aria-hidden="true" class="text-lg" />
+              <List aria-hidden="true" class="h-5 w-5" />
             </button>
-            <!-- Pop out to Picture-in-Picture (mini player) -->
+
+            <!-- Pop out to Picture-in-Picture -->
             <button
               type="button"
-              class="transition: background-color 150ms ease flex h-10 w-10 items-center justify-center rounded-full"
+              class="flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
               :class="
                 isPiPActive
-                  ? 'bg-surface-active text-primary'
-                  : 'text-secondary hover:text-primary hover:bg-surface-active'
+                  ? 'bg-white/15 text-white'
+                  : 'text-white/60 hover:bg-white/10 hover:text-white'
               "
-              aria-label="Pop out player"
+              aria-label="پخش‌کننده شناور"
+              :aria-pressed="isPiPActive"
+              title="پخش‌کننده شناور"
               @click="togglePiP"
             >
-              <ExternalLink aria-hidden="true" class="text-sm" />
+              <ExternalLink aria-hidden="true" class="h-4 w-4" />
             </button>
           </div>
         </div>
 
         <!-- ── Desktop: side-by-side (md+) ── -->
         <div class="relative z-10 hidden min-h-0 flex-1 px-8 pb-6 md:flex">
-          <div
-            class="mx-auto flex min-h-0 w-full flex-1 transition-transform duration-300"
-            :class="activeTab === 'queue' ? 'max-w-7xl justify-center gap-12' : 'max-w-7xl gap-8 justify-center'"
-          >
-            <!-- LEFT: Cover + info + controls -->
-            <div
-              class="flex shrink-0 flex-col items-center justify-center gap-4 pb-12 transition-transform duration-300"
-              :class="activeTab === 'queue' ? 'w-95 lg:w-105' : 'w-95 lg:w-105'"
-            >
+          <div class="mx-auto flex min-h-0 w-full max-w-7xl justify-center gap-8 lg:gap-12">
+            <!-- Cover + info + controls -->
+            <div class="flex w-90 shrink-0 flex-col items-center justify-center gap-4 pb-8 lg:w-105">
               <!-- Album art -->
               <div class="relative">
                 <div
-                  class="aspect-square w-60 overflow-hidden rounded-3xl shadow-2xl transition-transform duration-700 lg:w-90"
-                  :class="isPlaying ? 'cover-glow scale-100' : 'scale-95 opacity-80'"
+                  class="aspect-square w-60 overflow-hidden rounded-3xl border border-white/10 shadow-2xl transition-transform duration-700 lg:w-88"
+                  :class="isPlaying ? 'cover-glow scale-100' : 'scale-95 opacity-85'"
                 >
                   <img
-                    v-if="currentTrack?.coverUrl"
-                    :src="currentTrack?.coverUrl"
-                    :alt="currentTrack?.title"
+                    v-if="coverUrl && !coverFailed"
+                    :src="coverUrl"
+                    :alt="currentTrack?.title || 'کاور آهنگ'"
                     class="h-full w-full object-cover"
+                    @error="coverFailed = true"
                   />
                   <div
                     v-else
-                    class="from-spotify/30 to-aurora-purple/30 flex h-full w-full items-center justify-center bg-linear-to-br"
+                    class="flex h-full w-full items-center justify-center bg-linear-to-br from-emerald-500/25 via-emerald-500/10 to-white/5"
                   >
-                    <Music aria-hidden="true" class="text-muted text-5xl" />
+                    <Music aria-hidden="true" class="h-16 w-16 text-white/40" />
                   </div>
                 </div>
                 <div
                   v-if="isPlaying"
                   class="pointer-events-none absolute -inset-0.5 animate-pulse rounded-3xl border-2"
-                  :style="{ borderColor: `${palette.vibrant}33` }"
+                  :style="{ borderColor: `color-mix(in srgb, ${progressColor} 28%, transparent)` }"
+                  aria-hidden="true"
                 />
               </div>
 
               <!-- Track info -->
               <div class="w-full max-w-sm text-center">
-                <div class="flex justify-center gap-3">
-                  <div class="min-w-0">
-                    <h2
-                      class="max-w-70 truncate text-xl font-bold lg:text-2xl"
-                      :style="{ color: palette.vibrant || '#fff' }"
-                    >
-                      <bdi>{{ currentTrack?.title }}</bdi>
-                    </h2>
-                    <p class="text-secondary mt-0.5 max-w-70 truncate text-sm lg:text-base">
-                      <bdi>{{ currentTrack?.artistName }}</bdi>
-                    </p>
-                  </div>
-                </div>
+                <h2 class="mx-auto max-w-72 truncate text-xl font-bold text-white lg:text-2xl">
+                  <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
+                </h2>
+                <button
+                  v-if="currentArtistId"
+                  type="button"
+                  class="mx-auto mt-1 block max-w-72 truncate rounded text-sm text-white/65 transition-colors hover:text-white hover:underline focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none lg:text-base"
+                  @click="goToArtist"
+                >
+                  <bdi>{{ currentTrack?.artistName }}</bdi>
+                </button>
+                <p v-else class="mx-auto mt-1 max-w-72 truncate text-sm text-white/65 lg:text-base">
+                  <bdi>{{ currentTrack?.artistName || 'هنرمند ناشناس' }}</bdi>
+                </p>
               </div>
 
-              <!-- Progress bar (dynamic color) with seek preview -->
-              <div class="w-full max-w-sm">
+              <!-- Progress bar (LTR for universal audio timeline & scrubbing) -->
+              <div dir="ltr" class="w-full max-w-sm">
                 <div
+                  ref="progressRef"
                   role="slider"
                   tabindex="0"
-                  ref="progressRef"
-                  class="group relative flex h-8 cursor-pointer items-center"
-                  aria-label="Seek"
-                  aria-valuemin="0"
+                  class="group relative flex h-8 cursor-pointer items-center focus-visible:outline-none"
+                  aria-label="جستجو در زمان پخش"
+                  :aria-valuemin="0"
                   :aria-valuemax="duration"
                   :aria-valuenow="currentTime"
-                  @click="seek"
+                  :aria-valuetext="`${formatTime(currentTime)} از ${formatTime(duration)}`"
+                  @click="onSeekDesktop"
                   @mousedown="startDrag"
-                  @keydown.enter="seek"
-                  @keydown.space.prevent="seek"
                   @keydown.arrow-left.prevent="seekTo(currentTime - 5)"
                   @keydown.arrow-right.prevent="seekTo(currentTime + 5)"
                   @keydown.home.prevent="seekTo(0)"
@@ -159,195 +173,158 @@
                   @mouseleave="seekHoverTime = null"
                   @focusout="seekHoverTime = null"
                 >
+                  <div class="absolute inset-x-0 h-1 rounded-full bg-white/15 transition-all duration-150 group-hover:h-1.5" />
                   <div
-                    class="absolute inset-x-0 h-1 rounded-full transition-transform duration-150 group-hover:h-1.5"
-                    :class="isPlaying ? 'bg-surface-active' : 'bg-surface-active'"
+                    class="absolute left-0 h-1 rounded-full transition-all duration-150 group-hover:h-1.5"
+                    :style="progressFillStyle"
                   />
                   <div
-                    v-if="isPlaying"
-                    class="absolute right-0 h-1 rounded-full opacity-25 transition-transform duration-150"
-                    :style="{ width: progressPercent + '%', background: progressColor }"
-                  />
-                  <div
-                    class="absolute right-0 h-1 rounded-full transition-transform duration-150 group-hover:h-1.5"
-                    :style="{
-                      width: progressPercent + '%',
-                      background: progressColor,
-                      boxShadow: `0 0 8px ${progressColor}66`,
-                    }"
-                  />
-                  <div
-                    class="ease-spring absolute top-1/2 size-4 -translate-y-1/2 scale-0 rounded-full opacity-0 shadow-xl transition-transform duration-300 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100"
-                    :style="{
-                      right: `calc(${progressPercent}% - 8px)`,
-                      background: progressColor,
-                      boxShadow: `0 0 0 3px ${progressColor}22, 0 4px 12px rgba(0,0,0,0.5)`,
-                    }"
+                    class="ease-spring pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 scale-0 rounded-full bg-white opacity-0 shadow-xl transition-[transform,opacity] duration-200 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100"
+                    :style="progressThumbStyle"
                   />
                   <!-- Seek preview tooltip -->
                   <div
                     v-if="seekHoverTime !== null && seekHoverPos !== null"
-                    class="bg-surface-3 text-primary border-border-default pointer-events-none absolute -top-7 z-20 rounded-md border px-2 py-1 font-mono text-[11px] tabular-nums shadow-xl transition-opacity duration-100"
-                    :style="{ left: `${seekHoverPos * 100}%`, transform: 'translateX(-50%)' }"
+                    class="pointer-events-none absolute -top-7 z-20 -translate-x-1/2 rounded-md border border-white/10 bg-[#1a1c24] px-2 py-0.5 font-mono text-[11px] tabular-nums text-white shadow-xl"
+                    :style="{ left: `${seekHoverPos * 100}%` }"
                   >
                     {{ formatTime(seekHoverTime) }}
                   </div>
                 </div>
-                <div class="mt-1 flex justify-between">
-                  <span class="text-tertiary font-mono text-[11px] tabular-nums">{{
-                    formatTime(currentTime)
-                  }}</span>
-                  <span class="text-tertiary font-mono text-[11px] tabular-nums">{{
-                    formatTime(duration)
-                  }}</span>
+                <div class="mt-0.5 flex justify-between">
+                  <span class="font-mono text-[11px] tabular-nums text-white/55">
+                    {{ formatTime(currentTime) }}
+                  </span>
+                  <span class="font-mono text-[11px] tabular-nums text-white/55">
+                    {{ formatTime(duration) }}
+                  </span>
                 </div>
               </div>
 
-              <!-- Playback controls -->
-              <div class="flex w-full max-w-sm items-center justify-center gap-1">
-                <div class="flex shrink-0 items-center gap-1">
-                  <button
-                    class="flex size-6 items-center justify-center transition-transform hover:scale-110"
-                    :class="liked ? 'text-aurora-pink' : 'text-tertiary hover:text-primary'"
-                    :aria-label="liked ? 'Unlike' : 'Like'"
-                    @click="toggleLike"
-                  >
-                    <component :is="liked ? Heart : Heart" aria-hidden="true" class="text-base" />
-                  </button>
-                </div>
-                <div class="relative">
-                  <button
-                    type="button"
-                    class="relative flex h-9 w-9 items-center justify-center rounded-full transition-transform hover:scale-110"
-                    :class="
-                      shuffleMode !== 'off'
-                        ? 'text-aurora-purple'
-                        : 'text-tertiary hover:text-primary'
-                    "
-                    :aria-label="
-                      shuffleMode === 'queue'
-                        ? 'Shuffle queue'
-                        : shuffleMode === 'catalog'
-                          ? 'Random catalog tracks'
-                          : shuffleMode === 'similar'
-                            ? 'Similar tracks'
-                            : 'Shuffle off'
-                    "
-                    data-shuffle-btn
-                    @click="openShuffleMenu($event)"
-                  >
-                    <ArrowUpDown aria-hidden="true" class="text-sm" />
-                    <span
-                      v-if="shuffleMode !== 'off'"
-                      class="bg-aurora-purple text-primary absolute -top-0.5 -right-0.5 flex h-3 w-3 items-center justify-center rounded-full text-[7px] font-bold"
-                      >{{
-                        shuffleMode === 'queue' ? 'Q' : shuffleMode === 'catalog' ? 'R' : 'S'
-                      }}</span
-                    >
-                  </button>
-                </div>
+              <!-- Playback controls (LTR transport order) -->
+              <div dir="ltr" class="flex w-full max-w-sm items-center justify-center gap-2">
                 <button
-                  class="text-tertiary hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-200 hover:scale-110 disabled:opacity-20"
+                  type="button"
+                  class="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95"
+                  :class="liked ? 'text-rose-400' : 'text-white/55 hover:text-white'"
+                  :disabled="!currentTrack"
+                  :aria-label="liked ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'"
+                  :aria-pressed="liked"
+                  @click="toggleLike"
+                >
+                  <Heart
+                    aria-hidden="true"
+                    class="h-4.5 w-4.5"
+                    :class="liked ? 'fill-current' : ''"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  class="relative flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95"
+                  :class="
+                    shuffleMode !== 'off'
+                      ? 'text-emerald-400'
+                      : 'text-white/55 hover:text-white'
+                  "
+                  :aria-label="shuffleAriaLabel"
+                  :aria-expanded="showShuffleMenu"
+                  aria-haspopup="menu"
+                  data-shuffle-btn
+                  @click="openShuffleMenu($event)"
+                >
+                  <Shuffle aria-hidden="true" class="h-4 w-4" />
+                  <span
+                    v-if="shuffleMode !== 'off'"
+                    class="absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-emerald-500 px-0.5 text-[7px] font-bold text-slate-950"
+                    aria-hidden="true"
+                  >
+                    {{ shuffleIndicator }}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  class="flex h-10 w-10 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95 disabled:opacity-25"
                   :disabled="!hasPrevious"
-                  aria-label="Previous track"
+                  aria-label="آهنگ قبلی"
                   @click="playPrevious"
                 >
-                  <SkipBack aria-hidden="true" class="text-lg" />
+                  <SkipBack aria-hidden="true" class="h-5 w-5" />
                 </button>
+
                 <button
-                  class="flex h-14 w-14 items-center justify-center rounded-full shadow-2xl transition-transform hover:scale-105 active:scale-95 disabled:opacity-40"
-                  :style="{ background: progressColor }"
+                  type="button"
+                  class="flex h-14 w-14 items-center justify-center rounded-full shadow-2xl transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none active:scale-95 disabled:opacity-40"
+                  :style="playBtnStyle"
                   :disabled="!currentTrack || isLoadingTrack"
-                  :aria-label="
-                    isLoadingTrack || isBuffering ? 'Loading' : isPlaying ? 'Pause' : 'Play'
-                  "
+                  :aria-label="playAriaLabel"
+                  :aria-busy="isLoadingTrack || isBuffering"
                   @click="togglePlay"
                 >
                   <Loader2
-                    aria-hidden="true"
                     v-if="isLoadingTrack || isBuffering"
-                    class="text-primary animate-spin text-xl"
+                    aria-hidden="true"
+                    class="h-6 w-6 animate-spin"
                   />
-                  <component :is="isPlaying ? Pause : Play" aria-hidden="true" class="text-xl" />
+                  <Pause v-else-if="isPlaying" aria-hidden="true" class="h-6 w-6" />
+                  <Play v-else aria-hidden="true" class="h-6 w-6 translate-x-[1px]" />
                 </button>
+
                 <button
-                  class="text-tertiary hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-200 hover:scale-110 disabled:opacity-20"
+                  type="button"
+                  class="flex h-10 w-10 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95 disabled:opacity-25"
                   :disabled="!hasNext"
-                  aria-label="Next track"
+                  aria-label="آهنگ بعدی"
                   @click="playNext"
                 >
-                  <SkipForward aria-hidden="true" class="text-lg" />
+                  <SkipForward aria-hidden="true" class="h-5 w-5" />
                 </button>
-                <div class="relative">
-                  <button
-                    type="button"
-                    class="relative flex h-9 w-9 items-center justify-center rounded-full transition-transform hover:scale-110"
-                    :class="
-                      repeatMode !== 'off' ? 'text-aurora-pink' : 'text-tertiary hover:text-primary'
-                    "
-                    :aria-label="
-                      repeatMode === 'off'
-                        ? 'Repeat off'
-                        : repeatMode === 'all'
-                          ? 'Repeat all'
-                          : 'Repeat one'
-                    "
-                    data-repeat-btn
-                    @click="openRepeatMenu($event)"
-                  >
-                    <RefreshCw aria-hidden="true" class="text-sm" />
-                    <span
-                      v-if="repeatMode === 'one'"
-                      class="bg-aurora-pink absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[7px] font-bold text-black"
-                      >1</span
-                    >
-                  </button>
-                </div>
-              </div>
 
-              <!-- Volume -->
-              <!-- <div class="mx-auto flex w-full max-w-65 items-center gap-2">
                 <button
-                  class="text-tertiary hover:text-primary flex h-7 w-7 shrink-0 items-center justify-center transition-colors"
-                  :aria-label="muted ? 'Unmute' : 'Mute'"
-                  @click="toggleMute"
+                  type="button"
+                  class="relative flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95"
+                  :class="
+                    repeatMode !== 'off'
+                      ? 'text-emerald-400'
+                      : 'text-white/55 hover:text-white'
+                  "
+                  :aria-label="repeatAriaLabel"
+                  :aria-expanded="showRepeatMenu"
+                  aria-haspopup="menu"
+                  data-repeat-btn
+                  @click="openRepeatMenu($event)"
                 >
-                  <component :is="muted ? VolumeOff : Volume2" aria-hidden="true" class="text-xs" />
+                  <Repeat1 v-if="repeatMode === 'one'" aria-hidden="true" class="h-4 w-4" />
+                  <Repeat v-else aria-hidden="true" class="h-4 w-4" />
                 </button>
-                <div class="group/vol relative flex h-7 flex-1 items-center">
-                  <div class="bg-surface-active absolute inset-x-0 h-0.5 rounded-full" />
-                  <div
-                    class="absolute right-0 h-0.5 rounded-full transition-transform"
-                    :style="{
-                      width: `${muted ? 0 : Number(volume) * 100}%`,
-                      background: progressColor,
-                    }"
-                  />
-                  <Slider
-                    :model-value="muted ? 0 : volume"
-                    :min="0"
-                    :max="1"
-                    :step="0.01"
-                    class="z-10 w-full"
-                    aria-label="Volume"
-                  />
-                </div>
-              </div> -->
+
+                <button
+                  type="button"
+                  class="flex h-9 w-9 items-center justify-center rounded-full text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95 disabled:opacity-25"
+                  :disabled="!currentTrack"
+                  aria-label="افزودن به پلی‌لیست"
+                  title="افزودن به پلی‌لیست"
+                  @click="showAddToPlaylist = true"
+                >
+                  <Plus aria-hidden="true" class="h-4.5 w-4.5" />
+                </button>
+              </div>
             </div>
 
-            <!-- LYRICS TAB -->
-            <div v-if="activeTab === 'lyrics'&&(parsedLines.length > 0||lyricsLoading)" class="flex min-h-0 flex-1 flex-col">
-              <!-- Loading -->
+            <!-- Desktop Right Panel: LYRICS -->
+            <div v-if="desktopPanel === 'lyrics'" class="flex min-h-0 flex-1 flex-col">
               <div
                 v-if="lyricsLoading"
                 class="flex h-full flex-col items-center justify-center gap-3"
+                aria-busy="true"
+                aria-label="در حال بارگذاری متن آهنگ"
               >
-                <div class="shimmer bg-surface-overlay h-4 w-48 rounded" />
-                <div class="shimmer bg-surface-overlay/60 h-4 w-36 rounded" />
-                <div class="shimmer bg-surface-overlay/50 h-4 w-40 rounded" />
+                <div class="shimmer h-4 w-48 rounded bg-white/12" />
+                <div class="shimmer h-4 w-36 rounded bg-white/10" />
+                <div class="shimmer h-4 w-44 rounded bg-white/8" />
               </div>
 
-              <!-- Lyrics available -->
               <SyncedLyrics
                 v-else-if="parsedLines.length > 0"
                 :lines="parsedLines"
@@ -358,100 +335,109 @@
                 :language="lyricsLanguage"
                 @seek="seekTo"
               />
+
+              <div v-else class="flex h-full flex-col items-center justify-center gap-2 text-center">
+                <AlignLeft aria-hidden="true" class="h-8 w-8 text-white/25" />
+                <p class="text-sm text-white/50">متن آهنگی برای این اثر ثبت نشده است</p>
+              </div>
             </div>
 
-            <!-- QUEUE TAB -->
-            <div v-else-if="activeTab === 'queue'" class="flex min-h-0 flex-1 flex-col">
-              <div
-                v-if="playerStore.queue.length > 0"
-                class="scroll-thin flex-1 overflow-y-auto pr-1"
-              >
-                <!-- Up next badge -->
-                <div
-                  class="text-muted flex items-center gap-2 px-1 pb-3 text-[10px] font-semibold tracking-wider uppercase"
-                >
-                  <ArrowDown aria-hidden="true" class="text-[9px]" />
-                  Queue
+            <!-- Desktop Right Panel: QUEUE -->
+            <div v-else-if="desktopPanel === 'queue'" class="flex min-h-0 flex-1 flex-col">
+              <div v-if="localQueue.length > 0" class="scroll-thin flex-1 overflow-y-auto pe-1">
+                <div class="flex items-center gap-2 px-1 pb-3 text-xs font-semibold text-white/55">
+                  <ArrowDown aria-hidden="true" class="h-3.5 w-3.5" />
+                  <span>صف پخش</span>
                   <span
-                    class="bg-surface-active text-tertiary flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold"
-                    >{{ playerStore.queue.length }}</span
+                    class="flex h-4 min-w-4 items-center justify-center rounded-full bg-white/12 px-1 text-[10px] font-bold text-white/80"
                   >
-                  <ArrowUpDown
+                    {{ localQueue.length }}
+                  </span>
+                  <Shuffle
                     v-if="shuffleMode !== 'off'"
                     aria-hidden="true"
-                    class="text-aurora-purple ml-auto text-[9px]"
-                    title="Shuffle is on — actual next track is from shuffle order, not queue order"
+                    class="ms-auto h-3.5 w-3.5 text-emerald-400"
+                    title="پخش تصادفی فعال است — آهنگ بعدی از ترتیب تصادفی انتخاب می‌شود"
                   />
                 </div>
                 <draggable
                   :list="localQueue"
-                  item-key="id"
+                  item-key="key"
                   handle=".drag-handle"
-                  animation="200"
+                  :animation="200"
                   ghost-class="opacity-30"
                   class="space-y-1"
                   @end="onReorder"
                 >
-                  <template #item="{ element: track, index }">
+                  <template #item="{ element: { track }, index }">
                     <div
+                      :key="`${track.id}-${index}`"
                       role="button"
                       tabindex="0"
-                      class="group flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-transform duration-200"
-                      :class="index === 0 ? 'bg-surface-600' : 'hover:bg-surface-700/40'"
+                      class="group flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none"
+                      :class="
+                        track.id === currentTrack?.id
+                          ? 'bg-white/12 ring-1 ring-white/15'
+                          : 'hover:bg-white/7'
+                      "
                       @click="playQueueItem(index)"
                       @keydown.enter="playQueueItem(index)"
                       @keydown.space.prevent="playQueueItem(index)"
                     >
                       <span
-                        class="drag-handle text-secondary hover:text-primary/60 me-3 flex w-5 cursor-grab items-center justify-center transition-colors active:cursor-grabbing"
+                        class="drag-handle flex w-5 shrink-0 cursor-grab items-center justify-center text-white/40 transition-colors hover:text-white/80 active:cursor-grabbing"
+                        aria-hidden="true"
                       >
-                        <Menu aria-hidden="true" class="text-xs" />
+                        <Menu class="h-4 w-4" />
                       </span>
                       <div
-                        class="bg-surface-300 ring-border-subtle relative h-10 w-10 shrink-0 overflow-hidden rounded-lg shadow-md ring-1"
+                        class="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-white/6 shadow-md"
                       >
                         <img
                           v-if="track.coverUrl"
                           :src="track.coverUrl"
                           :alt="track.title"
-                          class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                          class="h-full w-full object-cover"
                           loading="lazy"
                           @error="onImgError"
                         />
-                        <div v-else class="flex h-full items-center justify-center">
-                          <Music aria-hidden="true" class="text-muted text-xs" />
+                        <div v-else class="flex h-full w-full items-center justify-center">
+                          <Music aria-hidden="true" class="h-4 w-4 text-white/40" />
                         </div>
                       </div>
-                      <div class="min-w-0 flex-1">
+                      <div class="min-w-0 flex-1 text-start">
                         <p
-                          class="text-primary/90 group-hover:text-primary truncate text-sm font-medium transition-colors"
+                          class="truncate text-sm font-medium transition-colors"
+                          :class="
+                            track.id === currentTrack?.id
+                              ? 'text-emerald-400'
+                              : 'text-white/90 group-hover:text-white'
+                          "
                         >
-                          {{ track.title }}
+                          <bdi>{{ track.title }}</bdi>
                         </p>
-                        <p class="text-tertiary truncate text-xs">{{ track.artistName }}</p>
+                        <p class="truncate text-xs text-white/55">
+                          <bdi>{{ track.artistName }}</bdi>
+                        </p>
                       </div>
-                      <span
-                        class="text-muted group-hover:text-secondary shrink-0 font-mono text-[10px] tabular-nums transition-colors"
-                      >
+                      <span class="shrink-0 font-mono text-[10px] tabular-nums text-white/45 group-hover:text-white/70">
                         {{ formatTime(track.durationSeconds ?? 0) }}
                       </span>
                       <button
                         type="button"
-                        class="text-muted hover:bg-surface-active hover:text-primary/60 flex h-7 w-7 items-center justify-center rounded-full opacity-0 group-hover:opacity-100 active:scale-90"
-                        aria-label="Remove from queue"
+                        class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/40 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-white/12 hover:text-white focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95"
+                        aria-label="حذف از صف"
                         @click.stop="removeFromQueue(index)"
                       >
-                        <X aria-hidden="true" class="text-[10px]" />
+                        <X aria-hidden="true" class="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </template>
                 </draggable>
               </div>
-              <div v-else class="flex h-full items-center justify-center">
-                <div class="flex flex-col items-center gap-2">
-                  <List aria-hidden="true" class="text-secondary text-lg" />
-                  <p class="text-muted text-xs">Queue is empty</p>
-                </div>
+              <div v-else class="flex h-full flex-col items-center justify-center gap-2 text-center">
+                <List aria-hidden="true" class="h-8 w-8 text-white/25" />
+                <p class="text-sm text-white/50">صف پخش خالی است</p>
               </div>
             </div>
           </div>
@@ -459,320 +445,436 @@
 
         <!-- ── Mobile: single column stacked (<md) ── -->
         <div
-          class="relative z-10 flex min-h-0 flex-1 flex-col md:hidden"
           ref="mobileContainerRef"
+          class="relative z-10 flex min-h-0 flex-1 flex-col md:hidden"
           @touchstart="onSwipeStart"
-          @touchmove.prevent="onSwipeMove"
+          @touchmove="onSwipeMove"
           @touchend="onSwipeEnd"
           @touchcancel="onSwipeEnd"
         >
           <!-- Drag handle for pull-to-close -->
-          <div class="flex shrink-0 justify-center pt-2 pb-0">
+          <div class="flex shrink-0 justify-center pt-2 pb-1" aria-hidden="true">
             <div
-              class="h-1 w-10 rounded-full transition-transform"
+              class="h-1 w-10 rounded-full transition-colors"
               :style="{
-                background: swipeProgress > 0.3 ? `${palette.vibrant}66` : 'rgba(255,255,255,0.2)',
+                background:
+                  swipeProgress > 0.3
+                    ? `color-mix(in srgb, ${progressColor} 55%, transparent)`
+                    : 'rgba(255,255,255,0.22)',
               }"
             />
           </div>
 
-          <!-- Scrollable middle area: cover → lyrics → controls; flex-col justify-center for vertical centering -->
+          <!-- Mobile Lyrics Tab -->
           <div
-            class="flex flex-1 flex-col justify-center overflow-y-auto scroll-smooth px-4 pb-4"
+            v-if="mobileTab === 'lyrics'"
+            class="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-6"
+          >
+            <div
+              v-if="lyricsLoading"
+              class="flex flex-1 flex-col items-center justify-center gap-3"
+              aria-busy="true"
+              aria-label="در حال بارگذاری متن آهنگ"
+            >
+              <div class="shimmer h-4 w-48 rounded bg-white/12" />
+              <div class="shimmer h-4 w-36 rounded bg-white/10" />
+              <div class="shimmer h-4 w-44 rounded bg-white/8" />
+            </div>
+            <SyncedLyrics
+              v-else-if="parsedLines.length > 0"
+              :lines="parsedLines"
+              :current-time="currentTime"
+              :duration="duration"
+              :active-color="palette.vibrant"
+              :muted-color="palette.muted"
+              :language="lyricsLanguage"
+              @seek="seekTo"
+            />
+            <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+              <AlignLeft aria-hidden="true" class="h-8 w-8 text-white/25" />
+              <p class="text-sm text-white/50">متن آهنگی برای این اثر ثبت نشده است</p>
+            </div>
+          </div>
+
+          <!-- Mobile Queue Tab -->
+          <div
+            v-else-if="mobileTab === 'queue'"
+            class="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6"
+          >
+            <div v-if="localQueue.length > 0" class="space-y-1">
+              <div class="flex items-center gap-2 px-1 pb-2 text-xs font-semibold text-white/55">
+                <ArrowDown aria-hidden="true" class="h-3.5 w-3.5" />
+                <span>صف پخش</span>
+                <span class="rounded-full bg-white/12 px-1.5 py-0.5 text-[10px] font-bold text-white/80">
+                  {{ localQueue.length }}
+                </span>
+              </div>
+              <div
+                v-for="({ track }, index) in localQueue"
+                :key="`${track.id}-${index}`"
+                role="button"
+                tabindex="0"
+                class="flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none"
+                :class="
+                  track.id === currentTrack?.id ? 'bg-white/12 ring-1 ring-white/15' : 'hover:bg-white/6'
+                "
+                @click="playQueueItem(index)"
+                @keydown.enter="playQueueItem(index)"
+                @keydown.space.prevent="playQueueItem(index)"
+              >
+                <div class="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-white/6">
+                  <img
+                    v-if="track.coverUrl"
+                    :src="track.coverUrl"
+                    :alt="track.title"
+                    class="h-full w-full object-cover"
+                    loading="lazy"
+                    @error="onImgError"
+                  />
+                  <div v-else class="flex h-full w-full items-center justify-center">
+                    <Music aria-hidden="true" class="h-4 w-4 text-white/40" />
+                  </div>
+                </div>
+                <div class="min-w-0 flex-1 text-start">
+                  <p
+                    class="truncate text-sm font-medium"
+                    :class="track.id === currentTrack?.id ? 'text-emerald-400' : 'text-white/90'"
+                  >
+                    <bdi>{{ track.title }}</bdi>
+                  </p>
+                  <p class="truncate text-xs text-white/55">
+                    <bdi>{{ track.artistName }}</bdi>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/45 hover:bg-white/12 hover:text-white"
+                  aria-label="حذف از صف"
+                  @click.stop="removeFromQueue(index)"
+                >
+                  <X aria-hidden="true" class="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+              <List aria-hidden="true" class="h-8 w-8 text-white/25" />
+              <p class="text-sm text-white/50">صف پخش خالی است</p>
+            </div>
+          </div>
+
+          <!-- Mobile Now Playing view -->
+          <div
+            v-else
+            ref="mobileScrollRef"
+            class="mobile-swipe-sheet flex flex-1 flex-col justify-center overflow-y-auto px-5 pb-6"
             :style="{
               transform: `translateY(${swipeProgress * 80}px)`,
-              opacity: 1 - swipeProgress,
+              opacity: 1 - swipeProgress * 0.8,
               transition: isSwiping
                 ? 'none'
-                : 'transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease',
+                : 'transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease',
             }"
-            style="scrollbar-width: thin"
           >
             <!-- Album art -->
-            <div class="flex flex-col items-center pt-4">
+            <div class="flex flex-col items-center pt-2">
               <div class="relative">
                 <div
-                  class="aspect-square w-[min(250px,70vw)] overflow-hidden rounded-2xl shadow-2xl transition-transform duration-700"
-                  :class="isPlaying ? 'cover-glow scale-100' : 'scale-95 opacity-80'"
+                  class="aspect-square w-[min(280px,74vw)] overflow-hidden rounded-2xl border border-white/10 shadow-2xl transition-transform duration-700"
+                  :class="isPlaying ? 'cover-glow scale-100' : 'scale-95 opacity-85'"
                 >
                   <CoverImage
-                    v-if="currentTrack?.coverUrl"
-                    :src="currentTrack?.coverUrl"
-                    :alt="currentTrack?.title"
+                    v-if="coverUrl && !coverFailed"
+                    :src="coverUrl"
+                    :alt="currentTrack?.title || 'کاور آهنگ'"
                     container-class="h-full w-full"
                     img-class="object-cover"
                   />
                   <div
                     v-else
-                    class="from-spotify/30 to-aurora-purple/30 flex h-full w-full items-center justify-center bg-linear-to-br"
+                    class="flex h-full w-full items-center justify-center bg-linear-to-br from-emerald-500/25 via-emerald-500/10 to-white/5"
                   >
-                    <Music aria-hidden="true" class="text-muted text-4xl" />
+                    <Music aria-hidden="true" class="h-14 w-14 text-white/40" />
                   </div>
                 </div>
                 <div
                   v-if="isPlaying"
-                  class="pointer-events-none absolute -inset-0.5 animate-pulse rounded-3xl border-2"
-                  :style="{ borderColor: `${palette.vibrant}33` }"
+                  class="pointer-events-none absolute -inset-0.5 animate-pulse rounded-2xl border-2"
+                  :style="{ borderColor: `color-mix(in srgb, ${progressColor} 28%, transparent)` }"
+                  aria-hidden="true"
                 />
               </div>
             </div>
 
             <!-- Track info -->
-            <div class="mt-4 w-full text-center">
-              <div class="flex items-center justify-center gap-2">
-                <div class="min-w-0">
-                  <h2
-                    class="max-w-55 truncate text-base font-bold"
-                    :style="{ color: palette.vibrant || '#fff' }"
-                  >
-                    {{ currentTrack?.title }}
-                  </h2>
-                  <p class="text-secondary mt-0.5 max-w-55 truncate text-sm">
-                    {{ currentTrack?.artistName }}
-                  </p>
-                </div>
-              </div>
+            <div class="mt-5 w-full text-center">
+              <h2 class="mx-auto max-w-xs truncate text-lg font-bold text-white">
+                <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
+              </h2>
+              <button
+                v-if="currentArtistId"
+                type="button"
+                class="mx-auto mt-0.5 block max-w-xs truncate rounded text-sm text-white/65 hover:text-white hover:underline"
+                @click="goToArtist"
+              >
+                <bdi>{{ currentTrack?.artistName }}</bdi>
+              </button>
+              <p v-else class="mx-auto mt-0.5 max-w-xs truncate text-sm text-white/65">
+                <bdi>{{ currentTrack?.artistName || 'هنرمند ناشناس' }}</bdi>
+              </p>
             </div>
 
-            <!-- ── Mobile lyrics (between cover and controls) ── -->
-            <div
-              class="relative mt-4 flex min-h-8 w-full flex-col items-center justify-center gap-3 px-3 sm:min-h-22"
-            >
+            <!-- Active lyric preview line -->
+            <div class="mt-4 flex min-h-10 w-full flex-col items-center justify-center px-2">
               <div
                 v-if="lyricsLoading"
-                class="shimmer bg-surface-overlay h-5 w-44 max-w-full rounded"
+                class="shimmer h-5 w-44 max-w-full rounded bg-white/12"
               />
-
-              <template v-else-if="activeLineText">
-                <div
-                  class="flex w-full items-center justify-center transition-transform duration-700 ease-out"
-                >
-                  <p
-                    :dir="lyricsDirection"
-                    class="max-w-full text-center text-base leading-relaxed font-bold transition-transform duration-500 sm:text-lg"
-                    :class="lyricsDirection === 'rtl' ? 'font-normal' : ''"
-                    :style="{
-                      color: palette.vibrant,
-                      textShadow: `0 0 30px ${palette.vibrant}44`,
-                    }"
-                  >
-                    <bdi class="wrap-break-word whitespace-pre-wrap">{{ activeLineText }}</bdi>
-                  </p>
-                </div>
-              </template>
+              <button
+                v-else-if="activeLineText"
+                type="button"
+                class="max-w-full rounded-lg px-2 py-1 text-center text-sm leading-relaxed font-medium text-white/85 transition-opacity hover:text-white"
+                :dir="lyricsDirection"
+                @click="mobileTab = 'lyrics'"
+              >
+                <bdi class="wrap-break-word whitespace-pre-wrap">{{ activeLineText }}</bdi>
+              </button>
             </div>
 
-            <!-- Progress bar (mobile) -->
-            <div class="mt-3 w-full px-2">
+            <!-- Progress bar (mobile, LTR) -->
+            <div dir="ltr" class="mt-4 w-full px-1">
               <div
+                ref="progressRefMobile"
                 role="slider"
                 tabindex="0"
-                ref="progressRefMobile"
-                class="group relative flex h-8 cursor-pointer items-center"
-                aria-label="Seek"
-                aria-valuemin="0"
+                class="group relative flex h-8 cursor-pointer items-center focus-visible:outline-none"
+                aria-label="جستجو در زمان پخش"
+                :aria-valuemin="0"
                 :aria-valuemax="duration"
                 :aria-valuenow="currentTime"
-                @click="seek"
-                @touchstart.prevent="startTouchDrag"
-                @keydown.enter="seek"
-                @keydown.space.prevent="seek"
+                :aria-valuetext="`${formatTime(currentTime)} از ${formatTime(duration)}`"
+                @click="onSeekMobile"
+                @touchstart.stop.prevent="startTouchDrag"
                 @keydown.arrow-left.prevent="seekTo(currentTime - 5)"
                 @keydown.arrow-right.prevent="seekTo(currentTime + 5)"
                 @keydown.home.prevent="seekTo(0)"
                 @keydown.end.prevent="seekTo(duration)"
                 @mousemove="onSeekHoverMobile"
-                @touchmove.prevent="onSeekHoverMobile"
                 @mouseleave="mobileSeekHoverTime = null"
                 @focusout="mobileSeekHoverTime = null"
               >
-                <div class="bg-surface-active absolute inset-x-0 h-1 rounded-full" />
+                <div class="absolute inset-x-0 h-1 rounded-full bg-white/18" />
+                <div class="absolute left-0 h-1 rounded-full" :style="progressFillStyle" />
                 <div
-                  class="absolute left-0 h-1 rounded-full"
-                  :style="{
-                    width: progressPercent + '%',
-                    background: progressColor,
-                    boxShadow: `0 0 8px ${progressColor}66`,
-                  }"
+                  class="pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 rounded-full bg-white shadow-xl"
+                  :style="progressThumbStyle"
                 />
-                <div
-                  class="absolute top-1/2 size-4 -translate-y-1/2 rounded-full shadow-xl"
-                  :style="{
-                    left: `calc(${progressPercent}% - 8px)`,
-                    background: progressColor,
-                    boxShadow: `0 0 0 3px ${progressColor}22`,
-                  }"
-                />
-                <!-- Seek preview tooltip (mobile) -->
                 <div
                   v-if="mobileSeekHoverTime !== null && mobileSeekHoverPos !== null"
-                  class="bg-surface-3 text-primary border-border-default pointer-events-none absolute -top-8 z-20 rounded-md border px-2 py-1 font-mono text-[10px] tabular-nums shadow-xl transition-opacity duration-100"
-                  :style="{ left: `${mobileSeekHoverPos * 100}%`, transform: 'translateX(-50%)' }"
+                  class="pointer-events-none absolute -top-8 z-20 -translate-x-1/2 rounded-md border border-white/10 bg-[#1a1c24] px-2 py-0.5 font-mono text-[10px] tabular-nums text-white shadow-xl"
+                  :style="{ left: `${mobileSeekHoverPos * 100}%` }"
                 >
                   {{ formatTime(mobileSeekHoverTime) }}
                 </div>
               </div>
-              <div class="mt-1 flex justify-between px-0.5">
-                <span class="text-tertiary font-mono text-[10px] tabular-nums">{{
-                  formatTime(currentTime)
-                }}</span>
-                <span class="text-tertiary font-mono text-[10px] tabular-nums">{{
-                  formatTime(duration)
-                }}</span>
+              <div class="mt-0.5 flex justify-between px-0.5">
+                <span class="font-mono text-[11px] tabular-nums text-white/55">
+                  {{ formatTime(currentTime) }}
+                </span>
+                <span class="font-mono text-[11px] tabular-nums text-white/55">
+                  {{ formatTime(duration) }}
+                </span>
               </div>
             </div>
 
-            <!-- Playback controls (mobile) -->
-            <div class="mt-3 flex items-center justify-center gap-4">
-              <div class="flex shrink-0 items-center gap-0.5">
-                <button
-                  class="flex items-center justify-center transition-transform hover:scale-110"
-                  :class="liked ? 'text-aurora-pink' : 'text-tertiary hover:text-primary'"
-                  :aria-label="liked ? 'Unlike' : 'Like'"
-                  @click="toggleLike"
-                >
-                  <component :is="liked ? Heart : Heart" aria-hidden="true" class="text-sm" />
-                </button>
-              </div>
+            <!-- Playback controls (mobile, LTR transport order, >=40px tap targets) -->
+            <div dir="ltr" class="mt-4 flex items-center justify-center gap-2 sm:gap-3">
               <button
+                type="button"
+                class="flex h-10 w-10 items-center justify-center rounded-full transition-colors active:scale-95"
+                :class="liked ? 'text-rose-400' : 'text-white/60 hover:text-white'"
+                :disabled="!currentTrack"
+                :aria-label="liked ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'"
+                :aria-pressed="liked"
+                @click="toggleLike"
+              >
+                <Heart
+                  aria-hidden="true"
+                  class="h-5 w-5"
+                  :class="liked ? 'fill-current' : ''"
+                />
+              </button>
+
+              <button
+                type="button"
                 data-shuffle-btn
-                class="text-tertiary hover:text-primary flex size-6 items-center justify-center rounded-full transition-transform active:scale-90"
-                :class="shuffleMode !== 'off' ? 'text-aurora-purple' : ''"
-                aria-label="Shuffle"
+                class="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors active:scale-95"
+                :class="shuffleMode !== 'off' ? 'text-emerald-400' : 'text-white/60 hover:text-white'"
+                :aria-label="shuffleAriaLabel"
+                :aria-expanded="showShuffleMenu"
+                aria-haspopup="menu"
                 @click="openShuffleMenu($event)"
               >
-                <ArrowUpDown aria-hidden="true" class="text-sm" />
+                <Shuffle aria-hidden="true" class="h-4.5 w-4.5" />
+                <span
+                  v-if="shuffleMode !== 'off'"
+                  class="absolute top-0.5 right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-emerald-500 px-0.5 text-[7px] font-bold text-slate-950"
+                  aria-hidden="true"
+                >
+                  {{ shuffleIndicator }}
+                </span>
               </button>
+
               <button
-                class="text-tertiary hover:text-primary flex size-6 items-center justify-center rounded-full transition-transform active:scale-90"
+                type="button"
+                class="flex h-10 w-10 items-center justify-center rounded-full text-white/80 transition-transform active:scale-95 disabled:opacity-25"
                 :disabled="!hasPrevious"
-                aria-label="Previous track"
+                aria-label="آهنگ قبلی"
                 @click="playPrevious"
               >
-                <SkipBack aria-hidden="true" class="text-lg" />
+                <SkipBack aria-hidden="true" class="h-6 w-6" />
               </button>
+
               <button
-                class="flex size-15 items-center justify-center rounded-full shadow-2xl transition-transform active:scale-90"
-                :style="{ background: progressColor }"
+                type="button"
+                class="flex h-14 w-14 items-center justify-center rounded-full shadow-2xl transition-transform active:scale-95 disabled:opacity-40"
+                :style="playBtnStyle"
                 :disabled="!currentTrack || isLoadingTrack"
-                :aria-label="
-                  isLoadingTrack || isBuffering ? 'Loading' : isPlaying ? 'Pause' : 'Play'
-                "
+                :aria-label="playAriaLabel"
+                :aria-busy="isLoadingTrack || isBuffering"
                 @click="togglePlay"
               >
                 <Loader2
-                  aria-hidden="true"
                   v-if="isLoadingTrack || isBuffering"
-                  class="text-primary animate-spin text-lg"
-                />
-                <component
-                  :is="isPlaying ? Pause : Play"
                   aria-hidden="true"
-                  class="ml-0.5 text-xl"
+                  class="h-6 w-6 animate-spin"
                 />
+                <Pause v-else-if="isPlaying" aria-hidden="true" class="h-6 w-6" />
+                <Play v-else aria-hidden="true" class="h-6 w-6 translate-x-[1px]" />
               </button>
+
               <button
-                class="text-tertiary hover:text-primary flex size-6 items-center justify-center rounded-full transition-transform active:scale-90"
+                type="button"
+                class="flex h-10 w-10 items-center justify-center rounded-full text-white/80 transition-transform active:scale-95 disabled:opacity-25"
                 :disabled="!hasNext"
-                aria-label="Next track"
+                aria-label="آهنگ بعدی"
                 @click="playNext"
               >
-                <SkipForward aria-hidden="true" class="text-lg" />
+                <SkipForward aria-hidden="true" class="h-6 w-6" />
               </button>
+
               <button
+                type="button"
                 data-repeat-btn
-                class="text-tertiary hover:text-primary flex size-6 items-center justify-center rounded-full transition-transform active:scale-90"
-                :class="repeatMode !== 'off' ? 'text-aurora-pink' : ''"
-                aria-label="Repeat"
+                class="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors active:scale-95"
+                :class="repeatMode !== 'off' ? 'text-emerald-400' : 'text-white/60 hover:text-white'"
+                :aria-label="repeatAriaLabel"
+                :aria-expanded="showRepeatMenu"
+                aria-haspopup="menu"
                 @click="openRepeatMenu($event)"
               >
-                <RefreshCw aria-hidden="true" class="text-sm" />
+                <Repeat1 v-if="repeatMode === 'one'" aria-hidden="true" class="h-4.5 w-4.5" />
+                <Repeat v-else aria-hidden="true" class="h-4.5 w-4.5" />
+              </button>
+
+              <button
+                type="button"
+                class="flex h-10 w-10 items-center justify-center rounded-full text-white/60 transition-colors hover:text-white active:scale-95 disabled:opacity-25"
+                :disabled="!currentTrack"
+                aria-label="افزودن به پلی‌لیست"
+                @click="showAddToPlaylist = true"
+              >
+                <Plus aria-hidden="true" class="h-5 w-5" />
               </button>
             </div>
           </div>
         </div>
 
-        <!-- ── Shared shuffle / repeat popups (rendered here, positioned by JS) ── -->
-        <div class="relative z-50">
-          <Transition name="fade">
-            <div
-              v-if="showShuffleMenu"
-              ref="shuffleMenuRef"
-              role="menu"
-              aria-label="Select shuffle mode"
-              tabindex="0"
-              class="shuffle-menu border-border-default bg-surface-700 fixed z-9999 min-w-37.5 rounded-xl border p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
-              :style="shuffleMenuPos"
-              @keydown="onMenuKeydown($event, 'shuffle')"
+        <!-- ── Shared shuffle / repeat popups (open cleanly above trigger) ── -->
+        <Transition name="fade">
+          <div
+            v-if="showShuffleMenu"
+            ref="shuffleMenuRef"
+            dir="rtl"
+            role="menu"
+            aria-label="انتخاب حالت پخش تصادفی"
+            tabindex="-1"
+            class="shuffle-menu fixed z-10000 w-44 rounded-xl border border-white/10 bg-[#14151c] p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.7)]"
+            :style="shuffleMenuPos"
+            @keydown="onMenuKeydown($event, 'shuffle')"
+          >
+            <button
+              v-for="(mode, idx) in shuffleModes"
+              :key="mode.value"
+              type="button"
+              :ref="
+                (el) => {
+                  if (el) shuffleItemRefs[idx] = el as HTMLElement
+                }
+              "
+              role="menuitemradio"
+              :aria-checked="shuffleMode === mode.value"
+              :tabindex="idx === 0 ? 0 : -1"
+              class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start text-xs font-medium transition-colors hover:bg-white/8 hover:text-white focus-visible:bg-white/10 focus-visible:outline-none"
+              :class="
+                shuffleMode === mode.value
+                  ? 'bg-emerald-500/12 text-emerald-400'
+                  : 'text-white/75'
+              "
+              @click="selectShuffleMode(mode.value)"
             >
-              <button
-                v-for="(mode, idx) in shuffleModes"
-                :key="mode.value"
-                type="button"
-                :ref="
-                  (el) => {
-                    if (el) shuffleItemRefs[idx] = el as HTMLElement
-                  }
-                "
-                role="menuitem"
-                :tabindex="idx === 0 ? 0 : -1"
-                class="hover:bg-surface-active flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold transition"
-                :class="
-                  shuffleMode === mode.value
-                    ? 'text-aurora-purple bg-surface-overlay'
-                    : 'text-secondary hover:text-primary'
-                "
-                @click="setShuffleMode(mode.value)"
-              >
-                <i aria-hidden="true" :class="mode.icon" class="text-sm" />
-                <span class="flex-1 text-left">{{ mode.label }}</span>
-                <span
-                  v-if="shuffleMode === mode.value"
-                  class="bg-aurora-purple h-2 w-2 rounded-full"
-                />
-              </button>
-            </div>
-          </Transition>
-          <Transition name="fade">
-            <div
-              v-if="showRepeatMenu"
-              ref="repeatMenuRef"
-              role="menu"
-              aria-label="Select repeat mode"
-              tabindex="0"
-              class="repeat-menu border-border-default bg-surface-700 fixed z-9999 min-w-32.5 rounded-xl border p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
-              :style="repeatMenuPos"
-              @keydown="onMenuKeydown($event, 'repeat')"
+              <component :is="mode.icon" aria-hidden="true" class="h-4 w-4 shrink-0" />
+              <span class="flex-1">{{ mode.label }}</span>
+              <span
+                v-if="shuffleMode === mode.value"
+                class="h-2 w-2 shrink-0 rounded-full bg-emerald-400"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+        </Transition>
+
+        <Transition name="fade">
+          <div
+            v-if="showRepeatMenu"
+            ref="repeatMenuRef"
+            dir="rtl"
+            role="menu"
+            aria-label="انتخاب حالت تکرار"
+            tabindex="-1"
+            class="repeat-menu fixed z-10000 w-40 rounded-xl border border-white/10 bg-[#14151c] p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.7)]"
+            :style="repeatMenuPos"
+            @keydown="onMenuKeydown($event, 'repeat')"
+          >
+            <button
+              v-for="(mode, idx) in repeatModes"
+              :key="mode.value"
+              type="button"
+              :ref="
+                (el) => {
+                  if (el) repeatItemRefs[idx] = el as HTMLElement
+                }
+              "
+              role="menuitemradio"
+              :aria-checked="repeatMode === mode.value"
+              :tabindex="idx === 0 ? 0 : -1"
+              class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start text-xs font-medium transition-colors hover:bg-white/8 hover:text-white focus-visible:bg-white/10 focus-visible:outline-none"
+              :class="
+                repeatMode === mode.value
+                  ? 'bg-emerald-500/12 text-emerald-400'
+                  : 'text-white/75'
+              "
+              @click="selectRepeatMode(mode.value)"
             >
-              <button
-                v-for="(mode, idx) in repeatModes"
-                :key="mode.value"
-                type="button"
-                :ref="
-                  (el) => {
-                    if (el) repeatItemRefs[idx] = el as HTMLElement
-                  }
-                "
-                role="menuitem"
-                :tabindex="idx === 0 ? 0 : -1"
-                class="hover:bg-surface-active flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-bold transition"
-                :class="
-                  repeatMode === mode.value
-                    ? 'text-aurora-pink bg-surface-overlay'
-                    : 'text-secondary hover:text-primary'
-                "
-                @click="setRepeatMode(mode.value)"
-              >
-                <i aria-hidden="true" :class="mode.icon" class="text-sm" />
-                <span class="flex-1 text-left">{{ mode.label }}</span>
-                <span
-                  v-if="repeatMode === mode.value"
-                  class="bg-aurora-pink h-2 w-2 rounded-full"
-                />
-              </button>
-            </div>
-          </Transition>
-        </div>
+              <component :is="mode.icon" aria-hidden="true" class="h-4 w-4 shrink-0" />
+              <span class="flex-1">{{ mode.label }}</span>
+              <span
+                v-if="repeatMode === mode.value"
+                class="h-2 w-2 shrink-0 rounded-full bg-emerald-400"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+        </Transition>
       </div>
     </Transition>
   </Teleport>
@@ -786,12 +888,14 @@
 </template>
 
 <script setup lang="ts">
+import { useMediaQuery } from '@vueuse/core'
 import {
   AlignLeft,
   ArrowDown,
-  ArrowUpDown,
+  Ban,
   ChevronDown,
   ExternalLink,
+  Globe,
   Heart,
   List,
   Loader2,
@@ -799,12 +903,17 @@ import {
   Music,
   Pause,
   Play,
-  RefreshCw,
+  Plus,
+  Repeat,
+  Repeat1,
+  Shuffle,
   SkipBack,
   SkipForward,
+  Sparkles,
   X,
 } from 'lucide-vue-next'
-import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import draggable from 'vuedraggable'
 
 import type { ParsedLine } from '@/composables/lyrics'
@@ -818,14 +927,17 @@ import { usePlayerPiPController } from '@/composables/usePlayerPiPController'
 import { useLyricsApi } from '@/services/api/lyrics'
 import { queueManager } from '@/services/player/queue-manager'
 import { usePlayerStore } from '@/stores/player'
-import { onImgError } from '@/utils/helpers'
+import { getTextColor, onImgError } from '@/utils/helpers'
 
 import AddToPlaylistDialog from './AddToPlaylistDialog.vue'
 import SyncedLyrics from './SyncedLyrics.vue'
 
+type PlayerTab = 'lyrics' | 'now-playing' | 'queue'
+type TrackWithMeta = PlaybackTrack & { artistId?: string }
+
 const props = withDefaults(
   defineProps<{
-    initialTab?: string
+    initialTab?: PlayerTab | string
     visible: boolean
   }>(),
   {
@@ -837,22 +949,88 @@ const emit = defineEmits<{
   'update:visible': [value: boolean]
 }>()
 
+const router = useRouter()
+const rootEl = ref<HTMLElement | null>(null)
+let previouslyFocusedEl: HTMLElement | null = null
+let savedBodyOverflow = ''
+
 const isOpen = ref(props.visible)
+
+// Desktop right-side panel ('lyrics' | 'queue')
+const desktopPanel = ref<'lyrics' | 'queue'>(props.initialTab === 'queue' ? 'queue' : 'lyrics')
+// Mobile full view tab ('now-playing' | 'lyrics' | 'queue')
+const mobileTab = ref<PlayerTab>(
+  props.initialTab === 'lyrics' || props.initialTab === 'queue' ? props.initialTab : 'now-playing',
+)
+
+function syncTabsFromInitial() {
+  if (props.initialTab === 'queue') {
+    desktopPanel.value = 'queue'
+    mobileTab.value = 'queue'
+  } else if (props.initialTab === 'lyrics') {
+    desktopPanel.value = 'lyrics'
+    mobileTab.value = 'lyrics'
+  } else {
+    desktopPanel.value = 'lyrics'
+    mobileTab.value = 'now-playing'
+  }
+}
+
+function toggleTab(tab: 'lyrics' | 'queue') {
+  desktopPanel.value = tab
+  mobileTab.value = mobileTab.value === tab ? 'now-playing' : tab
+}
+
+const isMobileViewport = useMediaQuery('(max-width: 767px)')
+
+const isLyricsTabActive = computed(() =>
+  isMobileViewport.value ? mobileTab.value === 'lyrics' : desktopPanel.value === 'lyrics',
+)
+const isQueueTabActive = computed(() =>
+  isMobileViewport.value ? mobileTab.value === 'queue' : desktopPanel.value === 'queue',
+)
+const headerLabel = computed(() => {
+  if (isMobileViewport.value && mobileTab.value === 'queue') {
+    return 'صف پخش'
+  }
+  if (isMobileViewport.value && mobileTab.value === 'lyrics') {
+    return 'متن آهنگ'
+  }
+  return 'در حال پخش'
+})
+
 watch(
   () => props.visible,
   (v) => {
     isOpen.value = v
   },
 )
-watch(isOpen, (v) => {
-  emit('update:visible', v)
+
+watch(isOpen, async (open) => {
+  emit('update:visible', open)
+  if (open) {
+    previouslyFocusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    savedBodyOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    syncTabsFromInitial()
+    await nextTick()
+    rootEl.value?.focus()
+    if (currentTrack.value?.id) {
+      await fetchLyrics(currentTrack.value.id)
+    }
+  } else {
+    showShuffleMenu.value = false
+    showRepeatMenu.value = false
+    document.body.style.overflow = savedBodyOverflow
+    previouslyFocusedEl?.focus()
+    previouslyFocusedEl = null
+  }
 })
 
 // ─── Picture-in-Picture ──────────────────────────────────────
 const pip = usePlayerPiPController()
 const isPiPActive = pip.isOpen
 
-// Auto-open PiP when leaving the page while fullscreen is open & playing
 function onVisibilityChange() {
   if (document.visibilityState === 'hidden' && isOpen.value && isPlaying.value) {
     pip.open().catch(() => {})
@@ -871,13 +1049,7 @@ async function togglePiP() {
   }
 }
 
-onMounted(() => {
-  document.addEventListener('visibilitychange', onVisibilityChange)
-})
-onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', onVisibilityChange)
-})
-
+// ─── Player Controls ─────────────────────────────────────────
 const pc = usePlayerControls()
 
 const {
@@ -889,73 +1061,123 @@ const {
   isBuffering,
   isLoadingTrack,
   isPlaying,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  muted,
   playNext,
   playPrevious,
   repeatMode,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  setVolume,
   shuffleMode,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  toggleMute,
   togglePlayPause,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  volume,
 } = pc
 
+const currentArtistId = computed(() => (currentTrack.value as null | TrackWithMeta)?.artistId)
+
+function goToArtist() {
+  if (!currentArtistId.value) return
+  close()
+  void router.push(`/artist/${currentArtistId.value}`)
+}
+
+// ─── Shuffle / Repeat menus ──────────────────────────────────
 const showShuffleMenu = ref(false)
 const showRepeatMenu = ref(false)
 const shuffleMenuRef = ref<HTMLElement | null>(null)
 const shuffleItemRefs = ref<HTMLElement[]>([])
 const repeatMenuRef = ref<HTMLElement | null>(null)
 const repeatItemRefs = ref<HTMLElement[]>([])
-const shuffleMenuPos = ref({ left: '0px', top: '0px' })
-const repeatMenuPos = ref({ left: '0px', top: '0px' })
+const shuffleMenuPos = ref({ left: '0px', top: '0px', transform: 'translateY(-100%)' })
+const repeatMenuPos = ref({ left: '0px', top: '0px', transform: 'translateY(-100%)' })
+let lastShuffleTrigger: HTMLElement | null = null
+let lastRepeatTrigger: HTMLElement | null = null
+
 const shuffleModes = [
-  { icon: 'pi pi-ban', label: 'Off', value: 'off' as const },
-  { icon: 'pi pi-sort-alt', label: 'Shuffle Queue', value: 'queue' as const },
-  { icon: 'pi pi-globe', label: 'Random Catalog', value: 'catalog' as const },
-  { icon: 'pi pi-star', label: 'Similar Tracks', value: 'similar' as const },
+  { icon: Ban, label: 'خاموش', value: 'off' as const },
+  { icon: Shuffle, label: 'تصادفی در صف', value: 'queue' as const },
+  { icon: Globe, label: 'آهنگ‌های تصادفی', value: 'catalog' as const },
+  { icon: Sparkles, label: 'آهنگ‌های مشابه', value: 'similar' as const },
 ]
 const repeatModes = [
-  { icon: 'pi pi-refresh', label: 'No Repeat', value: 'off' as const },
-  { icon: 'pi pi-sync', label: 'Repeat All', value: 'all' as const },
-  { icon: 'pi pi-undo', label: 'Repeat One', value: 'one' as const },
+  { icon: Ban, label: 'بدون تکرار', value: 'off' as const },
+  { icon: Repeat, label: 'تکرار همه', value: 'all' as const },
+  { icon: Repeat1, label: 'تکرار یک آهنگ', value: 'one' as const },
 ]
-function setRepeatMode(mode: 'all' | 'off' | 'one') {
-  usePlayerStore().repeatMode = mode
+
+function selectRepeatMode(mode: 'all' | 'off' | 'one') {
+  pc.setRepeatMode(mode)
   showRepeatMenu.value = false
+  lastRepeatTrigger?.focus()
 }
-function setShuffleMode(mode: 'catalog' | 'off' | 'queue' | 'similar') {
+
+function selectShuffleMode(mode: 'catalog' | 'off' | 'queue' | 'similar') {
   pc.setShuffleMode(mode)
   showShuffleMenu.value = false
+  lastShuffleTrigger?.focus()
 }
 
-// Auto-focus first menu item when menu opens
 watch(showShuffleMenu, async (v) => {
-  if (v) await nextTick()
-  shuffleItemRefs.value[0]?.focus()
+  if (v) {
+    await nextTick()
+    shuffleItemRefs.value[0]?.focus()
+  }
 })
 watch(showRepeatMenu, async (v) => {
-  if (v) await nextTick()
-  repeatItemRefs.value[0]?.focus()
+  if (v) {
+    await nextTick()
+    repeatItemRefs.value[0]?.focus()
+  }
 })
 
+function computeAbovePosition(btn: HTMLElement, menuWidth: number) {
+  const rect = btn.getBoundingClientRect()
+  const rawLeft = rect.left + rect.width / 2 - menuWidth / 2
+  const clampedLeft = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, rawLeft))
+  return {
+    left: `${clampedLeft}px`,
+    top: `${Math.max(8, rect.top - 10)}px`,
+    transform: 'translateY(-100%)',
+  }
+}
+
+function handleKeydown(e: KeyboardEvent) {
+  if (!isOpen.value || e.key !== 'Escape') return
+  if (showShuffleMenu.value) {
+    e.preventDefault()
+    showShuffleMenu.value = false
+    lastShuffleTrigger?.focus()
+    return
+  }
+  if (showRepeatMenu.value) {
+    e.preventDefault()
+    showRepeatMenu.value = false
+    lastRepeatTrigger?.focus()
+    return
+  }
+  e.preventDefault()
+  close()
+}
+
+function handleOutsideClick(e: MouseEvent) {
+  const target = e.target as HTMLElement | null
+  if (!target) return
+  if (showShuffleMenu.value && !target.closest('[data-shuffle-btn]') && !target.closest('.shuffle-menu')) {
+    showShuffleMenu.value = false
+  }
+  if (showRepeatMenu.value && !target.closest('[data-repeat-btn]') && !target.closest('.repeat-menu')) {
+    showRepeatMenu.value = false
+  }
+}
+
 function onMenuKeydown(e: KeyboardEvent, type: 'repeat' | 'shuffle') {
-  const items = type === 'shuffle' ? shuffleItemRefs.value : repeatItemRefs.value
+  const items = (type === 'shuffle' ? shuffleItemRefs.value : repeatItemRefs.value).filter(Boolean)
+  if (!items.length) return
   const currentIdx = items.findIndex((el) => el === document.activeElement)
   switch (e.key) {
     case 'ArrowDown': {
       e.preventDefault()
-      const next = (currentIdx + 1) % items.length
-      items[next]?.focus()
+      items[(currentIdx + 1) % items.length]?.focus()
       break
     }
     case 'ArrowUp': {
       e.preventDefault()
-      const prev = (currentIdx - 1 + items.length) % items.length
-      items[prev]?.focus()
+      items[(currentIdx - 1 + items.length) % items.length]?.focus()
       break
     }
     case 'End': {
@@ -963,10 +1185,16 @@ function onMenuKeydown(e: KeyboardEvent, type: 'repeat' | 'shuffle') {
       items[items.length - 1]?.focus()
       break
     }
-    case 'Escape':
-    case 'Tab': {
-      if (type === 'shuffle') showShuffleMenu.value = false
-      else showRepeatMenu.value = false
+    case 'Escape': {
+      e.preventDefault()
+      e.stopPropagation()
+      if (type === 'shuffle') {
+        showShuffleMenu.value = false
+        lastShuffleTrigger?.focus()
+      } else {
+        showRepeatMenu.value = false
+        lastRepeatTrigger?.focus()
+      }
       break
     }
     case 'Home': {
@@ -974,221 +1202,276 @@ function onMenuKeydown(e: KeyboardEvent, type: 'repeat' | 'shuffle') {
       items[0]?.focus()
       break
     }
+    case 'Tab': {
+      if (type === 'shuffle') showShuffleMenu.value = false
+      else showRepeatMenu.value = false
+      break
+    }
   }
 }
-const lyricsDirection = computed<'ltr' | 'rtl'>(() => {
-  const lang = lyricsLanguage.value?.trim().toLowerCase()
 
-  const rtlLanguages =
-    /^(fa|fas|far|persian|farsi|ar|ara|arabic|ur|urd|urdu|he|heb|hebrew|ps|pus|pashto|sd|sindhi|ug|uyghur|yi|yiddish)([-_].*)?$/
-
-  return rtlLanguages.test(lang ?? '') ? 'rtl' : 'ltr'
-})
 function openRepeatMenu(e: MouseEvent) {
   const btn = e.currentTarget as HTMLElement
-  const rect = btn.getBoundingClientRect()
-  repeatMenuPos.value = {
-    left: `${rect.left + rect.width / 2 - 65}px`,
-    top: `${rect.top - 8}px`,
-  }
+  lastRepeatTrigger = btn
+  showShuffleMenu.value = false
+  repeatMenuPos.value = computeAbovePosition(btn, 160)
   showRepeatMenu.value = !showRepeatMenu.value
 }
+
 function openShuffleMenu(e: MouseEvent) {
   const btn = e.currentTarget as HTMLElement
-  const rect = btn.getBoundingClientRect()
-  shuffleMenuPos.value = {
-    left: `${rect.left + rect.width / 2 - 75}px`,
-    top: `${rect.top - 8}px`,
-  }
+  lastShuffleTrigger = btn
+  showRepeatMenu.value = false
+  shuffleMenuPos.value = computeAbovePosition(btn, 176)
   showShuffleMenu.value = !showShuffleMenu.value
 }
-onMounted(() => {
-  document.addEventListener('click', handleOutsideClick)
-})
-onUnmounted(() => {
-  document.removeEventListener('click', handleOutsideClick)
-})
-function handleOutsideClick(e: MouseEvent) {
-  const target = e.target as HTMLElement
-  if (showShuffleMenu.value) {
-    const btn = document.querySelector('[data-shuffle-btn]')
-    if (!btn || (!btn.contains(target) && !target.closest('.shuffle-menu'))) {
-      showShuffleMenu.value = false
-    }
-  }
-  if (showRepeatMenu.value) {
-    const btn = document.querySelector('[data-repeat-btn]')
-    if (!btn || (!btn.contains(target) && !target.closest('.repeat-menu'))) {
-      showRepeatMenu.value = false
-    }
-  }
-}
 
-// ─── Seek hover preview (desktop) ──────────────────────────────
-const seekHoverTime = ref<null | number>(null)
-const seekHoverPos = ref<null | number>(null)
-
-function onSeekHover(e: MouseEvent) {
-  const el = progressRef.value
-  if (!el || !duration.value) return
-  const rect = el.getBoundingClientRect()
-  const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
-  seekHoverTime.value = (1 - x) * duration.value
-  seekHoverPos.value = x
-}
-
-// ─── Seek hover preview (mobile) ───────────────────────────────
-const mobileSeekHoverTime = ref<null | number>(null)
-const mobileSeekHoverPos = ref<null | number>(null)
-
-function onSeekHoverMobile(e: MouseEvent | TouchEvent) {
-  const el = progressRefMobile.value
-  if (!el || !duration.value) return
-  const rect = el.getBoundingClientRect()
-  const clientX = 'clientX' in e ? e.clientX : (e as TouchEvent).touches[0]?.clientX ?? 0
-  const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
-  mobileSeekHoverTime.value = (1 - x) * duration.value
-  mobileSeekHoverPos.value = x
-}
-
+// ─── Album Colors & Styling ──────────────────────────────────
 const coverUrl = computed(() => currentTrack.value?.coverUrl || null)
+const coverFailed = ref(false)
+watch(coverUrl, () => {
+  coverFailed.value = false
+})
+
 const { palette } = useAlbumColors(coverUrl)
 
 const progressColor = computed(() => {
-  return coverUrl.value && palette.value.vibrant ? palette.value.vibrant : 'var(--accent)'
+  return coverUrl.value && palette.value.vibrant
+    ? palette.value.vibrant
+    : 'var(--c-primary, var(--p-500, #10b981))'
 })
 
-const progressRef = ref<HTMLElement>()
-const progressRefMobile = ref<HTMLElement>()
+const playBtnStyle = computed(() => {
+  const bg = progressColor.value
+  const fg = /^#[0-9a-f]{6}$/i.test(bg) ? getTextColor(bg, '#08090c', '#ffffff') : '#ffffff'
+  return { background: bg, color: fg }
+})
 
-const progressPercent = computed(() =>
-  duration.value ? (currentTime.value / duration.value) * 100 : 0,
+const clampedProgress = computed(() =>
+  duration.value
+    ? Math.min(100, Math.max(0, (currentTime.value / duration.value) * 100))
+    : 0,
 )
+
+const progressFillStyle = computed(() => ({
+  background: progressColor.value,
+  boxShadow: `0 0 8px color-mix(in srgb, ${progressColor.value} 45%, transparent)`,
+  width: `${clampedProgress.value}%`,
+}))
+
+const progressThumbStyle = computed(() => ({
+  boxShadow: `0 0 0 3px color-mix(in srgb, ${progressColor.value} 30%, transparent), 0 4px 12px rgba(0,0,0,0.5)`,
+  left: `calc(${clampedProgress.value}% - 8px)`,
+}))
 
 const dynamicBg = computed(() => {
   const p = palette.value
   return {
     background: coverUrl.value
       ? `radial-gradient(ellipse 80% 60% at 50% 0%, ${p.vibrant}33 0%, transparent 70%), radial-gradient(ellipse 60% 40% at 100% 100%, ${p.muted}44 0%, transparent 60%), ${p.dark}`
-      : 'var(--bg-base)',
+      : 'var(--bg-base, #08090c)',
   }
 })
+
+// ─── Labels ──────────────────────────────────────────────────
+const playAriaLabel = computed(() => {
+  if (isLoadingTrack.value || isBuffering.value) return 'در حال بارگذاری'
+  return isPlaying.value ? 'مکث' : 'پخش'
+})
+
+const shuffleAriaLabel = computed(() => {
+  switch (shuffleMode.value) {
+    case 'catalog':
+      return 'پخش تصادفی از کاتالوگ'
+    case 'queue':
+      return 'پخش تصادفی صف'
+    case 'similar':
+      return 'پخش آهنگ‌های مشابه'
+    default:
+      return 'پخش تصادفی خاموش'
+  }
+})
+
+const shuffleIndicator = computed(() => {
+  switch (shuffleMode.value) {
+    case 'catalog':
+      return 'ک'
+    case 'queue':
+      return 'ص'
+    case 'similar':
+      return 'م'
+    default:
+      return ''
+  }
+})
+
+const repeatAriaLabel = computed(() => {
+  switch (repeatMode.value) {
+    case 'all':
+      return 'تکرار همه'
+    case 'one':
+      return 'تکرار این آهنگ'
+    default:
+      return 'تکرار خاموش'
+  }
+})
+
+// ─── Seek bars (strictly LTR, explicit element refs) ─────────
+const progressRef = ref<HTMLElement>()
+const progressRefMobile = ref<HTMLElement>()
+const seekHoverTime = ref<null | number>(null)
+const seekHoverPos = ref<null | number>(null)
+const mobileSeekHoverTime = ref<null | number>(null)
+const mobileSeekHoverPos = ref<null | number>(null)
+let activeMouseCleanup: (() => void) | null = null
+let activeTouchCleanup: (() => void) | null = null
 
 function close() {
   isOpen.value = false
 }
 
 function formatTime(s: number) {
-  if (!isFinite(s)) return '0:00'
+  if (!Number.isFinite(s) || s < 0) return '0:00'
   const m = Math.floor(s / 60)
   const sec = Math.floor(s % 60)
   return `${m}:${sec.toString().padStart(2, '0')}`
 }
 
-function getProgressEl() {
-  return progressRef.value || progressRefMobile.value
+function onSeekDesktop(e: MouseEvent) {
+  seekByClientX(progressRef.value, e.clientX)
 }
 
-function seek(e: KeyboardEvent | MouseEvent | Touch) {
-  const el = getProgressEl()
+function onSeekHover(e: MouseEvent) {
+  const el = progressRef.value
   if (!el || !duration.value) return
   const rect = el.getBoundingClientRect()
-  const clientX = 'clientX' in e ? e.clientX : 0
-  const ratio = Math.max(0, Math.min(1, (rect.right - clientX) / rect.width))
+  if (!rect.width) return
+  const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+  seekHoverTime.value = x * duration.value
+  seekHoverPos.value = x
+}
+
+function onSeekHoverMobile(e: MouseEvent) {
+  const el = progressRefMobile.value
+  if (!el || !duration.value) return
+  const rect = el.getBoundingClientRect()
+  if (!rect.width) return
+  const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+  mobileSeekHoverTime.value = x * duration.value
+  mobileSeekHoverPos.value = x
+}
+
+function onSeekMobile(e: MouseEvent) {
+  seekByClientX(progressRefMobile.value, e.clientX)
+}
+
+function seekByClientX(el: HTMLElement | undefined, clientX: number) {
+  if (!el || !duration.value) return
+  const rect = el.getBoundingClientRect()
+  if (!rect.width) return
+  const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
   seekTo(ratio * duration.value)
 }
 
 function seekTo(seconds: number) {
   if (!duration.value) return
-  const clamped = Math.max(0, Math.min(seconds, duration.value))
-  pc.seek(clamped)
+  pc.seek(Math.max(0, Math.min(seconds, duration.value)))
 }
 
-function startDrag() {
-  const move = (ev: MouseEvent) => seek(ev)
+function startDrag(e: MouseEvent) {
+  activeMouseCleanup?.()
+  seekByClientX(progressRef.value, e.clientX)
+  const move = (ev: MouseEvent) => seekByClientX(progressRef.value, ev.clientX)
   const up = () => {
     window.removeEventListener('mousemove', move)
     window.removeEventListener('mouseup', up)
+    activeMouseCleanup = null
   }
   window.addEventListener('mousemove', move)
   window.addEventListener('mouseup', up)
+  activeMouseCleanup = up
 }
 
 function startTouchDrag(e: TouchEvent) {
-  const el = getProgressEl()
+  const el = progressRefMobile.value
   const touch = e.touches[0]
   if (!touch || !el || !duration.value) return
-  const rect = el.getBoundingClientRect()
-  const ratio = (touch.clientX - rect.left) / rect.width
-  seekTo(ratio * duration.value)
+  activeTouchCleanup?.()
+
+  const updateFromTouch = (t: Touch) => {
+    const rect = el.getBoundingClientRect()
+    if (!rect.width) return
+    const ratio = Math.max(0, Math.min(1, (t.clientX - rect.left) / rect.width))
+    mobileSeekHoverPos.value = ratio
+    mobileSeekHoverTime.value = ratio * duration.value
+    seekTo(ratio * duration.value)
+  }
+
+  updateFromTouch(touch)
 
   const move = (ev: TouchEvent) => {
     const t = ev.touches[0]
     if (!t) return
-    const r = (t.clientX - rect.left) / rect.width
-    seekTo(r * duration.value)
+    ev.preventDefault()
+    updateFromTouch(t)
   }
   const up = () => {
+    mobileSeekHoverTime.value = null
+    mobileSeekHoverPos.value = null
     window.removeEventListener('touchmove', move)
     window.removeEventListener('touchend', up)
+    window.removeEventListener('touchcancel', up)
+    activeTouchCleanup = null
   }
-  window.addEventListener('touchmove', move)
+  window.addEventListener('touchmove', move, { passive: false })
   window.addEventListener('touchend', up)
+  window.addEventListener('touchcancel', up)
+  activeTouchCleanup = up
 }
 
 function togglePlay() {
-  togglePlayPause()
+  void togglePlayPause()
 }
 
-const rootEl = ref<HTMLElement | null>(null)
-
-onMounted(async () => {
-  await nextTick()
-  rootEl.value?.focus()
-})
-
-onBeforeUnmount(() => {})
-
-// ─── Right panel tab: 'lyrics' | 'queue' ─────────────────────
-const activeTab = ref('lyrics')
-
-// Local queue copy for drag-and-drop reordering
+// ─── Queue management ────────────────────────────────────────
 const playerStore = usePlayerStore()
-const localQueue = ref<PlaybackTrack[]>([])
+const localQueue = ref<{ key: string; track: PlaybackTrack }[]>([])
 
-// Keep localQueue in sync with the store queue.
-// Uses deep watch on the full array ref to catch all mutations (push, splice, replace).
 watch(
   () => [...playerStore.queue],
   (synced) => {
-    localQueue.value = synced
+    localQueue.value = synced.map((track, index) => ({
+      key: `${track.id}-${index}`,
+      track,
+    }))
   },
   { immediate: true },
 )
 
 function onReorder(event: { newIndex: number; oldIndex: number }) {
   queueManager.reorderQueue(event.oldIndex, event.newIndex)
-  playerStore.queue = queueManager.all()
+  playerStore.updateQueue(queueManager.all())
 }
 
 function playQueueItem(index: number) {
   const target = localQueue.value[index]
   if (target) {
-    playerStore.playTrack(target)
+    void playerStore.playTrack(target.track)
   }
 }
 
 function removeFromQueue(index: number) {
   const q = [...playerStore.queue]
   q.splice(index, 1)
-  playerStore.queue = q
+  playerStore.updateQueue(q)
 }
 
-// ─── Mobile: pull-to-close swipe gesture ──────────────────────
+// ─── Mobile: pull-to-close swipe gesture ─────────────────────
 const swipeStartY = ref(0)
 const swipeProgress = ref(0)
 const isSwiping = ref(false)
 const mobileContainerRef = ref<HTMLElement | null>(null)
+const mobileScrollRef = ref<HTMLElement | null>(null)
 
 function onSwipeEnd() {
   if (isSwiping.value && swipeProgress.value > 0.4) {
@@ -1200,24 +1483,58 @@ function onSwipeEnd() {
 
 function onSwipeMove(e: TouchEvent) {
   if (!isSwiping.value) return
-  const delta = e.touches[0]!.clientY - swipeStartY.value
+  const touch = e.touches[0]
+  if (!touch) return
+  const delta = touch.clientY - swipeStartY.value
+  if (delta <= 0) {
+    swipeProgress.value = 0
+    return
+  }
+  // Only block native scroll once user is clearly pulling downward to dismiss
+  if (delta > 8) {
+    e.preventDefault()
+  }
   swipeProgress.value = Math.max(0, Math.min(1, delta / 200))
 }
 
 function onSwipeStart(e: TouchEvent) {
-  // Only start swipe if scrolled to top or nearly there
-  const container = mobileContainerRef.value
-  if (container && container.scrollTop > 10) return
-  swipeStartY.value = e.touches[0]!.clientY
+  const target = e.target as HTMLElement | null
+  // Don't hijack drag on sliders, buttons, or scrollable tabs
+  if (target?.closest('[role="slider"], .scroll-thin') || mobileTab.value !== 'now-playing') {
+    isSwiping.value = false
+    return
+  }
+  const scroller = mobileScrollRef.value
+  if (scroller && scroller.scrollTop > 4) {
+    isSwiping.value = false
+    return
+  }
+  const touch = e.touches[0]
+  if (!touch) return
+  swipeStartY.value = touch.clientY
   isSwiping.value = true
 }
 
 const showAddToPlaylist = ref(false)
-
 const trackId = computed(() => currentTrack.value?.id)
 const { liked, toggleLike } = useTrackLike(trackId)
 
-// ─── Active line for mobile single-line display ──────────────
+// ─── Synced lyrics ───────────────────────────────────────────
+const lyricsApi = useLyricsApi()
+const lyricsContent = ref<null | string>(null)
+const lyricsType = ref<'lrc' | 'plain'>('plain')
+const lyricsLanguage = ref<string>('fa')
+const lyricsLoading = ref(false)
+const parsedLines = ref<ParsedLine[]>([])
+let lyricsFetchGen = 0
+
+const lyricsDirection = computed<'ltr' | 'rtl'>(() => {
+  const lang = lyricsLanguage.value?.trim().toLowerCase()
+  const rtlLanguages =
+    /^(fa|fas|far|persian|farsi|ar|ara|arabic|ur|urd|urdu|he|heb|hebrew|ps|pus|pashto|sd|sindhi|ug|uyghur|yi|yiddish)([-_].*)?$/
+  return rtlLanguages.test(lang ?? '') ? 'rtl' : 'ltr'
+})
+
 const activeLineIdx = computed(() => {
   const t = currentTime.value
   const lines = parsedLines.value
@@ -1236,43 +1553,34 @@ const activeLineText = computed(() => {
   return idx >= 0 ? (parsedLines.value[idx]?.text ?? null) : null
 })
 
-// ─── Synced lyrics ─────────────────────────────────────────────
-const lyricsApi = useLyricsApi()
-const lyricsContent = ref<null | string>(null)
-const lyricsType = ref<'lrc' | 'plain'>('plain')
-const lyricsLanguage = ref<string>('en')
-const lyricsLoading = ref(false)
-const noLyrics = ref(false)
-
-const parsedLines = ref<ParsedLine[]>([])
-
-/** Shared lyrics fetcher used by both track-change and open events */
 async function fetchLyrics(id: number | string | undefined) {
+  const gen = ++lyricsFetchGen
   if (!id) {
     lyricsContent.value = null
     parsedLines.value = []
-    noLyrics.value = false
+    lyricsLoading.value = false
     return
   }
   lyricsLoading.value = true
-  noLyrics.value = false
   try {
     const data = await lyricsApi.getTrackLyrics(id, undefined, { silent: true })
+    if (gen !== lyricsFetchGen) return
     if (data?.content) {
       lyricsContent.value = data.content
       lyricsType.value = data.type === 'lrc' ? 'lrc' : 'plain'
-      lyricsLanguage.value = data.language || 'en'
+      lyricsLanguage.value = data.language || 'fa'
     } else {
       lyricsContent.value = null
-      noLyrics.value = true
-      lyricsLanguage.value = 'en'
+      lyricsLanguage.value = 'fa'
     }
   } catch {
-    noLyrics.value = true
+    if (gen !== lyricsFetchGen) return
     lyricsContent.value = null
-    lyricsLanguage.value = 'en'
+    lyricsLanguage.value = 'fa'
   } finally {
-    lyricsLoading.value = false
+    if (gen === lyricsFetchGen) {
+      lyricsLoading.value = false
+    }
   }
 }
 
@@ -1281,15 +1589,7 @@ watch(
   async (id) => {
     await fetchLyrics(id)
   },
-  { immediate: false },
 )
-
-// Fetch lyrics when the fullscreen player opens (even for the same track)
-watch(isOpen, async (open) => {
-  if (open && currentTrack.value?.id) {
-    await fetchLyrics(currentTrack.value.id)
-  }
-})
 
 watch(
   [() => lyricsContent.value, () => lyricsType.value],
@@ -1305,60 +1605,51 @@ watch(
   },
   { immediate: true },
 )
+
+onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  document.addEventListener('click', handleOutsideClick)
+  document.addEventListener('keydown', handleKeydown)
+  window.addEventListener('popstate', close)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+  document.removeEventListener('click', handleOutsideClick)
+  document.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('popstate', close)
+  activeMouseCleanup?.()
+  activeTouchCleanup?.()
+  if (isOpen.value) {
+    document.body.style.overflow = savedBodyOverflow
+  }
+})
 </script>
 
 <style scoped>
-/* ── PrimeVue Slider overrides for FullscreenPlayer ────────── */
-:deep(.p-slider) {
-  background: transparent !important;
-}
-:deep(.p-slider-range) {
-  background: transparent !important;
-}
-/* Keep handle visible and styled for the dynamic bg.
-   PrimeVue sets transform: translateX(-50%) by default to center
-   the handle horizontally; we ADD vertical centering without
-   removing horizontal centering. */
-:deep(.p-slider-handle) {
-  width: 14px !important;
-  height: 14px !important;
-  border-radius: 50% !important;
-  background: #fff !important;
-  box-shadow:
-    0 0 8px rgba(255, 255, 255, 0.3),
-    0 2px 8px rgba(0, 0, 0, 0.4) !important;
-  border: none !important;
-  margin-top: 0 !important;
-  margin-left: 0 !important;
-  top: 50% !important;
-  transform: translate(-50%, -50%) !important;
-  opacity: 1;
-  transition: opacity 0.15s ease;
-}
-:deep(.p-slider:hover .p-slider-handle) {
-  opacity: 1;
-  transform: translate(-50%, -50%) scale(1.2);
-}
-:deep(.p-slider:active .p-slider-handle) {
-  opacity: 1;
-}
-:deep(.p-slider-handle:focus-visible) {
-  opacity: 1;
-  box-shadow:
-    0 0 0 3px rgba(29, 185, 84, 0.4),
-    0 0 12px rgba(255, 255, 255, 0.3) !important;
+.fullscreen-root {
+  transition: background 0.7s cubic-bezier(0.19, 1, 0.22, 1);
 }
 
 .fullscreen-enter-active,
 .fullscreen-leave-active {
   transition:
-    opacity 0.5s cubic-bezier(0.19, 1, 0.22, 1),
-    transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+    opacity 0.4s cubic-bezier(0.19, 1, 0.22, 1),
+    transform 0.4s cubic-bezier(0.19, 1, 0.22, 1);
 }
 .fullscreen-enter-from,
 .fullscreen-leave-to {
   opacity: 0;
   transform: translateY(100%);
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 150ms ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 
 @keyframes pulse {
@@ -1378,85 +1669,60 @@ watch(
   0%,
   100% {
     box-shadow:
-      0 0 60px rgba(168, 85, 247, 0.15),
-      0 0 120px rgba(29, 185, 84, 0.08);
+      0 0 60px rgba(16, 185, 129, 0.16),
+      0 0 110px rgba(16, 185, 129, 0.08);
   }
   50% {
     box-shadow:
-      0 0 80px rgba(168, 85, 247, 0.3),
-      0 0 160px rgba(29, 185, 84, 0.15);
+      0 0 80px rgba(16, 185, 129, 0.28),
+      0 0 140px rgba(16, 185, 129, 0.14);
   }
 }
 .cover-glow {
   animation: cover-glow 3s ease-in-out infinite;
 }
 
-/* Shimmer loading */
 @keyframes shimmer-pulse {
-  0% {
-    opacity: 0.06;
+  0%,
+  100% {
+    opacity: 0.08;
   }
   50% {
-    opacity: 0.15;
-  }
-  100% {
-    opacity: 0.06;
+    opacity: 0.18;
   }
 }
 .shimmer {
   animation: shimmer-pulse 1.5s ease-in-out infinite;
 }
 
-/* Spring easing for thumb dot */
 .ease-spring {
   transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* Wave visualizer bars */
-@keyframes wave-bounce {
-  0%,
-  100% {
-    transform: scaleY(0.5);
-    opacity: 0.3;
-  }
-  50% {
-    transform: scaleY(1);
-    opacity: 0.8;
-  }
-}
-.wave-bar {
-  animation: wave-bounce 0.8s ease-in-out infinite alternate;
-  transform-origin: bottom;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wave-bar {
-    animation: none;
-    opacity: 0.4;
-  }
-}
-
-/* Custom scrollbar for lyrics area */
 .scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.06) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fullscreen-root,
   .fullscreen-enter-active,
-  .fullscreen-leave-active {
-    transition: none;
+  .fullscreen-leave-active,
+  .fade-enter-active,
+  .fade-leave-active,
+  .mobile-swipe-sheet,
+  .ease-spring {
+    transition: none !important;
   }
   .fullscreen-enter-from,
   .fullscreen-leave-to {
     transform: none;
     opacity: 1;
   }
-  .cover-glow {
-    animation: none;
-  }
+  .cover-glow,
+  .animate-pulse,
   .shimmer {
-    animation: none;
+    animation: none !important;
   }
 }
 </style>

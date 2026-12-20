@@ -40,7 +40,7 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
   const loading = ref(false)
 
   // Fetch all liked track IDs once — singleton across all callers
-  if (!_fetched) {
+  if (!_fetched && auth.isAuthenticated) {
     _fetched = true
     fetchLikedTracks()
   }
@@ -51,7 +51,7 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
       const tracks = await libraryApi.getLikedTracks()
       _likedTrackIds.value = new Set((tracks || []).map((t: any) => String(t.track_id)))
     } catch {
-      // silently fail
+      _fetched = false
     }
   }
 

@@ -20,7 +20,6 @@ export { default as MusicSidebar } from './layout/MusicSidebar.vue'
 export { default as MusicTopbar } from './layout/MusicTopbar.vue'
 export { default as AddToPlaylistDialog } from './player/AddToPlaylistDialog.vue'
 export { default as AmbientMode } from './player/AmbientMode.vue'
-export { default as ExpandedPlayer } from './player/ExpandedPlayer.vue'
 export { default as FloatingMiniPlayer } from './player/FloatingMiniPlayer.vue'
 
 export { default as FloatingMiniPlayerContent } from './player/FloatingMiniPlayerContent.vue'

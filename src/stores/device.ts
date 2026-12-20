@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
+import type { DeviceRegisterRequest } from '@/services/api/auth/types'
+
 import { useAuthApi } from '@/services/api/auth'
 import { wsClient } from '@/services/socket'
 
@@ -166,7 +168,7 @@ export const useDeviceStore = defineStore('device', () => {
   async function registerDevice(
     deviceId: string,
     deviceName: string,
-    deviceType: string = 'web',
+    deviceType: DeviceRegisterRequest['deviceType'] = 'web',
   ): Promise<void> {
     if (!auth.isAuthenticated) return
     try {
@@ -183,7 +185,8 @@ export const useDeviceStore = defineStore('device', () => {
     if (!auth.isAuthenticated) return
     try {
       const list = await useAuthApi().listDevices()
-      devices.value = list.map((d) => ({
+      const safeList = Array.isArray(list) ? list : []
+      devices.value = safeList.map((d) => ({
         deviceId: d.deviceId,
         deviceName: d.deviceName ?? null,
         deviceType: d.deviceType,

@@ -27,12 +27,18 @@ const STREAM_BASE = resolveStreamOrigin(STREAM_ORIGIN)
 export interface PlaybackTrackInput {
   /** Unused fields are ignored (allows passing raw API data) */
   [key: string]: unknown
+  /** Common aliases: album_id, albumId */
+  album_id?: null | number | string
   /** Common aliases: album_title, albumTitle */
   album_title?: null | string
+  albumId?: null | number | string
   albumTitle?: null | string
   artist?: null | string
+  /** Common aliases: artist_id, artistId */
+  artist_id?: null | number | string
   /** Common aliases: artist, artist_name, artistName */
   artist_name?: null | string
+  artistId?: null | number | string
   artistName?: null | string
   /** Common aliases: audio_url, streamUrl */
   audio_url?: null | string
@@ -88,8 +94,13 @@ export function buildPlaybackTrack(input: PlaybackTrackInput): PlaybackTrack {
     })
   }
 
+  const rawAlbumId = input.albumId ?? input.album_id
+  const rawArtistId = input.artistId ?? input.artist_id
+
   return {
+    albumId: rawAlbumId != null && rawAlbumId !== '' ? String(rawAlbumId) : null,
     albumTitle: input.albumTitle || input.album_title || null,
+    artistId: rawArtistId != null && rawArtistId !== '' ? String(rawArtistId) : null,
     artistName: input.artistName || input.artist_name || input.artist || 'Unknown artist',
     coverUrl,
     durationSeconds: input.durationSeconds ?? input.duration_seconds ?? input.duration ?? null,

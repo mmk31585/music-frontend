@@ -4,6 +4,10 @@
       <div
         v-if="visible"
         ref="sheetEl"
+        dir="rtl"
+        role="dialog"
+        aria-modal="true"
+        aria-label="در حال پخش"
         class="fixed inset-x-0 bottom-0 z-[120] touch-none select-none md:hidden"
         :style="sheetStyle"
       >
@@ -47,14 +51,20 @@
             </div>
 
             <div class="min-w-0 flex-1">
-              <p class="text-primary truncate text-base font-bold">{{ title }}</p>
-              <p class="text-secondary truncate text-sm">{{ artistName }}</p>
+              <p class="text-secondary text-[11px] font-medium">در حال پخش</p>
+              <p class="text-primary truncate text-base font-bold">
+                <bdi>{{ title }}</bdi>
+              </p>
+              <p class="text-secondary truncate text-sm">
+                <bdi>{{ artistName }}</bdi>
+              </p>
             </div>
 
             <button
               type="button"
               class="text-secondary hover:bg-surface-active hover:text-primary flex h-10 w-10 items-center justify-center rounded-full transition-transform"
-              aria-label="Close"
+              aria-label="بستن"
+              title="بستن"
               @click="close"
             >
               <ChevronDown aria-hidden="true" class="text-lg" />
@@ -65,23 +75,32 @@
           <div class="mt-3 flex items-center gap-3">
             <button
               type="button"
-              class="spring flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-transform active:scale-95"
+              class="spring flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-transform active:scale-95 disabled:opacity-40"
               :class="liked ? '' : 'text-tertiary hover:bg-surface-overlay'"
               :style="liked ? { color: accentColor, backgroundColor: `${accentColor}15` } : {}"
-              @click="liked = !liked"
+              :disabled="!currentTrack || likeLoading"
+              :aria-pressed="liked"
+              :aria-label="liked ? 'پسندیده شد — حذف از پسندیده‌ها' : 'پسندیدن'"
+              @click="toggleLike"
             >
-              <Heart v-if="liked" :class="liked ? 'heart-pulse' : ''" aria-hidden="true" />
-              <span>{{ liked ? 'Liked' : 'Like' }}</span>
+              <Heart
+                :class="liked ? 'heart-pulse fill-current' : ''"
+                class="h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
+              <span>{{ liked ? 'پسندیده شد' : 'پسندیدن' }}</span>
             </button>
           </div>
 
           <!-- Seekbar -->
-          <div class="mt-4">
+          <div dir="ltr" class="mt-4">
             <input
               type="range"
               min="0"
               max="100"
               step="0.1"
+              aria-label="موقعیت پخش"
+              :aria-valuetext="`${currentTimeLabel} از ${durationLabel}`"
               class="sheet-range w-full"
               :style="progressStyle"
               :value="progressPercent"
@@ -95,6 +114,7 @@
 
           <!-- Main controls -->
           <div
+            dir="ltr"
             class="mt-5 flex items-center justify-center gap-7"
             :style="{ '--accent': accentColor }"
           >
@@ -103,23 +123,17 @@
               class="hover:text-primary relative flex flex-col items-center gap-1 transition-transform active:scale-90"
               :class="shuffleMode !== 'off' ? '' : 'text-tertiary'"
               :style="shuffleMode !== 'off' ? { color: accentColor } : {}"
-              :title="
-                shuffleMode === 'off'
-                  ? 'Shuffle off'
-                  : shuffleMode === 'queue'
-                    ? 'Shuffle queue'
-                    : shuffleMode === 'catalog'
-                      ? 'Random catalog tracks'
-                      : 'Similar tracks'
-              "
+              :aria-label="shuffleTitle"
+              :aria-pressed="shuffleMode !== 'off'"
+              :title="shuffleTitle"
               @click="toggleShuffle"
             >
               <ArrowUpDown aria-hidden="true" class="text-lg" />
-              <span class="text-[8px] font-medium">Shuffle</span>
+              <span class="text-[8px] font-medium">پخش تصادفی</span>
               <span
                 v-if="shuffleMode !== 'off'"
-                class="bg-aurora-purple text-primary absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold"
-                >{{ shuffleMode === 'queue' ? 'Q' : shuffleMode === 'catalog' ? 'R' : 'S' }}</span
+                class="bg-aurora-purple text-primary absolute -top-0.5 -end-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold"
+                >{{ shuffleMode === 'queue' ? 'ص' : shuffleMode === 'catalog' ? 'ک' : 'م' }}</span
               >
             </button>
 
@@ -127,7 +141,7 @@
               type="button"
               class="text-secondary hover:text-primary transition-transform active:scale-90 disabled:opacity-30"
               :disabled="!hasPrevious"
-              aria-label="Previous track"
+              aria-label="آهنگ قبلی"
               @click="playPrevious"
             >
               <SkipBack aria-hidden="true" class="text-2xl" />
@@ -145,16 +159,16 @@
                     }
                   : { '--accent-hover': accentColor }
               "
-              :class="isPlaying! ? 'hover:bg-[var(--accent-hover)]' : ''"
+              :class="isPlaying ? 'hover:bg-[var(--accent-hover)]' : ''"
               :disabled="!currentTrack"
-              :aria-label="isPlaying ? 'Pause' : 'Play'"
+              :aria-label="isPlaying ? 'توقف' : 'پخش'"
               @click="togglePlayPause"
             >
-              <Loader2 aria-hidden="true" v-if="isBuffering" class="animate-spin text-xl" />
-              <component :is="isPlaying ? Pause : Play" aria-hidden="true" v-else class="text-xl" />
+              <Loader2 v-if="isBuffering" aria-hidden="true" class="text-xl motion-safe:animate-spin" />
+              <component :is="isPlaying ? Pause : Play" v-else aria-hidden="true" class="text-xl" />
               <span
                 v-if="isPlaying"
-                class="absolute -inset-1.5 animate-ping rounded-full"
+                class="absolute -inset-1.5 rounded-full motion-safe:animate-ping"
                 :style="{ border: `1px solid ${accentColor}40` }"
               />
             </button>
@@ -163,7 +177,7 @@
               type="button"
               class="text-secondary hover:text-primary transition-transform active:scale-90 disabled:opacity-30"
               :disabled="!hasNext"
-              aria-label="Next track"
+              aria-label="آهنگ بعدی"
               @click="playNext"
             >
               <SkipForward aria-hidden="true" class="text-2xl" />
@@ -174,22 +188,26 @@
               class="hover:text-primary flex flex-col items-center gap-1 transition-transform active:scale-90"
               :class="repeatMode !== 'off' ? '' : 'text-tertiary'"
               :style="repeatMode !== 'off' ? { color: accentColor } : {}"
+              :aria-label="repeatTitle"
+              :aria-pressed="repeatMode !== 'off'"
+              :title="repeatTitle"
               @click="toggleRepeat"
             >
               <RefreshCw aria-hidden="true" class="text-lg" />
               <span class="text-[8px] font-medium">
-                {{ repeatMode === 'one' ? '1' : repeatMode === 'all' ? 'All' : 'Off' }}
+                {{ repeatLabel }}
               </span>
             </button>
           </div>
 
           <!-- Bottom row -->
           <div class="mt-5 flex items-center justify-between">
-            <div class="flex items-center gap-3">
+            <div dir="ltr" class="flex items-center gap-3">
               <button
                 type="button"
                 class="text-tertiary hover:bg-surface-active hover:text-primary flex h-10 w-10 items-center justify-center rounded-full transition-transform"
-                :aria-label="muted ? 'Unmute' : 'Mute'"
+                :aria-label="muted ? 'وصل صدا' : 'بی‌صدا'"
+                :title="muted ? 'وصل صدا' : 'بی‌صدا'"
                 @click="toggleMute"
               >
                 <i aria-hidden="true" :class="volumeIcon" class="text-base" />
@@ -201,7 +219,7 @@
                 :max="1"
                 :step="0.01"
                 class="w-20"
-                aria-label="Volume"
+                aria-label="صدا"
               />
             </div>
 
@@ -214,16 +232,19 @@
                   ? { color: accentColor, backgroundColor: `${accentColor}18` }
                   : {}
               "
+              aria-label="تغییر سرعت پخش"
+              :title="`سرعت پخش: ${localizedSpeedLabel}`"
               @click="cycleSpeed"
             >
               <Forward aria-hidden="true" class="text-[10px]" />
-              {{ speedLabel }}
+              {{ localizedSpeedLabel }}
             </button>
 
             <button
               type="button"
               class="text-tertiary hover:bg-surface-active hover:text-primary flex h-10 w-10 items-center justify-center rounded-full transition-transform"
-              aria-label="Fullscreen"
+              aria-label="تمام‌صفحه"
+              title="تمام‌صفحه"
               @click="$emit('open-fullscreen')"
             >
               <Maximize2 aria-hidden="true" class="text-base" />
@@ -253,9 +274,10 @@ import {
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import { useSwipe } from '@/composables'
-import { usePlayerControls } from '@/composables/player'
+import { usePlayerControls, useTrackLike } from '@/composables/player'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { onImgError } from '@/utils/helpers'
+import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
 const props = defineProps<{ visible: boolean }>()
 
@@ -264,11 +286,12 @@ const emit = defineEmits<{
   'update:visible': [value: boolean]
 }>()
 
-const liked = ref(false)
-
 const pc = usePlayerControls()
 
 const currentTrack = pc.currentTrack
+const trackId = computed(() => currentTrack.value?.id)
+const { liked, loading: likeLoading, toggleLike } = useTrackLike(trackId)
+
 const isPlaying = pc.isPlaying
 const isBuffering = pc.isBuffering
 const currentTime = pc.currentTime
@@ -282,7 +305,6 @@ const shuffleMode = pc.shuffleMode
 const repeatMode = pc.repeatMode
 const playbackRate = pc.playbackRate
 const volumeIcon = pc.volumeIcon
-const speedLabel = pc.speedLabel
 
 const togglePlayPause = pc.togglePlayPause
 const toggleMute = pc.toggleMute
@@ -345,11 +367,6 @@ const sheetStyle = computed(() => ({
 
 let cleanupListeners: (() => void) | null = null
 
-function fmtTime(s: number) {
-  const total = Math.max(0, Math.floor(Number(s) || 0))
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
-}
-
 function onDragStart(e: MouseEvent | TouchEvent) {
   cleanupListeners?.()
   isDragging.value = true
@@ -390,9 +407,34 @@ function onDragStart(e: MouseEvent | TouchEvent) {
   }
 }
 
-const currentTimeLabel = computed(() => fmtTime(currentTime.value))
+const localizedSpeedLabel = computed(() => {
+  const rate = playbackRate.value
+  if (rate === 1) return 'عادی'
+  return `${toPersianDigits(rate)}×`
+})
+
+const repeatLabel = computed(() => {
+  if (repeatMode.value === 'one') return '۱'
+  if (repeatMode.value === 'all') return 'همه'
+  return 'تکرار'
+})
+
+const repeatTitle = computed(() => {
+  if (repeatMode.value === 'one') return 'تکرار این آهنگ'
+  if (repeatMode.value === 'all') return 'تکرار همه'
+  return 'تکرار خاموش'
+})
+
+const shuffleTitle = computed(() => {
+  if (shuffleMode.value === 'off') return 'پخش تصادفی خاموش'
+  if (shuffleMode.value === 'queue') return 'پخش تصادفی صف'
+  if (shuffleMode.value === 'catalog') return 'پخش تصادفی از کاتالوگ'
+  return 'آهنگ‌های مشابه'
+})
+
+const currentTimeLabel = computed(() => formatTimePersian(currentTime.value))
 const durationLabel = computed(() =>
-  fmtTime(duration.value || currentTrack.value?.durationSeconds || 0),
+  formatTimePersian(duration.value || currentTrack.value?.durationSeconds || 0),
 )
 const progressStyle = computed(() => ({
   '--accent-color': accentColor.value,
@@ -521,5 +563,16 @@ onUnmounted(() => {
 }
 .heart-pulse {
   animation: heart-pop 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-slide-enter-active,
+  .sheet-slide-leave-active,
+  .sheet-range::-webkit-slider-thumb,
+  .spring {
+    transition: none;
+  }
+  .heart-pulse {
+    animation: none;
+  }
 }
 </style>

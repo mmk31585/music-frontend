@@ -1,115 +1,145 @@
 <template>
-  <!-- DESKTOP BAR -->
+  <!-- DESKTOP BAR (lg+ so it never overlaps MobileBottomNav which is lg:hidden) -->
   <div
     ref="barRef"
     role="contentinfo"
     aria-label="Music player"
-    class="fixed inset-x-0 bottom-0 z-50 hidden select-none md:block"
+    class="fixed inset-x-0 bottom-0 z-50 hidden select-none lg:block"
   >
-      <div
-        class="relative flex flex-col overflow-visible transition-transform duration-300 ease-out"
-        :class="collapsed ? 'pb-0' : ''"
-        :style="barBackgroundStyle"
-      >
-        <!-- Background with album art blur -->
-        <div class="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
-          <div v-if="coverUrl" class="absolute inset-0 scale-110" aria-hidden="true">
-            <img
-              :src="coverUrl"
-              alt=""
-              class="h-full w-full object-cover transition-opacity duration-300 ease-out"
-              :class="collapsed ? 'opacity-[0.15]' : 'opacity-[0.35]'"
-              style="filter: blur(60px) saturate(1.5)"
-            />
-          </div>
-          <div
-            class="pointer-events-none absolute inset-0 bg-linear-to-t from-black/80 via-black/50 to-transparent"
+    <div
+      class="relative flex flex-col overflow-visible border-t border-white/8 transition-transform duration-300 ease-out"
+      :style="barBackgroundStyle"
+    >
+      <!-- Ambient blurred album artwork backdrop -->
+      <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div v-if="coverUrl && !coverFailed" class="absolute inset-0 scale-110">
+          <img
+            :src="coverUrl"
+            alt=""
+            class="h-full w-full object-cover transition-opacity duration-300 ease-out"
+            :class="collapsed ? 'opacity-[0.14]' : 'opacity-[0.28]'"
+            style="filter: blur(56px) saturate(1.4)"
+            @error="coverFailed = true"
           />
         </div>
+        <div class="absolute inset-0 bg-linear-to-t from-[#08090c]/92 via-[#08090c]/72 to-[#08090c]/60" />
+      </div>
 
-        <!-- ── MINI COLLAPSED BAR ── -->
-        <div class="relative z-10 h-0.5 bg-white/5" 
+      <!-- Thin top progress strip (LTR) -->
+      <div dir="ltr" class="relative z-10 h-0.5 w-full bg-white/8" aria-hidden="true">
+        <div class="h-full rounded-e-full" :style="progressStyle" />
+      </div>
+
+      <!-- Optional subtle status strip for Radio / Remote playback so main grid stays centered -->
+      <div
+        v-if="!collapsed && ((radio.isRadioActive.value && radio.radioSeedLabel.value) || hasRemoteDevice)"
+        class="relative z-10 flex items-center justify-center gap-2 border-b border-white/6 bg-black/20 px-6 py-1"
+      >
+        <span
+          v-if="radio.isRadioActive.value && radio.radioSeedLabel.value"
+          class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300"
         >
-          <div class="h-full rounded-full transition-[width] duration-100" :style="progressStyle" />
-        </div>
+          <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" />
+          <span>رادیو</span>
+          <span class="text-emerald-200/75">· <bdi>{{ radio.radioSeedLabel.value }}</bdi></span>
+        </span>
+        <span
+          v-if="hasRemoteDevice"
+          class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300"
+        >
+          <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" />
+          <span>{{ $t('device.remote.active', { name: remoteDeviceName }) }}</span>
+        </span>
+      </div>
 
-        <div v-if="collapsed" class="relative z-10 flex h-14 items-center gap-3 px-4">
-          <button
-            type="button"
-            aria-label="Open fullscreen player"
-            class="relative shrink-0"
-            @click="$emit('toggle-fullscreen')"
-          >
-            <div class="h-10 w-10 overflow-hidden rounded-xl shadow-lg ring-1 ring-white/10">
-              <img
-                v-if="coverUrl"
-                :src="coverUrl"
-                :alt="title"
-                class="h-full w-full object-cover"
-                loading="lazy"
-              />
-              <div
-                v-else
-                class="from-spotify/30 to-aurora-purple/30 flex h-full w-full items-center justify-center bg-linear-to-br"
-              >
-                <Music class="h-5 w-5 text-slate-500" aria-hidden="true" />
-              </div>
+      <!-- ── MINI COLLAPSED BAR ── -->
+      <div v-if="collapsed" class="relative z-10 flex h-14 items-center gap-3 px-4 xl:px-6">
+        <button
+          type="button"
+          aria-label="باز کردن پخش‌کننده تمام‌صفحه"
+          class="focus-visible:ring-emerald-400/70 relative shrink-0 rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+          @click="$emit('toggle-fullscreen')"
+        >
+          <div class="h-10 w-10 overflow-hidden rounded-xl border border-white/10 shadow-lg">
+            <img
+              v-if="coverUrl && !coverFailed"
+              :src="coverUrl"
+              :alt="title"
+              class="h-full w-full object-cover"
+              loading="lazy"
+              @error="coverFailed = true"
+            />
+            <div
+              v-else
+              class="flex h-full w-full items-center justify-center bg-linear-to-br from-emerald-500/25 via-emerald-500/10 to-white/5"
+            >
+              <Music class="h-5 w-5 text-white/45" aria-hidden="true" />
             </div>
-          </button>
+          </div>
+        </button>
 
-          <button
-            type="button"
-            aria-label="Open fullscreen player"
-            class="min-w-0 flex-1 text-left"
-            @click="$emit('toggle-fullscreen')"
-          >
-            <p class="truncate text-sm leading-tight font-bold text-white">{{ title }}</p>
-            <p class="truncate text-xs leading-tight text-white/60">{{ artistName }}</p>
-          </button>
+        <button
+          type="button"
+          aria-label="باز کردن پخش‌کننده تمام‌صفحه"
+          class="focus-visible:ring-emerald-400/70 min-w-0 flex-1 rounded text-start focus-visible:ring-2 focus-visible:outline-none"
+          @click="$emit('toggle-fullscreen')"
+        >
+          <p class="truncate text-sm leading-tight font-semibold text-white">
+            <bdi>{{ title }}</bdi>
+          </p>
+          <p class="truncate text-xs leading-tight text-white/60">
+            <bdi>{{ artistName }}</bdi>
+          </p>
+        </button>
 
-          <div class="flex items-center gap-2">
-            <GuestPlayGate action="play" @proceed="togglePlayPause" #default="{ proceed }">
-              <button
-                type="button"
-                class="flex h-9 w-9 items-center justify-center rounded-full shadow-lg transition-transform duration-200 hover:scale-110 active:scale-90 disabled:opacity-40"
-                :style="{ background: progressColor }"
-                :disabled="!currentTrack || isLoadingTrack || hasRemoteDevice"
-                :aria-label="playAriaLabel"
-                @click="isPlaying ? togglePlayPause() : proceed()"
-              >
-                <Loader
-                  v-if="isLoadingTrack || isBuffering"
-                  class="animate-spin-slow h-4 w-4 text-white"
-                  aria-hidden="true"
-                />
-                <Pause v-else-if="isPlaying" class="h-4 w-4 text-white" aria-hidden="true" />
-                <Play v-else class="ml-0.5 h-4 w-4 text-white" aria-hidden="true" />
-              </button>
-            </GuestPlayGate>
-
+        <div class="flex shrink-0 items-center gap-1.5">
+          <GuestPlayGate action="play" @proceed="togglePlayPause" #default="{ proceed }">
             <button
               type="button"
-              class="flex h-8 w-8 items-center justify-center rounded-full text-white/40 transition-transform duration-200 hover:bg-white/10 hover:text-white"
-              :aria-label="collapsed ? 'Expand player' : 'Collapse player'"
-              @click="toggleCollapsed"
+              class="flex h-9 w-9 items-center justify-center rounded-full shadow-lg transition-transform duration-150 hover:scale-105 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none active:scale-95 disabled:opacity-40"
+              :style="playBtnStyle"
+              :disabled="!currentTrack || isLoadingTrack || hasRemoteDevice"
+              :aria-label="playAriaLabel"
+              :aria-busy="isLoadingTrack || isBuffering"
+              @click="isPlaying ? togglePlayPause() : proceed()"
             >
-              <ChevronUp v-if="collapsed" class="h-4 w-4" aria-hidden="true" />
-              <ChevronDown v-else class="h-4 w-4" aria-hidden="true" />
+              <Loader2
+                v-if="isLoadingTrack || isBuffering"
+                class="animate-spin-slow h-4 w-4"
+                aria-hidden="true"
+              />
+              <Pause v-else-if="isPlaying" class="h-4 w-4" aria-hidden="true" />
+              <Play v-else class="h-4 w-4 translate-x-[1px]" aria-hidden="true" />
             </button>
-          </div>
-        </div>
+          </GuestPlayGate>
 
-        <!-- ── FULL EXPANDED BAR ── -->
-        <Transition name="expand">
-          <div v-if="!collapsed" class="overflow-visible">
-            <div class="relative z-10 flex items-center gap-4 px-6 pt-2">
-              <!-- Track Info - Left Section (25%) -->
+          <button
+            type="button"
+            class="flex h-9 w-9 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
+            aria-label="باز کردن نوار پخش"
+            title="باز کردن نوار پخش"
+            @click="toggleCollapsed"
+          >
+            <ChevronUp class="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <!-- ── FULL EXPANDED BAR ── -->
+      <Transition name="expand">
+        <div v-if="!collapsed" class="overflow-visible">
+          <div
+            class="relative z-10 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-2.5 xl:gap-6 xl:px-6"
+          >
+            <!-- Start Section: Track Info -->
+            <div class="min-w-0">
               <TrackInfo
                 :title="title"
                 :artist-name="artistName"
-                :artist-id="((currentTrack as TrackWithMeta)?.artistId)"
-                :artists="((currentTrack as TrackWithMeta)?.artists)"
+                :artist-id="currentTrackMeta?.artistId"
+                :artists="currentTrackMeta?.artists"
                 :cover-url="coverUrl || undefined"
+                :has-track="!!currentTrack"
                 :is-playing="isPlaying"
                 :liked="liked"
                 :progress-color="progressColor"
@@ -118,150 +148,131 @@
                 @add-to-playlist="showAddToPlaylist = true"
                 @navigate-artist="$emit('navigate-artist', $event)"
               />
-              <div
-                v-if="radio.isRadioActive.value && radio.radioSeedLabel.value"
-                class="bg-accent/15 text-accent mt-1 flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px]"
-              >
-                <span class="bg-accent h-1.5 w-1.5 animate-pulse rounded-full" />
-                <span class="font-semibold tracking-wider uppercase">Radio</span>
-                <span class="text-accent/60">· {{ radio.radioSeedLabel.value }}</span>
-              </div>
-
-              <!-- Remote active indicator -->
-              <div
-                v-if="hasRemoteDevice"
-                class="flex items-center justify-center w-full mb-2"
-              >
-                <span
-                  class="flex items-center gap-2 rounded-full border border-spotify/30 bg-spotify/10 px-3 py-1 text-[11px] font-medium text-spotify"
-                >
-                  <span class="h-2.5 w-2.5 rounded-full bg-spotify animate-pulse" aria-hidden="true" />
-                  {{ $t('device.remote.active', { name: remoteDeviceName }) }}
-                </span>
-              </div>
-
-              <!-- Playback Controls - Center Section (50%, flex-1) -->
-              <div class="flex flex-1 justify-center">
-                <PlaybackControls
-                  :current-track="currentTrack"
-                  :is-playing="isPlaying"
-                  :is-buffering="isBuffering"
-                  :is-loading-track="isLoadingTrack"
-                  :has-next="hasNext"
-                  :has-previous="hasPrevious"
-                  :shuffle-mode="shuffleMode"
-                  :repeat-mode="repeatMode"
-                  :progress-color="progressColor"
-                  :current-time="currentTime"
-                  :duration="duration"
-                  :progress-percent="progressPercent"
-                  :toggle-play-pause="togglePlayPause"
-                  :play-next="playNext"
-                  :play-previous="playPrevious"
-                  :set-shuffle-mode="setShuffleMode"
-                  :set-repeat-mode="setRepeatMode"
-                  :disabled="hasRemoteDevice"
-                  @seek="playerStore.seekPercent($event)"
-                />
-              </div>
-
-              <!-- Right Side Actions - Right Section (25%) -->
-              <div class="flex w-[25%] items-center justify-end gap-1">
-                <QueuePreview
-                  :current-track="currentTrack"
-                  :next-track="nextTrack"
-                  :upcoming-count="upcomingCount"
-                  :shuffle-mode="shuffleMode"
-                  :is-playing="isPlaying"
-                  @play-next="playNext"
-                  @open-queue="$emit('toggle-queue')"
-                />
-
-                <button
-                  type="button"
-                  class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base flex h-9 w-9 items-center justify-center rounded-full text-white/40 transition-transform duration-200 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95"
-                  :disabled="!currentTrack"
-                  aria-label="Toggle lyrics"
-                  @click="$emit('toggle-lyrics')"
-                >
-                  <FileText class="h-4 w-4" aria-hidden="true" />
-                </button>
-
-                <div class="mx-1 h-6 w-px bg-white/10" />
-
-                <VolumeControl
-                  :volume="volume"
-                  :muted="muted"
-                  @volume="onVolume"
-                  @mute="toggleMute"
-                />
-
-                <div class="mx-1 h-6 w-px bg-white/10" />
-
-                <!-- Connect to device button -->
-                <button
-                  type="button"
-                  class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base flex h-9 w-9 items-center justify-center rounded-full text-white/40 transition-transform duration-200 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95"
-                  :aria-label="
-                    hasRemoteDevice
-                      ? $t('device.remote.controls')
-                      : $t('device.picker.title')
-                  "
-                  @click="showDevicePicker = true"
-                >
-                  <span class="h-4 w-4" aria-hidden="true"></span>
-                </button>
-
-                <div class="mx-1 h-6 w-px bg-white/10" />
-
-              
-
-                <button
-                  type="button"
-                  class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base flex h-9 w-9 items-center justify-center rounded-full text-white/40 transition-transform duration-200 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95"
-                  :aria-label="collapsed ? 'Expand player' : 'Collapse player'"
-                  @click="toggleCollapsed"
-                >
-                  <ChevronUp v-if="collapsed" class="h-4 w-4" aria-hidden="true" />
-                  <ChevronDown v-else class="h-4 w-4" aria-hidden="true" />
-                </button>
-
-                <div class="relative">
-                  <button
-                    type="button"
-                    class="focus-visible:ring-spotify/60 focus-visible:ring-offset-surface-base flex h-9 w-9 items-center justify-center rounded-full text-white/40 transition-transform duration-200 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95"
-                    :disabled="!currentTrack"
-                    aria-label="More options"
-                    @click.stop="showOverflow = !showOverflow"
-                  >
-                    <MoreHorizontal class="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <ContextMenu
-                    v-model:visible="showOverflow"
-                    :sections="overflowSections"
-                    :header="overflowHeader"
-                    :accent-color="progressColor"
-                    :anchor-el="overflowAnchorEl"
-                    @close="showOverflow = false"
-                  />
-                </div>
-              </div>
             </div>
 
-            <!-- Playback Error -->
-            <div
-              v-if="playbackError"
-              class="relative z-10 flex items-center justify-center gap-2 bg-red-500/10 px-5 py-1.5 text-xs text-red-400"
-            >
-              <AlertCircle class="h-3 w-3" aria-hidden="true" />
-              <span>{{ playbackError }}</span>
+            <!-- Center Section: Playback Controls -->
+            <div class="flex w-[min(42vw,34rem)] min-w-80 justify-center">
+              <PlaybackControls
+                :current-track="currentTrack"
+                :is-playing="isPlaying"
+                :is-buffering="isBuffering"
+                :is-loading-track="isLoadingTrack"
+                :has-next="hasNext"
+                :has-previous="hasPrevious"
+                :shuffle-mode="shuffleMode"
+                :repeat-mode="repeatMode"
+                :progress-color="progressColor"
+                :current-time="currentTime"
+                :duration="duration"
+                :progress-percent="progressPercent"
+                :toggle-play-pause="togglePlayPause"
+                :play-next="playNext"
+                :play-previous="playPrevious"
+                :set-shuffle-mode="setShuffleMode"
+                :set-repeat-mode="setRepeatMode"
+                :disabled="hasRemoteDevice"
+                @seek="playerStore.seekPercent($event)"
+              />
+            </div>
+
+            <!-- End Section: Queue / Lyrics / Volume / Device / Collapse / More -->
+            <div class="flex min-w-0 items-center justify-end gap-0.5 xl:gap-1">
+              <QueuePreview
+                :current-track="currentTrack"
+                :next-track="nextTrack"
+                :upcoming-count="upcomingCount"
+                :shuffle-mode="shuffleMode"
+                :is-playing="isPlaying"
+                @play-next="playNext"
+                @open-queue="$emit('toggle-queue')"
+              />
+
+              <button
+                type="button"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
+                :disabled="!currentTrack"
+                aria-label="نمایش متن آهنگ"
+                title="متن آهنگ"
+                @click="$emit('toggle-lyrics')"
+              >
+                <FileText class="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <div class="mx-1 hidden h-5 w-px bg-white/10 xl:block" aria-hidden="true" />
+
+              <VolumeControl
+                :volume="volume"
+                :muted="muted"
+                :progress-color="progressColor"
+                @volume="onVolume"
+                @mute="toggleMute"
+              />
+
+              <!-- Connect to device button (only shown on bar when another device exists) -->
+              <button
+                v-if="hasOtherDevice"
+                type="button"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none active:scale-95"
+                :class="hasRemoteDevice ? 'text-emerald-400' : 'text-white/55 hover:text-white'"
+                aria-label="اتصال به دستگاه"
+                title="اتصال به دستگاه"
+                @click="showDevicePicker = true"
+              >
+                <MonitorSpeaker class="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none active:scale-95"
+                aria-label="جمع کردن نوار پخش"
+                title="جمع کردن نوار پخش"
+                @click="toggleCollapsed"
+              >
+                <ChevronDown class="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <div class="relative shrink-0">
+                <button
+                  ref="overflowAnchorEl"
+                  type="button"
+                  class="flex h-9 w-9 items-center justify-center rounded-full text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
+                  :disabled="!currentTrack"
+                  aria-label="گزینه‌های بیشتر"
+                  :aria-expanded="showOverflow"
+                  aria-haspopup="menu"
+                  title="گزینه‌های بیشتر"
+                  @click.stop="showOverflow = !showOverflow"
+                >
+                  <MoreHorizontal class="h-4 w-4" aria-hidden="true" />
+                </button>
+                <ContextMenu
+                  v-model:visible="showOverflow"
+                  :sections="overflowSections"
+                  :header="overflowHeader"
+                  :accent-color="progressColor"
+                  :anchor-el="overflowAnchorEl"
+                  aria-label="گزینه‌های آهنگ"
+                  @close="showOverflow = false"
+                />
+              </div>
             </div>
           </div>
-        </Transition>
-      </div>
-    </div>
 
-  <!-- MOBILE BAR -->
+          <!-- Playback Error -->
+          <div
+            v-if="playbackError"
+            role="alert"
+            class="relative z-10 flex items-center justify-center gap-2 border-t border-red-500/20 bg-red-950/75 px-5 py-1.5 text-xs text-red-300"
+          >
+            <AlertCircle class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{{ playbackError }}</span>
+          </div>
+        </div>
+      </Transition>
+    </div>
+  </div>
+
+  <!-- MOBILE & TABLET BAR (lg:hidden, floats cleanly above MobileBottomNav) -->
   <MobilePlayer
     v-if="currentTrack"
     :current-track="currentTrack"
@@ -271,6 +282,8 @@
     :has-next="hasNext"
     :playback-error="playbackError"
     :cover-url="coverUrl"
+    :progress-color="progressColor"
+    :progress-percent="progressPercent"
     :title="title"
     :artist-name="artistName"
     :toggle-play-pause="togglePlayPause"
@@ -287,7 +300,6 @@
   />
 
   <DevicePicker v-model:visible="showDevicePicker" />
-
 </template>
 
 <script setup lang="ts">
@@ -296,13 +308,14 @@ import {
   ChevronDown,
   ChevronUp,
   FileText,
-  Loader,
+  Loader2,
+  MonitorSpeaker,
   MoreHorizontal,
   Music,
   Pause,
   Play,
 } from 'lucide-vue-next'
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import type { Artist } from '@/services/api/catalog/artists'
@@ -318,6 +331,7 @@ import { useAlbumColors } from '@/composables/useAlbumColors'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlayerPiPController } from '@/composables/usePlayerPiPController'
 import { useDeviceStore, usePlayerStore } from '@/stores'
+import { getTextColor } from '@/utils/helpers'
 
 import AddToPlaylistDialog from './AddToPlaylistDialog.vue'
 import MobilePlayer from './MobilePlayer.vue'
@@ -335,7 +349,7 @@ type TrackWithMeta = PlaybackTrack & {
 const toast = useAppToast()
 const router = useRouter()
 
-const _emit = defineEmits<{
+defineEmits<{
   'navigate-artist': [artistId: string]
   'toggle-fullscreen': []
   'toggle-lyrics': []
@@ -343,57 +357,41 @@ const _emit = defineEmits<{
   'toggle-queue': []
 }>()
 
-// State
+function readCollapsedState(): boolean {
+  try {
+    return localStorage.getItem('player-bar-collapsed') === 'true'
+  } catch {
+    return false
+  }
+}
+
+const barRef = ref<HTMLElement | null>(null)
+const overflowAnchorEl = ref<HTMLElement | null>(null)
 const showOverflow = ref(false)
 const showAddToPlaylist = ref(false)
-const collapsed = ref(localStorage.getItem('player-bar-collapsed') === 'true')
-const showShuffleMenu = ref(false)
-const shuffleBtnRef = ref<HTMLElement | null>(null)
-const shuffleItemRefs = ref<HTMLElement[]>([])
-const showRepeatMenu = ref(false)
-const repeatBtnRef = ref<HTMLElement | null>(null)
-const repeatItemRefs = ref<HTMLElement[]>([])
-const showQueuePreview = ref(false)
-const queueBtnRef = ref<HTMLElement | null>(null)
+const collapsed = ref(readCollapsedState())
+const coverFailed = ref(false)
 
-// Device picker state
+// Device picker state (Pinia auto-unwraps refs on the store instance)
 const deviceStore = useDeviceStore()
 const showDevicePicker = ref(false)
-const remoteDeviceName = computed(() => {
-  const d = deviceStore.remoteActiveDevice?.value
-  return d?.deviceName ?? ''
-})
-const hasRemoteDevice = computed(() => !!deviceStore.remoteActiveDevice?.value)
-
-// Menu focus management
-watch(showShuffleMenu, async (v) => {
-  if (v) {
-    await nextTick()
-    shuffleItemRefs.value[0]?.focus()
-  }
-})
-watch(showRepeatMenu, async (v) => {
-  if (v) {
-    await nextTick()
-    repeatItemRefs.value[0]?.focus()
-  }
-})
-
-function setRepeatMode(mode: 'all' | 'off' | 'one') {
-  usePlayerStore().repeatMode = mode
-  showRepeatMenu.value = false
-}
-
-function setShuffleMode(mode: 'catalog' | 'off' | 'queue' | 'similar') {
-  pc.setShuffleMode(mode)
-  showShuffleMenu.value = false
-}
+const remoteDeviceName = computed(() => deviceStore.remoteActiveDevice?.deviceName ?? '')
+const hasRemoteDevice = computed(() => Boolean(deviceStore.remoteActiveDevice))
+const hasOtherDevice = computed(
+  () =>
+    hasRemoteDevice.value ||
+    (Array.isArray(deviceStore.devices) && deviceStore.devices.some((d) => !d.isCurrent)),
+)
 
 // Player controls
 const pc = usePlayerControls()
 const pip = usePlayerPiPController()
+const playerStore = usePlayerStore()
+const radio = useRadio()
 
 const {
+  clearSleepTimer,
+  crossfadeDuration,
   currentTime,
   currentTrack,
   duration,
@@ -408,10 +406,15 @@ const {
   playPrevious,
   progressPercent,
   repeatMode,
+  setRepeatMode,
+  setShuffleMode,
+  setSleepTimer,
   shuffleMode,
+  sleepTimerMinutes,
   volume,
 } = pc
 
+const currentTrackMeta = computed(() => currentTrack.value as null | TrackWithMeta)
 const togglePlayPause = () => pc.togglePlayPause()
 const toggleMute = () => pc.toggleMute()
 
@@ -419,7 +422,6 @@ const trackId = computed(() => currentTrack.value?.id)
 const { liked, toggleLike } = useTrackLike(trackId)
 
 // Queue next-up preview
-const playerStore = usePlayerStore()
 const queueTracks = computed(() => playerStore.queue as PlaybackTrack[])
 const currentTrackIndex = computed(() => {
   if (!currentTrack.value) return -1
@@ -433,85 +435,61 @@ const nextTrack = computed(() => {
   return queueTracks.value[idx + 1] ?? null
 })
 const upcomingCount = computed(() => {
+  const tracks = Array.isArray(queueTracks.value) ? queueTracks.value : []
   const idx = currentTrackIndex.value
-  if (idx < 0) return queueTracks.value.length
-  if (shuffleMode.value === 'catalog' || shuffleMode.value === 'similar') {
-    return queueTracks.value.length - idx - 1
-  }
-  return Math.max(0, queueTracks.value.length - idx - 1)
+  if (idx < 0) return tracks.length
+  return Math.max(0, tracks.length - idx - 1)
 })
 
 // Album colors
 const coverUrl = computed(() => currentTrack.value?.coverUrl || null)
+watch(coverUrl, () => {
+  coverFailed.value = false
+})
 const { palette } = useAlbumColors(coverUrl)
 
 const progressColor = computed(() => {
-  return coverUrl.value && palette.value.vibrant ? palette.value.vibrant : 'var(--p-500)'
+  return coverUrl.value && palette.value.vibrant
+    ? palette.value.vibrant
+    : 'var(--c-primary, var(--p-500, #10b981))'
 })
 
-const progressGlow = computed(() => {
-  const c = progressColor.value
-  return `0 0 8px ${c}66, 0 0 20px ${c}33`
-})
-
-const progressStyle = computed(() => ({
-  background: progressColor.value,
-  boxShadow: progressGlow.value,
-  transition: 'width 100ms linear, background 0.5s ease, box-shadow 0.3s ease',
-  width: `${progressPercent.value}%`,
-}))
-
-const title = computed(() => currentTrack.value?.title || 'Unknown Track')
-const artistName = computed(() => currentTrack.value?.artistName || 'Unknown Artist')
-
-const barBackgroundStyle = computed(() => {
+const playBtnStyle = computed(() => {
+  const bg = progressColor.value
+  const fg = /^#[0-9a-f]{6}$/i.test(bg) ? getTextColor(bg, '#08090c', '#ffffff') : '#ffffff'
   return {
-    backdropFilter: 'blur(32px)',
-    background: 'var(--s-950)',
-    WebkitBackdropFilter: 'blur(32px)',
+    background: bg,
+    color: fg,
   }
 })
 
+const progressStyle = computed(() => {
+  const c = progressColor.value
+  const pct = Math.min(100, Math.max(0, Number.isFinite(progressPercent.value) ? progressPercent.value : 0))
+  return {
+    background: c,
+    boxShadow: `0 0 8px color-mix(in srgb, ${c} 45%, transparent), 0 0 18px color-mix(in srgb, ${c} 22%, transparent)`,
+    transition: 'width 100ms linear, background 0.4s ease, box-shadow 0.3s ease',
+    width: `${pct}%`,
+  }
+})
+
+const title = computed(() => currentTrack.value?.title || 'آهنگی در حال پخش نیست')
+const artistName = computed(() =>
+  currentTrack.value ? currentTrack.value.artistName || 'هنرمند ناشناس' : 'یک آهنگ انتخاب کنید',
+)
+
+const barBackgroundStyle = computed(() => ({
+  backdropFilter: 'blur(28px)',
+  background: 'rgba(8, 9, 12, 0.92)',
+  boxShadow: 'var(--shadow-player, 0 -8px 28px rgba(0, 0, 0, 0.5))',
+  WebkitBackdropFilter: 'blur(28px)',
+}))
+
 const playAriaLabel = computed(() => {
-  if (isLoadingTrack.value || isBuffering.value) return 'Loading'
-  return isPlaying.value ? 'Pause' : 'Play'
+  if (isLoadingTrack.value || isBuffering.value) return 'در حال بارگذاری'
+  return isPlaying.value ? 'مکث' : 'پخش'
 })
-
-function handleTogglePiP() {
-  pip.toggle().catch(() => {
-    // PiP not supported or user denied — silently fail
-  })
-}
-
-function toggleCollapsed() {
-  collapsed.value = !collapsed.value
-  localStorage.setItem('player-bar-collapsed', String(collapsed.value))
-  window.dispatchEvent(new CustomEvent('playerbar-collapse', { detail: collapsed.value }))
-}
-
-// ── Overflow menu sections ───────────────────────────────────────
-
-const overflowAnchorEl = ref<HTMLElement | null>(null)
-
-const { audioQuality, clearSleepTimer, crossfadeDuration, setSleepTimer, sleepTimerMinutes } = pc
-
-const qualityOptions = ['auto', 'low', 'medium', 'high', 'lossless'] as const
-type AudioQuality = (typeof qualityOptions)[number]
-
-const qualityLabel = computed(() => {
-  const q = audioQuality.value
-  if (q === 'lossless') return 'Lossless'
-  if (q === 'high') return 'High'
-  if (q === 'medium') return 'Medium'
-  if (q === 'low') return 'Low'
-  return 'Auto'
-})
-
-function cycleQuality() {
-  const idx = qualityOptions.indexOf(audioQuality.value as AudioQuality)
-  const nextIdx = (idx + 1) % qualityOptions.length
-  audioQuality.value = qualityOptions[nextIdx]!
-}
 
 function cycleSleepTimer() {
   const current = sleepTimerMinutes.value
@@ -530,10 +508,28 @@ function cycleSleepTimer() {
   clearSleepTimer()
 }
 
+function handleTogglePiP() {
+  pip.toggle().catch(() => {
+    // PiP not supported or user denied
+  })
+}
+
+// ── Overflow menu ───────────────────────────────────────────────
+
+function toggleCollapsed() {
+  collapsed.value = !collapsed.value
+  try {
+    localStorage.setItem('player-bar-collapsed', String(collapsed.value))
+  } catch {
+    // Ignore storage errors
+  }
+  window.dispatchEvent(new CustomEvent('playerbar-collapse', { detail: collapsed.value }))
+}
+
 const sleepLabel = computed(() => {
   const m = sleepTimerMinutes.value
-  if (m <= 0) return 'Off'
-  return `${m}m`
+  if (m <= 0) return 'خاموش'
+  return `${m} دقیقه`
 })
 
 function copyTrackLink() {
@@ -542,48 +538,47 @@ function copyTrackLink() {
   navigator.clipboard
     ?.writeText(url)
     .then(() => {
-      toast.success('Track link copied to clipboard')
+      toast.success('لینک آهنگ کپی شد')
     })
     .catch(() => {
-      toast.error('Could not copy link')
+      toast.error('کپی کردن لینک انجام نشد')
     })
   showOverflow.value = false
 }
 
 function cycleCrossfade() {
   const current = crossfadeDuration.value
-  const store = usePlayerStore()
   if (current === 0) {
-    store.setCrossfadeDuration(3)
+    playerStore.setCrossfadeDuration(3)
     return
   }
   if (current === 3) {
-    store.setCrossfadeDuration(5)
+    playerStore.setCrossfadeDuration(5)
     return
   }
   if (current === 5) {
-    store.setCrossfadeDuration(8)
+    playerStore.setCrossfadeDuration(8)
     return
   }
   if (current === 8) {
-    store.setCrossfadeDuration(12)
+    playerStore.setCrossfadeDuration(12)
     return
   }
-  store.setCrossfadeDuration(0)
+  playerStore.setCrossfadeDuration(0)
 }
 
 function goToAlbumFromOverflow() {
-  const ct = currentTrack.value as TrackWithMeta
-  if (ct?.albumId) {
-    router.push(`/album/${ct.albumId}`)
+  const albumId = currentTrackMeta.value?.albumId
+  if (albumId) {
+    void router.push(`/album/${albumId}`)
   }
   showOverflow.value = false
 }
 
 function goToArtistFromOverflow() {
-  const ct = currentTrack.value as TrackWithMeta
-  if (ct?.artistId) {
-    router.push(`/artist/${ct.artistId}`)
+  const artistId = currentTrackMeta.value?.artistId
+  if (artistId) {
+    void router.push(`/artist/${artistId}`)
   }
   showOverflow.value = false
 }
@@ -591,41 +586,45 @@ function goToArtistFromOverflow() {
 const overflowSections = computed<ContextMenuSection[]>(() => {
   if (!currentTrack.value) return []
 
-  return [
+  const hasAlbum = Boolean(currentTrackMeta.value?.albumId)
+  const hasArtist = Boolean(currentTrackMeta.value?.artistId)
+
+  const sections: ContextMenuSection[] = [
     {
       id: 'playback',
       items: [
-        {
-          action: cycleQuality,
-          badge: qualityLabel.value,
-          icon: 'Settings2',
-          id: 'audio-quality',
-          label: 'Audio Quality',
-          shortcut: 'Q',
-        },
         {
           action: cycleSleepTimer,
           badge: sleepLabel.value,
           icon: 'Clock',
           id: 'sleep-timer',
-          label: 'Sleep Timer',
+          label: 'تایمر خواب',
         },
         {
           action: cycleCrossfade,
-          badge: crossfadeDuration.value > 0 ? `${crossfadeDuration.value}s` : 'Off',
+          badge: crossfadeDuration.value > 0 ? `${crossfadeDuration.value} ثانیه` : 'خاموش',
           icon: 'Sparkles',
           id: 'crossfade',
-          label: 'Crossfade',
+          label: 'محو بین آهنگ‌ها',
         },
         {
           action: handleTogglePiP,
           icon: 'Monitor',
           id: 'pip',
-          label: 'Picture in Picture',
-          shortcut: 'P',
+          label: 'پخش‌کننده شناور',
+        },
+        {
+          action: () => {
+            showDevicePicker.value = true
+            showOverflow.value = false
+          },
+          hidden: hasOtherDevice.value,
+          icon: 'MonitorSpeaker',
+          id: 'add-device',
+          label: 'افزودن دستگاه جدید',
         },
       ],
-      label: 'PLAYBACK',
+      label: 'پخش',
     },
     {
       id: 'library',
@@ -635,8 +634,7 @@ const overflowSections = computed<ContextMenuSection[]>(() => {
           checked: liked.value,
           icon: 'Heart',
           id: 'like',
-          label: liked.value ? 'Saved to Library' : 'Save to Library',
-          shortcut: 'S',
+          label: liked.value ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها',
         },
         {
           action: () => {
@@ -644,30 +642,37 @@ const overflowSections = computed<ContextMenuSection[]>(() => {
           },
           icon: 'PlusCircle',
           id: 'add-to-playlist',
-          label: 'Add to Playlist',
-          shortcut: 'A',
+          label: 'افزودن به پلی‌لیست',
         },
       ],
-      label: 'LIBRARY',
+      label: 'کتابخانه',
     },
-    {
+  ]
+
+  if (hasAlbum || hasArtist) {
+    sections.push({
       id: 'navigate',
       items: [
         {
           action: goToAlbumFromOverflow,
+          hidden: !hasAlbum,
           icon: 'Disc3',
           id: 'go-to-album',
-          label: 'Go to Album',
+          label: 'رفتن به صفحه آلبوم',
         },
         {
           action: goToArtistFromOverflow,
+          hidden: !hasArtist,
           icon: 'UserRound',
           id: 'go-to-artist',
-          label: 'Go to Artist',
+          label: 'رفتن به صفحه هنرمند',
         },
       ],
-      label: 'GO TO',
-    },
+      label: 'مشاهده',
+    })
+  }
+
+  sections.push(
     {
       id: 'share',
       items: [
@@ -675,9 +680,8 @@ const overflowSections = computed<ContextMenuSection[]>(() => {
           action: copyTrackLink,
           icon: 'Link2',
           id: 'copy-link',
-          label: 'Copy Link',
+          label: 'کپی لینک آهنگ',
           separator: true,
-          shortcut: 'Ctrl+C',
         },
         {
           action: () => {
@@ -692,124 +696,66 @@ const overflowSections = computed<ContextMenuSection[]>(() => {
           },
           icon: 'Share2',
           id: 'share',
-          label: 'Share Track',
+          label: 'اشتراک‌گذاری آهنگ',
         },
       ],
-      label: 'SHARE',
+      label: 'اشتراک‌گذاری',
     },
     {
-      id: 'advanced',
+      id: 'details',
       items: [
         {
           action: () => {
-            showOverflow.value = false
-          },
-          hidden: true, // premium check
-          icon: 'Download',
-          id: 'download',
-          label: 'Download',
-          separator: true,
-        },
-        {
-          action: () => {
-            if (currentTrack.value?.id) router.push(`/track/${currentTrack.value.id}`)
+            if (currentTrack.value?.id) void router.push(`/track/${currentTrack.value.id}`)
             showOverflow.value = false
           },
           icon: 'Info',
           id: 'track-info',
-          label: 'Track Information',
-          shortcut: 'I',
-        },
-        {
-          action: () => {
-            toast.info('Issue reporting will be available in a future update')
-            showOverflow.value = false
-          },
-          danger: true,
-          icon: 'Flag',
-          id: 'report',
-          label: 'Report Issue',
+          label: 'جزئیات آهنگ',
         },
       ],
-      label: 'ADVANCED',
+      label: 'اطلاعات',
     },
-  ]
+  )
+
+  return sections
 })
 
 const overflowHeader = computed<ContextMenuHeader | undefined>(() => {
   if (!currentTrack.value) return undefined
   return {
-    artistId: (currentTrack.value as TrackWithMeta)?.artistId,
-    artistName: currentTrack.value.artistName ?? 'Unknown Artist',
+    artistId: currentTrackMeta.value?.artistId,
+    artistName: currentTrack.value.artistName ?? 'هنرمند ناشناس',
     coverUrl: currentTrack.value.coverUrl ?? undefined,
     duration: currentTrack.value.durationSeconds ?? undefined,
-    title: currentTrack.value.title ?? 'Unknown Track',
+    title: currentTrack.value.title ?? 'آهنگ ناشناس',
   }
 })
 
-function onVolume(val: number | number[]) {
-  pc.setVolume(typeof val === 'number' ? val : (val[0] ?? 0))
+function onVolume(val: number) {
+  pc.setVolume(val)
 }
-
-// Close popup menus on outside click
-onMounted(() => {
-  document.addEventListener('click', handleOutsideClick)
-})
-onUnmounted(() => {
-  document.removeEventListener('click', handleOutsideClick)
-})
-function handleOutsideClick(e: MouseEvent) {
-  const target = e.target as HTMLElement
-  if (showShuffleMenu.value && shuffleBtnRef.value && !shuffleBtnRef.value.contains(target)) {
-    showShuffleMenu.value = false
-  }
-  if (showRepeatMenu.value && repeatBtnRef.value && !repeatBtnRef.value.contains(target)) {
-    showRepeatMenu.value = false
-  }
-  if (showQueuePreview.value && queueBtnRef.value && !queueBtnRef.value.contains(target)) {
-    showQueuePreview.value = false
-  }
-}
-
-// ── Radio integration ──
-const radio = useRadio()
-
-// Overflow menu outside click — handled by ContextMenu component
 </script>
 
 <style scoped>
-.bar-slide-enter-active {
-  transition: transform 400ms cubic-bezier(0.19, 1, 0.22, 1);
-}
-.bar-slide-leave-active {
-  transition: transform 300ms ease-in;
-}
-.bar-slide-enter-from,
-.bar-slide-leave-to {
-  transform: translateY(100%);
-}
-
 .expand-enter-active {
   transition:
-    opacity 300ms ease,
-    transform 300ms ease;
+    opacity 260ms ease,
+    transform 260ms ease;
 }
 .expand-leave-active {
   transition:
-    opacity 200ms ease,
-    transform 200ms ease;
+    opacity 180ms ease,
+    transform 180ms ease;
 }
-.expand-enter-from {
-  opacity: 0;
-  transform: translateY(-8px);
-}
+.expand-enter-from,
 .expand-leave-to {
   opacity: 0;
-  transform: translateY(-8px);
+  transform: translateY(-6px);
 }
 
 .animate-spin-slow {
-  animation: spin-slow 1.5s linear infinite;
+  animation: spin-slow 1.2s linear infinite;
 }
 @keyframes spin-slow {
   to {
@@ -818,18 +764,12 @@ const radio = useRadio()
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar-slide-enter-active,
-  .bar-slide-leave-active,
   .expand-enter-active,
   .expand-leave-active {
     transition: none;
   }
-  .bar-slide-enter-from,
-  .bar-slide-leave-to,
   .expand-enter-from,
-  .expand-leave-to,
-  .expand-enter-to,
-  .expand-leave-from {
+  .expand-leave-to {
     opacity: 1;
     transform: none;
   }

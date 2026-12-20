@@ -853,6 +853,17 @@ const repeatMode = ref<RepeatMode>('off')
     if (engine) shuffleMode.value = engine.shuffleModeValue
   }
 
+  function setRepeatMode(mode: RepeatMode) {
+    if (engine) {
+      let guard = 0
+      while (engine.repeatModeValue !== mode && guard < 4) {
+        engine.toggleRepeat()
+        guard++
+      }
+    }
+    repeatMode.value = mode
+  }
+
   function toggleRepeat() {
     engine?.toggleRepeat()
     if (engine) repeatMode.value = engine.repeatModeValue
@@ -951,6 +962,7 @@ const repeatMode = ref<RepeatMode>('off')
     setCrossfadeDuration,
     setPlaybackRate,
     setQueueAndPlay,
+    setRepeatMode,
     setShuffleMode,
     setSleepTimer,
     setVolume,

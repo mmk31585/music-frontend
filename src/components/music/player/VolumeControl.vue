@@ -1,38 +1,43 @@
 <template>
-  <div class="flex items-center gap-1.5" :dir="dir">
+  <div dir="ltr" class="flex items-center gap-1">
     <button
       type="button"
-      class="relative flex h-9 w-9 items-center justify-center rounded-full text-white/45 transition-colors duration-150 hover:bg-white/6 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:pointer-events-none disabled:opacity-25"
-      :aria-label="muted ? 'Unmute' : 'Mute'"
+      class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/55 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95"
+      :aria-label="muted || volume === 0 ? 'وصل صدا' : 'بی‌صدا کردن'"
+      :aria-pressed="muted || volume === 0"
+      :title="muted || volume === 0 ? 'وصل صدا' : 'بی‌صدا کردن'"
       @click="$emit('mute')"
     >
       <VolumeX v-if="muted || volume === 0" class="h-4 w-4" aria-hidden="true" />
+      <Volume1 v-else-if="volume < 0.5" class="h-4 w-4" aria-hidden="true" />
       <Volume2 v-else class="h-4 w-4" aria-hidden="true" />
     </button>
 
-    <div class="relative w-20 h-6 flex items-center">
+    <div class="relative flex h-6 w-16 items-center xl:w-24">
       <input
         type="range"
+        dir="ltr"
         class="player-range"
         :min="0"
         :max="1"
         :step="0.01"
-        :value="muted ? 0 : volume"
+        :value="effectiveVolume"
         :style="{
-          '--range-progress': `${(muted ? 0 : volume) * 100}%`,background: progressColor,
+          '--accent-color': progressColor || 'var(--c-primary, var(--p-500, #10b981))',
+          '--range-progress': `${effectiveVolume * 100}%`,
         }"
+        aria-label="تنظیم صدا"
+        :aria-valuetext="`${Math.round(effectiveVolume * 100)} درصد`"
         @input="onVolume"
         @change="onVolume"
-        aria-label="Volume"
       />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { Volume2, VolumeX } from 'lucide-vue-next'
-
-import { useRTL } from '@/composables/useRTL'
+import { Volume1, Volume2, VolumeX } from 'lucide-vue-next'
+import { computed } from 'vue'
 
 interface Props {
   muted: boolean
@@ -40,16 +45,21 @@ interface Props {
   volume: number
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 const emit = defineEmits<{
   mute: []
   volume: [value: number]
 }>()
 
-const { dir } = useRTL()
+const effectiveVolume = computed(() => {
+  if (props.muted) return 0
+  return Math.min(1, Math.max(0, Number.isFinite(props.volume) ? props.volume : 0))
+})
 
 function onVolume(e: Event) {
   const val = (e.target as HTMLInputElement).valueAsNumber
-  emit('volume', val)
+  if (Number.isFinite(val)) {
+    emit('volume', Math.min(1, Math.max(0, val)))
+  }
 }
 </script>
