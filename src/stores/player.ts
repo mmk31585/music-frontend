@@ -208,10 +208,12 @@ const repeatMode = ref<RepeatMode>('off')
           if (auth.isAuthenticated && !auth.isGuest) {
             const privacy = localStorage.getItem('music-status-privacy') || 'public'
             if (privacy !== 'private') {
-              navigator.sendBeacon(
-                '/api/v1/users/me/music-status',
-                JSON.stringify({ track_id: pendingStatusTrackId }),
-              )
+              // Backend accepts PUT/DELETE on /users/me/music-status, not POST.
+              // Use fetch with keepalive so the request fires on page unload.
+              fetch('/api/v1/users/me/music-status', {
+                method: 'DELETE',
+                keepalive: true,
+              }).catch(() => {})
             }
           }
         } catch {

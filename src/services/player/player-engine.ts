@@ -215,13 +215,13 @@ export class PlayerEngine {
       return
     }
 
-    console.debug('[player-engine] playById start', { id })
+    if (import.meta.env.DEV) console.debug('[player-engine] playById start', { id })
 
     this.emit('buffering', true)
 
     try {
       const track = await this.providers.fetchTrack(id)
-      console.debug('[player-engine] playById track fetched', { id, track: { streamUrl: track.streamUrl, title: track.title } })
+    if (import.meta.env.DEV) console.debug('[player-engine] playById track fetched', { id, track: { streamUrl: track.streamUrl, title: track.title } })
       await this.doPlay(track)
     } catch (err: any) {
       const message = err instanceof Error ? err.message : String(err)
@@ -423,7 +423,7 @@ export class PlayerEngine {
   }
 
   private async doPlay(track: PlaybackTrack) {
-    console.debug('[player-engine] doPlay start', {
+    if (import.meta.env.DEV) console.debug('[player-engine] doPlay start', {
       coverUrl: track.coverUrl,
       durationSeconds: track.durationSeconds,
       id: track.id,
@@ -464,13 +464,13 @@ export class PlayerEngine {
       throw new Error(msg)
     }
 
-    console.debug('[player-engine] doPlay calling audio.play', {
+    if (import.meta.env.DEV) console.debug('[player-engine] doPlay calling audio.play', {
       streamUrl: track.streamUrl,
     })
 
     await this.audio.play(track.streamUrl)
 
-    console.debug('[player-engine] doPlay audio.play succeeded', {
+    if (import.meta.env.DEV) console.debug('[player-engine] doPlay audio.play succeeded', {
       id: track.id,
       streamUrl: track.streamUrl,
     })

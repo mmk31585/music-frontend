@@ -79,6 +79,7 @@ export interface SearchParams {
   limit?: number
   query: string
   type?: 'albums' | 'all' | 'artists' | 'tracks'
+  genre?: string
 }
 
 export type SearchResult = z.infer<typeof SearchResultSchema>

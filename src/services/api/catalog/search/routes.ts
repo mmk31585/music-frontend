@@ -15,6 +15,7 @@ export const useSearchApi = () => {
           limit: params.limit ?? 20,
           q: params.query,
           type: params.type ?? 'all',
+          genre: params.genre,
         },
       },
       {

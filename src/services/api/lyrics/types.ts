@@ -9,7 +9,7 @@ export const LyricsSchema = z.object({
   confidence_score: z.number().optional(),
   content: z.string().optional().nullable(),
   created_at: z.string().optional().nullable(),
-  id: z.union([z.string(), z.number()]),
+  id: z.union([z.string(), z.number()]).optional().nullable(),
   language: z.string().optional().nullable(),
   lines: z.array(LyricsLineSchema).optional(),
   source: z.string().optional(),
