@@ -3,52 +3,65 @@ import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import { computed, watch } from 'vue'
 
 const browseItems = [
-  { icon: 'pi pi-home', label: 'Home', to: '/' },
-  { icon: 'pi pi-search', label: 'Search', to: '/search' },
-  { icon: 'pi pi-star', label: 'Recommendations', to: '/recommendations' },
+  { icon: 'pi pi-home', label: 'خانه', to: '/' },
+  { icon: 'pi pi-search', label: 'جستجو', to: '/search' },
+  { icon: 'pi pi-star', label: 'پیشنهادها', to: '/recommendations' },
 ]
 
 const libraryItems = [
-  { icon: 'pi pi-bookmark', label: 'Library', to: '/library' },
-  { icon: 'pi pi-list', label: 'Playlists', to: '/playlists' },
-  { icon: 'pi pi-history', label: 'Recently Played', to: '/recently-played' },
+  { icon: 'pi pi-bookmark', label: 'کتابخانه', to: '/library' },
+  { icon: 'pi pi-list', label: 'پلی‌لیست‌ها', to: '/playlists' },
+  { icon: 'pi pi-history', label: 'تاریخچه پخش', to: '/recently-played' },
 ]
 
 const socialItems = [
-  { icon: 'pi pi-compass', label: 'Explore', to: '/explore' },
-  { icon: 'pi pi-users', label: 'Social Hub', to: '/social' },
-  { icon: 'pi pi-bell', label: 'Notifications', to: '/notifications' },
+  { icon: 'pi pi-compass', label: 'کاوش', to: '/explore' },
+  { icon: 'pi pi-users', label: 'جامعه', to: '/social' },
+  { icon: 'pi pi-bell', label: 'اعلان‌ها', to: '/notifications' },
 ]
 
 const moreItems = [
-  { icon: 'pi pi-user', label: 'Profile', to: '/profile' },
-  { icon: 'pi pi-cog', label: 'Settings', to: '/settings' },
-  { icon: 'pi pi-magic', label: 'AI Mood Explorer', to: '/ai/mood-explorer' },
-  { icon: 'pi pi-sync', label: 'AI Playlist Generator', to: '/ai/playlist-generator' },
-  { icon: 'pi pi-credit-card', label: 'Subscription', to: '/subscription' },
-  { icon: 'pi pi-trophy', label: 'Gamification', to: '/gamification' },
-  { icon: 'pi pi-cloud-upload', label: 'Contributions', to: '/contributions' },
-  { icon: 'pi pi-chart-bar', label: 'Creator Dashboard', to: '/creator-dashboard' },
+  { icon: 'pi pi-user', label: 'پروفایل', to: '/profile' },
+  { icon: 'pi pi-cog', label: 'تنظیمات', to: '/settings' },
+  { icon: 'pi pi-sparkles', label: 'کشف حال‌وهوا', to: '/ai/mood-explorer' },
+  { icon: 'pi pi-sync', label: 'پلی‌لیست هوشمند', to: '/ai/playlist-generator' },
+  { icon: 'pi pi-credit-card', label: 'اشتراک', to: '/subscription' },
+  { icon: 'pi pi-trophy', label: 'دستاوردها', to: '/gamification' },
+  { icon: 'pi pi-cloud-upload', label: 'مشارکت‌ها', to: '/contributions' },
+  { icon: 'pi pi-chart-bar', label: 'پنل هنرمند', to: '/creator-dashboard' },
 ]
 
 const pageTitleMap: Record<string, string> = {
-  '/': 'Home',
-  '/ai/mood-explorer': 'AI Mood Explorer',
-  '/ai/playlist-generator': 'AI Playlist Generator',
-  '/contributions': 'Contributions',
-  '/creator-dashboard': 'Creator Dashboard',
-  '/explore': 'Explore',
-  '/gamification': 'Gamification',
-  '/library': 'Library',
-  '/notifications': 'Notifications',
-  '/playlists': 'Playlists',
-  '/profile': 'Profile',
-  '/recently-played': 'Recently Played',
-  '/recommendations': 'Recommendations',
-  '/search': 'Search',
-  '/settings': 'Settings',
-  '/social': 'Social Hub',
-  '/subscription': 'Subscription',
+  '/': 'خانه',
+  '/ai/mood-explorer': 'کشف حال‌وهوا',
+  '/ai/playlist-generator': 'پلی‌لیست هوشمند',
+  '/contributions': 'مشارکت‌ها',
+  '/create-edit': 'ساخت و ویرایش',
+  '/creator-dashboard': 'پنل هنرمند',
+  '/discover': 'کشف موسیقی',
+  '/explore': 'کاوش',
+  '/gamification': 'دستاوردها',
+  '/library': 'کتابخانه',
+  '/notifications': 'اعلان‌ها',
+  '/playlists': 'پلی‌لیست‌ها',
+  '/privacy': 'حریم خصوصی و قوانین',
+  '/profile': 'پروفایل',
+  '/recently-played': 'تاریخچه پخش',
+  '/recommendations': 'پیشنهادها',
+  '/recommendations/best': 'برترین‌ها',
+  '/recommendations/for-you': 'ویژه تو',
+  '/recommendations/popular': 'پرطرفدارها',
+  '/recommendations/recent': 'جدیدترین‌ها',
+  '/search': 'جستجو',
+  '/settings': 'تنظیمات',
+  '/social': 'جامعه',
+  '/social/clubs/browse': 'باشگاه‌های موسیقی',
+  '/stats': 'آمار شنیدن',
+  '/subscription': 'اشتراک',
+  '/upload': 'آپلود آهنگ',
+  '/upload/review': 'بازبینی آپلود',
+  '/user': 'پروفایل',
+  '/videos': 'ویدیوها',
 }
 
 const allNavItems = [...browseItems, ...libraryItems, ...socialItems, ...moreItems]
@@ -56,6 +69,9 @@ const allNavItems = [...browseItems, ...libraryItems, ...socialItems, ...moreIte
 export function usePageMeta(route: RouteLocationNormalizedLoaded) {
   const activeNavBase = computed(() => {
     const path = route.path
+    if (path === '/user' || path.startsWith('/user/')) {
+      return '/profile'
+    }
     for (const item of allNavItems) {
       if (item.to === '/' ? path === '/' : path.startsWith(item.to)) {
         return item.to
@@ -66,25 +82,34 @@ export function usePageMeta(route: RouteLocationNormalizedLoaded) {
 
   const pageTitle = computed(() => {
     const path = route.path
-    let bestMatch = 'Music'
+    let bestMatch = 'میوز'
     let bestLength = 0
 
     for (const [prefix, title] of Object.entries(pageTitleMap)) {
-      if (path.startsWith(prefix) && prefix.length > bestLength) {
+      if ((prefix === '/' ? path === '/' : path.startsWith(prefix)) && prefix.length > bestLength) {
         bestMatch = title
         bestLength = prefix.length
       }
     }
 
-    if (path.startsWith('/playlist/')) return 'Playlist'
-    if (path.startsWith('/track/')) return 'Track'
-    if (path.startsWith('/album/')) return 'Album'
-    if (path.startsWith('/artist/')) return 'Artist'
-    if (path.startsWith('/user/')) return 'Profile'
-    if (path.startsWith('/social/party/')) return 'Listening Party'
-    if (path.startsWith('/social/room/')) return 'Live Room'
-    if (path.startsWith('/social/club/')) return 'Music Club'
-    if (path.startsWith('/recommendations/')) return 'Recommendations'
+    if (path.startsWith('/playlist/')) return 'پلی‌لیست'
+    if (path.startsWith('/track/')) return 'آهنگ'
+    if (path.startsWith('/album/')) return 'آلبوم'
+    if (path.startsWith('/artist/')) return 'هنرمند'
+    if (path === '/user' || path.startsWith('/user/')) return 'پروفایل'
+    if (path.startsWith('/music-video/')) return 'ویدیو'
+    if (path.startsWith('/social/parties/') || path.startsWith('/social/party/')) {
+      return 'مهمانی شنیدن'
+    }
+    if (path.startsWith('/social/rooms/') || path.startsWith('/social/room/')) {
+      return 'اتاق زنده'
+    }
+    if (
+      (path.startsWith('/social/clubs/') && path !== '/social/clubs/browse') ||
+      path.startsWith('/social/club/')
+    ) {
+      return 'باشگاه موسیقی'
+    }
 
     return bestMatch
   })
@@ -92,7 +117,7 @@ export function usePageMeta(route: RouteLocationNormalizedLoaded) {
   watch(
     pageTitle,
     (title) => {
-      document.title = title ? `${title} — Muse` : 'Muse'
+      document.title = title && title !== 'میوز' ? `${title} — میوز` : 'میوز'
     },
     { immediate: true },
   )
