@@ -23,7 +23,12 @@
         v-for="(track, idx) in visibleItems"
         :key="track.id"
         type="button"
-        class="hover:bg-surface-hover flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start transition-transform duration-150 active:scale-[0.99] motion-reduce:transform-none motion-reduce:transition-none"
+        class="hover:bg-surface-hover flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-start transition-transform duration-150 active:scale-[0.99] motion-reduce:transform-none motion-reduce:transition-none"
+        :class="
+          track.id === currentTrackId
+            ? 'border-accent/25 bg-accent/10'
+            : 'border-transparent'
+        "
         @click="$emit('play', idx)"
         @contextmenu.prevent="openContextMenu($event, track)"
       >
@@ -41,7 +46,12 @@
           </div>
         </div>
         <div class="min-w-0 flex-1">
-          <p class="text-primary truncate text-sm font-medium">{{ track.title }}</p>
+          <p
+            class="truncate text-sm font-medium"
+            :class="track.id === currentTrackId ? 'text-accent font-semibold' : 'text-primary'"
+          >
+            {{ track.title }}
+          </p>
           <p class="text-tertiary truncate text-xs">{{ track.artistName }}</p>
         </div>
         <span dir="ltr" class="text-tertiary shrink-0 font-mono text-[10px] tabular-nums">{{
@@ -83,6 +93,7 @@ import { onImgError } from '@/utils/helpers'
 import { formatTimePersian } from '@/utils/persian'
 
 const props = defineProps<{
+  currentTrackId?: null | string
   items: PlaybackTrack[]
 }>()
 

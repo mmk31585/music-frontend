@@ -31,14 +31,37 @@
           />
         </button>
         <template v-if="!collapsed">
-          <div class="right-pane-badge flex h-6 w-6 items-center justify-center rounded-lg">
-            <Music :size="12" aria-hidden="true" class="text-accent" />
+          <div class="right-pane-badge flex h-7 w-7 items-center justify-center rounded-lg">
+            <Music :size="13" aria-hidden="true" class="text-accent" />
           </div>
-          <h2 class="text-secondary text-xs font-bold">در حال پخش</h2>
+          <div class="flex min-w-0 flex-1 items-center gap-2">
+            <h2 class="text-primary text-xs font-bold">در حال پخش</h2>
+            <span
+              v-if="isPlaying"
+              class="bg-accent h-1.5 w-1.5 animate-pulse rounded-full motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+          </div>
+          <button
+            v-if="currentTrack"
+            type="button"
+            class="text-tertiary hover:bg-surface-hover hover:text-primary flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors"
+            aria-label="باز کردن پخش‌کننده تمام‌صفحه"
+            title="تمام‌صفحه"
+            @click="$emit('toggle-fullscreen')"
+          >
+            <Maximize2 :size="13" aria-hidden="true" />
+          </button>
         </template>
         <template v-else>
-          <div v-if="currentTrack" class="flex flex-col items-center gap-2">
-            <div class="ring-border-default h-10 w-10 overflow-hidden rounded-xl ring-1">
+          <div v-if="currentTrack" class="flex flex-col items-center gap-2.5">
+            <button
+              type="button"
+              class="ring-border-default hover:ring-accent/60 h-10 w-10 overflow-hidden rounded-xl ring-1 transition-all"
+              aria-label="باز کردن پخش‌کننده تمام‌صفحه"
+              title="تمام‌صفحه"
+              @click="$emit('toggle-fullscreen')"
+            >
               <CoverImage
                 v-if="currentTrack.coverUrl"
                 :src="currentTrack.coverUrl"
@@ -52,14 +75,25 @@
               >
                 <Headphones :size="16" class="text-tertiary" />
               </div>
-            </div>
-            <span v-if="isPlaying" class="bg-accent h-1.5 w-1.5 animate-pulse rounded-full" />
+            </button>
+            <button
+              type="button"
+              class="bg-surface-2 hover:bg-surface-active text-primary flex h-8 w-8 items-center justify-center rounded-full border border-border-subtle transition-colors"
+              :aria-label="isPlaying ? 'توقف' : 'پخش'"
+              @click="togglePlayPause"
+            >
+              <Pause v-if="isPlaying" :size="12" aria-hidden="true" />
+              <Play v-else :size="12" aria-hidden="true" />
+            </button>
           </div>
         </template>
       </div>
 
       <template v-if="!collapsed">
-        <div class="scroll-bar flex-1 space-y-5 overflow-y-auto scroll-smooth p-4 pb-32">
+        <div
+          class="scroll-bar flex-1 space-y-4 overflow-y-auto scroll-smooth p-4"
+          :class="currentTrack ? 'pb-28' : 'pb-6'"
+        >
           <RightPaneNowPlaying
             v-if="currentTrack"
             :track="currentTrack"
@@ -87,18 +121,28 @@
           />
           <RightPaneNowPlayingEmpty v-else />
 
-          <RightPaneQueue :items="queue" @play="playFromQueue" @clear="clearQueue" />
+          <RightPaneQueue
+            :items="queue"
+            :current-track-id="currentTrack?.id"
+            @play="playFromQueue"
+            @clear="clearQueue"
+          />
 
-          <RightPaneSuggestions :items="suggestions" @play="playSuggestion" />
+          <RightPaneSuggestions
+            :items="suggestions"
+            :loading="suggestionsLoading"
+            @play="playSuggestion"
+            @add-to-queue="addSuggestionToQueue"
+          />
 
-          <div class="flex items-center justify-center pt-2">
+          <div v-if="currentTrack || queue.length > 0" class="flex items-center justify-center pt-1">
             <button
               type="button"
               class="right-pane-queue-btn flex items-center gap-2 rounded-xl px-4 py-2 text-[11px] font-bold"
               @click="$emit('toggle-queue-overlay')"
             >
               <MoreHorizontal :size="12" aria-hidden="true" />
-              <span>مشاهده صف</span>
+              <span>مشاهده کامل صف</span>
               <ChevronLeft :size="12" aria-hidden="true" :class="{ 'rotate-180': !isRTL }" />
             </button>
           </div>
@@ -111,7 +155,16 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight, Headphones, MoreHorizontal, Music } from 'lucide-vue-next'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Headphones,
+  Maximize2,
+  MoreHorizontal,
+  Music,
+  Pause,
+  Play,
+} from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 
 import type { RecommendationTrack } from '@/services/api/recommendation/types'
@@ -120,6 +173,8 @@ import CoverImage from '@/components/common/CoverImage.vue'
 import { useRTL } from '@/composables'
 import { usePlayerControls, useTrackLike } from '@/composables/player'
 import { useAlbumColors } from '@/composables/useAlbumColors'
+import { useAppToast } from '@/composables/useAppToast'
+import { usePlayerApi } from '@/services/api/player/routes'
 import { useRecommendationsApi } from '@/services/api/recommendation'
 import { queueManager } from '@/services/player/queue-manager'
 import { usePlayerStore } from '@/stores/player'
@@ -139,11 +194,26 @@ defineEmits<{
 const { isRTL } = useRTL()
 const playerStore = usePlayerStore()
 const pc = usePlayerControls()
+const playerApi = usePlayerApi()
+const recsApi = useRecommendationsApi()
+const toast = useAppToast()
 
-const collapsed = ref(localStorage.getItem('rightpane-collapsed') === 'true')
+function readCollapsedState(): boolean {
+  try {
+    return localStorage.getItem('rightpane-collapsed') === 'true'
+  } catch {
+    return false
+  }
+}
+
+const collapsed = ref(readCollapsedState())
 function toggleCollapsed() {
   collapsed.value = !collapsed.value
-  localStorage.setItem('rightpane-collapsed', String(collapsed.value))
+  try {
+    localStorage.setItem('rightpane-collapsed', String(collapsed.value))
+  } catch {
+    // ignore storage errors
+  }
   window.dispatchEvent(new CustomEvent('rightpane-collapse', { detail: collapsed.value }))
 }
 
@@ -179,26 +249,34 @@ const accentColor = computed(() => {
 })
 
 const suggestions = ref<SuggestionItem[]>([])
+const suggestionsLoading = ref(false)
+let suggestionsGen = 0
 
 watch(
-  currentTrack,
-  async (track) => {
+  () => currentTrack.value?.id,
+  async (id) => {
+    const gen = ++suggestionsGen
     suggestions.value = []
-    if (track?.id) {
-      try {
-        const recsApi = useRecommendationsApi()
-        const result = await recsApi.getSimilar(track.id, { limit: 3 })
-        const items = result?.items ?? []
-        suggestions.value = items.map((item: RecommendationTrack) => ({
-          artistName: item.artist_name || 'ناشناس',
-          coverUrl: item.cover_url,
-          durationSeconds: item.duration_seconds,
-          id: item.id,
-          title: item.title,
-        }))
-      } catch (err) {
-        console.error('Failed to fetch suggestions:', err)
-      }
+    if (!id) {
+      suggestionsLoading.value = false
+      return
+    }
+    suggestionsLoading.value = true
+    try {
+      const result = await recsApi.getSimilar(id, { limit: 4 })
+      if (gen !== suggestionsGen) return
+      const items = result?.items ?? []
+      suggestions.value = items.map((item: RecommendationTrack) => ({
+        artistName: item.artist_name || 'ناشناس',
+        coverUrl: item.cover_url,
+        durationSeconds: item.duration_seconds,
+        id: item.id,
+        title: item.title,
+      }))
+    } catch {
+      if (gen === suggestionsGen) suggestions.value = []
+    } finally {
+      if (gen === suggestionsGen) suggestionsLoading.value = false
     }
   },
   { immediate: true },
@@ -222,6 +300,16 @@ function playFromQueue(index: number) {
 
 function playSuggestion(id: string) {
   playerStore.playTrackById(id)
+}
+
+async function addSuggestionToQueue(item: SuggestionItem) {
+  try {
+    const track = await playerApi.getPlaybackTrack(item.id)
+    playerStore.addToQueue(track)
+    toast.success(`«${item.title}» به صف پخش اضافه شد`)
+  } catch {
+    toast.error('افزودن به صف پخش انجام نشد')
+  }
 }
 </script>
 

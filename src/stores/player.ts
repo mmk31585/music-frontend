@@ -102,7 +102,7 @@ const repeatMode = ref<RepeatMode>('off')
       return v.toString(16)
     })
   })()
-  let lastReportedTrackId: null | string = null
+  let lastReportedSessionId: null | string = null
   let playStartTime = 0
   let activeTrackPlaySessionId: null | string = null
   let qualifiedReportedForSession = false
@@ -143,14 +143,23 @@ const repeatMode = ref<RepeatMode>('off')
     ).catch(() => {})
   }
 
-  /** Report a completed play to the backend (fire-and-forget). */
+  /** Report a play/skip/replay to the backend (fire-and-forget). */
   function reportPlay(track: PlaybackTrack, durationSec: number, completed: boolean) {
     const auth = useUserAuthStore()
     if (!auth.isAuthenticated || auth.isGuest) return
     if (!track?.id) return
-    // Don't double-report the same track consecutively
-    if (track.id === lastReportedTrackId && completed) return
-    lastReportedTrackId = track.id
+    // Respect private listening mode (exclude session from taste profile & history)
+    try {
+      if (localStorage.getItem('music-status-privacy') === 'private') return
+    } catch {
+      // ignore storage errors
+    }
+    // Ignore accidental <2s clicks unless explicitly completed
+    if (!completed && durationSec < 2) return
+    // Avoid duplicate completion report for the exact same play session, while still allowing replays
+    const sessionKey = activeTrackPlaySessionId || track.id
+    if (sessionKey === lastReportedSessionId && completed) return
+    if (completed) lastReportedSessionId = sessionKey
 
     historyApi.recordPlay({
       completed,
