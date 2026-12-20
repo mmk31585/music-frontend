@@ -1,7 +1,13 @@
 import type { PlaybackTrack } from '@/services/api/player'
 
+import { resolveOfflineAudioUrl } from '@/services/offline/downloadManager'
+
 import { AudioEngine, audioEngine } from './audio-engine'
-import { setMediaSessionPlaybackState, updateMediaSession } from './media-session'
+import {
+  setMediaSessionPlaybackState,
+  updateMediaSession,
+  updateMediaSessionPositionState,
+} from './media-session'
 import { PreloadManager, preloadManager } from './preload-manager'
 import { QueueManager, queueManager } from './queue-manager'
 
@@ -365,12 +371,22 @@ export class PlayerEngine {
       }),
     )
 
+    let lastMediaSessionPosUpdate = 0
     this.unsubs.push(
       this.audio.on('timeupdate', (payload) => {
         this.emit('timeupdate', {
           currentTime: payload.currentTime,
           duration: payload.duration,
         })
+        const now = Date.now()
+        if (now - lastMediaSessionPosUpdate >= 1000) {
+          lastMediaSessionPosUpdate = now
+          updateMediaSessionPositionState(
+            payload.duration,
+            payload.currentTime,
+            this.audio.element.playbackRate,
+          )
+        }
       }),
     )
 
@@ -454,7 +470,20 @@ export class PlayerEngine {
       play: () => this.resume(),
       previous: () => this.previous(),
       seek: (t) => this.seek(t),
+      seekBy: (delta) => this.seek(this.currentTime + delta),
     })
+
+    // Prefer locally cached offline audio if the track has been downloaded
+    const offlineUrl = await resolveOfflineAudioUrl(track.id)
+    if (offlineUrl) {
+      await this.audio.play(offlineUrl)
+      if (fadeDuration > 0) {
+        await this.audio.fadeIn(fadeDuration)
+      }
+      this.providers.onPlayHistory?.(track.id, track.durationSeconds ?? 0)
+      this.emit('buffering', false)
+      return
+    }
 
     if (!track.streamUrl || track.streamUrl.trim() === '') {
       if (this.providers.fetchTrack) {

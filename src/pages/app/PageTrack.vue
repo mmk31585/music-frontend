@@ -348,6 +348,26 @@
 
               <button
                 type="button"
+                :disabled="downloadProgress?.status === 'downloading'"
+                class="inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-semibold backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+                :class="
+                  isTrackDownloaded
+                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                    : 'border-border-subtle bg-surface-1/70 text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-primary'
+                "
+                @click="toggleOfflineDownload"
+              >
+                <CheckCircle2 v-if="isTrackDownloaded" aria-hidden="true" class="h-4 w-4 shrink-0" />
+                <Download v-else aria-hidden="true" class="h-4 w-4 shrink-0" />
+                <span v-if="downloadProgress?.status === 'downloading'">
+                  در حال دانلود ({{ downloadProgress.progress }}٪)
+                </span>
+                <span v-else-if="isTrackDownloaded">آماده پخش آفلاین</span>
+                <span v-else>دانلود آفلاین</span>
+              </button>
+
+              <button
+                type="button"
                 class="border-border-subtle bg-surface-1/70 text-secondary hover:border-border-strong hover:bg-surface-2 hover:text-primary inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-semibold backdrop-blur-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
                 @click="goToCreateEdit"
               >
@@ -792,6 +812,8 @@ import {
   Disc3,
   Eye,
   Heart,
+  CheckCircle2,
+  Download,
   List,
   Mic,
   Pause,
@@ -822,6 +844,7 @@ import { AddToPlaylistDialog, KaraokeLyrics, LyricsDisplay, QueuePanel } from '@
 import { usePlayer, useTrackLike } from '@/composables/player'
 import { useSocialShare } from '@/composables/social'
 import { useAlbumColors } from '@/composables/useAlbumColors'
+import { useOfflineDownloads } from '@/composables/useOfflineDownloads'
 import { buildPlaybackTrack, mapToPlaybackTracks } from '@/factories/playbackTrack'
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useLyricsApi } from '@/services/api/lyrics'
@@ -1139,6 +1162,49 @@ function playSimilar(index: number) {
     })),
   )
   player.setQueueAndPlay(queue, index)
+}
+
+const { downloadTrack, getProgress, isDownloaded, removeDownload } = useOfflineDownloads()
+const isTrackDownloaded = computed(() => isDownloaded(trackId.value))
+const downloadProgress = computed(() => getProgress(trackId.value))
+
+async function toggleOfflineDownload() {
+  if (!track.value) return
+  if (isTrackDownloaded.value) {
+    await removeDownload(trackId.value)
+    toast.add({
+      detail: 'فایل آفلاین از حافظه دستگاه حذف شد.',
+      life: 2500,
+      severity: 'info',
+      summary: 'حذف دانلود',
+    })
+    return
+  }
+  const pb = buildPlaybackTrack(track.value)
+  try {
+    await downloadTrack({
+      albumTitle: pb.albumTitle,
+      artistName: pb.artistName,
+      coverUrl: pb.coverUrl,
+      durationSeconds: pb.durationSeconds,
+      id: pb.id,
+      streamUrl: pb.streamUrl,
+      title: pb.title,
+    })
+    toast.add({
+      detail: `«${track.value.title}» برای پخش آفلاین ذخیره شد.`,
+      life: 2800,
+      severity: 'success',
+      summary: 'دانلود کامل شد',
+    })
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : 'خطا در دانلود آهنگ',
+      life: 3200,
+      severity: 'error',
+      summary: 'خطای دانلود',
+    })
+  }
 }
 
 // ── Share via MUSE Share Studio ──

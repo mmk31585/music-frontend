@@ -1237,6 +1237,90 @@
             </div>
           </section>
 
+          <!-- ──── DOWNLOADS TAB (آفلاین) ──── -->
+          <section
+            v-if="activeTab === 'downloads'"
+            id="lib-panel-downloads"
+            role="tabpanel"
+            aria-labelledby="lib-tab-downloads"
+            aria-live="polite"
+          >
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-primary text-lg font-bold">دانلودهای آفلاین</h2>
+                <p class="text-tertiary mt-0.5 text-xs tabular-nums">
+                  {{ toPersianDigits(downloadedTracks.length) }} آهنگ ذخیره‌شده · حجم کل:
+                  {{ formatBytesPersian(totalDownloadedBytes) }}
+                </p>
+              </div>
+              <button
+                v-if="downloadedTracks.length > 0"
+                type="button"
+                class="border-danger/30 bg-danger-muted text-danger-hover hover:bg-danger-subtle inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-bold transition"
+                @click="clearAllDownloads"
+              >
+                <Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
+                <span>پاک‌سازی همه</span>
+              </button>
+            </div>
+
+            <div
+              v-if="downloadedTracks.length === 0"
+              class="glass-panel flex flex-col items-center gap-3 rounded-3xl px-6 py-16 text-center"
+            >
+              <div class="bg-surface-2 border-border-subtle flex h-14 w-14 items-center justify-center rounded-2xl border">
+                <Download class="text-tertiary h-6 w-6" aria-hidden="true" />
+              </div>
+              <p class="text-primary text-base font-bold">هنوز آهنگی دانلود نکرده‌ای</p>
+              <p class="text-tertiary max-w-sm text-xs leading-relaxed">
+                در صفحه هر آهنگ روی «دانلود آفلاین» بزن تا بدون اینترنت هم قابل پخش باشد.
+              </p>
+            </div>
+
+            <div v-else class="glass-panel divide-border-subtle divide-y overflow-hidden rounded-2xl">
+              <div
+                v-for="item in downloadedTracks"
+                :key="item.id"
+                class="hover:bg-surface-hover flex items-center gap-3 px-4 py-3 transition"
+              >
+                <button
+                  type="button"
+                  class="flex min-w-0 flex-1 items-center gap-3 text-start"
+                  @click="playOfflineItem(item)"
+                >
+                  <div class="bg-surface-2 h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/8">
+                    <img
+                      v-if="item.coverUrl"
+                      :src="item.coverUrl"
+                      :alt="item.title"
+                      class="h-full w-full object-cover"
+                      @error="onImgError"
+                    />
+                    <div v-else class="flex h-full w-full items-center justify-center">
+                      <ListMusic class="text-tertiary h-5 w-5" aria-hidden="true" />
+                    </div>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-primary truncate text-sm font-semibold">
+                      <bdi>{{ item.title }}</bdi>
+                    </p>
+                    <p class="text-tertiary truncate text-xs">
+                      <bdi>{{ item.artistName }}</bdi> · {{ formatBytesPersian(item.sizeBytes) }}
+                    </p>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  class="text-tertiary hover:text-danger-hover flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition"
+                  aria-label="حذف دانلود"
+                  @click="removeDownload(item.id)"
+                >
+                  <Trash2 class="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </section>
+
           <!-- ──── HISTORY TAB ──── -->
           <section
             v-if="activeTab === 'history'"
@@ -1547,6 +1631,7 @@ import {
   ChevronDown,
   Compass,
   Disc3,
+  Download,
   Globe,
   Heart,
   History,
@@ -1577,19 +1662,21 @@ import { TrackRow } from '@/components/music'
 import { useAppToast } from '@/composables/useAppToast'
 import { mapToPlaybackTracks } from '@/factories/playbackTrack'
 import { useTracksApi } from '@/services/api/catalog/tracks'
+import { useOfflineDownloads } from '@/composables/useOfflineDownloads'
 import { useLibraryApi } from '@/services/api/library'
 import { usePlaylistsApi } from '@/services/api/playlist'
 import { usePlayerStore } from '@/stores/player'
 import { onImgError } from '@/utils/helpers'
 import { toEnglishDigits, toPersianDigits } from '@/utils/persian'
 
-type LibrarySectionTabId = 'albums' | 'artists' | 'history' | 'playlists' | 'tracks'
+type LibrarySectionTabId = 'albums' | 'artists' | 'downloads' | 'history' | 'playlists' | 'tracks'
 type LibraryTabId = 'overview' | LibrarySectionTabId
 type SortKey = 'added_at' | 'album' | 'artist' | 'title'
 
 const VALID_TABS = new Set<LibraryTabId>([
   'albums',
   'artists',
+  'downloads',
   'history',
   'overview',
   'playlists',
@@ -1673,6 +1760,7 @@ const trackFilter = ref('')
 const sectionErrors = ref<Record<LibrarySectionTabId, boolean>>({
   albums: false,
   artists: false,
+  downloads: false,
   history: false,
   playlists: false,
   tracks: false,
@@ -1752,6 +1840,30 @@ const filteredTracks = computed(() => {
   return filtered.map((t) => ({ ...t, id: t.track_id }))
 })
 
+const { clearAllDownloads, downloadedTracks, removeDownload } = useOfflineDownloads()
+const totalDownloadedBytes = computed(() =>
+  downloadedTracks.value.reduce((acc, t) => acc + (t.sizeBytes || 0), 0),
+)
+
+function formatBytesPersian(bytes: number): string {
+  if (!bytes || bytes <= 0) return '۰ مگابایت'
+  const mb = bytes / (1024 * 1024)
+  if (mb < 1) return `${toPersianDigits(Math.max(1, Math.round(bytes / 1024)))} کیلوبایت`
+  return `${toPersianDigits(mb.toFixed(1))} مگابایت`
+}
+
+function playOfflineItem(item: (typeof downloadedTracks.value)[number]) {
+  void playerStore.playTrack({
+    albumTitle: item.albumTitle ?? null,
+    artistName: item.artistName,
+    coverUrl: item.coverUrl ?? null,
+    durationSeconds: item.durationSeconds ?? 0,
+    id: item.id,
+    streamUrl: '',
+    title: item.title,
+  })
+}
+
 // ── Tab definitions ──
 const tabs = computed<
   Array<{ count?: number; icon: typeof LayoutGrid; id: LibraryTabId; label: string }>
@@ -1761,6 +1873,7 @@ const tabs = computed<
   { count: playlists.value.length, icon: ListMusic, id: 'playlists', label: 'پلی‌لیست‌ها' },
   { count: followedArtists.value.length, icon: Users, id: 'artists', label: 'هنرمندان' },
   { count: likedAlbums.value.length, icon: Disc3, id: 'albums', label: 'آلبوم‌ها' },
+  { count: downloadedTracks.value.length, icon: Download, id: 'downloads', label: 'دانلودها' },
   { count: recentTracks.value.length, icon: History, id: 'history', label: 'تاریخچه' },
 ])
 
