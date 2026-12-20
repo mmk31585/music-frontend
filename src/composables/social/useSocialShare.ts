@@ -1,45 +1,62 @@
-import { useToast } from 'primevue/usetoast'
+import { ref } from 'vue'
 
-interface Shareable {
+import { useAppToast } from '@/composables/useAppToast'
+
+export interface Shareable {
   artistName?: null | string
   coverUrl?: null | string
   id: number | string
+  lyricLines?: string[]
+  subtitle?: string
   title: string
-  type: 'album' | 'artist' | 'playlist' | 'track' | 'video'
+  type: 'album' | 'artist' | 'moment' | 'playlist' | 'track' | 'video'
 }
 
-export function useSocialShare() {
-  const toast = useToast()
+const shareStudioOpen = ref(false)
+const shareStudioTarget = ref<null | Shareable>(null)
 
-  function getShareUrl(item: Shareable): string {
-    const base = window.location.origin
+export function useSocialShare() {
+  const toast = useAppToast()
+
+  function getShareUrl(item: Shareable, withRef = true): string {
+    const base = typeof window !== 'undefined' ? window.location.origin : ''
+    let path = ''
     switch (item.type) {
       case 'album':
-        return `${base}/album/${item.id}`
+        path = `/album/${item.id}`
+        break
       case 'artist':
-        return `${base}/artist/${item.id}`
-      case 'playlist':
-        return `${base}/playlists/${item.id}`
+        path = `/artist/${item.id}`
+        break
+      case 'moment':
       case 'track':
-        return `${base}/track/${item.id}`
+        path = `/track/${item.id}`
+        break
+      case 'playlist':
+        path = `/playlist/${item.id}`
+        break
       case 'video':
-        return `${base}/video/${item.id}`
+        path = `/video/${item.id}`
+        break
     }
-    return ''
+    if (!path) return ''
+    return withRef ? `${base}${path}?ref=share` : `${base}${path}`
   }
 
   function getShareText(item: Shareable): string {
     switch (item.type) {
       case 'album':
-        return `💿 ${item.title}${item.artistName ? ` — ${item.artistName}` : ''}`
+        return `آلبوم «${item.title}»${item.artistName ? ` از ${item.artistName}` : ''} در میوز`
       case 'artist':
-        return `🎤 ${item.title}`
+        return `هنرمند «${item.title}» در میوز`
+      case 'moment':
+        return `لحظه‌ای با «${item.title}»${item.artistName ? ` — ${item.artistName}` : ''} در میوز`
       case 'playlist':
-        return `📋 ${item.title}`
+        return `پلی‌لیست «${item.title}» در میوز`
       case 'track':
-        return `🎵 ${item.title}${item.artistName ? ` — ${item.artistName}` : ''}`
+        return `آهنگ «${item.title}»${item.artistName ? ` از ${item.artistName}` : ''} در میوز`
       case 'video':
-        return `🎬 ${item.title}`
+        return `ویدیو «${item.title}» در میوز`
     }
     return ''
   }
@@ -48,20 +65,10 @@ export function useSocialShare() {
     const url = getShareUrl(item)
     try {
       await navigator.clipboard.writeText(url)
-      toast.add({
-        detail: `${item.title} link copied to clipboard`,
-        life: 2500,
-        severity: 'success',
-        summary: 'Link copied',
-      })
+      toast.success('لینک اشتراک‌گذاری کپی شد')
       return true
     } catch {
-      toast.add({
-        detail: 'Could not copy link to clipboard',
-        life: 3000,
-        severity: 'error',
-        summary: 'Failed to copy',
-      })
+      toast.error('کپی کردن لینک انجام نشد')
       return false
     }
   }
@@ -69,12 +76,30 @@ export function useSocialShare() {
   function shareNative(item: Shareable) {
     const url = getShareUrl(item)
     const text = getShareText(item)
-    if (navigator.share) {
+    if (typeof navigator !== 'undefined' && navigator.share) {
       navigator.share({ text, title: item.title, url }).catch(() => {})
     } else {
-      copyLink(item)
+      void copyLink(item)
     }
   }
 
-  return { copyLink, getShareText, getShareUrl, shareNative }
+  function openShareStudio(item: Shareable) {
+    shareStudioTarget.value = { ...item }
+    shareStudioOpen.value = true
+  }
+
+  function closeShareStudio() {
+    shareStudioOpen.value = false
+  }
+
+  return {
+    closeShareStudio,
+    copyLink,
+    getShareText,
+    getShareUrl,
+    openShareStudio,
+    shareNative,
+    shareStudioOpen,
+    shareStudioTarget,
+  }
 }

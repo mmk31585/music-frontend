@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { useKeyboardShortcuts } from '@/composables/player'
+import ShareStudioDialog from '@/features/sharing/ShareStudioDialog.vue'
 
 import FullscreenPlayer from './FullscreenPlayer.vue'
 import KeyboardShortcuts from './KeyboardShortcuts.vue'
@@ -64,6 +65,7 @@ useKeyboardShortcuts({
     :initial-tab="playerInitialTab"
   />
   <QueuePanel v-model:visible="showQueue" />
+  <ShareStudioDialog />
   <MobileBottomSheet
     v-model:visible="mobileSheetOpen"
     @open-fullscreen="

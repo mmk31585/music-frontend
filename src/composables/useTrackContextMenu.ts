@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import type { ContextMenuHeader, ContextMenuSection } from '@/types/context-menu'
 
 import { usePlayer } from '@/composables/player'
+import { useSocialShare } from '@/composables/social/useSocialShare'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { useAppToast } from '@/composables/useAppToast'
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
@@ -165,12 +166,15 @@ export function useTrackContextMenu(
   function shareTrack() {
     const t = trackRef.value
     if (!t) return
-    const url = `${window.location.origin}/track/${t.id}`
-    if (navigator.share) {
-      navigator.share({ title: resolveTitle(t), url }).catch(() => {})
-    } else {
-      copyLink()
-    }
+    const { openShareStudio } = useSocialShare()
+    openShareStudio({
+      artistName: resolveArtistName(t),
+      coverUrl: t.cover_url,
+      id: t.id,
+      title: resolveTitle(t),
+      type: 'track',
+    })
+    options?.onClose?.()
   }
 
   function startRadio() {

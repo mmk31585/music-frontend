@@ -328,6 +328,7 @@ import GuestPlayGate from '@/components/common/GuestPlayGate.vue'
 import DevicePicker from '@/components/music/player/DevicePicker.vue'
 import { usePlayerControls, useTrackLike } from '@/composables/player'
 import { useRadio } from '@/composables/recommendation/useRadio'
+import { useSocialShare } from '@/composables/social/useSocialShare'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlayerPiPController } from '@/composables/usePlayerPiPController'
@@ -349,6 +350,7 @@ type TrackWithMeta = PlaybackTrack & {
 
 const toast = useAppToast()
 const router = useRouter()
+const { openShareStudio } = useSocialShare()
 
 defineEmits<{
   'navigate-artist': [artistId: string]
@@ -681,17 +683,18 @@ const overflowSections = computed<ContextMenuSection[]>(() => {
         {
           action: () => {
             if (!currentTrack.value) return
-            const url = `${window.location.origin}/track/${currentTrack.value.id}`
-            if (navigator.share) {
-              navigator.share({ title: currentTrack.value.title, url }).catch(() => {})
-            } else {
-              copyTrackLink()
-            }
+            openShareStudio({
+              artistName: currentTrack.value.artistName,
+              coverUrl: currentTrack.value.coverUrl,
+              id: currentTrack.value.id,
+              title: currentTrack.value.title,
+              type: 'track',
+            })
             showOverflow.value = false
           },
           icon: 'Share2',
           id: 'share',
-          label: 'اشتراک‌گذاری آهنگ',
+          label: 'ساخت کارت و اشتراک‌گذاری',
         },
       ],
       label: 'اشتراک‌گذاری',

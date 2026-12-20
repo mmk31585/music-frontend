@@ -1141,46 +1141,23 @@ function playSimilar(index: number) {
   player.setQueueAndPlay(queue, index)
 }
 
-// ── Share with navigator.share + Persian clipboard toast fallback ──
+// ── Share via MUSE Share Studio ──
 async function shareTrack() {
   if (!track.value) return
-  const sharePayload = {
+  const { openShareStudio } = useSocialShare()
+  const lyricLines = (lyrics.value?.content || '')
+    .split('\n')
+    .map((line) => line.replace(/\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]/g, '').trim())
+    .filter(Boolean)
+    .slice(0, 3)
+  openShareStudio({
     artistName: track.value.artist_name,
     coverUrl: track.value.cover_url,
     id: trackId.value,
+    lyricLines,
     title: track.value.title,
-    type: 'track' as const,
-  }
-  const url = getShareUrl(sharePayload)
-  const text = getShareText(sharePayload)
-
-  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-    try {
-      await navigator.share({ text, title: track.value.title, url })
-      return
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        return
-      }
-    }
-  }
-
-  try {
-    await navigator.clipboard.writeText(url)
-    toast.add({
-      detail: `نشانی «${track.value.title}» در کلیپ‌بورد کپی شد.`,
-      life: 2600,
-      severity: 'success',
-      summary: 'لینک کپی شد',
-    })
-  } catch {
-    toast.add({
-      detail: 'کپی کردن نشانی آهنگ ممکن نشد.',
-      life: 3000,
-      severity: 'error',
-      summary: 'خطا در اشتراک‌گذاری',
-    })
-  }
+    type: 'track',
+  })
 }
 
 // ── Playback actions ──
