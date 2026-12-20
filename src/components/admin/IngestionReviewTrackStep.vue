@@ -225,8 +225,28 @@
             v-model="ctx.finalMetadata.track.genre"
             class="min-h-11 w-full"
             dir="auto"
-            placeholder="ژانر قطعه"
+            placeholder="مثلاً: پاپ، راک یا Rap, Hip-Hop"
           />
+          <div v-if="parsedGenres.length > 0" class="mt-2 flex flex-wrap gap-1.5">
+            <span
+              v-for="g in parsedGenres"
+              :key="g"
+              class="inline-flex items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300"
+            >
+              {{ g }}
+            </span>
+          </div>
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <button
+              v-for="preset in quickGenres"
+              :key="preset"
+              type="button"
+              class="border-border-subtle text-tertiary hover:border-accent/40 hover:text-primary rounded-full border px-2 py-0.5 text-[11px] transition-colors"
+              @click="addGenrePreset(preset)"
+            >
+              + {{ preset }}
+            </button>
+          </div>
         </div>
 
         <div>
@@ -396,6 +416,41 @@ const lyricsLanguageOptions = [
   { label: 'ترکی (tr)', value: 'tr' },
   { label: 'تشخیص خودکار (auto)', value: 'auto' },
 ]
+
+const quickGenres = ['پاپ', 'رپ', 'هیپ‌هاپ', 'سنتی', 'راک', 'الکترونیک', 'تلفیقی', 'کلاسیک']
+
+function normalizeGenreToken(raw: string): string {
+  const cleaned = raw.trim().replace(/\s+/g, ' ')
+  if (!cleaned) return ''
+  const lower = cleaned.toLowerCase()
+  if (lower === 'hip hop' || lower === 'hip-hop' || lower === 'hiphop') return 'Hip-Hop'
+  if (lower === 'r&b' || lower === 'rnb' || lower === 'r & b') return 'R&B'
+  if (lower === 'هیپ هاپ' || lower === 'هیپ‌هاپ') return 'هیپ‌هاپ'
+  return cleaned
+}
+
+const parsedGenres = computed(() => {
+  const raw = (ctx.finalMetadata.track.genre || '').replace(/^\(\d{1,3}\)\s*/, '')
+  if (!raw.trim()) return []
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const part of raw.split(/[,،;/\\|•]+/)) {
+    const token = normalizeGenreToken(part)
+    if (!token) continue
+    const key = token.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(token)
+  }
+  return out
+})
+
+function addGenrePreset(preset: string) {
+  const current = parsedGenres.value
+  if (current.some((g) => g.toLowerCase() === preset.toLowerCase())) return
+  ctx.finalMetadata.track.genre = [...current, preset].join(', ')
+  ctx.hasUnsavedChanges.value = true
+}
 
 const audioPreviewRef = ref<InstanceType<typeof AdminAudioPreview> | null>(null)
 const syncedLyricLineRefs = ref<HTMLElement[]>([])
