@@ -1,83 +1,94 @@
 <template>
-  <div class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
+  <div dir="rtl" class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
     <AdminSectionHeader
-      eyebrow="Catalog"
-      title="Tracks"
-      description="Create, edit, and delete tracks in the catalog."
+      eyebrow="کاتالوگ"
+      title="آهنگ‌ها"
+      description="آهنگ‌های کاتالوگ را ایجاد، ویرایش و حذف کنید."
     >
       <template #actions>
         <Button
-          label="Enrich All"
+          label="غنی‌سازی همه"
           icon="pi pi-sync"
           size="small"
           severity="secondary"
           :loading="enrichingAll"
-          class="rounded-xl! text-purple-400!"
+          class="border-border-subtle! bg-surface-hover! hover:bg-surface-active! min-h-11! rounded-xl! border! px-4! text-purple-400!"
           @click="handleEnrichAll"
         />
         <Button
-          label="Add track"
+          label="افزودن آهنگ"
           icon="pi pi-plus"
           size="small"
-          class="rounded-xl! bg-emerald-500! px-4! text-black! hover:bg-emerald-400!"
+          class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
           @click="openCreate"
         />
       </template>
     </AdminSectionHeader>
 
+    <!-- Toolbar -->
     <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex flex-wrap items-center gap-3">
-        <span class="text-sm text-slate-500 tabular-nums">
-          {{ filteredTracks.length }} track{{ filteredTracks.length !== 1 ? 's' : '' }}
+      <div class="flex flex-1 flex-wrap items-center gap-3">
+        <span class="text-tertiary text-sm tabular-nums">
+          {{ toPersianDigits(filteredTracks.length) }} آهنگ
         </span>
 
-        <div class="hidden h-4 w-px bg-white/10 sm:block" />
+        <div class="bg-border-default hidden h-4 w-px sm:block" />
 
         <InputText
           v-model="searchQuery"
-          placeholder="Search tracks, artists, albums, genres…"
-          aria-label="Search tracks"
-          class="h-9! w-full! rounded-lg! border-white/8! bg-white/3! text-sm! text-white! placeholder:text-slate-600! sm:w-80!"
+          placeholder="جستجوی آهنگ، هنرمند، آلبوم یا ژانر…"
+          aria-label="جستجوی آهنگ‌ها"
+          class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! focus:border-accent! min-h-11! w-full! rounded-xl! text-sm! sm:w-80!"
         />
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center justify-end gap-2">
         <Button
-          :icon="viewMode === 'table' ? 'pi pi-list' : 'pi pi-th-large'"
+          :icon="viewMode === 'table' ? 'pi pi-th-large' : 'pi pi-list'"
           text
           rounded
           size="small"
-          class="text-slate-400!"
-          v-tooltip.top="viewMode === 'table' ? 'Switch to cards' : 'Switch to table'"
+          :aria-label="viewMode === 'table' ? 'نمایش کارتی' : 'نمایش جدولی'"
+          v-tooltip.top="viewMode === 'table' ? 'نمایش کارتی' : 'نمایش جدولی'"
+          class="text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! min-w-11!"
           @click="viewMode = viewMode === 'table' ? 'card' : 'table'"
         />
       </div>
     </div>
 
-    <div class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
-      <div v-if="loading" class="divide-y divide-white/4">
+    <!-- Content -->
+    <div class="glass-panel border-border-subtle overflow-hidden rounded-2xl border">
+      <div v-if="loading" class="divide-border-subtle divide-y">
         <div v-for="i in 6" :key="i" class="flex items-center gap-4 px-5 py-4">
-          <div class="h-10 w-10 animate-pulse rounded-lg bg-white/6" />
+          <div
+            class="bg-surface-active h-11 w-11 shrink-0 animate-pulse rounded-lg motion-reduce:animate-none"
+          />
           <div class="flex-1 space-y-2">
-            <div class="h-4 w-40 animate-pulse rounded bg-white/6" />
-            <div class="h-3 w-56 animate-pulse rounded bg-white/4" />
+            <div
+              class="bg-surface-active h-4 w-40 animate-pulse rounded motion-reduce:animate-none"
+            />
+            <div
+              class="bg-surface-hover h-3 w-56 animate-pulse rounded motion-reduce:animate-none"
+            />
           </div>
-          <div class="h-4 w-12 animate-pulse rounded bg-white/4" />
+          <div
+            class="bg-surface-hover h-4 w-12 animate-pulse rounded motion-reduce:animate-none"
+          />
         </div>
       </div>
 
       <AdminEmptyState
         v-else-if="filteredTracks.length === 0 && !searchQuery"
         icon="pi pi-play-circle"
-        title="No tracks yet"
-        description="Upload your first track to get started."
+        title="هنوز آهنگی ثبت نشده است"
+        description="برای شروع، نخستین آهنگ خود را آپلود کنید."
       >
         <template #action>
           <Button
-            label="Add track"
+            label="افزودن آهنگ"
             icon="pi pi-plus"
             size="small"
-            class="rounded-xl! bg-emerald-500! px-4! text-black! hover:bg-emerald-400!"
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
             @click="openCreate"
           />
         </template>
@@ -86,90 +97,203 @@
       <AdminEmptyState
         v-else-if="filteredTracks.length === 0 && searchQuery"
         icon="pi pi-search"
-        title="No results found"
-        :description="`No tracks matching &quot;${searchQuery}&quot;`"
+        title="نتیجه‌ای یافت نشد"
+        :description="`هیچ آهنگی مطابق با «${searchQuery}» پیدا نشد.`"
       />
 
+      <!-- Table view -->
       <template v-else-if="viewMode === 'table'">
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-225">
+        <!-- Mobile card fallback inside table mode for small screens -->
+        <div class="divide-border-subtle divide-y md:hidden">
+          <article
+            v-for="track in filteredTracks"
+            :key="track.id"
+            class="flex flex-col gap-3 p-4"
+          >
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                class="text-tertiary hover:bg-accent-subtle hover:text-accent flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl transition-colors disabled:opacity-40 motion-reduce:transition-none"
+                :disabled="isTrackLoading(track)"
+                :aria-label="
+                  isTrackPlaying(track) && player.isPlaying.value
+                    ? `توقف ${track.title}`
+                    : `پخش ${track.title}`
+                "
+                @click="handlePlayTrack(track)"
+              >
+                <Loader2
+                  v-if="isTrackLoading(track)"
+                  aria-hidden="true"
+                  class="h-4 w-4 animate-spin motion-reduce:animate-none"
+                />
+                <Pause
+                  v-else-if="isTrackPlaying(track) && player.isPlaying.value"
+                  aria-hidden="true"
+                  class="text-accent h-4 w-4"
+                />
+                <Play v-else aria-hidden="true" class="h-4 w-4" />
+              </button>
+
+              <div
+                class="bg-surface-2 border-border-subtle h-11 w-11 shrink-0 overflow-hidden rounded-lg border"
+              >
+                <img
+                  v-if="getTrackCoverUrl(track)"
+                  :src="getTrackCoverUrl(track)"
+                  :alt="track.title"
+                  loading="lazy"
+                  class="h-full w-full object-cover"
+                  @error="($event.target as HTMLImageElement).style.display = 'none'"
+                />
+                <div v-else class="flex h-full w-full items-center justify-center">
+                  <Headphones aria-hidden="true" class="text-tertiary h-4 w-4" />
+                </div>
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <p class="text-primary truncate text-sm font-medium">{{ track.title }}</p>
+                <p class="text-tertiary mt-0.5 truncate text-xs">
+                  {{ getTrackArtistDisplay(track) }}
+                </p>
+                <p class="text-tertiary mt-0.5 truncate text-xs tabular-nums">
+                  <span v-if="getTrackAlbumTitle(track) !== '—'">
+                    {{ getTrackAlbumTitle(track) }} ·
+                  </span>
+                  {{ formatTimePersian(track.duration_seconds) }}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                <span
+                  v-if="isExplicit(track)"
+                  class="bg-surface-active text-secondary rounded-md px-2 py-0.5 text-[10px] font-semibold"
+                >
+                  صریح
+                </span>
+                <span
+                  v-for="genre in getTrackGenreNames(track).slice(0, 2)"
+                  :key="genre"
+                  class="border-border-subtle bg-surface-hover text-secondary rounded-full border px-2 py-0.5 text-[10px]"
+                >
+                  {{ genre }}
+                </span>
+              </div>
+
+              <div class="flex shrink-0 items-center gap-1">
+                <Button
+                  icon="pi pi-pencil"
+                  text
+                  rounded
+                  size="small"
+                  aria-label="ویرایش آهنگ"
+                  class="text-secondary! hover:bg-surface-hover! hover:text-accent! min-h-11! min-w-11!"
+                  @click="openEdit(track)"
+                />
+                <Button
+                  icon="pi pi-trash"
+                  text
+                  rounded
+                  size="small"
+                  aria-label="حذف آهنگ"
+                  class="text-secondary! hover:bg-danger-subtle! hover:text-danger! min-h-11! min-w-11!"
+                  @click="openDeleteConfirm(track)"
+                />
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Desktop table -->
+        <div class="hidden overflow-x-auto md:block">
+          <table class="w-full min-w-200">
             <thead>
               <tr
-                class="border-b border-white/6 text-left text-xs tracking-wider text-slate-500 uppercase"
+                class="border-border-subtle bg-surface-hover/50 text-tertiary border-b text-start text-xs font-semibold"
               >
-                <th class="px-5 py-3 font-medium">
-                  <Play aria-hidden="true" class="text-xs" />
+                <th class="px-5 py-3 text-start font-medium">
+                  <Play aria-hidden="true" class="h-3.5 w-3.5" />
+                  <span class="sr-only">پخش</span>
                 </th>
-                <th class="px-5 py-3 font-medium">Title</th>
-                <th class="px-5 py-3 font-medium">Artists</th>
-                <th class="hidden px-5 py-3 font-medium lg:table-cell">Album</th>
-                <th class="hidden px-5 py-3 font-medium xl:table-cell">Genres</th>
-                <th class="px-5 py-3 text-right font-medium">
-                  <Clock aria-hidden="true" class="text-xs" />
+                <th class="px-5 py-3 text-start font-medium">عنوان</th>
+                <th class="px-5 py-3 text-start font-medium">هنرمندان</th>
+                <th class="hidden px-5 py-3 text-start font-medium lg:table-cell">آلبوم</th>
+                <th class="hidden px-5 py-3 text-start font-medium xl:table-cell">ژانرها</th>
+                <th class="px-5 py-3 text-end font-medium">
+                  <Clock aria-hidden="true" class="ms-auto h-3.5 w-3.5" />
+                  <span class="sr-only">مدت</span>
                 </th>
-                <th class="px-5 py-3" />
+                <th class="px-5 py-3 text-end font-medium">عملیات</th>
               </tr>
             </thead>
 
-            <tbody class="divide-y divide-white/4">
+            <tbody class="divide-border-subtle divide-y">
               <tr
                 v-for="track in filteredTracks"
                 :key="track.id"
-                class="group transition-colors hover:bg-white/2"
+                class="group hover:bg-surface-hover/60 transition-colors motion-reduce:transition-none"
               >
-                <td class="px-5 py-3.5">
+                <td class="px-5 py-3">
                   <button
                     type="button"
-                    class="hover:bg-spotify/20 hover:text-spotify flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-transform disabled:opacity-30"
+                    class="text-tertiary hover:bg-accent-subtle hover:text-accent flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors disabled:opacity-40 motion-reduce:transition-none"
                     :disabled="isTrackLoading(track)"
-                    :aria-label="'Play ' + track.title"
-                    :title="isTrackPlaying(track) ? 'Now playing' : 'Play track'"
+                    :aria-label="
+                      isTrackPlaying(track) && player.isPlaying.value
+                        ? `توقف ${track.title}`
+                        : `پخش ${track.title}`
+                    "
+                    :title="isTrackPlaying(track) ? 'در حال پخش' : 'پخش آهنگ'"
                     @click="handlePlayTrack(track)"
                   >
                     <Loader2
                       v-if="isTrackLoading(track)"
                       aria-hidden="true"
-                      class="animate-spin text-sm"
+                      class="h-4 w-4 animate-spin motion-reduce:animate-none"
                     />
-                    <i
-                      v-else
+                    <Pause
+                      v-else-if="isTrackPlaying(track) && player.isPlaying.value"
                       aria-hidden="true"
-                      :class="getTrackPlayButtonIcon(track)"
-                      class="text-sm"
+                      class="text-accent h-4 w-4"
                     />
+                    <Play v-else aria-hidden="true" class="h-4 w-4" />
                   </button>
                 </td>
 
-                <td class="px-5 py-3.5">
+                <td class="px-5 py-3">
                   <div class="flex min-w-0 items-center gap-3">
-                    <div class="h-10 w-10 shrink-0 overflow-hidden rounded-md bg-white/4">
+                    <div
+                      class="bg-surface-2 border-border-subtle h-10 w-10 shrink-0 overflow-hidden rounded-lg border"
+                    >
                       <img
                         v-if="getTrackCoverUrl(track)"
                         :src="getTrackCoverUrl(track)"
                         :alt="track.title"
+                        loading="lazy"
                         class="h-full w-full object-cover"
                         @error="($event.target as HTMLImageElement).style.display = 'none'"
                       />
-
                       <div v-else class="flex h-full w-full items-center justify-center">
-                        <Headphones aria-hidden="true" class="text-xs text-slate-700" />
+                        <Headphones aria-hidden="true" class="text-tertiary h-4 w-4" />
                       </div>
                     </div>
 
                     <div class="min-w-0">
-                      <p class="truncate text-sm font-medium text-white">
+                      <p class="text-primary truncate text-sm font-medium">
                         {{ track.title }}
                       </p>
 
                       <div class="mt-1 flex flex-wrap items-center gap-1.5">
                         <span
                           v-if="isExplicit(track)"
-                          class="rounded-sm bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300"
+                          class="bg-surface-active text-secondary rounded-sm px-1.5 py-0.5 text-[10px] font-semibold"
                         >
-                          E
+                          صریح
                         </span>
 
-                        <span v-if="getTrackIsrc(track)" class="text-[11px] text-slate-600">
+                        <span v-if="getTrackIsrc(track)" class="text-tertiary text-[11px]" dir="ltr">
                           {{ getTrackIsrc(track) }}
                         </span>
                       </div>
@@ -177,67 +301,66 @@
                   </div>
                 </td>
 
-                <td class="px-5 py-3.5">
+                <td class="px-5 py-3">
                   <div class="min-w-0">
-                    <p class="truncate text-sm text-slate-300">
+                    <p class="text-secondary truncate text-sm">
                       {{ getTrackPrimaryArtistDisplay(track) }}
                     </p>
 
                     <p
                       v-if="getTrackFeaturedArtistDisplay(track)"
-                      class="mt-0.5 truncate text-xs text-slate-500"
+                      class="text-tertiary mt-0.5 truncate text-xs"
                     >
-                      feat. {{ getTrackFeaturedArtistDisplay(track) }}
+                      با حضور {{ getTrackFeaturedArtistDisplay(track) }}
                     </p>
                   </div>
                 </td>
 
-                <td class="hidden px-5 py-3.5 lg:table-cell">
-                  <span class="truncate text-sm text-slate-500">
+                <td class="hidden px-5 py-3 lg:table-cell">
+                  <span class="text-tertiary truncate text-sm">
                     {{ getTrackAlbumTitle(track) }}
                   </span>
                 </td>
 
-                <td class="hidden px-5 py-3.5 xl:table-cell">
+                <td class="hidden px-5 py-3 xl:table-cell">
                   <div class="flex max-w-xs flex-wrap gap-1.5">
                     <span
                       v-for="genre in getTrackGenreNames(track).slice(0, 3)"
                       :key="genre"
-                      class="rounded-full border border-white/6 bg-white/3 px-2 py-0.5 text-xs text-slate-400"
+                      class="border-border-subtle bg-surface-hover text-secondary rounded-full border px-2 py-0.5 text-xs"
                     >
                       {{ genre }}
                     </span>
 
                     <span
                       v-if="getTrackGenreNames(track).length > 3"
-                      class="rounded-full border border-white/6 bg-white/3 px-2 py-0.5 text-xs text-slate-500"
+                      class="border-border-subtle bg-surface-hover text-tertiary rounded-full border px-2 py-0.5 text-xs tabular-nums"
                     >
-                      +{{ getTrackGenreNames(track).length - 3 }}
+                      +{{ toPersianDigits(getTrackGenreNames(track).length - 3) }}
                     </span>
 
-                    <span
-                      v-if="getTrackGenreNames(track).length === 0"
-                      class="text-sm text-slate-600"
-                    >
+                    <span v-if="getTrackGenreNames(track).length === 0" class="text-tertiary text-sm">
                       —
                     </span>
                   </div>
                 </td>
 
-                <td class="px-5 py-3.5 text-right text-sm text-slate-500 tabular-nums">
-                  {{ formatDuration(track.duration_seconds) }}
+                <td class="text-secondary px-5 py-3 text-end text-sm tabular-nums">
+                  {{ formatTimePersian(track.duration_seconds) }}
                 </td>
 
-                <td class="px-5 py-3.5">
+                <td class="px-5 py-3">
                   <div
-                    class="flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100"
+                    class="flex items-center justify-end gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100 motion-reduce:transition-none"
                   >
                     <Button
                       icon="pi pi-pencil"
                       text
                       rounded
                       size="small"
-                      class="h-7! w-7! text-slate-400! hover:text-emerald-400!"
+                      aria-label="ویرایش آهنگ"
+                      v-tooltip.top="'ویرایش'"
+                      class="text-secondary! hover:bg-surface-hover! hover:text-accent! min-h-11! min-w-11!"
                       @click="openEdit(track)"
                     />
 
@@ -246,7 +369,9 @@
                       text
                       rounded
                       size="small"
-                      class="h-7! w-7! text-slate-400! hover:text-red-400!"
+                      aria-label="حذف آهنگ"
+                      v-tooltip.top="'حذف'"
+                      class="text-secondary! hover:bg-danger-subtle! hover:text-danger! min-h-11! min-w-11!"
                       @click="openDeleteConfirm(track)"
                     />
                   </div>
@@ -257,95 +382,86 @@
         </div>
       </template>
 
-      <div v-else class="grid grid-cols-2 gap-4 p-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-        <div v-for="track in filteredTracks" :key="track.id" class="group">
+      <!-- Card view -->
+      <div
+        v-else
+        class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+      >
+        <div
+          v-for="track in filteredTracks"
+          :key="track.id"
+          class="group hover-lift border-border-subtle bg-surface-1/60 rounded-xl border p-2.5 motion-reduce:transition-none"
+        >
           <div
-            class="relative aspect-square overflow-hidden rounded-xl border border-white/6 bg-white/4"
+            class="border-border-subtle bg-surface-2 relative aspect-square overflow-hidden rounded-lg border"
           >
             <img
               v-if="getTrackCoverUrl(track)"
               :src="getTrackCoverUrl(track)"
               :alt="track.title"
-              class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              loading="lazy"
+              class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
               @error="($event.target as HTMLImageElement).style.display = 'none'"
             />
 
             <div v-else class="flex h-full w-full items-center justify-center">
-              <Headphones aria-hidden="true" class="text-3xl text-slate-700" />
+              <Headphones aria-hidden="true" class="text-tertiary h-8 w-8" />
             </div>
 
-            <div class="absolute top-2 left-2 flex flex-wrap gap-1">
+            <div class="absolute top-2 start-2 flex flex-wrap gap-1">
               <span
                 v-if="isExplicit(track)"
-                class="surface-card rounded-sm px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                class="bg-bg-overlay/80 text-primary rounded-sm px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-sm"
               >
-                E
+                صریح
               </span>
             </div>
 
             <div
-              class="absolute inset-0 flex items-center justify-center gap-2 bg-black/40 opacity-0 transition-opacity group-hover:opacity-100"
+              class="bg-bg-overlay/50 absolute inset-0 flex items-center justify-center gap-2 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none"
             >
               <button
                 type="button"
-                class="bg-spotify flex h-12 w-12 items-center justify-center rounded-full text-black shadow-xl transition-transform hover:scale-110 active:scale-90 disabled:opacity-40"
+                class="bg-accent text-accent-text hover:bg-accent-hover flex h-12 w-12 items-center justify-center rounded-full shadow-xl transition-transform hover:scale-105 active:scale-95 disabled:opacity-40 motion-reduce:transition-none"
                 :disabled="isTrackLoading(track)"
-                aria-label="Play track"
+                :aria-label="
+                  isTrackPlaying(track) && player.isPlaying.value
+                    ? `توقف ${track.title}`
+                    : `پخش ${track.title}`
+                "
                 @click="handlePlayTrack(track)"
               >
                 <Loader2
                   v-if="isTrackLoading(track)"
                   aria-hidden="true"
-                  class="animate-spin text-lg"
+                  class="h-5 w-5 animate-spin motion-reduce:animate-none"
                 />
-                <i
-                  v-else
+                <Pause
+                  v-else-if="isTrackPlaying(track) && player.isPlaying.value"
                   aria-hidden="true"
-                  :class="getTrackPlayButtonIcon(track)"
-                  class="ml-0.5 text-lg"
+                  class="h-5 w-5"
                 />
+                <Play v-else aria-hidden="true" class="h-5 w-5" />
               </button>
-            </div>
-
-            <div
-              class="absolute top-2 right-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100"
-            >
-              <Button
-                icon="pi pi-pencil"
-                rounded
-                size="small"
-                class="surface-card! h-7! w-7! text-white! hover:bg-white/30!"
-                @click="openEdit(track)"
-              />
-
-              <Button
-                icon="pi pi-trash"
-                rounded
-                size="small"
-                class="surface-card! h-7! w-7! text-white! hover:bg-red-500/60!"
-                @click="openDeleteConfirm(track)"
-              />
             </div>
           </div>
 
-          <div class="mt-2 min-w-0">
-            <p class="truncate text-sm font-medium text-white">
+          <div class="mt-2.5 min-w-0">
+            <p class="text-primary truncate text-sm font-medium">
               {{ track.title }}
             </p>
 
-            <p class="mt-0.5 truncate text-xs text-slate-500">
+            <p class="text-tertiary mt-0.5 truncate text-xs">
               {{ getTrackArtistDisplay(track) }}
             </p>
 
-            <p class="mt-0.5 truncate text-xs text-slate-600">
+            <p class="text-tertiary mt-0.5 truncate text-xs tabular-nums">
               <span v-if="getTrackAlbumTitle(track) !== '—'">
                 {{ getTrackAlbumTitle(track) }}
               </span>
-
               <span v-if="getTrackAlbumTitle(track) !== '—' && track.duration_seconds"> · </span>
-
               <span v-if="track.duration_seconds">
-                {{ formatDuration(track.duration_seconds) }}
+                {{ formatTimePersian(track.duration_seconds) }}
               </span>
             </p>
 
@@ -353,17 +469,40 @@
               <span
                 v-for="genre in getTrackGenreNames(track).slice(0, 2)"
                 :key="genre"
-                class="rounded-full bg-white/4 px-2 py-0.5 text-[10px] text-slate-500"
+                class="bg-surface-hover text-secondary rounded-full px-2 py-0.5 text-[10px]"
               >
                 {{ genre }}
               </span>
 
               <span
                 v-if="getTrackGenreNames(track).length > 2"
-                class="rounded-full bg-white/4 px-2 py-0.5 text-[10px] text-slate-600"
+                class="bg-surface-hover text-tertiary rounded-full px-2 py-0.5 text-[10px] tabular-nums"
               >
-                +{{ getTrackGenreNames(track).length - 2 }}
+                +{{ toPersianDigits(getTrackGenreNames(track).length - 2) }}
               </span>
+            </div>
+
+            <div class="mt-2 flex items-center justify-end gap-1">
+              <Button
+                icon="pi pi-pencil"
+                text
+                rounded
+                size="small"
+                aria-label="ویرایش آهنگ"
+                v-tooltip.top="'ویرایش'"
+                class="text-secondary! hover:bg-surface-hover! hover:text-accent! min-h-11! min-w-11!"
+                @click="openEdit(track)"
+              />
+              <Button
+                icon="pi pi-trash"
+                text
+                rounded
+                size="small"
+                aria-label="حذف آهنگ"
+                v-tooltip.top="'حذف'"
+                class="text-secondary! hover:bg-danger-subtle! hover:text-danger! min-h-11! min-w-11!"
+                @click="openDeleteConfirm(track)"
+              />
             </div>
           </div>
         </div>
@@ -400,7 +539,7 @@
 
     <AdminDeleteConfirm
       v-model="showDelete"
-      title="Delete track"
+      title="حذف آهنگ"
       :item-name="deleteTarget?.title"
       :deleting="deleting"
       @confirm="handleDelete"
@@ -409,7 +548,9 @@
 </template>
 
 <script setup lang="ts">
-import { Clock, Headphones, Loader2, Play } from 'lucide-vue-next'
+import { Clock, Headphones, Loader2, Pause, Play } from 'lucide-vue-next'
+import Button from 'primevue/button'
+import InputText from 'primevue/inputtext'
 import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, ref } from 'vue'
 
@@ -431,23 +572,14 @@ import { usePlayer } from '@/composables/player'
 import { buildPlaybackTrack as factoryBuildPlaybackTrack } from '@/factories/playbackTrack'
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useLyricsApi } from '@/services/api/lyrics'
-import { formatDuration } from '@/utils/format'
+import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
-/**
- * Admin-specific Track type that extends the base Track with all the
- * extra optional fields the admin API response may include.
- * Replace AnyTrack with this proper interface for type safety.
- */
 interface AdminTrack extends Track {
-  // Album-related shapes
   album?: { name?: string; title?: string }
-  // Search / metadata
   album_artist?: string | { name?: string }
   album_artist_name?: null | string
   album_cover_url?: null | string
   album_name?: null | string
-
-  // Artist shapes
   artist?: { name?: string }
   artists?: Array<{
     artist?: Record<string, unknown>
@@ -456,9 +588,7 @@ interface AdminTrack extends Track {
     name: string
     role?: string
   }>
-
   composer?: null | string
-  // Cover art fallback shapes
   cover?: { url?: null | string }
   cover_media?: { url?: null | string }
   cover_media_url?: null | string
@@ -469,21 +599,14 @@ interface AdminTrack extends Track {
     role?: string
   }>
   featured_artists?: Array<Record<string, unknown>>
-
   genre?: null | string
   genre_name?: null | string
-  // Genre shapes
   genre_names?: string[]
-
   is_explicit?: boolean
-  // ISRC / explicit
   isrc?: null | string
-
   label?: null | string
   language?: null | string
-  // Lyrics
   lyrics?: null | string
-
   lyrics_language?: null | string
   lyrics_type?: 'plain' | 'synced' | null
   media?: { cover_url?: null | string }
@@ -508,15 +631,6 @@ const toast = useToast()
 const { createTrack, deleteTrack, deleting, fetchTracks, loading, saving, tracks, updateTrack } =
   useAdminTracks()
 
-/**
- * Adjust these destructurings if your composables expose different names.
- *
- * Expected:
- * - artists: array of artist records
- * - albums: array of album records
- * - genres: array of genre records
- * - fetchArtists/fetchAlbums/fetchGenres: loaders
- */
 const {
   artists: adminArtistsList,
   createArtist,
@@ -546,17 +660,12 @@ const albumPrefill = ref('')
 
 function buildPlaybackTrack(track: Track) {
   return factoryBuildPlaybackTrack({
-    artist_name: getTrackPrimaryArtistDisplay(track) || 'Unknown artist',
+    artist_name: getTrackPrimaryArtistDisplay(track) || 'هنرمند ناشناس',
     cover_url: getTrackCoverUrl(track),
     duration_seconds: track.duration_seconds ?? null,
     id: String(track.id),
-    title: track.title || 'Untitled',
+    title: track.title || 'بدون عنوان',
   })
-}
-
-function getTrackPlayButtonIcon(track: Track): string {
-  if (isTrackPlaying(track) && player.isPlaying.value) return 'pi pi-pause'
-  return 'pi pi-play'
 }
 
 async function handlePlayTrack(track: Track) {
@@ -577,27 +686,21 @@ function isTrackPlaying(track: Track): boolean {
 }
 
 const artistOptions = computed(() => {
-  return normalizeCatalogOptions(adminArtistsList.value, 'artist').filter(
-    Boolean,
-  ) as CatalogOption[]
+  return normalizeCatalogOptions(adminArtistsList.value).filter(Boolean) as CatalogOption[]
 })
 
 const albumOptions = computed(() => {
-  return normalizeCatalogOptions(adminAlbumsList.value, 'album').filter(Boolean) as CatalogOption[]
+  return normalizeCatalogOptions(adminAlbumsList.value).filter(Boolean) as CatalogOption[]
 })
 
 const genreOptions = computed(() => {
-  return normalizeCatalogOptions(genres.value, 'genre').filter(Boolean) as CatalogOption[]
+  return normalizeCatalogOptions(genres.value).filter(Boolean) as CatalogOption[]
 })
 
 const filteredTracks = computed(() => {
   const q = normalizeSearch(searchQuery.value)
-
   if (!q) return tracks.value
-
-  return tracks.value.filter((track) => {
-    return getTrackSearchText(track).includes(q)
-  })
+  return tracks.value.filter((track) => getTrackSearchText(track).includes(q))
 })
 
 onMounted(async () => {
@@ -617,33 +720,25 @@ function compactStrings(values: (null | string | undefined)[]) {
 
 function getTrackAlbumTitle(track: Track) {
   const t = track as AdminTrack
-
   return t.album_title ?? t.album?.title ?? t.album?.name ?? t.album_name ?? '—'
 }
 
 function getTrackArtistDisplay(track: Track) {
   const primary = getTrackPrimaryArtistDisplay(track)
   const featured = getTrackFeaturedArtistDisplay(track)
-
   if (!featured) return primary
-
-  return `${primary} feat. ${featured}`
+  return `${primary} با حضور ${featured}`
 }
 
 function getTrackArtistNamesByRole(track: Track, roles: string[]) {
   const t = track as AdminTrack
-
   const normalizedRoles = roles.map((role) => role.toLowerCase())
 
   const fromArtists = Array.isArray(t.artists)
     ? t.artists
         .filter((item: Record<string, unknown>) => {
           const role = String(item.role ?? '').toLowerCase()
-
-          if (normalizedRoles.includes('primary')) {
-            if (item.is_primary === true) return true
-          }
-
+          if (normalizedRoles.includes('primary') && item.is_primary === true) return true
           return normalizedRoles.includes(role)
         })
         .map((item: Record<string, unknown>) => {
@@ -668,7 +763,6 @@ function getTrackArtistNamesByRole(track: Track, roles: string[]) {
 
 function getTrackCoverUrl(track: Track) {
   const t = track as AdminTrack
-
   return (
     t.cover_url ??
     t.cover?.url ??
@@ -682,9 +776,7 @@ function getTrackCoverUrl(track: Track) {
 
 function getTrackCreditNames(track: Track) {
   const t = track as AdminTrack
-
   if (!Array.isArray(t.credits)) return []
-
   return uniqStrings(
     compactStrings(
       t.credits.map((item: Record<string, unknown>) => {
@@ -696,14 +788,12 @@ function getTrackCreditNames(track: Track) {
 }
 
 function getTrackFeaturedArtistDisplay(track: Track) {
-  return getTrackFeaturedArtistNames(track).join(', ')
+  return getTrackFeaturedArtistNames(track).join('، ')
 }
 
 function getTrackFeaturedArtistNames(track: Track) {
   const t = track as AdminTrack
-
   const names = getTrackArtistNamesByRole(track, ['featured'])
-
   if (names.length) return names
 
   return uniqStrings(
@@ -720,7 +810,6 @@ function getTrackFeaturedArtistNames(track: Track) {
 
 function getTrackGenreNames(track: Track) {
   const t = track as AdminTrack
-
   const fromGenres = Array.isArray(t.genres)
     ? t.genres.map((item: Record<string, unknown>) => {
         const genre = item.genre as Record<string, unknown> | undefined
@@ -729,7 +818,6 @@ function getTrackGenreNames(track: Track) {
     : []
 
   const fromGenreNames = Array.isArray(t.genre_names) ? t.genre_names : []
-
   const legacy = compactStrings([t.genre_name, String(t.genre ?? '')])
 
   return uniqStrings(compactStrings([...fromGenres, ...fromGenreNames, ...legacy]))
@@ -742,14 +830,12 @@ function getTrackIsrc(track: Track) {
 
 function getTrackPrimaryArtistDisplay(track: Track) {
   const names = getTrackPrimaryArtistNames(track)
-  return names.length ? names.join(', ') : 'Unknown artist'
+  return names.length ? names.join('، ') : 'هنرمند ناشناس'
 }
 
 function getTrackPrimaryArtistNames(track: Track) {
   const t = track as AdminTrack
-
   const names = getTrackArtistNamesByRole(track, ['primary'])
-
   if (names.length) return names
 
   return uniqStrings(
@@ -769,7 +855,6 @@ function getTrackPrimaryArtistNames(track: Track) {
 
 function getTrackSearchText(track: Track) {
   const t = track as AdminTrack
-
   const parts = compactStrings([
     t.title,
     getTrackAlbumTitle(track),
@@ -793,21 +878,14 @@ async function handleAlbumSubmit(payload: AlbumFormPayload) {
     await createAlbum(payload)
     showAlbumForm.value = false
     albumPrefill.value = ''
-
-    toast.add({
-      life: 2000,
-      severity: 'success',
-      summary: 'Album created',
-    })
-
+    toast.add({ life: 2000, severity: 'success', summary: 'آلبوم ایجاد شد' })
     await fetchAlbums()
   } catch (err) {
-    console.error('Create album failed:', err)
     toast.add({
-      detail: err instanceof Error ? err.message : 'Unknown error',
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
       life: 3000,
       severity: 'error',
-      summary: 'Create album failed',
+      summary: 'ایجاد آلبوم ناموفق بود',
     })
   }
 }
@@ -817,21 +895,14 @@ async function handleArtistSubmit(payload: ArtistFormPayload) {
     await createArtist(payload)
     showArtistForm.value = false
     artistPrefill.value = ''
-
-    toast.add({
-      life: 2000,
-      severity: 'success',
-      summary: 'Artist created',
-    })
-
+    toast.add({ life: 2000, severity: 'success', summary: 'هنرمند ایجاد شد' })
     await fetchArtists()
   } catch (err) {
-    console.error('Create artist failed:', err)
     toast.add({
-      detail: err instanceof Error ? err.message : 'Unknown error',
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
       life: 3000,
       severity: 'error',
-      summary: 'Create artist failed',
+      summary: 'ایجاد هنرمند ناموفق بود',
     })
   }
 }
@@ -848,28 +919,18 @@ function handleCreateArtist(name: string) {
 
 async function handleDelete() {
   if (!deleteTarget.value) return
-
   try {
     await deleteTrack(deleteTarget.value.id)
-
-    toast.add({
-      life: 2500,
-      severity: 'success',
-      summary: 'Track deleted',
-    })
-
+    toast.add({ life: 2500, severity: 'success', summary: 'آهنگ حذف شد' })
     showDelete.value = false
     deleteTarget.value = null
-
     await fetchTracks()
   } catch (err) {
-    console.error('Delete track failed:', err)
-
     toast.add({
-      detail: err instanceof Error ? err.message : 'Unknown error',
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
       life: 3000,
       severity: 'error',
-      summary: 'Delete failed',
+      summary: 'حذف آهنگ ناموفق بود',
     })
   }
 }
@@ -879,17 +940,17 @@ async function handleEnrichAll() {
   try {
     await tracksApi.adminEnrichAllTracks()
     toast.add({
-      detail: 'All tracks are being enriched in the background.',
+      detail: 'غنی‌سازی تمام آهنگ‌ها در پس‌زمینه آغاز شد.',
       life: 4000,
       severity: 'success',
-      summary: 'Enrichment started',
+      summary: 'غنی‌سازی آغاز شد',
     })
   } catch (err) {
     toast.add({
-      detail: err instanceof Error ? err.message : 'Unknown error',
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
       life: 3000,
       severity: 'error',
-      summary: 'Enrichment failed to start',
+      summary: 'آغاز غنی‌سازی ناموفق بود',
     })
   } finally {
     enrichingAll.value = false
@@ -900,36 +961,35 @@ async function handleSubmit(payload: TrackFormPayload) {
   try {
     if (selectedTrack.value) {
       await updateTrack(selectedTrack.value.id, payload, selectedTrack.value)
-
       toast.add({
-        detail: payload.lyrics ? 'Track and lyrics were updated.' : 'Track updated successfully.',
+        detail: payload.lyrics
+          ? 'آهنگ و متن آن با موفقیت به‌روزرسانی شد.'
+          : 'آهنگ با موفقیت به‌روزرسانی شد.',
         life: 2500,
         severity: 'success',
-        summary: 'Track updated',
+        summary: 'آهنگ به‌روزرسانی شد',
       })
     } else {
       await createTrack(payload)
-
       toast.add({
-        detail: payload.lyrics ? 'Track and lyrics were created.' : 'Track created successfully.',
+        detail: payload.lyrics
+          ? 'آهنگ و متن آن با موفقیت ایجاد شد.'
+          : 'آهنگ با موفقیت ایجاد شد.',
         life: 2500,
         severity: 'success',
-        summary: 'Track created',
+        summary: 'آهنگ ایجاد شد',
       })
     }
 
     showForm.value = false
     selectedTrack.value = null
-
     await fetchTracks()
   } catch (err) {
-    console.error('Track operation failed:', err)
-
     toast.add({
-      detail: err instanceof Error ? err.message : 'Unknown error',
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
       life: 3000,
       severity: 'error',
-      summary: selectedTrack.value ? 'Update failed' : 'Create failed',
+      summary: selectedTrack.value ? 'به‌روزرسانی ناموفق بود' : 'ایجاد آهنگ ناموفق بود',
     })
   }
 }
@@ -939,17 +999,12 @@ function isExplicit(track: Track) {
   return Boolean(t.explicit ?? t.is_explicit)
 }
 
-function normalizeCatalogOptions(
-  items: Array<Record<string, unknown>> | null | undefined,
-  _type?: string,
-) {
+function normalizeCatalogOptions(items: Array<Record<string, unknown>> | null | undefined) {
   if (!Array.isArray(items)) return []
 
-  return (items ?? []).map((item) => {
+  return items.map((item) => {
     const id = item.id ?? item.artist_id ?? item.album_id ?? item.genre_id
-
     const name = item.name ?? item.title ?? item.artist_name ?? item.album_title ?? item.genre_name
-
     if (id === undefined || id === null || !name) return null
 
     const opt: CatalogOption = {
@@ -979,19 +1034,17 @@ function openDeleteConfirm(track: Track) {
 }
 
 async function openEdit(track: Track) {
-  // Start with the track data from the list
   const augmented: AdminTrack = { ...track }
-
-  // Fetch lyrics from the backend — they aren't included in the tracks list
   try {
     const lyrics = await getTrackLyrics(track.id, undefined, { silent: true })
     if (lyrics?.content) {
       augmented.lyrics = lyrics.content
-      augmented.lyrics_language = lyrics.language || 'en'
-      augmented.lyrics_type = lyrics.type === 'synced' ? 'synced' : 'plain'
+      augmented.lyrics_language = lyrics.language || 'fa'
+      augmented.lyrics_type =
+        lyrics.type === 'lrc' || lyrics.type === 'synced' ? 'synced' : 'plain'
     }
-  } catch (err) {
-    console.error('Failed to fetch lyrics:', err)
+  } catch {
+    // Proceed without lyrics if unavailable
   }
 
   selectedTrack.value = augmented as Track
@@ -1000,16 +1053,11 @@ async function openEdit(track: Track) {
 
 function uniqStrings(values: string[]) {
   const seen = new Set<string>()
-
   return values.filter((value) => {
     const key = normalizeSearch(value)
-
     if (seen.has(key)) return false
-
     seen.add(key)
     return true
   })
 }
-
-// TODO MEDIUM: formatDuration treats 0 as falsy — 0-second tracks show '—'.
 </script>

@@ -1,28 +1,34 @@
 <template>
-  <div class="mx-auto w-full max-w-5xl px-4 py-6 md:px-6 lg:px-8">
+  <div class="mx-auto w-full max-w-5xl px-3 py-5 sm:px-4 md:px-6 lg:px-8 lg:py-6" dir="rtl">
     <AdminSectionHeader
-      eyebrow="Import by Artist"
-      title="Artist Discography Import"
-      description="Enter an artist name to discover all albums and tracks, then select which to import."
+      description="نام هنرمند را وارد کنید تا تمام آلبوم‌ها و قطعات او کشف شوند و موارد دلخواه را برای ورود انتخاب کنید."
+      eyebrow="ورود بر اساس هنرمند"
+      title="ورود دیسکوگرافی هنرمند"
     />
 
     <!-- Search bar -->
     <div class="mt-6">
-      <div class="flex gap-3">
-        <IconField class="flex-1">
-          <InputIcon><Search aria-hidden="true" class=""></Search></InputIcon>
+      <div class="flex flex-col gap-2.5 sm:flex-row sm:gap-3">
+        <IconField class="min-w-0 flex-1">
+          <InputIcon>
+            <Search aria-hidden="true" class="h-4 w-4" />
+          </InputIcon>
           <InputText
             v-model="artistName"
-            placeholder="Enter artist name — e.g. 'd4vd', 'Arctic Monkeys'"
-            class="w-full"
+            aria-label="نام هنرمند برای جستجوی دیسکوگرافی"
+            class="min-h-11 w-full"
+            dir="auto"
+            placeholder="نام هنرمند را وارد کنید — مثال: «شجریان» یا «Arctic Monkeys»"
             @keydown.enter="doSearch"
           />
         </IconField>
         <Button
-          label="Search Artist"
-          icon="pi pi-search"
-          :loading="searching"
           :disabled="!artistName.trim()"
+          :loading="searching"
+          class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! shrink-0! rounded-xl! border-0! px-5! motion-reduce:transition-none"
+          icon="pi pi-search"
+          label="جستجوی هنرمند"
+          type="button"
           @click="doSearch"
         />
       </div>
@@ -30,63 +36,91 @@
 
     <!-- Loading -->
     <div v-if="searching" class="mt-12 text-center">
-      <Loader2 aria-hidden="true" class="animate-spin text-3xl text-slate-400"></Loader2>
-      <p class="mt-3 text-sm text-slate-500">Searching Deezer and MusicBrainz for discography...</p>
+      <Loader2
+        aria-hidden="true"
+        class="text-tertiary mx-auto h-8 w-8 animate-spin motion-reduce:animate-none"
+      />
+      <p class="text-secondary mt-3 text-sm">
+        در حال جستجوی دیسکوگرافی در <span dir="ltr">Deezer</span> و
+        <span dir="ltr">MusicBrainz</span>…
+      </p>
     </div>
 
     <!-- Error -->
     <div v-else-if="searchError" class="mt-6">
-      <Message severity="error" :closable="false">{{ searchError }}</Message>
+      <Message :closable="false" severity="error">{{ searchError }}</Message>
     </div>
 
     <!-- Batch in progress -->
     <div v-else-if="batchId" class="mt-6">
-      <div class="rounded-xl border border-white/6 bg-white/3 p-6">
+      <div class="glass-panel border-border-subtle rounded-2xl border p-5 sm:p-6">
         <div class="text-center">
-          <Loader2 aria-hidden="true" class="animate-spin text-3xl text-emerald-400"></Loader2>
-          <p class="mt-3 text-sm font-medium text-white">Importing {{ batchTotal }} tracks...</p>
-          <p class="mt-1 text-xs text-slate-400">
-            {{ batchCompleted + batchFailed }} / {{ batchTotal }} processed
-            <span v-if="batchFailed > 0">({{ batchFailed }} failed)</span>
+          <Loader2
+            v-if="batchProgressPct < 100"
+            aria-hidden="true"
+            class="text-accent mx-auto h-8 w-8 animate-spin motion-reduce:animate-none"
+          />
+          <p class="text-primary mt-3 text-sm font-semibold tabular-nums">
+            {{
+              batchProgressPct >= 100
+                ? `ورود ${toPersianDigits(batchTotal)} قطعه به پایان رسید`
+                : `در حال ورود ${toPersianDigits(batchTotal)} قطعه…`
+            }}
           </p>
-          <div class="mx-auto mt-4 h-2 w-full max-w-md overflow-hidden rounded-full bg-white/6">
+          <p class="text-secondary mt-1 text-xs tabular-nums">
+            {{ toPersianDigits(batchCompleted + batchFailed) }} از
+            {{ toPersianDigits(batchTotal) }} پردازش‌شده
+            <span v-if="batchFailed > 0" class="text-danger">
+              ({{ toPersianDigits(batchFailed) }} ناموفق)
+            </span>
+          </p>
+          <div class="bg-surface-active mx-auto mt-4 h-2 w-full max-w-md overflow-hidden rounded-full">
             <div
-              class="h-full rounded-full bg-emerald-500 transition-transform duration-500"
-              :style="{ width: batchProgressPct + '%' }"
+              class="bg-accent h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
+              :style="{ width: `${batchProgressPct}%` }"
             />
           </div>
-          <p class="mt-2 text-xs text-slate-500">{{ batchProgressPct }}%</p>
+          <p class="text-tertiary mt-2 text-xs tabular-nums">
+            {{ toPersianDigits(batchProgressPct) }}٪
+          </p>
         </div>
 
         <!-- Per-track status list -->
-        <div class="mt-6 space-y-2 border-t border-white/6 pt-4">
-          <p class="text-xs font-medium tracking-wider text-slate-400 uppercase">Tracks</p>
+        <div class="border-border-subtle mt-6 space-y-2 border-t pt-4">
+          <p class="text-tertiary text-xs font-semibold">قطعات</p>
           <div
             v-for="job in batchJobs"
-            :key="job.title + job.artist"
-            class="flex items-center justify-between rounded-lg bg-white/3 px-3 py-2"
+            :key="`${job.title}:${job.artist}`"
+            class="bg-surface-1/70 flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5"
           >
             <div class="min-w-0 flex-1">
-              <p class="truncate text-sm text-white">{{ job.title }}</p>
-              <p class="truncate text-xs text-slate-500">{{ job.artist }}</p>
+              <p class="text-primary truncate text-sm font-medium">{{ job.title }}</p>
+              <p class="text-tertiary truncate text-xs">{{ job.artist }}</p>
             </div>
-            <span class="ml-3 shrink-0 text-xs font-medium" :class="batchJobStatusClass(job)">
+            <span class="shrink-0 text-xs font-medium" :class="batchJobStatusClass(job)">
               {{ batchJobStatusLabel(job) }}
             </span>
           </div>
         </div>
 
         <!-- Completed actions -->
-        <div v-if="batchProgressPct >= 100" class="mt-6 text-center">
-          <div class="flex items-center justify-center gap-3">
-            <Button label="Review in Ingestion" icon="pi pi-eye" @click="goToIngestion" />
-            <Button
-              label="Search Another Artist"
-              icon="pi pi-refresh"
-              severity="secondary"
-              @click="resetAll"
-            />
-          </div>
+        <div v-if="batchProgressPct >= 100" class="mt-6 flex flex-wrap justify-center gap-3">
+          <Button
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! border-0! px-4! motion-reduce:transition-none"
+            icon="pi pi-eye"
+            label="بررسی در پیش‌نویس‌ها"
+            type="button"
+            @click="goToIngestion"
+          />
+          <Button
+            class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
+            icon="pi pi-refresh"
+            label="جستجوی هنرمند دیگر"
+            outlined
+            severity="secondary"
+            type="button"
+            @click="resetAll"
+          />
         </div>
       </div>
     </div>
@@ -99,152 +133,190 @@
           v-if="discography.artist_info.image"
           :src="discography.artist_info.image"
           :alt="discography.artist_info.name"
-          class="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-white/8"
+          class="ring-border-subtle h-16 w-16 shrink-0 rounded-full object-cover ring-2"
         />
         <div
           v-else
-          class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/6"
+          class="bg-surface-2 flex h-16 w-16 shrink-0 items-center justify-center rounded-full"
         >
-          <User aria-hidden="true" class="text-2xl text-slate-500"></User>
+          <User aria-hidden="true" class="text-tertiary h-7 w-7" />
         </div>
-        <div>
-          <h2 class="text-xl font-bold text-white">{{ discography.artist_info.name }}</h2>
-          <p class="text-sm text-slate-400">
-            {{ visibleTrackCount }} track{{ visibleTrackCount !== 1 ? 's' : '' }}
-            <template v-if="hasActiveFilter"> (filtered from {{ totalTracks }}) </template>
-            across {{ visibleAlbumCount }} album{{ visibleAlbumCount !== 1 ? 's' : '' }}
+        <div class="min-w-0">
+          <h2 class="text-primary truncate text-xl font-bold">
+            {{ discography.artist_info.name }}
+          </h2>
+          <p class="text-secondary mt-0.5 text-sm tabular-nums">
+            {{ toPersianDigits(visibleTrackCount) }} قطعه
+            <template v-if="hasActiveFilter">
+              (فیلترشده از {{ toPersianDigits(totalTracks) }})
+            </template>
+            در {{ toPersianDigits(visibleAlbumCount) }} آلبوم
           </p>
         </div>
       </div>
 
       <!-- Filter bar -->
       <div
-        class="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-white/6 bg-white/3 px-4 py-3"
+        class="glass-panel border-border-subtle mt-5 flex flex-col gap-3 rounded-2xl border px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center"
       >
-        <IconField class="min-w-50 flex-1">
-          <InputIcon><Filter aria-hidden="true" class=""></Filter></InputIcon>
-          <InputText v-model="filterQuery" placeholder="Filter tracks by name…" class="w-full" />
+        <IconField class="min-w-0 flex-1">
+          <InputIcon>
+            <Filter aria-hidden="true" class="h-4 w-4" />
+          </InputIcon>
+          <InputText
+            v-model="filterQuery"
+            aria-label="فیلتر قطعات بر اساس نام"
+            class="min-h-11 w-full"
+            dir="auto"
+            placeholder="فیلتر قطعات بر اساس نام…"
+          />
         </IconField>
         <Select
           v-model="filterSource"
           :options="sourceOptions"
+          aria-label="فیلتر بر اساس منبع"
+          class="min-h-11 w-full sm:w-44"
           option-label="label"
           option-value="value"
-          placeholder="All sources"
-          class="w-40"
+          placeholder="همه منابع"
           show-clear
         />
-        <span class="text-xs text-slate-500"
-          >{{ visibleSelectedCount }} of {{ visibleTrackCount }} selected</span
-        >
+        <span class="text-tertiary text-xs tabular-nums">
+          {{ toPersianDigits(visibleSelectedCount) }} از {{ toPersianDigits(visibleTrackCount) }}
+          انتخاب‌شده
+        </span>
         <Button
           v-if="hasActiveFilter"
-          label="Clear"
+          class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-3.5! motion-reduce:transition-none"
           icon="pi pi-times"
+          label="پاک کردن"
+          outlined
           severity="secondary"
           size="small"
+          type="button"
           @click="clearFilters"
         />
       </div>
 
       <!-- Batch actions bar -->
-      <div class="flex items-center gap-3 rounded-xl border border-white/6 bg-white/3 px-4 py-3">
-        <label class="flex items-center gap-2 text-sm text-slate-300">
+      <div
+        class="glass-panel border-border-subtle mt-3 flex flex-col gap-3 rounded-2xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <label
+          class="text-primary flex min-h-11 cursor-pointer items-center gap-2.5 text-sm"
+          for="select-all-tracks"
+        >
           <Checkbox
             :binary="true"
+            :indeterminate="someTracksSelected && !allTracksSelected"
             :model-value="allTracksSelected"
-            :indeterminate="someTracksSelected && allTracksSelected!"
+            input-id="select-all-tracks"
             @update:model-value="toggleSelectAll"
           />
-          Select all {{ visibleTrackCount }} track{{ visibleTrackCount !== 1 ? 's' : '' }}
+          <span class="tabular-nums">
+            انتخاب همه ({{ toPersianDigits(visibleTrackCount) }} قطعه)
+          </span>
         </label>
-        <div class="ml-auto flex gap-2">
-          <Button
-            label="Import Selected"
-            icon="pi pi-download"
-            :disabled="selectedCount === 0"
-            :loading="importing"
-            size="small"
-            @click="doBatchImport"
-          />
-        </div>
+        <Button
+          :disabled="selectedCount === 0"
+          :loading="importing"
+          class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! w-full shrink-0! rounded-xl! border-0! px-4! sm:w-auto! motion-reduce:transition-none"
+          icon="pi pi-download"
+          label="ورود انتخاب‌شده‌ها"
+          size="small"
+          type="button"
+          @click="doBatchImport"
+        />
       </div>
 
       <!-- Albums -->
       <div class="mt-4 space-y-4">
-        <template v-for="(album, ai) in discography.albums" :key="album.title + ai">
-          <div
+        <template v-for="(album, ai) in discography.albums" :key="`${album.title}:${ai}`">
+          <section
             v-if="albumHasVisibleTracks(ai)"
-            class="overflow-hidden rounded-xl border border-white/6 bg-white/2"
+            class="glass-panel border-border-subtle overflow-hidden rounded-2xl border"
           >
             <!-- Album header (clickable collapse) -->
             <button
-              class="flex w-full items-center gap-4 px-4 py-3 text-left transition hover:bg-white/3"
+              :aria-expanded="isAlbumOpen(ai)"
+              class="hover:bg-surface-hover/50 flex min-h-16 w-full cursor-pointer items-center gap-3.5 px-4 py-3 text-start transition-colors motion-reduce:transition-none"
+              type="button"
               @click="toggleAlbum(ai)"
             >
               <img
                 v-if="album.cover"
                 :src="album.cover"
-                :alt="album.title"
-                class="h-12 w-12 shrink-0 rounded-lg object-cover"
+                :alt="album.title || 'کاور آلبوم'"
+                class="h-12 w-12 shrink-0 rounded-xl object-cover"
               />
               <div
                 v-else
-                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-white/6"
+                class="bg-surface-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
               >
-                <Disc3 aria-hidden="true" class="text-lg text-slate-500"></Disc3>
+                <Disc3 aria-hidden="true" class="text-tertiary h-5 w-5" />
               </div>
+
               <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-medium text-white">
-                  {{ album.title || 'Unknown Album' }}
+                <p class="text-primary truncate text-sm font-semibold">
+                  {{ album.title || 'آلبوم ناشناس' }}
                 </p>
-                <p class="text-xs text-slate-500">
-                  {{ visibleAlbumTrackCount(ai) }} of {{ album.tracks.length }} track{{
-                    album.tracks.length !== 1 ? 's' : ''
-                  }}
-                  <template v-if="hasActiveFilter">visible</template>
+                <p class="text-tertiary mt-0.5 text-xs tabular-nums">
+                  {{ toPersianDigits(visibleAlbumTrackCount(ai)) }} از
+                  {{ toPersianDigits(album.tracks.length) }} قطعه
+                  <template v-if="hasActiveFilter">قابل مشاهده</template>
                 </p>
               </div>
-              <div class="flex items-center gap-2">
-                <label class="flex items-center gap-1.5 text-xs text-slate-400" @click.stop>
+
+              <div class="flex shrink-0 items-center gap-2.5">
+                <label
+                  :for="`select-album-${ai}`"
+                  class="text-secondary flex min-h-11 cursor-pointer items-center gap-1.5 px-1 text-xs"
+                  @click.stop
+                >
                   <Checkbox
                     :binary="true"
-                    :model-value="albumTracksSelected(ai)"
                     :indeterminate="albumPartiallySelected(ai)"
+                    :input-id="`select-album-${ai}`"
+                    :model-value="albumTracksSelected(ai)"
                     @update:model-value="(v: boolean) => toggleAlbumTracks(ai, v)"
                   />
-                  Album
+                  <span>آلبوم</span>
                 </label>
-                <i
+                <ChevronUp
+                  v-if="isAlbumOpen(ai)"
                   aria-hidden="true"
-                  class="pi text-sm text-slate-500 transition-transform"
-                  :class="isAlbumOpen(ai) ? 'pi-chevron-up' : 'pi-chevron-down'"
-                ></i>
+                  class="text-tertiary h-4 w-4 shrink-0"
+                />
+                <ChevronDown v-else aria-hidden="true" class="text-tertiary h-4 w-4 shrink-0" />
               </div>
             </button>
 
             <!-- Tracks (collapsible) -->
-            <div v-if="isAlbumOpen(ai)" class="border-t border-white/6">
-              <template v-for="(track, ti) in album.tracks" :key="track.title + ti">
+            <div v-if="isAlbumOpen(ai)" class="border-border-subtle divide-border-subtle divide-y border-t">
+              <template v-for="(track, ti) in album.tracks" :key="`${track.title}:${ti}`">
                 <div
                   v-if="trackMatchesFilter(track)"
-                  class="flex items-center gap-3 px-4 py-2.5 transition hover:bg-white/3"
+                  class="hover:bg-surface-hover/40 flex min-h-12 items-center gap-3 px-4 py-2.5 transition-colors motion-reduce:transition-none"
                 >
                   <Checkbox
+                    :aria-label="`انتخاب قطعه ${track.title}`"
                     :binary="true"
                     :model-value="isTrackSelected(ai, ti)"
                     @update:model-value="(v: boolean) => toggleTrack(ai, ti, v)"
                   />
                   <div class="min-w-0 flex-1">
-                    <p class="truncate text-sm text-white">{{ track.title }}</p>
-                    <p class="text-xs text-slate-500">
-                      {{ formatDuration(track.duration) }}
-                      <span v-if="track.source" class="ml-2">via {{ track.source }}</span>
+                    <p class="text-primary truncate text-sm">{{ track.title }}</p>
+                    <p class="text-tertiary text-xs tabular-nums">
+                      {{ formatTimePersian(track.duration) }}
+                      <span v-if="track.source" class="ms-2">
+                        از <span dir="ltr">{{ track.source }}</span>
+                      </span>
                     </p>
                   </div>
                   <span
-                    class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase"
+                    class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
                     :class="sourceBadge(track.source)"
+                    dir="ltr"
                   >
                     {{ track.source }}
                   </span>
@@ -252,45 +324,54 @@
               </template>
               <div
                 v-if="isAlbumOpen(ai) && visibleAlbumTrackCount(ai) === 0"
-                class="px-4 py-3 text-center text-sm text-slate-500"
+                class="text-tertiary px-4 py-4 text-center text-sm"
               >
-                No tracks match the current filter.
+                هیچ قطعه‌ای با فیلتر فعلی مطابقت ندارد.
               </div>
             </div>
-          </div>
+          </section>
         </template>
       </div>
 
-      <div v-if="visibleAlbumCount === 0" class="mt-12 text-center">
-        <Disc3 aria-hidden="true" class="text-3xl text-slate-500"></Disc3>
-        <p class="mt-3 text-sm text-slate-500">No albums match the current filter.</p>
-      </div>
+      <AdminEmptyState
+        v-if="visibleAlbumCount === 0"
+        class="mt-8"
+        description="فیلترهای فعلی را پاک کنید یا تغییر دهید."
+        icon="pi pi-filter-slash"
+        title="آلبومی مطابق فیلتر یافت نشد"
+      />
     </template>
 
     <!-- Empty state -->
-    <div v-else-if="searched" class="mt-12 text-center">
-      <Search aria-hidden="true" class="text-3xl text-slate-500"></Search>
-      <p class="mt-3 text-sm text-slate-500">No results found. Try a different artist name.</p>
-    </div>
+    <AdminEmptyState
+      v-else-if="searched"
+      class="mt-8"
+      description="نتیجه‌ای یافت نشد؛ نام هنرمند دیگری را امتحان کنید."
+      icon="pi pi-search"
+      title="نتیجه‌ای پیدا نشد"
+    />
 
-    <div v-else class="mt-12 text-center">
-      <CloudDownload aria-hidden="true" class="text-3xl text-slate-500"></CloudDownload>
-      <p class="mt-3 text-sm text-slate-500">Enter an artist name to discover their discography.</p>
-    </div>
+    <AdminEmptyState
+      v-else
+      class="mt-8"
+      description="نام هنرمند را وارد کنید تا دیسکوگرافی او نمایش داده شود."
+      icon="pi pi-cloud-download"
+      title="کشف دیسکوگرافی"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { CloudDownload, Disc3, Filter, Loader2, Search, User } from 'lucide-vue-next'
+import { ChevronDown, ChevronUp, Disc3, Filter, Loader2, Search, User } from 'lucide-vue-next'
 import { useToast } from 'primevue/usetoast'
 import { computed, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import type { AlbumGroup, BatchJobResult, TrackResult } from '@/services/api/importcmd'
 
-import { AdminSectionHeader } from '@/components/admin'
+import { AdminEmptyState, AdminSectionHeader } from '@/components/admin'
 import { useImportApi } from '@/services/api/importcmd'
-import { formatDuration } from '@/utils/format'
+import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
 const router = useRouter()
 const toast = useToast()
@@ -298,17 +379,31 @@ const importApi = useImportApi()
 
 // Search state
 const artistName = ref('')
-const searching = ref(false)
-const searchError = ref('')
-const searched = ref(false)
 const discography = ref<null | {
   albums: AlbumGroup[]
   artist_info: { image: string; name: string }
 }>(null)
+const searched = ref(false)
+const searchError = ref('')
+const searching = ref(false)
 
 // Filter state
 const filterQuery = ref('')
-const filterSource = ref('')
+const filterSource = ref<null | string>(null)
+
+// UI state
+const openAlbums = ref<Record<number, boolean>>({})
+const selectedTracks = ref<Set<string>>(new Set())
+
+// Batch import state
+const batchCompleted = ref(0)
+const batchFailed = ref(0)
+const batchId = ref('')
+const batchJobs = ref<BatchJobResult[]>([])
+const batchProgressPct = ref(0)
+const batchTotal = ref(0)
+const importing = ref(false)
+let progressTimer: null | ReturnType<typeof setInterval> = null
 
 const sourceOptions = computed(() => {
   if (!discography.value) return []
@@ -319,31 +414,19 @@ const sourceOptions = computed(() => {
     }
   }
   return Array.from(sources).map((s) => ({
-    label: s.charAt(0).toUpperCase() + s.slice(1),
+    label: s === 'local' ? 'داخلی' : s.charAt(0).toUpperCase() + s.slice(1),
     value: s,
   }))
 })
 
-const hasActiveFilter = computed(() => filterQuery.value || filterSource.value)
+const hasActiveFilter = computed(() => Boolean(filterQuery.value || filterSource.value))
 
-function albumHasVisibleTracks(albumIdx: number): boolean {
-  const album = discography.value?.albums[albumIdx]
-  if (!album) return false
-  return album.tracks.some((t) => trackMatchesFilter(t))
-}
+const totalTracks = computed(() => {
+  if (!discography.value) return 0
+  return discography.value.albums.reduce((sum, a) => sum + a.tracks.length, 0)
+})
 
-function trackMatchesFilter(track: TrackResult): boolean {
-  const q = filterQuery.value.toLowerCase().trim()
-  if (q && track.title.toLowerCase!().includes(q)) return false
-  if (filterSource.value && track.source?.toLowerCase() !== filterSource.value) return false
-  return true
-}
-
-function visibleAlbumTrackCount(albumIdx: number): number {
-  const album = discography.value?.albums[albumIdx]
-  if (!album) return 0
-  return album.tracks.filter((t) => trackMatchesFilter(t)).length
-}
+const selectedCount = computed(() => selectedTracks.value.size)
 
 const visibleTrackCount = computed(() => {
   if (!discography.value) return 0
@@ -367,44 +450,13 @@ const visibleSelectedCount = computed(() => {
   if (!discography.value) return 0
   let count = 0
   for (const key of selectedTracks.value) {
-    const parts = key.split(':').map(Number)
-    const ai = parts[0]
-    const ti = parts[1]
+    const [ai, ti] = key.split(':').map(Number)
     if (ai === undefined || ti === undefined) continue
-    const album = discography.value.albums[ai]
-    if (album) {
-      const track = album.tracks[ti]
-      if (track && trackMatchesFilter(track)) count++
-    }
+    const track = discography.value.albums[ai]?.tracks[ti]
+    if (track && trackMatchesFilter(track)) count++
   }
   return count
 })
-
-function clearFilters() {
-  filterQuery.value = ''
-  filterSource.value = ''
-}
-
-// UI state
-const openAlbums = ref<Record<number, boolean>>({})
-const selectedTracks = ref<Set<string>>(new Set())
-
-// Batch import state
-const importing = ref(false)
-const batchId = ref('')
-const batchTotal = ref(0)
-const batchCompleted = ref(0)
-const batchFailed = ref(0)
-const batchProgressPct = ref(0)
-const batchJobs = ref<BatchJobResult[]>([])
-let progressTimer: null | ReturnType<typeof setInterval> = null
-
-const totalTracks = computed(() => {
-  if (!discography.value) return 0
-  return discography.value.albums.reduce((sum, a) => sum + a.tracks.length, 0)
-})
-
-const selectedCount = computed(() => selectedTracks.value.size)
 
 const allTracksSelected = computed(() => {
   if (!discography.value || visibleTrackCount.value === 0) return false
@@ -412,8 +464,14 @@ const allTracksSelected = computed(() => {
 })
 
 const someTracksSelected = computed(() => {
-  return visibleSelectedCount.value > 0 && allTracksSelected.value!
+  return visibleSelectedCount.value > 0 && !allTracksSelected.value
 })
+
+function albumHasVisibleTracks(albumIdx: number): boolean {
+  const album = discography.value?.albums[albumIdx]
+  if (!album) return false
+  return album.tracks.some((t) => trackMatchesFilter(t))
+}
 
 function albumPartiallySelected(albumIdx: number): boolean {
   if (!discography.value) return false
@@ -429,11 +487,42 @@ function albumPartiallySelected(albumIdx: number): boolean {
 function albumTracksSelected(albumIdx: number): boolean {
   if (!discography.value) return false
   const album = discography.value.albums[albumIdx]
-  if (!album) return false
+  if (!album || album.tracks.length === 0) return false
   for (let ti = 0; ti < album.tracks.length; ti++) {
-    if (isTrackSelected!(albumIdx, ti)) return false
+    if (!isTrackSelected(albumIdx, ti)) return false
   }
-  return album.tracks.length > 0
+  return true
+}
+
+function batchJobStatusClass(job: BatchJobResult & { status?: string }): string {
+  if (job.error) return 'text-danger'
+  if (!job.jobId) return 'text-tertiary'
+  if (job.status === 'complete') return 'text-success'
+  if (job.status === 'failed') return 'text-danger'
+  if (job.status === 'downloading' || job.status === 'uploading') return 'text-warning'
+  if (job.status === 'queued' || job.status === 'resolving') return 'text-info'
+  return 'text-secondary'
+}
+
+function batchJobStatusLabel(job: BatchJobResult & { status?: string }): string {
+  if (job.error) return 'ناموفق'
+  if (!job.jobId) return 'رد‌شده'
+  const map: Record<string, string> = {
+    complete: 'تکمیل شد',
+    downloading: 'در حال دانلود',
+    extracting: 'در حال استخراج',
+    failed: 'ناموفق',
+    queued: 'در صف',
+    resolving: 'جستجوی منبع',
+    uploading: 'در حال بارگذاری',
+  }
+  if (job.status) return map[job.status] || job.status
+  return 'در صف'
+}
+
+function clearFilters() {
+  filterQuery.value = ''
+  filterSource.value = null
 }
 
 async function doBatchImport() {
@@ -449,9 +538,7 @@ async function doBatchImport() {
   }> = []
 
   for (const key of selectedTracks.value) {
-    const parts = key.split(':').map(Number)
-    const ai = parts[0]
-    const ti = parts[1]
+    const [ai, ti] = key.split(':').map(Number)
     if (ai === undefined || ti === undefined) continue
     const album = discography.value.albums[ai]
     const track = album?.tracks[ti]
@@ -475,27 +562,38 @@ async function doBatchImport() {
     const res = await importApi.batchImport(tracks)
     batchId.value = res.batchId
     batchTotal.value = tracks.length
-    batchCompleted.value = 0
-    batchFailed.value = 0
-    batchProgressPct.value = 0
     batchJobs.value = res.jobs
 
+    const initialCompleted = res.jobs.filter((j) => j.status === 'complete').length
+    const initialFailed = res.jobs.filter((j) => Boolean(j.error)).length
+    batchCompleted.value = initialCompleted
+    batchFailed.value = initialFailed
+    batchProgressPct.value =
+      tracks.length > 0 ? Math.round(((initialCompleted + initialFailed) * 100) / tracks.length) : 0
+
     toast.add({
-      detail: `Importing ${tracks.length} track${tracks.length !== 1 ? 's' : ''}.`,
+      detail: `ورود ${toPersianDigits(tracks.length)} قطعه آغاز شد.`,
       life: 3000,
       severity: 'info',
-      summary: 'Batch import started',
+      summary: 'شروع ورود دسته‌ای',
     })
 
-    // Start progress polling
-    startBatchProgressPolling(res.batchId)
+    if (batchProgressPct.value >= 100) {
+      importing.value = false
+    } else {
+      startBatchProgressPolling(res.batchId)
+    }
   } catch (err: unknown) {
     importing.value = false
+    const msg =
+      typeof err === 'object' && err !== null && 'message' in err
+        ? String((err as { message?: unknown }).message ?? '')
+        : ''
     toast.add({
-      detail: err instanceof Error ? err.message : 'Could not start batch import.',
+      detail: msg || 'شروع ورود دسته‌ای با خطا مواجه شد.',
       life: 5000,
       severity: 'error',
-      summary: 'Batch import failed',
+      summary: 'خطا در ورود دسته‌ای',
     })
   }
 }
@@ -516,16 +614,23 @@ async function doSearch() {
     discography.value = result
     searched.value = true
 
-    // Open all albums by default
     for (let i = 0; i < result.albums.length; i++) {
       openAlbums.value[i] = true
     }
   } catch (err: unknown) {
-    searchError.value = err instanceof Error ? err.message : 'Search failed.'
+    const msg =
+      typeof err === 'object' && err !== null && 'message' in err
+        ? String((err as { message?: unknown }).message ?? '')
+        : ''
+    searchError.value = msg || 'جستجوی دیسکوگرافی با خطا مواجه شد.'
     searched.value = true
   } finally {
     searching.value = false
   }
+}
+
+function goToIngestion() {
+  router.push({ name: 'admin.ingestion' })
 }
 
 function isAlbumOpen(ai: number): boolean {
@@ -536,17 +641,33 @@ function isTrackSelected(albumIdx: number, trackIdx: number): boolean {
   return selectedTracks.value.has(trackKey(albumIdx, trackIdx))
 }
 
+function resetAll() {
+  stopProgressPolling()
+  batchId.value = ''
+  batchTotal.value = 0
+  batchCompleted.value = 0
+  batchFailed.value = 0
+  batchProgressPct.value = 0
+  batchJobs.value = []
+  importing.value = false
+  discography.value = null
+  searched.value = false
+  artistName.value = ''
+  selectedTracks.value = new Set()
+  clearFilters()
+}
+
 function sourceBadge(source: string): string {
   const map: Record<string, string> = {
-    deezer: 'bg-purple-500/20! text-purple-400!',
-    musicbrainz: 'bg-blue-500/20! text-blue-400!',
-    spotify: 'bg-emerald-500/20! text-emerald-400!',
+    deezer: 'bg-info-subtle text-info',
+    musicbrainz: 'bg-info-subtle text-info',
+    spotify: 'bg-success-subtle text-success',
   }
-  return map[source?.toLowerCase()] || 'bg-slate-500/20! text-slate-400!'
+  return map[source?.toLowerCase()] || 'bg-surface-active text-secondary'
 }
 
 function startBatchProgressPolling(batchIdVal: string) {
-  if (progressTimer) clearInterval(progressTimer)
+  stopProgressPolling()
 
   progressTimer = setInterval(async () => {
     try {
@@ -557,21 +678,26 @@ function startBatchProgressPolling(batchIdVal: string) {
       batchFailed.value = progress.failed
       batchProgressPct.value = progress.progressPct
 
-      // Check per-job progress to update status labels
       if (batchJobs.value.length > 0) {
         const updatedJobs = [...batchJobs.value]
         for (let i = 0; i < updatedJobs.length; i++) {
           const job = updatedJobs[i]
-          if (!job) continue
-          if (job.jobId) {
-            try {
-              const jobProgress = await importApi.getProgress(job.jobId)
-              if (jobProgress) {
-                updatedJobs[i] = { ...job, status: jobProgress.status }
-              }
-            } catch {
-              /* ignore polling errors */
+          if (
+            !job ||
+            !job.jobId ||
+            job.error ||
+            job.status === 'complete' ||
+            job.status === 'failed'
+          ) {
+            continue
+          }
+          try {
+            const jobProgress = await importApi.getProgress(job.jobId)
+            if (jobProgress) {
+              updatedJobs[i] = { ...job, status: jobProgress.status }
             }
+          } catch {
+            // Keep trying on subsequent ticks
           }
         }
         batchJobs.value = updatedJobs
@@ -581,25 +707,24 @@ function startBatchProgressPolling(batchIdVal: string) {
         stopProgressPolling()
         importing.value = false
 
-        const failed = progress.failed
-        if (failed === 0) {
+        if (progress.failed === 0) {
           toast.add({
-            detail: `${progress.completed} track${progress.completed !== 1 ? 's' : ''} added to ingestion.`,
+            detail: `${toPersianDigits(progress.completed)} قطعه به بخش پیش‌نویس‌ها اضافه شد.`,
             life: 6000,
             severity: 'success',
-            summary: 'All tracks imported!',
+            summary: 'همه قطعات وارد شدند',
           })
         } else {
           toast.add({
-            detail: `${progress.completed} succeeded, ${failed} failed.`,
+            detail: `${toPersianDigits(progress.completed)} موفق، ${toPersianDigits(progress.failed)} ناموفق.`,
             life: 6000,
             severity: 'warn',
-            summary: 'Import completed with errors',
+            summary: 'ورود با خطا به پایان رسید',
           })
         }
       }
     } catch {
-      // Ignore polling errors — keep trying
+      // Ignore transient polling errors
     }
   }, 2000)
 }
@@ -612,28 +737,31 @@ function stopProgressPolling() {
 }
 
 function toggleAlbum(ai: number) {
-  openAlbums.value[ai] = isAlbumOpen!(ai)
-  openAlbums.value = { ...openAlbums.value }
+  openAlbums.value = {
+    ...openAlbums.value,
+    [ai]: !isAlbumOpen(ai),
+  }
 }
 
 function toggleAlbumTracks(albumIdx: number, val: boolean) {
   if (!discography.value) return
   const album = discography.value.albums[albumIdx]
   if (!album) return
+  const next = new Set(selectedTracks.value)
   for (let ti = 0; ti < album.tracks.length; ti++) {
     const key = trackKey(albumIdx, ti)
     if (val) {
-      selectedTracks.value.add(key)
+      next.add(key)
     } else {
-      selectedTracks.value.delete(key)
+      next.delete(key)
     }
   }
-  selectedTracks.value = new Set(selectedTracks.value)
+  selectedTracks.value = next
 }
 
 function toggleSelectAll(val: boolean) {
   if (!discography.value) return
-  selectedTracks.value = new Set()
+  const next = new Set<string>()
   if (val) {
     for (let ai = 0; ai < discography.value.albums.length; ai++) {
       const album = discography.value.albums[ai]
@@ -641,65 +769,43 @@ function toggleSelectAll(val: boolean) {
       for (let ti = 0; ti < album.tracks.length; ti++) {
         const track = album.tracks[ti]
         if (track && trackMatchesFilter(track)) {
-          selectedTracks.value.add(trackKey(ai, ti))
+          next.add(trackKey(ai, ti))
         }
       }
     }
   }
+  selectedTracks.value = next
 }
 
 function toggleTrack(albumIdx: number, trackIdx: number, val: boolean) {
+  const next = new Set(selectedTracks.value)
   const key = trackKey(albumIdx, trackIdx)
   if (val) {
-    selectedTracks.value.add(key)
+    next.add(key)
   } else {
-    selectedTracks.value.delete(key)
+    next.delete(key)
   }
-  // Trigger reactivity
-  selectedTracks.value = new Set(selectedTracks.value)
+  selectedTracks.value = next
 }
 
 function trackKey(albumIdx: number, trackIdx: number): string {
   return `${albumIdx}:${trackIdx}`
 }
 
+function trackMatchesFilter(track: TrackResult): boolean {
+  const q = filterQuery.value.toLowerCase().trim()
+  if (q && !track.title.toLowerCase().includes(q)) return false
+  if (filterSource.value && track.source?.toLowerCase() !== filterSource.value) return false
+  return true
+}
+
+function visibleAlbumTrackCount(albumIdx: number): number {
+  const album = discography.value?.albums[albumIdx]
+  if (!album) return 0
+  return album.tracks.filter((t) => trackMatchesFilter(t)).length
+}
+
 onUnmounted(() => {
   stopProgressPolling()
 })
-
-function batchJobStatusClass(job: BatchJobResult & { status?: string }): string {
-  if (job.error) return 'text-red-400!'
-  if (!job.jobId) return 'text-slate-500!'
-  if (job.status === 'complete') return 'text-emerald-400!'
-  if (job.status === 'failed') return 'text-red-400!'
-  if (job.status === 'downloading' || job.status === 'uploading') return 'text-amber-400!'
-  if (job.status === 'queued' || job.status === 'resolving') return 'text-blue-400!'
-  return 'text-slate-400!'
-}
-
-function batchJobStatusLabel(job: BatchJobResult & { status?: string }): string {
-  if (job.error) return 'Failed'
-  if (!job.jobId) return 'Skipped'
-  if (job.status === 'complete') return 'Complete ✓'
-  if (job.status === 'failed') return 'Failed ✗'
-  if (job.status) return job.status.charAt(0).toUpperCase() + job.status.slice(1)
-  return 'Queued'
-}
-
-function goToIngestion() {
-  router.push({ name: 'admin.ingestion' })
-}
-
-function resetAll() {
-  batchId.value = ''
-  batchTotal.value = 0
-  batchProgressPct.value = 0
-  batchJobs.value = []
-  importing.value = false
-  discography.value = null
-  searched.value = false
-  artistName.value = ''
-  selectedTracks.value = new Set()
-  clearFilters()
-}
 </script>

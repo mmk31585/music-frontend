@@ -85,23 +85,25 @@ export const useAlbumsApi = () => {
     payload: AlbumUpdatePayload,
     config?: UseRequestConfig<Album>,
   ) => {
+    const data: Record<string, unknown> = {
+      album_type: payload.album_type ?? null,
+      artist_id: payload.artist_id ?? null,
+      cover_media_id: payload.cover_media_id ?? null,
+      cover_url: payload.cover_url ?? null,
+      release_date: payload.release_date ?? null,
+      title: payload.title ?? null,
+    }
+    if (payload.artists && payload.artists.length > 0) {
+      data.artists = payload.artists.map((a) => ({
+        artist_id: a.artist_id,
+        position: a.position ?? 0,
+        role: a.role ?? 'primary',
+      }))
+    }
     return useRequest<Album>(
       AlbumApiRoutes.ADMIN_UPDATE.replace(':albumId', String(id)),
       {
-        data: {
-          album_type: payload.album_type ?? null,
-          artist_id: payload.artist_id ?? null,
-          artists:
-            payload.artists?.map((a) => ({
-              artist_id: a.artist_id,
-              position: a.position ?? 0,
-              role: a.role ?? 'primary',
-            })) ?? [],
-          cover_media_id: payload.cover_media_id ?? null,
-          cover_url: payload.cover_url ?? null,
-          release_date: payload.release_date ?? null,
-          title: payload.title ?? null,
-        },
+        data,
         method: 'PATCH',
       },
       {

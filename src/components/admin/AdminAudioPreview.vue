@@ -1,20 +1,21 @@
 <template>
-  <div class="rounded-lg border border-white/6 bg-white/3 p-3">
+  <div class="border-border-subtle bg-surface-2 rounded-xl border p-3" dir="ltr">
     <div class="flex items-center gap-3">
       <Button
         :icon="playing ? 'pi pi-pause' : 'pi pi-play'"
         :severity="playing ? 'secondary' : 'primary'"
         rounded
         size="small"
+        class="min-h-11! min-w-11! shrink-0"
+        :aria-label="playing ? 'توقف پیش‌نمایش' : 'پخش پیش‌نمایش'"
         @click="toggle"
-        :aria-label="playing ? 'Pause preview' : 'Play preview'"
       />
       <div class="flex-1">
         <div
           ref="seekBar"
-          class="relative h-1.5 cursor-pointer rounded-full bg-white/8"
+          class="bg-surface-active relative h-2 cursor-pointer rounded-full focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none"
           role="slider"
-          :aria-label="'Audio preview seek'"
+          aria-label="نوار زمان پیش‌نمایش صدا"
           :aria-valuemin="0"
           :aria-valuemax="duration"
           :aria-valuenow="currentTime"
@@ -24,12 +25,12 @@
           @keydown.right.prevent="skip(5)"
         >
           <div
-            class="absolute inset-y-0 start-0 h-full rounded-full bg-emerald-500 transition-transform duration-150"
+            class="bg-accent absolute inset-y-0 start-0 h-full rounded-full transition-[width] duration-150 motion-reduce:transition-none"
             :style="{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }"
           />
         </div>
       </div>
-      <span class="w-20 text-end text-[11px] text-slate-400 tabular-nums">
+      <span class="text-secondary w-20 text-end text-[11px] tabular-nums">
         {{ formatTime(currentTime) }} / {{ formatTime(duration) }}
       </span>
     </div>
@@ -37,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import Button from 'primevue/button'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 const props = defineProps<{
@@ -72,6 +74,13 @@ watch(
     if (url) {
       audio.src = url
       audio.load()
+    } else {
+      audio.pause()
+      audio.src = ''
+      audio.removeAttribute('src')
+      currentTime.value = 0
+      duration.value = 0
+      playing.value = false
     }
   },
   { immediate: true },
@@ -87,6 +96,7 @@ function formatTime(seconds: number): string {
 function onAudioEnded() {
   playing.value = false
   currentTime.value = 0
+  cancelAnimationFrame(animFrameId)
   emit('playstate', false)
   emit('timeupdate', 0)
 }
@@ -118,7 +128,7 @@ function seek(e: MouseEvent) {
   const bar = seekBar.value
   if (!bar || !duration.value) return
   const rect = bar.getBoundingClientRect()
-  const ratio = (e.clientX - rect.left) / rect.width
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
   audio.currentTime = ratio * duration.value
   currentTime.value = audio.currentTime
 }
@@ -132,7 +142,9 @@ function toggle() {
   if (playing.value) {
     audio.pause()
   } else {
-    audio.play()
+    void audio.play().catch(() => {
+      playing.value = false
+    })
   }
 }
 
@@ -144,13 +156,13 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  audio.pause()
-  audio.src = ''
-  audio.load()
   cancelAnimationFrame(animFrameId)
   audio.removeEventListener('loadedmetadata', onAudioLoaded)
   audio.removeEventListener('play', onAudioPlay)
   audio.removeEventListener('pause', onAudioPause)
   audio.removeEventListener('ended', onAudioEnded)
+  audio.pause()
+  audio.src = ''
+  audio.removeAttribute('src')
 })
 </script>

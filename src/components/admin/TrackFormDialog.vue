@@ -1,5 +1,13 @@
 <script setup lang="ts">
 import { Image, Loader2, Tag, User, UserPlus } from 'lucide-vue-next'
+import AutoComplete from 'primevue/autocomplete'
+import Button from 'primevue/button'
+import Checkbox from 'primevue/checkbox'
+import Dialog from 'primevue/dialog'
+import InputNumber from 'primevue/inputnumber'
+import InputText from 'primevue/inputtext'
+import Select from 'primevue/select'
+import Textarea from 'primevue/textarea'
 import { useToast } from 'primevue/usetoast'
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 
@@ -7,7 +15,7 @@ import { useArtistsApi } from '@/services/api/catalog/artists'
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useLyricsApi } from '@/services/api/lyrics'
 import { usePlayerApi } from '@/services/api/player'
-import { formatDuration } from '@/utils/format'
+import { formatTimePersian } from '@/utils/persian'
 
 let _parseBlob: null | typeof import('music-metadata-browser').parseBlob = null
 
@@ -104,6 +112,7 @@ type ExistingTrack = Partial<{
   featured_artist_ids: CatalogId[]
 
   genre_ids: CatalogId[]
+  genres: Array<{ id: CatalogId }>
   id: CatalogId
   isrc: null | string
   label: null | string
@@ -120,6 +129,32 @@ type ExistingTrack = Partial<{
   year: null | number
 }>
 
+interface ArtistRaw {
+  artist_id?: CatalogId | null
+  artist_name?: null | string
+  avatar_url?: null | string
+  cover_url?: null | string
+  id?: CatalogId | null
+  image_url?: null | string
+  name?: null | string
+  slug?: null | string
+}
+
+interface iTunesResponse {
+  results: iTunesResult[]
+}
+
+interface iTunesResult {
+  artworkUrl100?: null | string
+}
+
+interface LrclibResult {
+  albumName?: null | string
+  artistName?: null | string
+  plainLyrics?: null | string
+  syncedLyrics?: null | string
+}
+
 type TrackMetadataResult = {
   album?: string
   albumArtist?: string
@@ -135,6 +170,8 @@ type TrackMetadataResult = {
   trackNumber?: number
   year?: number
 }
+
+const LYRICS_TIMEOUT_MS = 8000
 
 async function getParseBlob() {
   if (!_parseBlob) {
@@ -188,7 +225,7 @@ const form = reactive({
   language: '' as null | string,
 
   lyrics: '' as null | string,
-  lyrics_language: 'en' as null | string,
+  lyrics_language: 'fa' as null | string,
   lyrics_type: 'plain' as 'plain' | 'synced',
   release_date: '' as null | string,
   title: '',
@@ -218,8 +255,11 @@ const coverInputRef = ref<HTMLInputElement | null>(null)
 
 const audioFileName = ref('')
 const coverPreviewUrl = ref<null | string>(null)
+const coverFailed = ref(false)
 const metadataLoading = ref(false)
 const metadataError = ref('')
+const uploadingFiles = ref(false)
+const formSubmitted = ref(false)
 const aiGenerating = ref(false)
 let aiPollTimer: null | ReturnType<typeof setInterval> = null
 const aiSyncing = ref(false)
@@ -228,6 +268,7 @@ const aiReviewing = ref(false)
 const toast = useToast()
 const lyricsApi = useLyricsApi()
 const artistsApi = useArtistsApi()
+const tracksApi = useTracksApi()
 const playerApi = usePlayerApi()
 
 const detectedArtistNames = ref<string[]>([])
@@ -238,6 +279,7 @@ const detectedAlbumArtistName = ref('')
 // ── API-backed artist search ──
 const artistSearchLoading = ref(false)
 let artistSearchTimer: null | ReturnType<typeof setTimeout> = null
+let lastArtistSearchTerm = ''
 
 // Track IDs whose artist data we've already fetched (hydration dedup)
 const hydratedArtistIds = ref<Set<string>>(new Set())
@@ -250,13 +292,18 @@ const audioPreviewDuration = ref(0)
 const audioPreviewCurrent = ref(0)
 
 const creditRoleOptions = [
-  { label: 'Producer', value: 'producer' },
-  { label: 'Composer', value: 'composer' },
-  { label: 'Lyricist', value: 'lyricist' },
-  { label: 'Writer', value: 'writer' },
-  { label: 'Arranger', value: 'arranger' },
-  { label: 'Remixer', value: 'remixer' },
-  { label: 'Publisher', value: 'publisher' },
+  { label: 'تهیه‌کننده', value: 'producer' },
+  { label: 'آهنگ‌ساز', value: 'composer' },
+  { label: 'ترانه‌سرا', value: 'lyricist' },
+  { label: 'نویسنده', value: 'writer' },
+  { label: 'تنظیم‌کننده', value: 'arranger' },
+  { label: 'ریمیکس‌کننده', value: 'remixer' },
+  { label: 'ناشر', value: 'publisher' },
+]
+
+const lyricsTypeOptions = [
+  { label: 'متن ساده', value: 'plain' },
+  { label: 'همگام‌شده (LRC)', value: 'synced' },
 ]
 
 const selectedAlbum = computed(() => optionFromModel(albumModel.value))
@@ -265,6 +312,8 @@ const selectedAlbumArtist = computed(() => optionFromModel(albumArtistModel.valu
 const canSubmit = computed(() => {
   return form.title.trim().length > 0 && primaryArtistModels.value.length > 0
 })
+
+const isBusy = computed(() => Boolean(props.loading || uploadingFiles.value))
 
 const unresolvedAlbumName = computed(() => {
   const typed = getModelText(albumModel.value) || detectedAlbumName.value
@@ -286,10 +335,18 @@ const unresolvedPrimaryArtistNames = computed(() => {
   return detectedArtistNames.value.filter((name) => !findOptionByName(props.artistsOptions, name))
 })
 
+watch(coverPreviewUrl, () => {
+  coverFailed.value = false
+})
+
 watch(
   () => props.visible,
   (visible) => {
-    if (!visible) return
+    if (!visible) {
+      stopAiPolling()
+      if (artistSearchTimer) clearTimeout(artistSearchTimer)
+      return
+    }
 
     resetForm()
 
@@ -301,7 +358,6 @@ watch(
 )
 
 watch(selectedAlbum, (album) => {
-  // Auto-populate cover from the selected album if no cover is set yet
   if (album && !coverPreviewUrl.value && !form.coverFile) {
     const albumCover = album.cover_url || album.image_url || null
     if (albumCover) {
@@ -314,7 +370,6 @@ watch(selectedAlbum, (album) => {
 watch(
   () => props.artistsOptions,
   () => {
-    // Start with local options; API search will supplement
     filteredArtists.value = props.artistsOptions.slice(0, 20)
   },
   { immediate: true },
@@ -336,17 +391,11 @@ watch(
   { immediate: true },
 )
 
-/** Convert raw Artist from API to CatalogOption */
-interface ArtistRaw {
-  artist_id?: CatalogId | null
-  artist_name?: null | string
-  avatar_url?: null | string
-  cover_url?: null | string
-  id?: CatalogId | null
-  image_url?: null | string
-  name?: null | string
-  slug?: null | string
-}
+onUnmounted(() => {
+  stopAiPolling()
+  if (artistSearchTimer) clearTimeout(artistSearchTimer)
+  revokeBlobUrls()
+})
 
 function addCreditRow() {
   creditRows.value.push({
@@ -365,70 +414,55 @@ async function autoFillFromAudioFile(file: File) {
     if (metadata.title && !form.title) {
       form.title = metadata.title
     }
-
     if (metadata.durationSeconds && form.duration_seconds == null) {
       form.duration_seconds = metadata.durationSeconds
     }
-
     if (metadata.trackNumber && form.track_number == null) {
       form.track_number = metadata.trackNumber
     }
-
     if (metadata.discNumber && form.disc_number == null) {
       form.disc_number = metadata.discNumber
     }
-
     if (metadata.year && form.year == null) {
       form.year = metadata.year
     }
-
     if (metadata.composer && !form.composer) {
       form.composer = metadata.composer
     }
-
     if (metadata.lyrics && !form.lyrics) {
       form.lyrics = metadata.lyrics
     }
-
     if (metadata.albumArtist) {
       detectedAlbumArtistName.value = metadata.albumArtist
       albumArtistModel.value =
         findOptionByName(props.artistsOptions, metadata.albumArtist) ?? metadata.albumArtist
     }
-
     if (metadata.artists?.length) {
       detectedArtistNames.value = metadata.artists
-
       const matched = toOptionsByNames(props.artistsOptions, metadata.artists)
-
       if (matched.length) {
         primaryArtistModels.value = [matched[0]!]
         featuredArtistModels.value = matched.slice(1)
       }
     }
-
     if (metadata.album) {
       detectedAlbumName.value = metadata.album
       albumModel.value = findOptionByName(props.albumsOptions, metadata.album) ?? metadata.album
     }
-
     if (metadata.genres?.length) {
       detectedGenreNames.value = metadata.genres
       genreModels.value = toOptionsByNames(props.genresOptions, metadata.genres)
     }
-
     if (metadata.coverFile && metadata.coverPreviewUrl) {
       form.coverFile = metadata.coverFile
-
       if (coverPreviewUrl.value?.startsWith('blob:')) {
         URL.revokeObjectURL(coverPreviewUrl.value)
       }
-
       coverPreviewUrl.value = metadata.coverPreviewUrl
+      coverFailed.value = false
     }
-  } catch (error) {
-    console.error(error)
-    metadataError.value = 'Could not read metadata from this audio file.'
+  } catch {
+    metadataError.value = 'خواندن متادیتای این فایل صوتی ممکن نشد.'
   } finally {
     metadataLoading.value = false
   }
@@ -458,6 +492,282 @@ function buildCreditsPayload() {
   return uniqCredits([...primaryCredits, ...featuredCredits, ...extraCredits])
 }
 
+function closeDialog() {
+  if (audioPreviewPlaying.value) {
+    audioPreviewPlaying.value = false
+  }
+  audioPreviewUrl.value = null
+  if (form.uploadedAudioPreviewUrl?.startsWith('blob:')) {
+    URL.revokeObjectURL(form.uploadedAudioPreviewUrl)
+  }
+  form.uploadedAudioPreviewUrl = null
+  stopAiPolling()
+  emit('cancel')
+  internalVisible.value = false
+}
+
+async function fetchCoverFromiTunes() {
+  const trackName = form.title?.trim()
+  const artistName = primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || ''
+  const albumName = getModelText(albumModel.value) || detectedAlbumName.value || ''
+  if (!trackName || !artistName || !albumName) return
+
+  try {
+    const terms = [artistName, albumName || trackName].filter(Boolean).join(' ')
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(terms)}&entity=song&limit=5`
+    const resp = await fetch(url, { headers: { Accept: 'application/json' } })
+    if (!resp.ok) return
+
+    const data: iTunesResponse = await resp.json()
+    const result = data.results?.[0]
+    if (!result?.artworkUrl100) return
+
+    const coverUrl = result.artworkUrl100.replace('/100x100bb.', '/600x600bb.')
+    form.cover_url = coverUrl
+    if (coverPreviewUrl.value?.startsWith('blob:')) {
+      URL.revokeObjectURL(coverPreviewUrl.value)
+    }
+    coverPreviewUrl.value = coverUrl
+    coverFailed.value = false
+  } catch {
+    // Silent fail — cover fetch is best-effort
+  }
+}
+
+async function fetchLRCLyrics() {
+  const trackName = form.title?.trim()
+  const artistName = primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || ''
+  if (!trackName) {
+    toast.add({ life: 2500, severity: 'warn', summary: 'ابتدا عنوان آهنگ را وارد کنید.' })
+    return
+  }
+
+  metadataLoading.value = true
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), LYRICS_TIMEOUT_MS)
+
+  try {
+    const params = new URLSearchParams({ track_name: trackName })
+    if (artistName) params.set('artist_name', artistName)
+    if (form.duration_seconds) params.set('duration', String(Math.round(form.duration_seconds)))
+
+    let data: LrclibResult | null = null
+    try {
+      const resp = await fetch(`https://lrclib.net/api/get?${params}`, {
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      })
+      if (resp.ok) {
+        data = (await resp.json()) as LrclibResult
+      }
+    } catch {
+      data = null
+    }
+
+    if (!data || (!data.syncedLyrics && !data.plainLyrics)) {
+      const q = artistName ? `${artistName} ${trackName}` : trackName
+      const searchController = new AbortController()
+      const searchTimeout = setTimeout(() => searchController.abort(), LYRICS_TIMEOUT_MS)
+      try {
+        const resp = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`, {
+          headers: { Accept: 'application/json' },
+          signal: searchController.signal,
+        })
+        if (resp.ok) {
+          const results: LrclibResult[] = await resp.json()
+          data =
+            results.find((r) => r.syncedLyrics) || results.find((r) => r.plainLyrics) || null
+        } else {
+          data = null
+        }
+      } catch {
+        data = null
+      } finally {
+        clearTimeout(searchTimeout)
+      }
+    }
+
+    if (data && (data.syncedLyrics || data.plainLyrics)) {
+      if (data.syncedLyrics) {
+        await fillLyricsFromResult(data.syncedLyrics, 'synced', trackName)
+      } else if (data.plainLyrics) {
+        await fillLyricsFromResult(data.plainLyrics, 'plain', trackName)
+      }
+
+      if (data.albumName) {
+        const matchedAlbum = findOptionByName(props.albumsOptions, data.albumName)
+        if (matchedAlbum) {
+          albumModel.value = matchedAlbum
+          if (!coverPreviewUrl.value && !form.coverFile) {
+            const albumCover = matchedAlbum.cover_url || matchedAlbum.image_url || null
+            if (albumCover) {
+              form.cover_url = albumCover
+              coverPreviewUrl.value = albumCover
+            }
+          }
+        } else {
+          detectedAlbumName.value = data.albumName
+        }
+      }
+
+      if (data.artistName && !primaryArtistModels.value.length) {
+        const matchedArtist = findOptionByName(props.artistsOptions, data.artistName)
+        if (matchedArtist) {
+          primaryArtistModels.value = [matchedArtist]
+        } else if (!detectedArtistNames.value.length) {
+          detectedArtistNames.value = [data.artistName]
+        }
+      }
+
+      if (!coverPreviewUrl.value && !form.coverFile) {
+        void fetchCoverFromiTunes()
+      }
+      return
+    }
+
+    if (form.lyrics?.trim() && form.lyrics_type === 'plain') {
+      const lrc = plainToApproximateLRC(
+        form.lyrics,
+        form.duration_seconds ? Math.round(form.duration_seconds) : 240,
+      )
+      if (lrc) {
+        form.lyrics = lrc
+        form.lyrics_type = 'synced'
+        toast.add({
+          life: 3000,
+          severity: 'success',
+          summary: `نسخه همگام‌شده (LRC) از روی متن برای «${trackName}» ساخته شد.`,
+        })
+        return
+      }
+    }
+
+    await fetchLyricsViaPipeline(trackName)
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      await fetchLyricsViaPipeline(trackName)
+    } else {
+      toast.add({
+        detail: err instanceof Error ? err.message : String(err),
+        life: 3000,
+        severity: 'error',
+        summary: 'دریافت متن آهنگ ناموفق بود',
+      })
+    }
+  } finally {
+    clearTimeout(timeout)
+    metadataLoading.value = false
+  }
+}
+
+async function fetchLyricsViaPipeline(trackName: string) {
+  const trackId = props.track?.id
+  if (!trackId) {
+    toast.add({
+      life: 5000,
+      severity: 'warn',
+      summary: 'ابتدا آهنگ را ذخیره کنید و سپس برای تولید متن با هوش مصنوعی دوباره تلاش کنید.',
+    })
+    return
+  }
+
+  try {
+    const result = await lyricsApi.fetchOrGenerateLyrics(trackId)
+
+    if ((result?.source === 'lrclib' || result?.source === 'openrouter') && result?.data?.content) {
+      await fillLyricsFromResult(
+        result.data.content,
+        result.data.type === 'lrc' || result.data.type === 'synced' ? 'synced' : 'plain',
+        trackName,
+      )
+      return
+    }
+
+    if (result?.source === 'ai' && result?.job_id) {
+      aiGenerating.value = true
+      toast.add({
+        detail: 'این فرایند ممکن است ۳۰ تا ۶۰ ثانیه زمان ببرد. پس از اتمام، فرم به‌طور خودکار پر می‌شود.',
+        life: 8000,
+        severity: 'info',
+        summary: 'تولید متن با هوش مصنوعی آغاز شد',
+      })
+
+      const aiTrackId = result.track_id || String(trackId)
+      let attempts = 0
+      const maxAttempts = 30
+
+      stopAiPolling()
+      aiPollTimer = setInterval(async () => {
+        attempts++
+        try {
+          const statusResult = await lyricsApi.aiStatus(aiTrackId)
+
+          if (statusResult?.status === 'completed') {
+            stopAiPolling()
+            aiGenerating.value = false
+            const lyricsResult = await lyricsApi.getTrackLyrics(trackId, undefined, {
+              silent: true,
+            })
+            if (lyricsResult?.content) {
+              await fillLyricsFromResult(
+                lyricsResult.content,
+                lyricsResult.type === 'lrc' || lyricsResult.type === 'synced' ? 'synced' : 'plain',
+                trackName,
+              )
+            }
+            toast.add({
+              life: 3000,
+              severity: 'success',
+              summary: 'متن آهنگ با هوش مصنوعی تولید شد',
+            })
+            return
+          }
+
+          if (statusResult?.status === 'failed') {
+            stopAiPolling()
+            aiGenerating.value = false
+            toast.add({
+              detail: statusResult?.message || 'خطای ناشناخته',
+              life: 5000,
+              severity: 'error',
+              summary: 'تولید متن با هوش مصنوعی ناموفق بود',
+            })
+            return
+          }
+        } catch {
+          // Status endpoint unavailable — keep polling
+        }
+
+        if (attempts >= maxAttempts) {
+          stopAiPolling()
+          aiGenerating.value = false
+          toast.add({
+            detail:
+              'متن پس از آماده شدن به‌طور خودکار ذخیره می‌شود. می‌توانید این پنجره را ببندید و بعداً بررسی کنید.',
+            life: 5000,
+            severity: 'warn',
+            summary: 'تولید متن با هوش مصنوعی بیش از حد انتظار طول کشید',
+          })
+        }
+      }, 5000)
+      return
+    }
+
+    toast.add({
+      life: 3000,
+      severity: 'error',
+      summary: result?.message || 'متنی در LRCLIB یافت نشد و سرویس هوش مصنوعی در دسترس نیست.',
+    })
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : String(err),
+      life: 3000,
+      severity: 'error',
+      summary: 'دریافت یا تولید متن ناموفق بود',
+    })
+  }
+}
+
 async function fillLyricsFromResult(content: string, type: 'plain' | 'synced', trackName: string) {
   form.lyrics = content
   form.lyrics_type = type
@@ -466,8 +776,8 @@ async function fillLyricsFromResult(content: string, type: 'plain' | 'synced', t
     severity: type === 'synced' ? 'success' : 'info',
     summary:
       type === 'synced'
-        ? `Synced LRC fetched for "${trackName}"`
-        : `Plain lyrics fetched for "${trackName}"`,
+        ? `متن همگام‌شده (LRC) برای «${trackName}» دریافت شد.`
+        : `متن ساده برای «${trackName}» دریافت شد.`,
   })
 }
 
@@ -478,7 +788,6 @@ function findOptionById(options: CatalogOption[], id?: CatalogId | null) {
 
 function findOptionByName(options: CatalogOption[], name?: null | string) {
   if (name == null) return null
-
   const normalized = normalizeForSearch(name)
   return options.find((item) => normalizeForSearch(item.name) === normalized) ?? null
 }
@@ -501,7 +810,7 @@ function hydrateFromTrack(track: ExistingTrack) {
   form.composer = track.composer ?? ''
 
   form.lyrics = track.lyrics ?? ''
-  form.lyrics_language = track.lyrics_language ?? 'en'
+  form.lyrics_language = track.lyrics_language ?? 'fa'
   form.lyrics_type = track.lyrics_type ?? 'plain'
 
   form.explicit = Boolean(track.explicit)
@@ -515,11 +824,11 @@ function hydrateFromTrack(track: ExistingTrack) {
 
   if (track.cover_url) {
     coverPreviewUrl.value = track.cover_url
+    coverFailed.value = false
   }
 
   const credits = track.credits?.length ? track.credits : normalizeLegacyArtistsToCredits(track)
 
-  // Try to find primary/featured artists in local options
   primaryArtistModels.value = credits
     .filter((item) => item.role === 'primary')
     .sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0))
@@ -540,18 +849,18 @@ function hydrateFromTrack(track: ExistingTrack) {
     }))
     .filter((item) => item.artist)
 
-  genreModels.value = (track.genre_ids ?? [])
+  const genreIds = track.genre_ids?.length
+    ? track.genre_ids
+    : (track.genres ?? []).map((g) => g.id)
+
+  genreModels.value = genreIds
     .map((id) => findOptionById(props.genresOptions, id))
     .filter((item): item is CatalogOption => Boolean(item))
 
-  // ── Fetch any artists not found in local options ──
   const allCreditIds = credits.map((c) => c.artist_id)
-  hydrateMissingArtists(allCreditIds).then(() => {
-    // Re-hydrate from credits now that we have more artist data
-    const updatedCredits = credits
-
+  void hydrateMissingArtists(allCreditIds).then(() => {
     if (primaryArtistModels.value.length === 0) {
-      primaryArtistModels.value = updatedCredits
+      primaryArtistModels.value = credits
         .filter((item) => item.role === 'primary')
         .sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0))
         .map((item) =>
@@ -561,7 +870,7 @@ function hydrateFromTrack(track: ExistingTrack) {
     }
 
     if (featuredArtistModels.value.length === 0) {
-      featuredArtistModels.value = updatedCredits
+      featuredArtistModels.value = credits
         .filter((item) => item.role === 'featured')
         .sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0))
         .map((item) =>
@@ -570,8 +879,7 @@ function hydrateFromTrack(track: ExistingTrack) {
         .filter((item): item is CatalogOption => Boolean(item))
     }
 
-    // Re-hydrate credit rows that are still null
-    creditRows.value = updatedCredits
+    creditRows.value = credits
       .filter((item) => item.role !== 'primary' && item.role !== 'featured')
       .map((item) => {
         const existing = creditRows.value.find(
@@ -590,17 +898,14 @@ function hydrateFromTrack(track: ExistingTrack) {
       .filter((item) => item.artist)
   })
 
-  // ── Set up audio preview URL ──
   if (track.id) {
-    const streamUrl = playerApi.getTrackStreamUrl(String(track.id))
-    audioPreviewUrl.value = streamUrl
+    audioPreviewUrl.value = playerApi.getTrackStreamUrl(String(track.id))
     audioPreviewCurrent.value = 0
     audioPreviewDuration.value = 0
     audioPreviewPlaying.value = false
   }
 }
 
-/** Fetch individual artists by ID to supplement the options during hydration */
 async function hydrateMissingArtists(creditArtistIds: CatalogId[]) {
   const missingIds = creditArtistIds.filter(
     (id) => !findOptionById(props.artistsOptions, id) && !hydratedArtistIds.value.has(String(id)),
@@ -620,13 +925,12 @@ async function hydrateMissingArtists(creditArtistIds: CatalogId[]) {
         }
       }
     } catch {
-      // Artist may be deleted or inaccessible — skip silently
+      // Skip deleted/inaccessible artist
     }
   }
 
   if (fetched.length === 0) return
 
-  // Add fetched artists to filtered artists for AutoComplete
   const existing = new Set(filteredArtists.value.map((a) => String(a.id)))
   for (const opt of fetched) {
     if (!existing.has(String(opt.id))) {
@@ -666,11 +970,9 @@ function normalizeLegacyArtistsToCredits(track: ExistingTrack) {
         role: item.role || (item.is_primary ? 'primary' : 'featured'),
       })
     }
-
     if (result.length > 0) return result
   }
 
-  // Handle snake_case plural arrays (ExistingTrack shape)
   if (track.artist_ids?.length) {
     track.artist_ids.forEach((artistId, index) => {
       result.push({
@@ -691,9 +993,6 @@ function normalizeLegacyArtistsToCredits(track: ExistingTrack) {
     })
   }
 
-  // Fallback: Track type uses singular artist_id + artist_name
-  // (Zod drops the artists array, so neither track.artists nor
-  // track.artist_ids are available).
   if (result.length === 0 && track.artist_id != null) {
     result.push({
       artist_id: track.artist_id,
@@ -707,7 +1006,6 @@ function normalizeLegacyArtistsToCredits(track: ExistingTrack) {
 
 function normalizeText(value?: null | string) {
   if (!value) return undefined
-
   const normalized = value.trim().replace(/\s+/g, ' ')
   return normalized.length ? normalized : undefined
 }
@@ -715,61 +1013,61 @@ function normalizeText(value?: null | string) {
 async function onAudioFileChange(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
-
   if (!file) return
 
   form.audioFile = file
   audioFileName.value = file.name
 
-  // Revoke previous uploaded preview URL if any
   if (form.uploadedAudioPreviewUrl?.startsWith('blob:')) {
     URL.revokeObjectURL(form.uploadedAudioPreviewUrl)
   }
   form.uploadedAudioPreviewUrl = URL.createObjectURL(file)
 
   await autoFillFromAudioFile(file)
-
   input.value = ''
+}
+
+function onAudioPreviewEnded() {
+  audioPreviewPlaying.value = false
+  audioPreviewCurrent.value = 0
+}
+
+function onAudioPreviewMetadata(event: Event) {
+  const audio = event.target as HTMLAudioElement
+  audioPreviewDuration.value = audio.duration || 0
+}
+
+function onAudioPreviewTimeUpdate(event: Event) {
+  const audio = event.target as HTMLAudioElement
+  audioPreviewCurrent.value = audio.currentTime
 }
 
 function onCoverFileChange(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
-
   if (!file) return
 
   form.coverFile = file
-
   if (coverPreviewUrl.value?.startsWith('blob:')) {
     URL.revokeObjectURL(coverPreviewUrl.value)
   }
-
   coverPreviewUrl.value = URL.createObjectURL(file)
-
+  coverFailed.value = false
   input.value = ''
 }
 
 function optionFromModel(model: AutoCompleteModel) {
-  if (model == null) return null
-  if (typeof model === 'string') return null
+  if (model == null || typeof model === 'string') return null
   return model
 }
 
-/**
- * Convert plain text lyrics to approximate LRC format
- * by evenly distributing lines across the track duration.
- */
 function plainToApproximateLRC(plain: string, durationSeconds: number): string {
   const lines = plain.split('\n')
   if (!lines.length) return ''
-
-  // Strip trailing empty lines
   while (lines.length > 0 && lines[lines.length - 1]!.trim() === '') {
     lines.pop()
   }
   if (!lines.length) return ''
-
-  // Only count non-empty lines for timing
   const nonEmptyLines = lines.filter((l) => l.trim() !== '')
   if (!nonEmptyLines.length) return ''
 
@@ -797,25 +1095,22 @@ function plainToApproximateLRC(plain: string, durationSeconds: number): string {
 async function readAudioMetadata(file: File): Promise<TrackMetadataResult> {
   const parseBlob = await getParseBlob()
   const metadata = await parseBlob(file)
-
   const common = metadata.common
   const format = metadata.format
 
   const firstPicture = common.picture?.[0]
   let coverFile: File | undefined
-  let coverPreviewUrl: string | undefined
+  let coverPreview: string | undefined
 
   if (firstPicture?.data?.length) {
     const extension = imageMimeToExtension(firstPicture.format)
     const coverBlob = new Blob([new Uint8Array(firstPicture.data)], {
       type: firstPicture.format,
     })
-
     coverFile = new File([coverBlob], `${file.name}-cover.${extension}`, {
       type: firstPicture.format,
     })
-
-    coverPreviewUrl = URL.createObjectURL(coverFile)
+    coverPreview = URL.createObjectURL(coverFile)
   }
 
   const firstGenre = common.genre?.[0]
@@ -826,7 +1121,7 @@ async function readAudioMetadata(file: File): Promise<TrackMetadataResult> {
     artists: splitArtists(normalizeText(common.artist)),
     composer: common.composer?.join(', '),
     coverFile,
-    coverPreviewUrl,
+    coverPreviewUrl: coverPreview,
     discNumber: common.disk?.no ?? undefined,
     durationSeconds: format.duration ? Math.round(format.duration) : undefined,
     genres: splitGenres(common.genre?.length ? common.genre : firstGenre ? [firstGenre] : []),
@@ -840,11 +1135,10 @@ async function readAudioMetadata(file: File): Promise<TrackMetadataResult> {
 function removeCover() {
   form.coverFile = null
   form.cover_url = null
-
+  coverFailed.value = false
   if (coverPreviewUrl.value?.startsWith('blob:')) {
     URL.revokeObjectURL(coverPreviewUrl.value)
   }
-
   coverPreviewUrl.value = null
 }
 
@@ -853,9 +1147,14 @@ function removeCreditRow(index: number) {
 }
 
 function resetForm() {
+  revokeBlobUrls()
+
   form.title = ''
   form.duration_seconds = null
+  form.audio_url = null
+  form.audioFile = null
   form.cover_url = null
+  form.coverFile = null
 
   form.track_number = null
   form.disc_number = null
@@ -863,7 +1162,7 @@ function resetForm() {
   form.composer = ''
 
   form.lyrics = ''
-  form.lyrics_language = 'en'
+  form.lyrics_language = 'fa'
   form.lyrics_type = 'plain'
 
   form.explicit = false
@@ -871,8 +1170,6 @@ function resetForm() {
   form.language = ''
   form.release_date = ''
   form.label = ''
-  form.audio_url = null
-  form.cover_url = null
   form.uploadedAudioPreviewUrl = null
 
   primaryArtistModels.value = []
@@ -884,28 +1181,27 @@ function resetForm() {
 
   audioFileName.value = ''
   coverPreviewUrl.value = null
+  coverFailed.value = false
   metadataLoading.value = false
   metadataError.value = ''
+  formSubmitted.value = false
 
   detectedArtistNames.value = []
   detectedAlbumName.value = ''
   detectedGenreNames.value = []
   detectedAlbumArtistName.value = ''
 
-  // Reset audio preview
   audioPreviewUrl.value = null
   audioPreviewPlaying.value = false
   audioPreviewCurrent.value = 0
   audioPreviewDuration.value = 0
 
-  // Reset hydration tracker
   hydratedArtistIds.value = new Set()
 }
 
 function resolveAlbumArtistInput() {
   const typed = getModelText(albumArtistModel.value)
   if (!typed) return
-
   const found = findOptionByName(props.artistsOptions, typed)
   if (found) {
     albumArtistModel.value = found
@@ -915,10 +1211,71 @@ function resolveAlbumArtistInput() {
 function resolveAlbumInput() {
   const typed = getModelText(albumModel.value)
   if (!typed) return
-
   const found = findOptionByName(props.albumsOptions, typed)
   if (found) {
     albumModel.value = found
+  }
+}
+
+async function reviewLyricsWithAI() {
+  const trackId = props.track?.id
+  if (!trackId) {
+    toast.add({
+      life: 5000,
+      severity: 'warn',
+      summary: 'پیش از بازبینی با هوش مصنوعی، ابتدا آهنگ را ذخیره کنید.',
+    })
+    return
+  }
+
+  const currentLRC = form.lyrics?.trim()
+  if (!currentLRC) {
+    toast.add({
+      life: 5000,
+      severity: 'warn',
+      summary: 'ابتدا متن آهنگ را وارد کنید، سپس بازبینی با هوش مصنوعی را بزنید.',
+    })
+    return
+  }
+
+  aiReviewing.value = true
+  try {
+    const result = await lyricsApi.reviewWithAI({
+      artist_name: primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || undefined,
+      existing_lrc: currentLRC,
+      track_id: String(trackId),
+      track_title: form.title?.trim() || undefined,
+    })
+
+    if (result?.success && result?.data?.content) {
+      form.lyrics = result.data.content
+      form.lyrics_type = 'synced'
+      toast.add({ life: 3000, severity: 'success', summary: 'متن آهنگ بازبینی و اصلاح شد' })
+    } else {
+      toast.add({
+        life: 5000,
+        severity: 'error',
+        summary: result?.message || 'بازبینی با هوش مصنوعی ناموفق بود',
+      })
+    }
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : String(err),
+      life: 5000,
+      severity: 'error',
+      summary: 'بازبینی با هوش مصنوعی ناموفق بود',
+    })
+  } finally {
+    aiReviewing.value = false
+  }
+}
+
+function revokeBlobUrls() {
+  if (coverPreviewUrl.value?.startsWith('blob:')) {
+    URL.revokeObjectURL(coverPreviewUrl.value)
+  }
+  if (form.uploadedAudioPreviewUrl?.startsWith('blob:')) {
+    URL.revokeObjectURL(form.uploadedAudioPreviewUrl)
   }
 }
 
@@ -926,28 +1283,25 @@ function searchAlbums(event: { query: string }) {
   filteredAlbums.value = searchOptions(props.albumsOptions, event.query)
 }
 
-// ── Artist search with API fallback ──
-async function searchArtists(event: { query: string }) {
+function searchArtists(event: { query: string }) {
   const q = (event.query || '').trim()
   const normalized = normalizeForSearch(q)
 
-  // First, filter local options
   const local = q
     ? props.artistsOptions.filter((a) => normalizeForSearch(a.name).includes(normalized))
     : props.artistsOptions
 
   filteredArtists.value = local.slice(0, 30)
 
-  // If local search is empty or we want more results, query the API
-  if (q.length >= 2 || (local.length! && q.length > 0)) {
-    // Debounce API calls
+  if (q.length >= 2 || (local.length === 0 && q.length > 0)) {
     if (artistSearchTimer) clearTimeout(artistSearchTimer)
+    lastArtistSearchTerm = q
     artistSearchTimer = setTimeout(async () => {
       artistSearchLoading.value = true
       try {
         const results = await artistsApi.searchArtists(q)
+        if (lastArtistSearchTerm !== q) return
         if (Array.isArray(results)) {
-          // Merge API results with local, deduplicate by ID
           const merged = [...filteredArtists.value]
           const seen = new Set(merged.map((a) => String(a.id)))
           for (const artist of results) {
@@ -960,9 +1314,9 @@ async function searchArtists(event: { query: string }) {
           filteredArtists.value = merged.slice(0, 30)
         }
       } catch {
-        // API search failed — local results are already shown
+        // Keep local results
       } finally {
-        artistSearchLoading.value = false
+        if (lastArtistSearchTerm === q) artistSearchLoading.value = false
       }
     }, 300)
   }
@@ -974,17 +1328,22 @@ function searchGenres(event: { query: string }) {
 
 function searchOptions(options: CatalogOption[], query?: string) {
   const normalized = normalizeForSearch(query ?? '')
-
-  if (!normalized) {
-    return options.slice(0, 20)
-  }
-
+  if (!normalized) return options.slice(0, 20)
   return options.filter((item) => normalizeForSearch(item.name).includes(normalized)).slice(0, 30)
+}
+
+function seekAudioPreview(event: Event) {
+  const input = event.target as HTMLInputElement
+  const value = Number(input.value)
+  const audio = audioPreviewRef.value
+  if (audio) {
+    audio.currentTime = value
+    audioPreviewCurrent.value = value
+  }
 }
 
 function splitArtists(value?: null | string) {
   if (!value) return []
-
   return value
     .replace(/\s+\((feat\.?|ft\.?|featuring)\s+/gi, ' feat. ')
     .replace(/\)$/g, '')
@@ -995,14 +1354,12 @@ function splitArtists(value?: null | string) {
 
 function splitGenres(values?: null | string | string[]): string[] {
   if (values == null) return []
-
   if (Array.isArray(values)) {
     return values
       .flatMap((item) => splitGenres(item))
       .map((item) => item.trim())
       .filter(Boolean)
   }
-
   return values
     .split(/,|;|\/|\|/g)
     .map((item) => item.trim())
@@ -1017,53 +1374,55 @@ function stopAiPolling() {
 }
 
 async function submitForm() {
+  formSubmitted.value = true
   const title = form.title.trim()
-
-  if (!title) return
-  if (!primaryArtistModels.value.length) return
+  if (!title || !primaryArtistModels.value.length) return
 
   const credits = buildCreditsPayload()
-
   let coverUrl = form.cover_url
   let audioUrl = form.audio_url ?? null
+  let durationSeconds = form.duration_seconds
 
-  // Upload cover file first if one was selected, then use returned URL
-  if (form.coverFile) {
-    try {
-      const tracksApi = useTracksApi()
-      const uploadRes = await tracksApi.adminUploadTrackCover(form.coverFile)
-      coverUrl = uploadRes.url ?? null
-    } catch {
-      toast.add({
-        detail: 'Please try again or select a different cover image.',
-        life: 3000,
-        severity: 'error',
-        summary: 'Cover upload failed',
-      })
-      return
+  uploadingFiles.value = true
+  try {
+    if (form.coverFile) {
+      try {
+        const uploadRes = await tracksApi.adminUploadTrackCover(form.coverFile)
+        coverUrl = uploadRes.url ?? null
+      } catch {
+        toast.add({
+          detail: 'لطفاً دوباره تلاش کنید یا تصویر کاور دیگری انتخاب نمایید.',
+          life: 3000,
+          severity: 'error',
+          summary: 'آپلود تصویر کاور ناموفق بود',
+        })
+        return
+      }
     }
-  }
 
-  // Upload audio file first if one was selected, then use returned URL
-  if (form.audioFile) {
-    try {
-      const tracksApi = useTracksApi()
-      const uploadRes = await tracksApi.adminUploadTrackAudio(form.audioFile)
-      audioUrl = uploadRes.url ?? null
-    } catch {
-      toast.add({
-        detail: 'Please try again or select a different audio file.',
-        life: 3000,
-        severity: 'error',
-        summary: 'Audio upload failed',
-      })
-      return
+    if (form.audioFile) {
+      try {
+        const uploadRes = await tracksApi.adminUploadTrackAudio(form.audioFile)
+        audioUrl = uploadRes.url ?? null
+        if (durationSeconds == null) {
+          durationSeconds = uploadRes.durationSeconds ?? uploadRes.duration_seconds ?? null
+        }
+      } catch {
+        toast.add({
+          detail: 'لطفاً دوباره تلاش کنید یا فایل صوتی دیگری انتخاب نمایید.',
+          life: 3000,
+          severity: 'error',
+          summary: 'آپلود فایل صوتی ناموفق بود',
+        })
+        return
+      }
     }
+  } finally {
+    uploadingFiles.value = false
   }
 
   const payload: TrackFormPayload = {
     album_artist_id: selectedAlbumArtist.value?.id ?? null,
-
     album_id: selectedAlbum.value?.id ?? null,
     artist_ids: primaryArtistModels.value.map((item) => item.id),
 
@@ -1073,7 +1432,7 @@ async function submitForm() {
     credits,
 
     disc_number: form.disc_number,
-    duration_seconds: form.duration_seconds,
+    duration_seconds: durationSeconds,
     explicit: form.explicit,
     featured_artist_ids: featuredArtistModels.value.map((item) => item.id),
 
@@ -1095,6 +1454,59 @@ async function submitForm() {
   emit('submit', payload)
 }
 
+async function syncLyricsWithAI() {
+  const trackId = props.track?.id
+  if (!trackId) {
+    toast.add({
+      life: 5000,
+      severity: 'warn',
+      summary: 'پیش از همگام‌سازی با هوش مصنوعی، ابتدا آهنگ را ذخیره کنید.',
+    })
+    return
+  }
+
+  const plainText = form.lyrics?.trim()
+  if (!plainText) {
+    toast.add({
+      life: 5000,
+      severity: 'warn',
+      summary: 'ابتدا متن ساده آهنگ را وارد کنید، سپس همگام‌سازی با هوش مصنوعی را بزنید.',
+    })
+    return
+  }
+
+  aiSyncing.value = true
+  try {
+    const result = await lyricsApi.syncWithAI({
+      artist_name: primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || undefined,
+      plain_text: plainText,
+      track_id: String(trackId),
+      track_title: form.title?.trim() || undefined,
+    })
+
+    if (result?.success && result?.data?.content) {
+      form.lyrics = result.data.content
+      form.lyrics_type = 'synced'
+      toast.add({ life: 3000, severity: 'success', summary: 'متن آهنگ با موفقیت همگام‌سازی شد' })
+    } else {
+      toast.add({
+        life: 5000,
+        severity: 'error',
+        summary: result?.message || 'همگام‌سازی با هوش مصنوعی ناموفق بود',
+      })
+    }
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : String(err),
+      life: 5000,
+      severity: 'error',
+      summary: 'همگام‌سازی با هوش مصنوعی ناموفق بود',
+    })
+  } finally {
+    aiSyncing.value = false
+  }
+}
+
 function toCatalogOption(artist: ArtistRaw): CatalogOption | null {
   const id = artist.id ?? artist.artist_id
   const name = artist.name ?? artist.artist_name
@@ -1105,7 +1517,23 @@ function toCatalogOption(artist: ArtistRaw): CatalogOption | null {
     id,
     image_url: artist.image_url ?? artist.avatar_url ?? artist.cover_url ?? null,
     name,
-    slug: artist.slug ?? null,
+    slug: artist.slug ?? undefined,
+  }
+}
+
+function toggleAudioPreview() {
+  const audio = audioPreviewRef.value
+  const previewUrl = audioPreviewUrl.value || form.uploadedAudioPreviewUrl
+  if (!audio || !previewUrl) return
+
+  if (audio.paused) {
+    void audio.play().catch(() => {
+      audioPreviewPlaying.value = false
+    })
+    audioPreviewPlaying.value = true
+  } else {
+    audio.pause()
+    audioPreviewPlaying.value = false
   }
 }
 
@@ -1127,12 +1555,9 @@ function triggerCoverInput() {
 
 function uniqById(items: CatalogOption[]) {
   const seen = new Set<string>()
-
   return items.filter((item) => {
     const key = String(item.id)
-
     if (seen.has(key)) return false
-
     seen.add(key)
     return true
   })
@@ -1140,515 +1565,40 @@ function uniqById(items: CatalogOption[]) {
 
 function uniqCredits(items: CreditPayload[]) {
   const seen = new Set<string>()
-
   return items.filter((item) => {
     const key = `${String(item.artist_id)}:${item.role}`
-
     if (seen.has(key)) return false
-
     seen.add(key)
     return true
   })
 }
-
-const LYRICS_TIMEOUT_MS = 8000
-interface LrclibResult {
-  albumName?: null | string
-  plainLyrics?: null | string
-  syncedLyrics?: null | string
-}
-
-// Try LRCLIB lyrics
-
-async function fetchLRCLyrics() {
-  const trackName = form.title?.trim()
-  const artistName = primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || ''
-  if (!trackName) {
-    toast.add({ life: 2500, severity: 'warn', summary: 'Enter a track title first' })
-    return
-  }
-
-  metadataLoading.value = true
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), LYRICS_TIMEOUT_MS)
-
-  try {
-    const params = new URLSearchParams({ track_name: trackName })
-    if (artistName) params.set('artist_name', artistName)
-    if (form.duration_seconds) params.set('duration', String(Math.round(form.duration_seconds)))
-
-    // Try exact /get first
-    let data: LrclibResult | null = null
-    try {
-      const resp = await fetch(`https://lrclib.net/api/get?${params}`, {
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      })
-      if (resp.ok) {
-        data = (await resp.json()) as LrclibResult
-      }
-    } catch {
-      // /get failed (timeout / CORS / network) — clear data so we try /search
-      data = null
-    }
-
-    // Fallback to /search if exact fails
-    if (!data || (!data.syncedLyrics && !data.plainLyrics)) {
-      const q = artistName ? `${artistName} ${trackName}` : trackName
-      try {
-        const searchController = new AbortController()
-        const searchTimeout = setTimeout(() => searchController.abort(), LYRICS_TIMEOUT_MS)
-        const resp = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`, {
-          headers: { Accept: 'application/json' },
-          signal: searchController.signal,
-        })
-        clearTimeout(searchTimeout)
-        if (resp.ok) {
-          const results: LrclibResult[] = await resp.json()
-          // Prefer synced, then any with lyrics
-          data =
-            results.find((r) => r.syncedLyrics) ||
-            results.find((r) => r.plainLyrics) ||
-            null
-        } else {
-          data = null
-        }
-      } catch {
-        data = null
-      }
-    }
-
-    if (data && (data.syncedLyrics || data.plainLyrics)) {
-      const synced = data.syncedLyrics as string | undefined
-      if (synced) {
-        await fillLyricsFromResult(synced, 'synced', trackName)
-      } else if (data.plainLyrics) {
-        await fillLyricsFromResult(data.plainLyrics, 'plain', trackName)
-      }
-
-      // Auto-select album from LRCLIB response
-      if (data.albumName) {
-        const matchedAlbum = findOptionByName(props.albumsOptions, data.albumName)
-        if (matchedAlbum) {
-          albumModel.value = matchedAlbum
-
-          // Auto-populate cover from the matched album if none set
-          if (!coverPreviewUrl.value && !form.coverFile) {
-            const albumCover = matchedAlbum.cover_url || matchedAlbum.image_url || null
-            if (albumCover) {
-              form.cover_url = albumCover
-              coverPreviewUrl.value = albumCover
-            }
-          }
-        } else {
-          detectedAlbumName.value = data.albumName
-        }
-      }
-
-      // Auto-select primary artist from LRCLIB response (only if none selected)
-      if (data.artistName && !primaryArtistModels.value.length) {
-        const matchedArtist = findOptionByName(props.artistsOptions, data.artistName)
-        if (matchedArtist) {
-          primaryArtistModels.value = [matchedArtist]
-        } else if (!detectedArtistNames.value.length) {
-          detectedArtistNames.value = [data.artistName]
-        }
-      }
-
-      // Try to fetch cover from iTunes API if we still don't have one
-      if (!coverPreviewUrl.value && !form.coverFile) {
-        fetchCoverFromiTunes().catch(() => {})
-      }
-      return
-    }
-
-    // ── LRCLIB returned nothing ── try text-to-LRC conversion for user-entered plain lyrics
-    if (form.lyrics?.trim() && form.lyrics_type === 'plain') {
-      const lrc = plainToApproximateLRC(
-        form.lyrics,
-        form.duration_seconds ? Math.round(form.duration_seconds) : 240,
-      )
-      if (lrc) {
-        form.lyrics = lrc
-        form.lyrics_type = 'synced'
-        toast.add({
-          life: 3000,
-          severity: 'success',
-          summary: `Synced LRC generated from your lyrics for "${trackName}"`,
-        })
-        return
-      }
-    }
-
-    // ── No user lyrics to convert ── try server-side pipeline (LRCLIB → AI fallback)
-    await fetchLyricsViaPipeline(trackName)
-  } catch (err) {
-    // Only show error for non-abort (timeout) errors — timeouts go to pipeline
-    if (err instanceof DOMException && err.name === 'AbortError') {
-      await fetchLyricsViaPipeline(trackName)
-    } else {
-      toast.add({
-        detail: String(err),
-        life: 3000,
-        severity: 'error',
-        summary: 'Failed to fetch lyrics',
-      })
-    }
-  } finally {
-    clearTimeout(timeout)
-    metadataLoading.value = false
-  }
-}
-
-/**
- * Calls the server-side fetch-or-generate endpoint.
- * If the server enqueues an AI job, starts polling for the result.
- */
-async function fetchLyricsViaPipeline(trackName: string) {
-  // Pipeline needs a saved track ID (server-side processing requires a DB record)
-  const trackId = props.track?.id
-  if (!trackId) {
-    toast.add({
-      life: 5000,
-      severity: 'warn',
-      summary: 'Save the track first, then try Fetch LRC again for AI-powered lyrics',
-    })
-    return
-  }
-
-  try {
-    const result = await lyricsApi.fetchOrGenerateLyrics(trackId)
-
-    if (result?.source === 'lrclib' && result?.data?.content) {
-      await fillLyricsFromResult(
-        result.data.content,
-        result.data.type === 'lrc' ? 'synced' : 'plain',
-        trackName,
-      )
-      return
-    }
-
-    if (result?.source === 'ai' && result?.job_id) {
-      // AI job enqueued — start polling the AI status endpoint for progress
-      aiGenerating.value = true
-      toast.add({
-        detail: "This may take 30-60 seconds. We'll fill the form automatically when ready.",
-        life: 8000,
-        severity: 'info',
-        summary: 'AI lyrics generation started',
-      })
-
-      const aiTrackId = result.track_id || String(trackId)
-      let attempts = 0
-      const maxAttempts = 30 // ~2.5 minutes at 5s intervals
-
-      stopAiPolling()
-      aiPollTimer = setInterval(async () => {
-        attempts++
-        try {
-          const statusResult = await lyricsApi.aiStatus(aiTrackId)
-
-          if (statusResult?.status === 'completed') {
-            // AI finished — lyrics should be in DB now
-            stopAiPolling()
-            aiGenerating.value = false
-            // Fetch the actual lyrics
-            const lyricsResult = await lyricsApi.getTrackLyrics(trackId, undefined, {
-              silent: true,
-            })
-            if (lyricsResult?.content) {
-              await fillLyricsFromResult(
-                lyricsResult.content,
-                lyricsResult.type === 'lrc' ? 'synced' : 'plain',
-                trackName,
-              )
-            }
-            toast.add({
-              life: 3000,
-              severity: 'success',
-              summary: 'AI lyrics generated!',
-            })
-            return
-          }
-
-          if (statusResult?.status === 'failed') {
-            stopAiPolling()
-            aiGenerating.value = false
-            toast.add({
-              detail: statusResult?.message || 'Unknown error',
-              life: 5000,
-              severity: 'error',
-              summary: 'AI lyrics generation failed',
-            })
-            return
-          }
-
-          // Still in progress — update status message
-          if (statusResult?.message) {
-            // The button already shows "AI Generating..." - update the toast
-            toast.add({
-              life: 2000,
-              severity: 'info',
-              summary: statusResult.message,
-            })
-          }
-        } catch {
-          // Status endpoint unavailable — keep polling
-        }
-
-        if (attempts >= maxAttempts) {
-          stopAiPolling()
-          aiGenerating.value = false
-          toast.add({
-            detail:
-              'The lyrics will be saved automatically. You can close this dialog and check back later.',
-            life: 5000,
-            severity: 'warn',
-            summary: 'AI lyrics generation taking longer than expected',
-          })
-        }
-      }, 5000)
-      return
-    }
-
-    // source === "none"
-    toast.add({
-      life: 3000,
-      severity: 'error',
-      summary: result?.message || 'No lyrics found on LRCLIB and AI generation not available',
-    })
-  } catch (err: any) {
-    toast.add({
-      detail: err instanceof Error ? err.message : String(err),
-      life: 3000,
-      severity: 'error',
-      summary: 'Failed to fetch or generate lyrics',
-    })
-  }
-}
-
-// Clean up polling on unmount
-onUnmounted(() => {
-  stopAiPolling()
-})
-
-interface iTunesResponse {
-  results: iTunesResult[]
-}
-
-interface iTunesResult {
-  artworkUrl100?: null | string
-}
-
-function closeDialog() {
-  // Stop audio preview if playing
-  if (audioPreviewPlaying.value) {
-    audioPreviewPlaying.value = false
-  }
-  audioPreviewUrl.value = null
-  // Revoke uploaded audio blob URL
-  if (form.uploadedAudioPreviewUrl?.startsWith('blob:')) {
-    URL.revokeObjectURL(form.uploadedAudioPreviewUrl)
-  }
-  form.uploadedAudioPreviewUrl = null
-  emit('cancel')
-  internalVisible.value = false
-}
-
-async function fetchCoverFromiTunes() {
-  const trackName = form.title?.trim()
-  const artistName = primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || ''
-  const albumName = getModelText(albumModel.value) || detectedAlbumName.value || ''
-  if (!trackName || !artistName || !albumName) return
-
-  try {
-    const terms = [artistName, albumName || trackName].filter(Boolean).join(' ')
-    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(terms)}&entity=song&limit=5`
-    const resp = await fetch(url, { headers: { Accept: 'application/json' } })
-    if (!resp.ok) return
-
-    const data: iTunesResponse = await resp.json()
-    const result = data.results?.[0]
-    if (result?.artworkUrl100) return
-
-    // Get larger artwork by replacing 100x100 with larger size
-    const coverUrl = result.artworkUrl100.replace('/100x100bb.', '/600x600bb.')
-    form.cover_url = coverUrl
-    if (coverPreviewUrl.value?.startsWith('blob:')) {
-      URL.revokeObjectURL(coverPreviewUrl.value)
-    }
-    coverPreviewUrl.value = coverUrl
-  } catch {
-    // Silent fail — cover fetch is best-effort
-  }
-}
-
-function onAudioPreviewEnded() {
-  audioPreviewPlaying.value = false
-  audioPreviewCurrent.value = 0
-}
-
-function onAudioPreviewMetadata(event: Event) {
-  const audio = event.target as HTMLAudioElement
-  audioPreviewDuration.value = audio.duration || 0
-}
-
-function onAudioPreviewTimeUpdate(event: Event) {
-  const audio = event.target as HTMLAudioElement
-  audioPreviewCurrent.value = audio.currentTime
-}
-
-/**
- * Reviews existing LRC lyrics using OpenRouter AI to fix
- * spelling mistakes and timing issues.
- */
-async function reviewLyricsWithAI() {
-  const trackId = props.track?.id
-  if (!trackId) {
-    toast.add({
-      life: 5000,
-      severity: 'warn',
-      summary: 'Save the track first before using AI review',
-    })
-    return
-  }
-
-  const currentLRC = form.lyrics?.trim()
-  if (!currentLRC) {
-    toast.add({
-      life: 5000,
-      severity: 'warn',
-      summary: 'Add lyrics first, then click Review with AI',
-    })
-    return
-  }
-
-  aiReviewing.value = true
-  try {
-    const result = await lyricsApi.reviewWithAI({
-      artist_name: primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || undefined,
-      existing_lrc: currentLRC,
-      track_id: String(trackId),
-      track_title: form.title?.trim() || undefined,
-    })
-
-    if (result?.success && result?.data?.content) {
-      form.lyrics = result.data.content
-      form.lyrics_type = 'synced'
-      toast.add({ life: 3000, severity: 'success', summary: 'Lyrics reviewed and fixed!' })
-    } else {
-      toast.add({ life: 5000, severity: 'error', summary: result?.message || 'AI review failed' })
-    }
-  } catch (err: any) {
-    toast.add({
-      detail: err instanceof Error ? err.message : String(err),
-      life: 5000,
-      severity: 'error',
-      summary: 'AI review failed',
-    })
-  } finally {
-    aiReviewing.value = false
-  }
-}
-
-function seekAudioPreview(event: Event) {
-  const input = event.target as HTMLInputElement
-  const value = Number(input.value)
-  const audio = audioPreviewRef.value
-  if (audio) {
-    audio.currentTime = value
-    audioPreviewCurrent.value = value
-  }
-}
-
-/**
- * Syncs plain-text lyrics to LRC format using OpenRouter AI.
- * Sends the current plain lyrics to the sync endpoint,
- * then replaces them with synced LRC content.
- */
-async function syncLyricsWithAI() {
-  const trackId = props.track?.id
-  if (!trackId) {
-    toast.add({
-      life: 5000,
-      severity: 'warn',
-      summary: 'Save the track first before using AI sync',
-    })
-    return
-  }
-
-  const plainText = form.lyrics?.trim()
-  if (!plainText) {
-    toast.add({
-      life: 5000,
-      severity: 'warn',
-      summary: 'Type some plain lyrics first, then click Sync with AI',
-    })
-    return
-  }
-
-  aiSyncing.value = true
-  try {
-    const result = await lyricsApi.syncWithAI({
-      artist_name: primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || undefined,
-      plain_text: plainText,
-      track_id: String(trackId),
-      track_title: form.title?.trim() || undefined,
-    })
-
-    if (result?.success && result?.data?.content) {
-      form.lyrics = result.data.content
-      form.lyrics_type = 'synced'
-      toast.add({ life: 3000, severity: 'success', summary: 'Lyrics synced to LRC!' })
-    } else {
-      toast.add({ life: 5000, severity: 'error', summary: result?.message || 'AI sync failed' })
-    }
-  } catch (err: any) {
-    toast.add({
-      detail: err instanceof Error ? err.message : String(err),
-      life: 5000,
-      severity: 'error',
-      summary: 'AI sync failed',
-    })
-  } finally {
-    aiSyncing.value = false
-  }
-}
-
-// ── Audio preview ──
-function toggleAudioPreview() {
-  const audio = audioPreviewRef.value
-  const previewUrl = audioPreviewUrl.value || form.uploadedAudioPreviewUrl
-  if (!audio || !previewUrl) return
-
-  if (audio.paused) {
-    audio.play().catch(() => {
-      audioPreviewPlaying.value = false
-    })
-    audioPreviewPlaying.value = true
-  } else {
-    audio.pause()
-    audioPreviewPlaying.value = false
-  }
-}
-
 </script>
 
 <template>
   <Dialog
     v-model:visible="internalVisible"
     modal
-    :header="isEditMode ? 'Edit track' : 'Create track'"
-    class="w-[95vw] max-w-5xl"
-    content-class="bg-slate-900! text-white!"
-    header-class="bg-slate-900! text-white!"
+    :closable="!isBusy"
+    :draggable="false"
+    :header="isEditMode ? 'ویرایش آهنگ' : 'ایجاد آهنگ جدید'"
+    :style="{ width: 'min(960px, calc(100vw - 2rem))' }"
+    :pt="{
+      root: {
+        dir: 'rtl',
+        class:
+          'glass-elevated! rounded-2xl! border! border-border-strong! bg-surface-dialog/95! shadow-2xl! backdrop-blur-2xl!',
+      },
+      header: { class: 'bg-transparent! border-0! px-5! pt-5! pb-3! text-primary!' },
+      content: { class: 'bg-transparent! px-5! pt-0! pb-5! max-h-[80vh] overflow-y-auto' },
+      mask: { class: 'bg-bg-overlay/75! backdrop-blur-md!' },
+    }"
   >
-    <form class="space-y-6" @submit.prevent="submitForm">
+    <form class="space-y-6" dir="rtl" @submit.prevent="submitForm">
       <!-- Uploads + Audio Preview -->
       <section class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <!-- Audio file upload -->
-        <div class="rounded-2xl border border-white/8 bg-white/3 p-4">
-          <label class="mb-2 block text-xs font-medium text-slate-400"> Audio file </label>
+        <div class="glass-panel border-border-subtle rounded-2xl border p-4">
+          <label class="text-secondary mb-2 block text-xs font-medium"> فایل صوتی </label>
 
           <input
             ref="audioInputRef"
@@ -1661,22 +1611,26 @@ function toggleAudioPreview() {
           <Button
             type="button"
             icon="pi pi-upload"
-            :label="audioFileName || 'Choose audio file'"
-            class="rounded-xl!"
+            :label="audioFileName || 'انتخاب فایل صوتی'"
+            :aria-label="audioFileName || 'انتخاب فایل صوتی'"
             outlined
+            class="border-border-subtle! bg-surface-hover! text-primary! hover:bg-surface-active! min-h-11! max-w-full! rounded-xl! [&_.p-button-label]:truncate"
             @click="triggerAudioInput"
-           :aria-label="audioFileName || 'Choose audio file'" />
+          />
 
-          <p v-if="metadataLoading" class="mt-2 text-xs text-slate-400">Reading metadata...</p>
+          <p v-if="metadataLoading" class="text-tertiary mt-2 text-xs">
+            در حال خواندن متادیتا…
+          </p>
 
-          <p v-if="metadataError" class="mt-2 text-xs text-red-400">
+          <p v-if="metadataError" class="text-danger mt-2 text-xs">
             {{ metadataError }}
           </p>
 
-          <!-- Audio preview (edit mode: existing track / create mode: uploaded file) -->
+          <!-- Audio preview -->
           <div
             v-if="audioPreviewUrl || form.uploadedAudioPreviewUrl"
-            class="mt-4 border-t border-white/6 pt-3"
+            class="border-border-subtle mt-4 border-t pt-3"
+            dir="ltr"
           >
             <div class="mb-2 flex items-center gap-2">
               <Button
@@ -1685,26 +1639,25 @@ function toggleAudioPreview() {
                 severity="secondary"
                 text
                 rounded
-                aria-label="Preview track audio"
-                class="text-xl! text-emerald-400!"
+                aria-label="پیش‌نمایش صدای آهنگ"
+                class="text-accent! hover:bg-accent-subtle! min-h-11! min-w-11! text-xl!"
                 @click="toggleAudioPreview"
               />
-              <span class="text-xs text-slate-500"> Preview </span>
-              <span class="ml-auto text-xs text-slate-500 tabular-nums">
-                {{ formatDuration(audioPreviewCurrent) }} /
-                {{ formatDuration(audioPreviewDuration) }}
+              <span class="text-tertiary text-xs">پیش‌نمایش</span>
+              <span class="text-tertiary ms-auto text-xs tabular-nums">
+                {{ formatTimePersian(audioPreviewCurrent) }} /
+                {{ formatTimePersian(audioPreviewDuration) }}
               </span>
             </div>
 
-            <!-- Simple seek bar -->
             <input
               type="range"
               :min="0"
               :max="audioPreviewDuration || 0"
               :value="audioPreviewCurrent"
-              class="h-1 w-full cursor-pointer appearance-none rounded-full bg-white/8 accent-emerald-500"
+              aria-label="جستجو در زمان پیش‌نمایش صدا"
+              class="bg-surface-active accent-accent h-1.5 w-full cursor-pointer appearance-none rounded-full"
               @input="seekAudioPreview"
-              aria-label="Seek audio preview"
             />
 
             <audio
@@ -1720,8 +1673,8 @@ function toggleAudioPreview() {
         </div>
 
         <!-- Cover image -->
-        <div class="rounded-2xl border border-white/8 bg-white/3 p-4">
-          <label class="mb-2 block text-xs font-medium text-slate-400"> Cover image </label>
+        <div class="glass-panel border-border-subtle rounded-2xl border p-4">
+          <label class="text-secondary mb-2 block text-xs font-medium"> تصویر کاور </label>
 
           <input
             ref="coverInputRef"
@@ -1731,38 +1684,41 @@ function toggleAudioPreview() {
             @change="onCoverFileChange"
           />
 
-          <div class="flex items-center gap-4">
+          <div class="flex flex-wrap items-center gap-4">
             <div
-              class="flex h-24 w-24 items-center justify-center overflow-hidden rounded-xl bg-white/6"
+              class="border-border-subtle bg-surface-2 flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border"
             >
               <img
-                v-if="coverPreviewUrl"
+                v-if="coverPreviewUrl && !coverFailed"
                 :src="coverPreviewUrl"
-                alt="Cover"
+                alt="کاور آهنگ"
                 class="h-full w-full object-cover"
+                @error="coverFailed = true"
               />
-              <Image aria-hidden="true" v-else class="text-2xl text-slate-500" />
+              <Image v-else aria-hidden="true" class="text-tertiary h-7 w-7" />
             </div>
 
             <div class="flex flex-col gap-2">
               <Button
                 type="button"
                 icon="pi pi-image"
-                label="Choose cover"
-                class="rounded-xl!"
+                label="انتخاب کاور"
+                aria-label="انتخاب تصویر کاور"
                 outlined
+                class="border-border-subtle! bg-surface-hover! text-primary! hover:bg-surface-active! min-h-11! rounded-xl!"
                 @click="triggerCoverInput"
-               aria-label="Choose cover" />
+              />
 
               <Button
                 v-if="coverPreviewUrl"
                 type="button"
                 icon="pi pi-trash"
-                label="Remove"
+                label="حذف تصویر"
+                aria-label="حذف تصویر کاور"
                 text
-                class="text-red-400!"
+                class="text-danger! hover:bg-danger-subtle! min-h-11! rounded-xl!"
                 @click="removeCover"
-               aria-label="Remove" />
+              />
             </div>
           </div>
         </div>
@@ -1771,53 +1727,68 @@ function toggleAudioPreview() {
       <!-- Main metadata -->
       <section class="space-y-4">
         <div>
-          <label class="mb-1.5 block text-xs font-medium text-slate-400"> Title </label>
-
+          <label for="track-title-input" class="text-secondary mb-1.5 block text-xs font-medium">
+            عنوان آهنگ <span class="text-danger">*</span>
+          </label>
           <InputText
+            id="track-title-input"
             v-model="form.title"
-            placeholder="Track title"
-            class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
+            dir="auto"
+            placeholder="عنوان آهنگ"
+            :invalid="formSubmitted && !form.title.trim()"
+            class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! focus:border-accent! min-h-11! w-full! rounded-xl!"
           />
+          <small v-if="formSubmitted && !form.title.trim()" class="text-danger mt-1 block text-xs">
+            وارد کردن عنوان آهنگ الزامی است.
+          </small>
         </div>
 
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label class="mb-1.5 flex items-center gap-2 text-xs font-medium text-slate-400">
-              Primary artists
+            <label class="text-secondary mb-1.5 flex items-center gap-2 text-xs font-medium">
+              هنرمندان اصلی <span class="text-danger">*</span>
               <Loader2
-                aria-hidden="true"
                 v-if="artistSearchLoading"
-                class="animate-spin text-[10px] text-emerald-400"
+                aria-hidden="true"
+                class="text-accent h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
               />
             </label>
 
             <AutoComplete
               v-model="primaryArtistModels"
               :suggestions="filteredArtists"
-              optionLabel="name"
+              option-label="name"
               multiple
               dropdown
-              completeOnFocus
-              placeholder="Search primary artists"
+              complete-on-focus
+              placeholder="جستجوی هنرمند اصلی"
+              :invalid="formSubmitted && !primaryArtistModels.length"
               class="w-full"
-              input-class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
-              panel-class="bg-surface-overlay! border-white/8!"
+              input-class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! min-h-11! w-full! rounded-xl!"
+              panel-class="bg-surface-popover! border-border-strong!"
               @complete="searchArtists"
             >
               <template #option="{ option }">
-                <div class="flex items-center gap-2 text-sm text-white">
-                  <User aria-hidden="true" class="text-xs text-slate-500" />
+                <div class="text-primary flex items-center gap-2 text-sm">
+                  <User aria-hidden="true" class="text-tertiary h-3.5 w-3.5" />
                   <span>{{ option.name }}</span>
                 </div>
               </template>
             </AutoComplete>
 
+            <small
+              v-if="formSubmitted && !primaryArtistModels.length"
+              class="text-danger mt-1 block text-xs"
+            >
+              انتخاب حداقل یک هنرمند اصلی الزامی است.
+            </small>
+
             <div
               v-if="detectedArtistNames.length && !primaryArtistModels.length"
-              class="mt-1 flex flex-wrap items-center gap-2"
+              class="mt-1.5 flex flex-wrap items-center gap-2"
             >
-              <span class="text-xs text-yellow-400">
-                Detected: {{ detectedArtistNames.join(', ') }}
+              <span class="text-warning text-xs">
+                شناسایی‌شده: {{ detectedArtistNames.join('، ') }}
               </span>
               <Button
                 v-for="name in unresolvedPrimaryArtistNames"
@@ -1827,39 +1798,40 @@ function toggleAudioPreview() {
                 size="small"
                 severity="success"
                 text
-                class="h-6! rounded-md! px-2! text-[11px]! text-emerald-400! hover:text-emerald-300!"
-                :label="`Create &quot;${name}&quot;`"
+                :label="`ایجاد «${name}»`"
+                :aria-label="`ایجاد هنرمند ${name}`"
+                class="text-accent! hover:bg-accent-subtle! min-h-11! rounded-lg! px-2.5! text-xs!"
                 @click="emit('create-artist', name)"
-               :aria-label="`Create &quot;${name}&quot;`" />
+              />
             </div>
           </div>
 
           <div>
-            <label class="mb-1.5 flex items-center gap-2 text-xs font-medium text-slate-400">
-              Featured artists
+            <label class="text-secondary mb-1.5 flex items-center gap-2 text-xs font-medium">
+              هنرمندان مهمان
               <Loader2
-                aria-hidden="true"
                 v-if="artistSearchLoading"
-                class="animate-spin text-[10px] text-emerald-400"
+                aria-hidden="true"
+                class="text-accent h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
               />
             </label>
 
             <AutoComplete
               v-model="featuredArtistModels"
               :suggestions="filteredArtists"
-              optionLabel="name"
+              option-label="name"
               multiple
               dropdown
-              completeOnFocus
-              placeholder="Search featured artists"
+              complete-on-focus
+              placeholder="جستجوی هنرمندان مهمان"
               class="w-full"
-              input-class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
-              panel-class="bg-surface-overlay! border-white/8!"
+              input-class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! min-h-11! w-full! rounded-xl!"
+              panel-class="bg-surface-popover! border-border-strong!"
               @complete="searchArtists"
             >
               <template #option="{ option }">
-                <div class="flex items-center gap-2 text-sm text-white">
-                  <UserPlus aria-hidden="true" class="text-xs text-slate-500" />
+                <div class="text-primary flex items-center gap-2 text-sm">
+                  <UserPlus aria-hidden="true" class="text-tertiary h-3.5 w-3.5" />
                   <span>{{ option.name }}</span>
                 </div>
               </template>
@@ -1869,25 +1841,25 @@ function toggleAudioPreview() {
 
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-slate-400"> Album </label>
+            <label class="text-secondary mb-1.5 block text-xs font-medium"> آلبوم </label>
 
             <AutoComplete
               v-model="albumModel"
               :suggestions="filteredAlbums"
-              optionLabel="name"
-              placeholder="Search album"
+              option-label="name"
+              placeholder="جستجوی آلبوم"
               dropdown
-              completeOnFocus
+              complete-on-focus
               class="w-full"
-              input-class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
-              panel-class="bg-surface-overlay! border-white/8!"
+              input-class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! min-h-11! w-full! rounded-xl!"
+              panel-class="bg-surface-popover! border-border-strong!"
               @complete="searchAlbums"
               @blur="resolveAlbumInput"
             />
 
-            <div v-if="unresolvedAlbumName" class="mt-1 flex flex-wrap items-center gap-2">
-              <span class="text-xs text-yellow-400">
-                Album not found: {{ unresolvedAlbumName }}
+            <div v-if="unresolvedAlbumName" class="mt-1.5 flex flex-wrap items-center gap-2">
+              <span class="text-warning text-xs">
+                آلبوم یافت نشد: {{ unresolvedAlbumName }}
               </span>
               <Button
                 type="button"
@@ -1895,40 +1867,41 @@ function toggleAudioPreview() {
                 size="small"
                 severity="success"
                 text
-                class="h-6! rounded-md! px-2! text-[11px]! text-emerald-400! hover:text-emerald-300!"
-                label="Create album"
+                label="ایجاد آلبوم"
+                aria-label="ایجاد آلبوم"
+                class="text-accent! hover:bg-accent-subtle! min-h-11! rounded-lg! px-2.5! text-xs!"
                 @click="emit('create-album', unresolvedAlbumName)"
-               aria-label="Create album" />
+              />
             </div>
           </div>
 
           <div>
-            <label class="mb-1.5 flex items-center gap-2 text-xs font-medium text-slate-400">
-              Album artist
+            <label class="text-secondary mb-1.5 flex items-center gap-2 text-xs font-medium">
+              هنرمند آلبوم
               <Loader2
-                aria-hidden="true"
                 v-if="artistSearchLoading"
-                class="animate-spin text-[10px] text-emerald-400"
+                aria-hidden="true"
+                class="text-accent h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
               />
             </label>
 
             <AutoComplete
               v-model="albumArtistModel"
               :suggestions="filteredArtists"
-              optionLabel="name"
-              placeholder="Search album artist"
+              option-label="name"
+              placeholder="جستجوی هنرمند آلبوم"
               dropdown
-              completeOnFocus
+              complete-on-focus
               class="w-full"
-              input-class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
-              panel-class="bg-surface-overlay! border-white/8!"
+              input-class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! min-h-11! w-full! rounded-xl!"
+              panel-class="bg-surface-popover! border-border-strong!"
               @complete="searchArtists"
               @blur="resolveAlbumArtistInput"
             />
 
-            <div v-if="unresolvedAlbumArtistName" class="mt-1 flex flex-wrap items-center gap-2">
-              <span class="text-xs text-yellow-400">
-                Album artist not found: {{ unresolvedAlbumArtistName }}
+            <div v-if="unresolvedAlbumArtistName" class="mt-1.5 flex flex-wrap items-center gap-2">
+              <span class="text-warning text-xs">
+                هنرمند آلبوم یافت نشد: {{ unresolvedAlbumArtistName }}
               </span>
               <Button
                 type="button"
@@ -1936,33 +1909,34 @@ function toggleAudioPreview() {
                 size="small"
                 severity="success"
                 text
-                class="h-6! rounded-md! px-2! text-[11px]! text-emerald-400! hover:text-emerald-300!"
-                label="Create artist"
+                label="ایجاد هنرمند"
+                aria-label="ایجاد هنرمند"
+                class="text-accent! hover:bg-accent-subtle! min-h-11! rounded-lg! px-2.5! text-xs!"
                 @click="emit('create-artist', unresolvedAlbumArtistName)"
-               aria-label="Create artist" />
+              />
             </div>
           </div>
         </div>
 
         <div>
-          <label class="mb-1.5 block text-xs font-medium text-slate-400"> Genres </label>
+          <label class="text-secondary mb-1.5 block text-xs font-medium"> ژانرها </label>
 
           <AutoComplete
             v-model="genreModels"
             :suggestions="filteredGenres"
-            optionLabel="name"
+            option-label="name"
             multiple
             dropdown
-            completeOnFocus
-            placeholder="Search genres"
+            complete-on-focus
+            placeholder="جستجوی ژانرها"
             class="w-full"
-            input-class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
-            panel-class="bg-surface-overlay! border-white/8!"
+            input-class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! min-h-11! w-full! rounded-xl!"
+            panel-class="bg-surface-popover! border-border-strong!"
             @complete="searchGenres"
           >
             <template #option="{ option }">
-              <div class="flex items-center gap-2 text-sm text-white">
-                <Tag aria-hidden="true" class="text-xs text-slate-500" />
+              <div class="text-primary flex items-center gap-2 text-sm">
+                <Tag aria-hidden="true" class="text-tertiary h-3.5 w-3.5" />
                 <span>{{ option.name }}</span>
               </div>
             </template>
@@ -1970,53 +1944,52 @@ function toggleAudioPreview() {
 
           <p
             v-if="detectedGenreNames.length && !genreModels.length"
-            class="mt-1 text-xs text-yellow-400"
+            class="text-warning mt-1.5 text-xs"
           >
-            Detected:
-            {{ detectedGenreNames.join(', ') }}
+            شناسایی‌شده: {{ detectedGenreNames.join('، ') }}
           </p>
         </div>
       </section>
 
       <!-- Numbers -->
-      <section class="grid grid-cols-1 gap-4 md:grid-cols-4">
+      <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
         <div>
-          <label class="mb-1.5 block text-xs font-medium text-slate-400"> Duration seconds </label>
-
+          <label class="text-secondary mb-1.5 block text-xs font-medium"> مدت (ثانیه) </label>
           <InputNumber
             v-model="form.duration_seconds"
+            :min="0"
             class="w-full"
-            input-class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
+            input-class="border-border-subtle! bg-surface-hover! text-primary! min-h-11! w-full! rounded-xl! tabular-nums"
           />
         </div>
 
         <div>
-          <label class="mb-1.5 block text-xs font-medium text-slate-400"> Track number </label>
-
+          <label class="text-secondary mb-1.5 block text-xs font-medium"> شماره قطعه </label>
           <InputNumber
             v-model="form.track_number"
+            :min="0"
             class="w-full"
-            input-class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
+            input-class="border-border-subtle! bg-surface-hover! text-primary! min-h-11! w-full! rounded-xl! tabular-nums"
           />
         </div>
 
         <div>
-          <label class="mb-1.5 block text-xs font-medium text-slate-400"> Disc number </label>
-
+          <label class="text-secondary mb-1.5 block text-xs font-medium"> شماره دیسک </label>
           <InputNumber
             v-model="form.disc_number"
+            :min="0"
             class="w-full"
-            input-class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
+            input-class="border-border-subtle! bg-surface-hover! text-primary! min-h-11! w-full! rounded-xl! tabular-nums"
           />
         </div>
 
         <div>
-          <label class="mb-1.5 block text-xs font-medium text-slate-400"> Year </label>
-
+          <label class="text-secondary mb-1.5 block text-xs font-medium"> سال انتشار </label>
           <InputNumber
             v-model="form.year"
+            :use-grouping="false"
             class="w-full"
-            input-class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
+            input-class="border-border-subtle! bg-surface-hover! text-primary! min-h-11! w-full! rounded-xl! tabular-nums"
           />
         </div>
       </section>
@@ -2025,222 +1998,258 @@ function toggleAudioPreview() {
       <section class="space-y-4">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-slate-400"> ISRC </label>
-
+            <label for="track-isrc" class="text-secondary mb-1.5 block text-xs font-medium">
+              کد ISRC
+            </label>
             <InputText
+              id="track-isrc"
               v-model="form.isrc"
-              placeholder="e.g. USRC17607839"
-              class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
+              dir="ltr"
+              placeholder="مثلاً USRC17607839"
+              class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! min-h-11! w-full! rounded-xl! text-start!"
             />
           </div>
 
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-slate-400"> Language </label>
-
+            <label for="track-lang" class="text-secondary mb-1.5 block text-xs font-medium">
+              زبان آهنگ
+            </label>
             <InputText
+              id="track-lang"
               v-model="form.language"
-              placeholder="en, fa, fr…"
-              class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
+              dir="ltr"
+              placeholder="fa, en, fr…"
+              class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! min-h-11! w-full! rounded-xl! text-start!"
             />
           </div>
         </div>
 
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-slate-400"> Release date </label>
-
+            <label for="track-release-date" class="text-secondary mb-1.5 block text-xs font-medium">
+              تاریخ انتشار
+            </label>
             <InputText
+              id="track-release-date"
               v-model="form.release_date"
+              dir="ltr"
               placeholder="YYYY-MM-DD"
-              class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
+              class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! min-h-11! w-full! rounded-xl! text-start!"
             />
           </div>
 
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-slate-400"> Label </label>
-
+            <label for="track-label" class="text-secondary mb-1.5 block text-xs font-medium">
+              ناشر / لیبل
+            </label>
             <InputText
+              id="track-label"
               v-model="form.label"
-              placeholder="Record label"
-              class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
+              dir="auto"
+              placeholder="نام شرکت ناشر"
+              class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! min-h-11! w-full! rounded-xl!"
             />
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <Checkbox v-model="form.explicit" binary inputId="explicit" />
-
-          <label for="explicit" class="text-sm text-slate-300"> Explicit content </label>
+        <div class="flex min-h-11 items-center gap-2.5">
+          <Checkbox v-model="form.explicit" binary input-id="track-explicit-checkbox" />
+          <label for="track-explicit-checkbox" class="text-secondary cursor-pointer text-sm">
+            دارای محتوای صریح (Explicit)
+          </label>
         </div>
       </section>
 
       <!-- Composer -->
       <section>
-        <label class="mb-1.5 block text-xs font-medium text-slate-400"> Composer </label>
-
+        <label for="track-composer" class="text-secondary mb-1.5 block text-xs font-medium">
+          آهنگ‌ساز
+        </label>
         <InputText
+          id="track-composer"
           v-model="form.composer"
-          placeholder="Composer names"
-          class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
+          dir="auto"
+          placeholder="نام آهنگ‌ساز یا آهنگ‌سازان"
+          class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! min-h-11! w-full! rounded-xl!"
         />
       </section>
 
       <!-- Credits -->
-      <section class="space-y-3 rounded-2xl border border-white/8 bg-white/3 p-4">
-        <div class="flex items-center justify-between">
+      <section class="glass-panel border-border-subtle space-y-3 rounded-2xl border p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-semibold text-white">Credits</h3>
-            <p class="text-xs text-slate-400">
-              Add producer, composer, lyricist, remixer, and other contributors.
+            <h3 class="text-primary text-sm font-semibold">عوامل اثر</h3>
+            <p class="text-tertiary text-xs">
+              تهیه‌کننده، آهنگ‌ساز، ترانه‌سرا، ریمیکس‌کننده و سایر همکاران را اضافه کنید.
             </p>
           </div>
 
           <Button
             type="button"
             icon="pi pi-plus"
-            label="Add credit"
+            label="افزودن عامل"
+            aria-label="افزودن عامل"
             size="small"
             outlined
-            class="rounded-lg!"
+            class="border-border-subtle! bg-surface-hover! text-primary! hover:bg-surface-active! min-h-11! rounded-xl!"
             @click="addCreditRow"
-           aria-label="Add credit" />
+          />
         </div>
 
         <div
           v-for="(row, index) in creditRows"
           :key="index"
-          class="grid grid-cols-1 gap-3 rounded-xl border border-white/6 bg-black/20 p-3 md:grid-cols-[1fr_220px_44px]"
+          class="border-border-subtle bg-surface-2 grid grid-cols-1 gap-3 rounded-xl border p-3 md:grid-cols-[1fr_220px_44px]"
         >
           <AutoComplete
             v-model="row.artist"
             :suggestions="filteredArtists"
-            optionLabel="name"
-            placeholder="Artist"
+            option-label="name"
+            placeholder="نام هنرمند"
             dropdown
-            completeOnFocus
+            complete-on-focus
             class="w-full"
-            input-class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
-            panel-class="bg-surface-overlay! border-white/8!"
+            input-class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! min-h-11! w-full! rounded-xl!"
+            panel-class="bg-surface-popover! border-border-strong!"
             @complete="searchArtists"
           />
 
           <Select
             v-model="row.role"
             :options="creditRoleOptions"
-            optionLabel="label"
-            optionValue="value"
+            option-label="label"
+            option-value="value"
             editable
-            placeholder="Role"
-            class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
-            panel-class="bg-surface-overlay! border-white/8!"
+            placeholder="نقش"
+            class="border-border-subtle! bg-surface-hover! text-primary! min-h-11! w-full! rounded-xl!"
+            panel-class="bg-surface-popover! border-border-strong!"
           />
 
           <Button
             type="button"
             icon="pi pi-trash"
             text
-            class="text-slate-500! hover:text-red-400!"
+            aria-label="حذف عامل"
+            class="text-tertiary! hover:bg-danger-subtle! hover:text-danger! min-h-11! min-w-11! rounded-xl!"
             @click="removeCreditRow(index)"
           />
         </div>
 
-        <p v-if="!creditRows.length" class="text-xs text-slate-500">No extra credits added.</p>
+        <p v-if="!creditRows.length" class="text-tertiary text-xs">
+          هنوز عامل دیگری اضافه نشده است.
+        </p>
       </section>
 
       <!-- Lyrics -->
       <section class="space-y-4">
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-slate-400"> Lyrics language </label>
-
+            <label for="track-lyrics-lang" class="text-secondary mb-1.5 block text-xs font-medium">
+              زبان متن آهنگ
+            </label>
             <InputText
+              id="track-lyrics-lang"
               v-model="form.lyrics_language"
-              placeholder="en"
-              class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
+              dir="ltr"
+              placeholder="fa"
+              class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! min-h-11! w-full! rounded-xl! text-start!"
             />
           </div>
 
           <div>
-            <label class="mb-1.5 block text-xs font-medium text-slate-400"> Lyrics type </label>
-
+            <label class="text-secondary mb-1.5 block text-xs font-medium"> نوع متن آهنگ </label>
             <Select
               v-model="form.lyrics_type"
-              :options="[
-                { label: 'Plain', value: 'plain' },
-                { label: 'Synced', value: 'synced' },
-              ]"
-              optionLabel="label"
-              optionValue="value"
-              class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
-              panel-class="bg-surface-overlay! border-white/8!"
+              :options="lyricsTypeOptions"
+              option-label="label"
+              option-value="value"
+              class="border-border-subtle! bg-surface-hover! text-primary! min-h-11! w-full! rounded-xl!"
+              panel-class="bg-surface-popover! border-border-strong!"
             />
           </div>
         </div>
 
         <div>
-          <div class="mb-1.5 flex items-center justify-between">
-            <label class="block text-xs font-medium text-slate-400"> Lyrics </label>
+          <div class="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <label for="track-lyrics-input" class="text-secondary block text-xs font-medium">
+              متن آهنگ
+            </label>
 
-            <div class="flex items-center gap-1">
+            <div class="flex flex-wrap items-center gap-1.5">
               <Button
                 type="button"
                 icon="pi pi-sync"
-                label="Sync with AI"
+                label="همگام‌سازی هوشمند"
+                aria-label="همگام‌سازی متن با هوش مصنوعی"
                 size="small"
                 text
                 :loading="aiSyncing"
                 :disabled="!form.lyrics?.trim() || aiSyncing || !props.track?.id"
-                class="text-indigo-400! hover:text-indigo-300!"
+                class="text-info! hover:bg-info-subtle! min-h-11! rounded-xl! px-3!"
                 @click="syncLyricsWithAI"
-               aria-label="Sync with AI" />
+              />
 
               <Button
                 type="button"
                 icon="pi pi-pencil"
-                label="Review with AI"
+                label="بازبینی هوشمند"
+                aria-label="بازبینی متن با هوش مصنوعی"
                 size="small"
                 text
                 :loading="aiReviewing"
                 :disabled="!form.lyrics?.trim() || aiReviewing || !props.track?.id"
-                class="text-amber-400! hover:text-amber-300!"
+                class="text-warning! hover:bg-warning-subtle! min-h-11! rounded-xl! px-3!"
                 @click="reviewLyricsWithAI"
-               aria-label="Review with AI" />
+              />
 
               <Button
                 type="button"
                 icon="pi pi-cloud-download"
-                :label="aiGenerating ? 'AI Generating...' : 'Fetch LRC'"
+                :label="aiGenerating ? 'در حال تولید با هوش مصنوعی…' : 'دریافت LRC'"
+                :aria-label="aiGenerating ? 'در حال تولید متن با هوش مصنوعی' : 'دریافت متن همگام‌شده LRC'"
                 size="small"
                 text
                 :loading="metadataLoading || aiGenerating"
-                class="text-teal-400! hover:text-teal-300!"
+                class="text-accent! hover:bg-accent-subtle! min-h-11! rounded-xl! px-3!"
                 @click="fetchLRCLyrics"
-               :aria-label="aiGenerating ? 'AI Generating...' : 'Fetch LRC'" />
+              />
             </div>
           </div>
 
           <Textarea
+            id="track-lyrics-input"
             v-model="form.lyrics"
+            dir="auto"
             rows="6"
-            autoResize
-            placeholder="Track lyrics…"
-            class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
+            auto-resize
+            placeholder="متن آهنگ…"
+            class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! focus:border-accent! w-full! rounded-xl!"
           />
         </div>
       </section>
 
       <!-- Actions -->
-      <footer class="flex items-center justify-end gap-3 border-t border-white/8 pt-4">
-        <Button type="button" label="Cancel" text class="text-slate-300!" @click="closeDialog" />
+      <footer
+        class="border-border-subtle flex flex-wrap items-center justify-end gap-2.5 border-t pt-4"
+      >
+        <Button
+          type="button"
+          label="انصراف"
+          text
+          :disabled="isBusy"
+          class="text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4!"
+          @click="closeDialog"
+        />
 
         <Button
           type="submit"
           icon="pi pi-check"
-          :label="isEditMode ? 'Save changes' : 'Create track'"
-          :loading="props.loading"
-          :disabled="!canSubmit || props.loading"
-          class="rounded-xl!"
-         :aria-label="isEditMode ? 'Save changes' : 'Create track'" />
+          :label="isEditMode ? 'ذخیره تغییرات' : 'ایجاد آهنگ'"
+          :aria-label="isEditMode ? 'ذخیره تغییرات آهنگ' : 'ایجاد آهنگ'"
+          :loading="isBusy"
+          :disabled="!canSubmit || isBusy"
+          class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-5! disabled:opacity-50!"
+        />
       </footer>
     </form>
   </Dialog>

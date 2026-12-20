@@ -1,41 +1,45 @@
 <template>
-  <div>
+  <div dir="rtl">
     <!-- Toolbar -->
     <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex items-center gap-3">
-        <span class="text-sm text-slate-500 tabular-nums">
-          {{ filteredArtists.length }} artist{{ filteredArtists.length !== 1 ? 's' : '' }}
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-tertiary text-sm tabular-nums">
+          {{ toPersianDigits(filteredArtists.length) }} هنرمند
         </span>
-        <div class="h-4 w-px bg-white/10" />
-        <IconField class="w-56!">
-          <InputIcon><Search aria-hidden="true" class="text-xs text-slate-500" /></InputIcon>
+        <div class="bg-border-default hidden h-4 w-px sm:block" />
+        <div class="relative w-full sm:w-64">
+          <Search
+            aria-hidden="true"
+            class="text-tertiary pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2"
+          />
           <InputText
             v-model="searchQuery"
-            placeholder="Search artists…"
-            class="h-9! w-full! rounded-lg! border-white/8! bg-white/3! text-sm! text-white! placeholder:text-slate-600!"
+            placeholder="جستجوی هنرمندان…"
+            aria-label="جستجوی هنرمندان"
+            class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! focus:border-accent! min-h-11! w-full! rounded-xl! ps-10! text-sm!"
           />
-        </IconField>
+        </div>
       </div>
 
       <Button
-        label="Add artist"
+        label="افزودن هنرمند"
         icon="pi pi-plus"
         size="small"
-        class="rounded-xl! bg-emerald-500! px-4! text-black! hover:bg-emerald-400!"
+        aria-label="افزودن هنرمند"
+        class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! shrink-0! rounded-xl! px-4!"
         @click="openCreate"
-        aria-label="Add artist"
       />
     </div>
 
     <!-- Content -->
-    <div class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
+    <div class="glass-panel border-border-subtle overflow-hidden rounded-2xl border">
       <!-- Loading State -->
-      <div v-if="loading" class="divide-y divide-white/4">
+      <div v-if="loading" class="divide-border-subtle divide-y">
         <div v-for="i in 5" :key="i" class="flex items-center gap-4 px-5 py-4">
-          <div class="h-10 w-10 animate-pulse rounded-full bg-white/6" />
+          <div class="bg-surface-active h-11 w-11 shrink-0 animate-pulse rounded-full motion-reduce:animate-none" />
           <div class="flex-1 space-y-2">
-            <div class="h-4 w-32 animate-pulse rounded bg-white/6" />
-            <div class="h-3 w-48 animate-pulse rounded bg-white/4" />
+            <div class="bg-surface-active h-4 w-32 animate-pulse rounded motion-reduce:animate-none" />
+            <div class="bg-surface-hover h-3 w-48 animate-pulse rounded motion-reduce:animate-none" />
           </div>
         </div>
       </div>
@@ -44,17 +48,17 @@
       <AdminEmptyState
         v-else-if="filteredArtists.length === 0 && !searchQuery"
         icon="pi pi-users"
-        title="No artists yet"
-        description="Add your first artist to the catalog to get started."
+        title="هنوز هنرمندی ثبت نشده است"
+        description="برای شروع، نخستین هنرمند را به کاتالوگ اضافه کنید."
       >
         <template #action>
           <Button
-            label="Add artist"
+            label="افزودن هنرمند"
             icon="pi pi-plus"
             size="small"
-            class="rounded-xl! bg-emerald-500! px-4! text-black! hover:bg-emerald-400!"
+            aria-label="افزودن هنرمند"
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
             @click="openCreate"
-            aria-label="Add artist"
           />
         </template>
       </AdminEmptyState>
@@ -63,67 +67,72 @@
       <AdminEmptyState
         v-else-if="filteredArtists.length === 0 && searchQuery"
         icon="pi pi-search"
-        title="No results found"
-        :description="`No artists matching &quot;${searchQuery}&quot;`"
+        title="نتیجه‌ای یافت نشد"
+        :description="`هیچ هنرمندی مطابق با «${searchQuery}» پیدا نشد.`"
       />
 
       <!-- Artist List -->
-      <div v-else class="divide-y divide-white/4">
+      <div v-else class="divide-border-subtle divide-y">
         <div
           v-for="artist in filteredArtists"
           :key="artist.id"
-          class="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-white/2"
+          class="group hover:bg-surface-hover/60 flex flex-col gap-3 px-4 py-4 transition-colors sm:flex-row sm:items-center sm:px-5 motion-reduce:transition-none"
         >
-          <!-- Avatar -->
-          <div class="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-white/6">
-            <img
-              v-if="artist.image_url"
-              :src="artist.image_url"
-              :alt="artist.name"
-              class="h-full w-full object-cover"
-              @error="($event.target as HTMLImageElement).style.display = 'none'"
-            />
+          <div class="flex min-w-0 flex-1 items-center gap-3.5">
+            <!-- Avatar -->
             <div
-              v-else
-              class="flex h-full w-full items-center justify-center text-sm font-semibold text-slate-500"
+              class="bg-surface-2 border-border-subtle relative h-11 w-11 shrink-0 overflow-hidden rounded-full border"
             >
-              {{ artist.name.charAt(0).toUpperCase() }}
-            </div>
-          </div>
-
-          <!-- Info -->
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2">
-              <p class="truncate text-sm font-medium text-white">{{ artist.name }}</p>
-              <BadgeCheck
-                aria-hidden="true"
-                v-if="artist.is_verified"
-                class="text-xs text-emerald-400"
-                v-tooltip.top="'Verified'"
+              <img
+                v-if="artist.image_url"
+                :src="artist.image_url"
+                :alt="artist.name"
+                loading="lazy"
+                class="h-full w-full object-cover"
+                @error="($event.target as HTMLImageElement).style.display = 'none'"
               />
+              <div
+                v-else
+                class="text-tertiary flex h-full w-full items-center justify-center text-sm font-semibold"
+              >
+                {{ artist.name.charAt(0).toUpperCase() }}
+              </div>
             </div>
-            <p class="mt-0.5 truncate text-xs text-slate-500">
-              <template v-if="artist.bio">{{ artist.bio }}</template>
-              <template v-else>No biography</template>
-              <template v-if="artist.monthly_listeners">
-                <span class="mx-1.5 text-slate-700">·</span>
-                {{ formatListeners(artist.monthly_listeners) }} listeners
-              </template>
-            </p>
+
+            <!-- Info -->
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <p class="text-primary truncate text-sm font-medium">{{ artist.name }}</p>
+                <BadgeCheck
+                  v-if="artist.is_verified"
+                  aria-hidden="true"
+                  class="text-accent h-4 w-4 shrink-0"
+                  v-tooltip.top="'تأییدشده'"
+                />
+              </div>
+              <p class="text-tertiary mt-0.5 truncate text-xs">
+                <template v-if="artist.bio">{{ artist.bio }}</template>
+                <template v-else>بدون زندگی‌نامه</template>
+                <template v-if="artist.monthly_listeners">
+                  <span class="mx-1.5">·</span>
+                  <span class="tabular-nums">{{ formatListeners(artist.monthly_listeners) }} شنونده ماهانه</span>
+                </template>
+              </p>
+            </div>
           </div>
 
-          <!-- Actions -->
+          <!-- Actions (always visible on mobile/tablet, hover/focus on desktop) -->
           <div
-            class="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100"
+            class="flex shrink-0 items-center justify-end gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100 motion-reduce:transition-none"
           >
             <Button
               icon="pi pi-eye"
               text
               rounded
               size="small"
-              class="h-8! w-8! text-slate-400! hover:text-white!"
-              v-tooltip.top="'View'"
-              aria-label="View"
+              aria-label="مشاهده هنرمند"
+              v-tooltip.top="'مشاهده'"
+              class="text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! min-w-11!"
               @click="router.push({ name: 'admin.artist.detail', params: { id: artist.id } })"
             />
             <Button
@@ -132,9 +141,9 @@
               rounded
               size="small"
               :loading="enrichingId === artist.id"
-              class="h-8! w-8! text-slate-400! hover:text-amber-400!"
-              v-tooltip.top="'Enrich'"
-              aria-label="Enrich"
+              aria-label="تکمیل اطلاعات هنرمند"
+              v-tooltip.top="'تکمیل اطلاعات'"
+              class="text-secondary! hover:bg-warning-subtle! hover:text-warning! min-h-11! min-w-11!"
               @click="handleEnrich(artist)"
             />
             <Button
@@ -142,9 +151,9 @@
               text
               rounded
               size="small"
-              class="h-8! w-8! text-slate-400! hover:text-emerald-400!"
-              v-tooltip.top="'Edit'"
-              aria-label="Edit"
+              aria-label="ویرایش هنرمند"
+              v-tooltip.top="'ویرایش'"
+              class="text-secondary! hover:bg-surface-hover! hover:text-accent! min-h-11! min-w-11!"
               @click="openEdit(artist)"
             />
             <Button
@@ -152,9 +161,9 @@
               text
               rounded
               size="small"
-              class="h-8! w-8! text-slate-400! hover:text-red-400!"
-              v-tooltip.top="'Delete'"
-              aria-label="Delete"
+              aria-label="حذف هنرمند"
+              v-tooltip.top="'حذف'"
+              class="text-secondary! hover:bg-danger-subtle! hover:text-danger! min-h-11! min-w-11!"
               @click="openDeleteConfirm(artist)"
             />
           </div>
@@ -173,7 +182,7 @@
     <!-- Delete Confirm -->
     <AdminDeleteConfirm
       v-model="showDelete"
-      title="Delete artist"
+      title="حذف هنرمند"
       :item-name="deleteTarget?.name"
       :deleting="deleting"
       @confirm="handleDelete"
@@ -183,6 +192,8 @@
 
 <script setup lang="ts">
 import { BadgeCheck, Search } from 'lucide-vue-next'
+import Button from 'primevue/button'
+import InputText from 'primevue/inputtext'
 import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -191,6 +202,7 @@ import type { Artist } from '@/services/api/catalog/artists'
 
 import { type ArtistFormPayload, useAdminArtists } from '@/composables/admin/useAdminArtists'
 import { useArtistsApi } from '@/services/api/catalog/artists'
+import { toPersianDigits } from '@/utils/persian'
 
 import AdminDeleteConfirm from './AdminDeleteConfirm.vue'
 import AdminEmptyState from './AdminEmptyState.vue'
@@ -228,20 +240,24 @@ const filteredArtists = computed(() => {
 onMounted(fetchArtists)
 
 function formatListeners(count: number): string {
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`
-  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`
-  return String(count)
+  if (count >= 1_000_000) {
+    return `${toPersianDigits((count / 1_000_000).toFixed(1).replace(/\.0$/, ''))} میلیون`
+  }
+  if (count >= 1_000) {
+    return `${toPersianDigits((count / 1_000).toFixed(1).replace(/\.0$/, ''))} هزار`
+  }
+  return toPersianDigits(count)
 }
 
 async function handleDelete() {
   if (!deleteTarget.value) return
   try {
     await deleteArtist(deleteTarget.value.id)
-    toast.add({ life: 2500, severity: 'success', summary: 'Artist deleted' })
+    toast.add({ life: 2500, severity: 'success', summary: 'هنرمند حذف شد' })
     showDelete.value = false
     deleteTarget.value = null
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Delete failed' })
+    toast.add({ life: 3000, severity: 'error', summary: 'حذف هنرمند ناموفق بود' })
   }
 }
 
@@ -250,18 +266,18 @@ async function handleEnrich(artist: Artist) {
   try {
     await artistsApi.adminEnrichArtist(artist.id)
     toast.add({
-      detail: 'Data fetched and updated from external sources',
+      detail: 'اطلاعات هنرمند از منابع خارجی دریافت و به‌روزرسانی شد.',
       life: 3000,
       severity: 'success',
-      summary: 'Artist enriched',
+      summary: 'اطلاعات هنرمند تکمیل شد',
     })
     await fetchArtists()
   } catch {
     toast.add({
-      detail: 'Could not enrich artist. Check external service connectivity.',
+      detail: 'تکمیل اطلاعات هنرمند ممکن نشد. اتصال به سرویس خارجی را بررسی کنید.',
       life: 4000,
       severity: 'error',
-      summary: 'Enrich failed',
+      summary: 'تکمیل اطلاعات ناموفق بود',
     })
   } finally {
     enrichingId.value = null
@@ -272,14 +288,14 @@ async function handleSubmit(payload: ArtistFormPayload) {
   try {
     if (selectedArtist.value) {
       await updateArtist(selectedArtist.value.id, payload)
-      toast.add({ life: 2500, severity: 'success', summary: 'Artist updated' })
+      toast.add({ life: 2500, severity: 'success', summary: 'هنرمند به‌روزرسانی شد' })
     } else {
       await createArtist(payload)
-      toast.add({ life: 2500, severity: 'success', summary: 'Artist created' })
+      toast.add({ life: 2500, severity: 'success', summary: 'هنرمند ایجاد شد' })
     }
     showForm.value = false
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Operation failed' })
+    toast.add({ life: 3000, severity: 'error', summary: 'عملیات ناموفق بود' })
   }
 }
 
@@ -298,14 +314,3 @@ function openEdit(artist: Artist) {
   showForm.value = true
 }
 </script>
-
-<style scoped>
-@media (prefers-reduced-motion: reduce) {
-  .animate-pulse {
-    animation: none !important;
-  }
-  .animate-spin {
-    animation: none !important;
-  }
-}
-</style>

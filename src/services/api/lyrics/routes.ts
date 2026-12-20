@@ -1,6 +1,6 @@
 import type { UseRequestConfig } from '@/plugins/client/types'
 
-import { useRequest } from '@/composables/useRequest'
+import { client, useRequest } from '@/composables/useRequest'
 
 import { LyricsApiRoutes } from './enums'
 import {
@@ -103,22 +103,16 @@ export const useLyricsApi = () => {
    * - `ai` — AI generation enqueued (poll track lyrics after ~30s)
    * - `none` — neither source had results
    */
-  const fetchOrGenerateLyrics = async (trackId: number | string, config?: UseRequestConfig) => {
-    return useRequest<{
+  const fetchOrGenerateLyrics = async (trackId: number | string) => {
+    const response = await client.post<{
       data?: Lyrics
       job_id?: string
       message?: string
       source: 'ai' | 'lrclib' | 'none' | 'openrouter'
       success: boolean
       track_id?: string
-    }>(
-      LyricsApiRoutes.ADMIN_FETCH_OR_GENERATE.replace(':trackId', String(trackId)),
-      { method: 'POST' },
-      {
-        silent: false,
-        ...config,
-      },
-    )
+    }>(LyricsApiRoutes.ADMIN_FETCH_OR_GENERATE.replace(':trackId', String(trackId)))
+    return response.data
   }
 
   /**
@@ -169,44 +163,32 @@ export const useLyricsApi = () => {
    * Syncs plain text lyrics to LRC format using OpenRouter AI.
    * Sends plain text, receives synced LRC lyrics.
    */
-  const syncWithAI = async (
-    payload: {
-      artist_name?: string
-      plain_text: string
-      track_id: string
-      track_title?: string
-    },
-    config?: UseRequestConfig,
-  ) => {
-    return useRequest<{
+  const syncWithAI = async (payload: {
+    artist_name?: string
+    plain_text: string
+    track_id: string
+    track_title?: string
+  }) => {
+    const response = await client.post<{
       data?: Lyrics
       message?: string
       source: 'none' | 'openrouter'
       success: boolean
-    }>(
-      LyricsApiRoutes.ADMIN_SYNC_AI,
-      { data: payload, method: 'POST', timeout: 180000 }, // 3min for slow AI models
-      {
-        silent: false,
-        ...config,
-      },
-    )
+    }>(LyricsApiRoutes.ADMIN_SYNC_AI, payload, { timeout: 180000 }) // 3min for slow AI models
+    return response.data
   }
 
   /**
    * Reviews and fixes existing LRC lyrics using OpenRouter AI.
    * Sends existing LRC, receives fixed LRC content.
    */
-  const reviewWithAI = async (
-    payload: {
-      artist_name?: string
-      existing_lrc: string
-      track_id: string
-      track_title?: string
-    },
-    config?: UseRequestConfig,
-  ) => {
-    return useRequest<{
+  const reviewWithAI = async (payload: {
+    artist_name?: string
+    existing_lrc: string
+    track_id: string
+    track_title?: string
+  }) => {
+    const response = await client.post<{
       data?: {
         content: string
         type: string
@@ -215,14 +197,8 @@ export const useLyricsApi = () => {
       message?: string
       source: 'none' | 'openrouter'
       success: boolean
-    }>(
-      LyricsApiRoutes.ADMIN_REVIEW_AI,
-      { data: payload, method: 'POST', timeout: 180000 }, // 3min for slow AI models
-      {
-        silent: false,
-        ...config,
-      },
-    )
+    }>(LyricsApiRoutes.ADMIN_REVIEW_AI, payload, { timeout: 180000 }) // 3min for slow AI models
+    return response.data
   }
 
   return {

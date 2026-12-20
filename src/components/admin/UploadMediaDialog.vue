@@ -1,45 +1,83 @@
 <template>
-  <Dialog v-model:visible="visibleInternal" modal :header="dialogTitle" :style="{ width: '520px' }">
-    <div class="space-y-4 py-2">
-      <p class="text-sm text-slate-400">
+  <Dialog
+    v-model:visible="visibleInternal"
+    modal
+    :closable="!uploading"
+    :draggable="false"
+    :header="dialogTitle"
+    :style="{ width: 'min(520px, calc(100vw - 2rem))' }"
+    :pt="{
+      root: {
+        dir: 'rtl',
+        class:
+          'glass-elevated! rounded-2xl! border! border-border-strong! bg-surface-dialog/95! shadow-2xl! backdrop-blur-2xl!',
+      },
+      header: { class: 'bg-transparent! border-0! px-5! pt-5! pb-3! text-primary!' },
+      content: { class: 'bg-transparent! px-5! pt-0! pb-5!' },
+      mask: { class: 'bg-bg-overlay/75! backdrop-blur-md!' },
+    }"
+  >
+    <div dir="rtl" class="space-y-4">
+      <p class="text-secondary text-sm leading-relaxed">
         {{ description }}
       </p>
 
       <FileUpload
         :name="fieldName"
         :choose-label="chooseLabel"
+        upload-label="آپلود"
+        cancel-label="لغو"
         :auto="false"
         :custom-upload="true"
         :disabled="uploading"
         :accept="accept"
         :max-file-size="maxFileSize"
         drag-drop
-        @uploader="onCustomUpload"
         class="w-full"
+        @uploader="onCustomUpload"
       />
 
-      <ProgressBar v-if="uploading || progress > 0" :value="progress" />
-
-      <div v-if="uploadedUrl" class="rounded-xl bg-white/5 px-3 py-2 text-xs text-slate-300">
-        Uploaded URL:
-        <span class="font-mono break-all text-emerald-300">{{ uploadedUrl }}</span>
+      <div v-if="uploading || progress > 0" class="space-y-1.5">
+        <ProgressBar :value="progress" />
+        <p class="text-tertiary text-end text-xs tabular-nums">
+          {{ toPersianDigits(progress) }}٪
+        </p>
       </div>
 
-      <div class="flex justify-end gap-2 pt-4">
-        <Button label="Close" severity="secondary" text :disabled="uploading" @click="close" />
+      <div
+        v-if="uploadedUrl"
+        class="border-border-subtle bg-surface-hover text-secondary rounded-xl border px-3 py-2 text-xs"
+      >
+        <span class="me-1">نشانی آپلودشده:</span>
+        <span class="text-accent font-mono break-all" dir="ltr">{{ uploadedUrl }}</span>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <Button
+          label="بستن"
+          severity="secondary"
+          text
+          :disabled="uploading"
+          class="text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4!"
+          @click="close"
+        />
       </div>
     </div>
   </Dialog>
 </template>
 
 <script setup lang="ts">
+import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
 import FileUpload, { type FileUploadUploaderEvent } from 'primevue/fileupload'
+import ProgressBar from 'primevue/progressbar'
 import { useToast } from 'primevue/usetoast'
 import { computed, ref, watch } from 'vue'
 
 import type { UploadFieldName } from '@/services/api/media/routes'
 
 import { type UploadResponse, useMediaApi } from '@/services/api/media'
+import { toPersianDigits } from '@/utils/persian'
 
 type UploadKind = 'album-cover' | 'artist-image' | 'track-audio' | 'track-cover'
 
@@ -90,40 +128,35 @@ const accept = computed(() => {
 
 const maxFileSize = computed(() => (props.kind === 'track-audio' ? 30 : 5) * 1024 * 1024)
 
-const chooseLabel = computed(() => {
-  switch (props.kind) {
-    case 'track-audio':
-      return 'Choose audio'
-    default:
-      return 'Choose image'
-  }
-})
+const chooseLabel = computed(() =>
+  props.kind === 'track-audio' ? 'انتخاب فایل صوتی' : 'انتخاب تصویر',
+)
 
 const dialogTitle = computed(() => {
   switch (props.kind) {
     case 'album-cover':
-      return 'Upload album cover'
+      return 'آپلود کاور آلبوم'
     case 'artist-image':
-      return 'Upload artist image'
+      return 'آپلود تصویر هنرمند'
     case 'track-audio':
-      return 'Upload track audio'
+      return 'آپلود فایل صوتی آهنگ'
     case 'track-cover':
-      return 'Upload track cover'
+      return 'آپلود کاور آهنگ'
     default:
-      return 'Upload media'
+      return 'آپلود رسانه'
   }
 })
 
 const description = computed(() => {
   switch (props.kind) {
     case 'album-cover':
-      return 'Upload a cover image for the album.'
+      return 'یک تصویر کاور با حداکثر حجم ۵ مگابایت برای آلبوم آپلود کنید.'
     case 'artist-image':
-      return 'Upload an image for the artist.'
+      return 'یک تصویر با حداکثر حجم ۵ مگابایت برای هنرمند آپلود کنید.'
     case 'track-audio':
-      return 'Upload an audio file for the track.'
+      return 'یک فایل صوتی با حداکثر حجم ۳۰ مگابایت برای آهنگ آپلود کنید.'
     case 'track-cover':
-      return 'Upload a cover image for the track.'
+      return 'یک تصویر کاور با حداکثر حجم ۵ مگابایت برای آهنگ آپلود کنید.'
     default:
       return ''
   }
@@ -167,7 +200,7 @@ async function onCustomUpload(event: FileUploadUploaderEvent) {
 
     const url = response?.url
     if (!url) {
-      throw new Error('No URL returned from upload')
+      throw new Error('نشانی فایل از سرور دریافت نشد.')
     }
 
     uploadedUrl.value = url
@@ -177,14 +210,14 @@ async function onCustomUpload(event: FileUploadUploaderEvent) {
       detail: file.name,
       life: 2500,
       severity: 'success',
-      summary: response.duplicate ? 'Already uploaded' : 'Upload complete',
+      summary: response.duplicate ? 'فایل از قبل وجود داشت' : 'آپلود با موفقیت انجام شد',
     })
   } catch {
     toast.add({
-      detail: 'Could not upload file',
+      detail: 'آپلود فایل با خطا مواجه شد.',
       life: 3000,
       severity: 'error',
-      summary: 'Upload failed',
+      summary: 'آپلود ناموفق بود',
     })
   } finally {
     uploading.value = false

@@ -2,76 +2,98 @@
   <Dialog
     v-model:visible="visible"
     modal
-    :closable="saving!"
+    :closable="!saving && !enriching"
     :draggable="false"
-    :style="{ width: '520px' }"
+    :style="{ width: 'min(520px, calc(100vw - 2rem))' }"
     :pt="{
-      root: { class: 'border-white/6! bg-surface-raised! rounded-2xl! shadow-2xl!' },
-      header: { class: 'bg-transparent! border-0! pb-2!' },
-      content: { class: 'bg-transparent! px-6! pt-0! pb-2!' },
-      footer: { class: 'bg-transparent! border-0!' },
-      mask: { class: 'surface-card!' },
+      root: {
+        dir: 'rtl',
+        class:
+          'glass-elevated! rounded-2xl! border! border-border-strong! bg-surface-dialog/95! shadow-2xl! backdrop-blur-2xl!',
+      },
+      header: { class: 'bg-transparent! border-0! px-5! pt-5! pb-3!' },
+      content: { class: 'bg-transparent! px-5! pt-0! pb-3!' },
+      footer: { class: 'bg-transparent! border-0! px-5! pt-2! pb-5!' },
+      mask: { class: 'bg-bg-overlay/75! backdrop-blur-md!' },
     }"
   >
     <template #header>
-      <div class="flex items-center gap-3">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10">
-          <User aria-hidden="true" class="text-emerald-400" />
+      <div class="flex items-center gap-3" dir="rtl">
+        <div
+          class="bg-accent-subtle flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+        >
+          <User aria-hidden="true" class="text-accent h-4.5 w-4.5" />
         </div>
-        <div>
-          <h3 class="text-base font-semibold text-white">
-            {{ isEditing ? 'Edit artist' : 'New artist' }}
+        <div class="min-w-0">
+          <h3 class="text-primary text-base font-semibold">
+            {{ isEditing ? 'ویرایش هنرمند' : 'هنرمند جدید' }}
           </h3>
-          <p class="text-xs text-slate-500">
-            {{ isEditing ? 'Update artist information' : 'Add a new artist to the catalog' }}
+          <p class="text-tertiary text-xs">
+            {{ isEditing ? 'به‌روزرسانی اطلاعات هنرمند' : 'افزودن یک هنرمند جدید به کاتالوگ' }}
           </p>
         </div>
       </div>
     </template>
 
-    <form @submit.prevent="handleSubmit" class="mt-4 space-y-5">
+    <form class="mt-2 space-y-5" dir="rtl" @submit.prevent="handleSubmit">
       <!-- Name -->
       <div>
-        <label class="mb-1.5 block text-xs font-medium text-slate-400">
-          Name <span class="text-red-400">*</span>
+        <label for="artist-name-input" class="text-secondary mb-1.5 block text-xs font-medium">
+          نام هنرمند <span class="text-danger">*</span>
         </label>
         <InputText
+          id="artist-name-input"
           v-model="form.name"
-          placeholder="Artist name"
-          class="w-full rounded-xl! border-white/8! bg-white/3! text-white! placeholder:text-slate-600! focus:border-emerald-500/40! focus:ring-1! focus:ring-emerald-500/20!"
-          :invalid="!errors.name!"
+          dir="auto"
+          placeholder="نام هنرمند"
+          class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! focus:border-accent! min-h-11! w-full! rounded-xl!"
+          :invalid="Boolean(errors.name)"
           autofocus
+          @input="delete errors.name"
         />
-        <small v-if="errors.name" class="mt-1 block text-xs text-red-400">{{ errors.name }}</small>
+        <small v-if="errors.name" class="text-danger mt-1 block text-xs">
+          {{ errors.name }}
+        </small>
       </div>
 
       <!-- Bio -->
       <div>
-        <label class="mb-1.5 block text-xs font-medium text-slate-400">Bio</label>
+        <label for="artist-bio-input" class="text-secondary mb-1.5 block text-xs font-medium">
+          زندگی‌نامه
+        </label>
         <Textarea
+          id="artist-bio-input"
           v-model="form.bio"
-          placeholder="Short biography…"
+          dir="auto"
+          placeholder="توضیح کوتاه درباره هنرمند…"
           rows="3"
           auto-resize
-          class="w-full rounded-xl! border-white/8! bg-white/3! text-white! placeholder:text-slate-600! focus:border-emerald-500/40! focus:ring-1! focus:ring-emerald-500/20!"
+          class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! focus:border-accent! min-h-24! w-full! rounded-xl!"
         />
       </div>
 
       <!-- Image URL -->
       <div>
-        <label class="mb-1.5 block text-xs font-medium text-slate-400">Image URL</label>
+        <label for="artist-image-url" class="text-secondary mb-1.5 block text-xs font-medium">
+          نشانی تصویر
+        </label>
         <div class="flex gap-2">
           <InputText
+            id="artist-image-url"
             v-model="form.image_url"
+            dir="ltr"
             placeholder="https://example.com/artist.jpg"
-            class="flex-1 rounded-xl! border-white/8! bg-white/3! text-white! placeholder:text-slate-600! focus:border-emerald-500/40! focus:ring-1! focus:ring-emerald-500/20!"
+            class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! focus:border-accent! min-h-11! flex-1! rounded-xl! text-start!"
           />
           <Button
+            type="button"
             icon="pi pi-upload"
             severity="secondary"
             outlined
             :loading="uploading"
-            class="rounded-xl! border-white/8! bg-white/3! hover:bg-white/8!"
+            aria-label="آپلود تصویر هنرمند"
+            v-tooltip.top="'آپلود تصویر'"
+            class="border-border-subtle! bg-surface-hover! text-secondary! hover:bg-surface-active! hover:text-primary! min-h-11! min-w-11! shrink-0! rounded-xl!"
             @click="triggerFileInput"
           />
         </div>
@@ -86,54 +108,59 @@
 
       <!-- Image Preview -->
       <div
-        v-if="form.image_url && form.image_url.length > 5"
-        class="h-32 overflow-hidden rounded-xl border border-white/6 bg-white/2"
+        v-if="form.image_url && form.image_url.length > 5 && !imageFailed"
+        class="border-border-subtle bg-surface-2 h-36 overflow-hidden rounded-xl border"
       >
         <img
           :src="form.image_url"
-          :alt="form.name || 'Artist'"
+          :alt="form.name || 'تصویر هنرمند'"
           class="h-full w-full object-cover"
-          @error="onImageError"
+          @error="imageFailed = true"
         />
       </div>
       <div
         v-else
-        class="flex h-32 items-center justify-center rounded-xl border border-dashed border-white/10 bg-white/2"
+        class="border-border-default bg-surface-hover flex h-32 items-center justify-center rounded-xl border border-dashed"
       >
         <div class="text-center">
-          <Image aria-hidden="true" class="text-2xl text-slate-500"></Image>
-          <p class="mt-1 text-xs text-slate-500">No image</p>
+          <Image aria-hidden="true" class="text-tertiary mx-auto h-6 w-6" />
+          <p class="text-tertiary mt-1 text-xs">
+            {{ imageFailed ? 'بارگذاری تصویر ناموفق بود' : 'بدون تصویر' }}
+          </p>
         </div>
       </div>
     </form>
 
     <template #footer>
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap items-center justify-end gap-2" dir="rtl">
         <Button
           v-if="isEditing"
+          type="button"
           icon="pi pi-refresh"
-          label="Enrich data"
+          label="تکمیل خودکار"
           severity="info"
           text
           :loading="enriching"
-          class="mr-auto text-slate-500! hover:text-emerald-400!"
+          aria-label="تکمیل خودکار اطلاعات هنرمند"
+          class="text-secondary! hover:bg-surface-hover! hover:text-accent! me-auto! min-h-11! rounded-xl! px-3!"
           @click="handleEnrich"
-          aria-label="Enrich data"
         />
         <Button
-          label="Cancel"
+          type="button"
+          label="انصراف"
           text
           :disabled="saving || enriching"
-          class="text-slate-400! hover:text-white!"
+          class="text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4!"
           @click="visible = false"
         />
         <Button
-          :label="isEditing ? 'Save changes' : 'Create artist'"
+          type="button"
+          :label="isEditing ? 'ذخیره تغییرات' : 'ایجاد هنرمند'"
           :icon="isEditing ? 'pi pi-check' : 'pi pi-plus'"
           :loading="saving"
-          class="rounded-xl! bg-emerald-500! text-black! hover:bg-emerald-400!"
+          :aria-label="isEditing ? 'ذخیره تغییرات هنرمند' : 'ایجاد هنرمند'"
+          class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
           @click="handleSubmit"
-          :aria-label="isEditing ? 'Save changes' : 'Create artist'"
         />
       </div>
     </template>
@@ -142,6 +169,10 @@
 
 <script setup lang="ts">
 import { Image, User } from 'lucide-vue-next'
+import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import InputText from 'primevue/inputtext'
+import Textarea from 'primevue/textarea'
 import { useToast } from 'primevue/usetoast'
 import { computed, reactive, ref, watch } from 'vue'
 
@@ -163,13 +194,14 @@ const emit = defineEmits<{
   submit: [payload: ArtistFormPayload]
 }>()
 
-const isEditing = computed(() => props.artist!)
+const isEditing = computed(() => Boolean(props.artist))
 const toast = useToast()
 const mediaApi = useMediaApi()
 const artistsApi = useArtistsApi()
 const fileInput = ref<HTMLInputElement | null>(null)
 const uploading = ref(false)
 const enriching = ref(false)
+const imageFailed = ref(false)
 
 const form = reactive<ArtistFormPayload>({
   bio: null,
@@ -180,17 +212,25 @@ const form = reactive<ArtistFormPayload>({
 const errors = reactive<Record<string, string>>({})
 
 watch(
+  () => form.image_url,
+  () => {
+    imageFailed.value = false
+  },
+)
+
+watch(
   [() => props.artist, () => props.prefillName],
   ([artist, prefillName]) => {
     if (artist) {
       form.name = artist.name
-      form.bio = artist.bio
-      form.image_url = artist.image_url
+      form.bio = artist.bio ?? null
+      form.image_url = artist.image_url ?? null
     } else {
       form.name = prefillName ?? ''
       form.bio = null
       form.image_url = null
     }
+    imageFailed.value = false
     clearErrors()
   },
   { immediate: true },
@@ -212,29 +252,27 @@ async function handleEnrich() {
   enriching.value = true
   try {
     await artistsApi.adminEnrichArtist(props.artist.id)
-    // Refetch the artist from the API to sync the form with persisted state
     const refreshed = await artistsApi.getArtist(props.artist.id)
     if (refreshed) {
       form.name = refreshed.name
-      if (refreshed.bio) form.bio = refreshed.bio
-      else form.bio = null
-      // Only set image_url if it's a real URL (not empty string)
+      form.bio = refreshed.bio ?? null
       if (refreshed.image_url && refreshed.image_url.length > 5) {
         form.image_url = refreshed.image_url
+        imageFailed.value = false
       }
     }
     toast.add({
-      detail: 'Artist data fetched from external sources',
+      detail: 'اطلاعات هنرمند از منابع خارجی دریافت و به‌روزرسانی شد.',
       life: 3000,
       severity: 'success',
-      summary: 'Enriched',
+      summary: 'اطلاعات هنرمند تکمیل شد',
     })
   } catch {
     toast.add({
-      detail: 'Could not enrich artist. Check external service connectivity.',
+      detail: 'تکمیل اطلاعات هنرمند ممکن نشد. اتصال به سرویس خارجی را بررسی کنید.',
       life: 4000,
       severity: 'error',
-      summary: 'Enrich failed',
+      summary: 'تکمیل اطلاعات ناموفق بود',
     })
   } finally {
     enriching.value = false
@@ -251,19 +289,20 @@ async function handleFileUpload(e: Event) {
     const res = await mediaApi.uploadAdminMedia('artistImage', file)
     if (res?.url) {
       form.image_url = res.url
+      imageFailed.value = false
       toast.add({
-        detail: 'Image uploaded successfully',
+        detail: 'تصویر هنرمند با موفقیت آپلود شد.',
         life: 3000,
         severity: 'success',
-        summary: 'Uploaded',
+        summary: 'آپلود موفق',
       })
     }
   } catch {
     toast.add({
-      detail: 'Could not upload image',
+      detail: 'آپلود تصویر هنرمند ممکن نشد.',
       life: 4000,
       severity: 'error',
-      summary: 'Upload failed',
+      summary: 'آپلود ناموفق بود',
     })
   } finally {
     uploading.value = false
@@ -273,12 +312,11 @@ async function handleFileUpload(e: Event) {
 
 function handleSubmit() {
   if (!validate()) return
-  emit('submit', { ...form })
-}
-
-function onImageError(e: Event) {
-  const img = e.target as HTMLImageElement
-  img.style.display = 'none'
+  emit('submit', {
+    bio: form.bio?.trim() || null,
+    image_url: form.image_url?.trim() || null,
+    name: form.name.trim(),
+  })
 }
 
 function triggerFileInput() {
@@ -288,7 +326,7 @@ function triggerFileInput() {
 function validate(): boolean {
   clearErrors()
   if (!form.name?.trim()) {
-    errors.name = 'Name is required'
+    errors.name = 'نام هنرمند الزامی است.'
     return false
   }
   return true

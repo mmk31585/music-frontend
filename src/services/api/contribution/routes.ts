@@ -14,6 +14,41 @@ import type {
 
 import { ContributionApiRoutes } from './enums'
 
+interface RawUnwrappedPaginated<T> {
+  items?: T[]
+  page?: number
+  page_size?: number
+  total?: number
+}
+
+function normalizePaginated<T>(
+  raw: null | PaginatedResponse<T> | RawUnwrappedPaginated<T> | undefined,
+): PaginatedResponse<T> {
+  if (!raw || typeof raw !== 'object') {
+    return { data: [], meta: { page: 1, page_size: 20, total: 0 } }
+  }
+  if ('data' in raw && Array.isArray(raw.data) && 'meta' in raw && raw.meta) {
+    return {
+      data: raw.data,
+      meta: {
+        page: Number(raw.meta.page ?? 1),
+        page_size: Number(raw.meta.page_size ?? 20),
+        total: Number(raw.meta.total ?? raw.data.length),
+      },
+    }
+  }
+  const unwrapped = raw as RawUnwrappedPaginated<T>
+  const items = Array.isArray(unwrapped.items) ? unwrapped.items : []
+  return {
+    data: items,
+    meta: {
+      page: Number(unwrapped.page ?? 1),
+      page_size: Number(unwrapped.page_size ?? 20),
+      total: Number(unwrapped.total ?? items.length),
+    },
+  }
+}
+
 export const useContributionApi = () => {
   const create = async (
     payload: CreateContributionPayload,
@@ -29,23 +64,25 @@ export const useContributionApi = () => {
   const listMy = async (
     params?: { page?: number; page_size?: number },
     config?: UseRequestConfig<PaginatedResponse<Contribution>>,
-  ) => {
-    return useRequest<PaginatedResponse<Contribution>>(
+  ): Promise<PaginatedResponse<Contribution>> => {
+    const res = await useRequest<PaginatedResponse<Contribution>>(
       ContributionApiRoutes.LIST_MY,
       { method: 'GET', params },
       { silent: true, ...config },
     )
+    return normalizePaginated<Contribution>(res)
   }
 
   const listPending = async (
-    params?: { page?: number; page_size?: number },
+    params?: { page?: number; page_size?: number; q?: string; type?: string },
     config?: UseRequestConfig<PaginatedResponse<Contribution>>,
-  ) => {
-    return useRequest<PaginatedResponse<Contribution>>(
+  ): Promise<PaginatedResponse<Contribution>> => {
+    const res = await useRequest<PaginatedResponse<Contribution>>(
       ContributionApiRoutes.LIST_PENDING,
       { method: 'GET', params },
       { silent: true, ...config },
     )
+    return normalizePaginated<Contribution>(res)
   }
 
   const getById = async (id: string, config?: UseRequestConfig<Contribution>) => {
@@ -128,12 +165,13 @@ export const useContributionApi = () => {
   const adminListContributions = async (
     params?: { page?: number; page_size?: number; q?: string; status?: string; type?: string },
     config?: UseRequestConfig<PaginatedResponse<Contribution>>,
-  ) => {
-    return useRequest<PaginatedResponse<Contribution>>(
+  ): Promise<PaginatedResponse<Contribution>> => {
+    const res = await useRequest<PaginatedResponse<Contribution>>(
       ContributionApiRoutes.ADMIN_LIST,
       { method: 'GET', params },
       { silent: true, ...config },
     )
+    return normalizePaginated<Contribution>(res)
   }
 
   return {

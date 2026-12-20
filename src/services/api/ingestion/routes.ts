@@ -177,8 +177,8 @@ export const useIngestionApi = () => {
 
   const rejectDraft = async (id: string, reason?: string, config?: UseRequestConfig<any>) => {
     return useRequest<any>(
-      `${IngestionApiRoutes.ADMIN_REJECT.replace(':id', id)}${reason ? `?reason=${encodeURIComponent(reason)}` : ''}`,
-      { method: 'POST' },
+      IngestionApiRoutes.ADMIN_REJECT.replace(':id', id),
+      { data: { reason: reason ?? '' }, method: 'POST' },
       { silent: false, ...config },
     )
   }

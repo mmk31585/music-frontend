@@ -1,32 +1,35 @@
 <template>
-  <div class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
+  <div dir="rtl" class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
     <AdminSectionHeader
-      eyebrow="Featured"
-      title="Featured Tracks"
-      description="Manage featured track campaigns on the home page."
+      eyebrow="محتوای ویژه"
+      title="آهنگ‌های ویژه"
+      description="کمپین‌های آهنگ ویژه در صفحه اصلی را ایجاد، زمان‌بندی و مدیریت کنید."
     >
       <template #actions>
         <Button
-          label="{{ $t('featured.create_new') }}"
+          label="افزودن مورد ویژه"
           icon="pi pi-plus"
           size="small"
-          class="rounded-xl! bg-emerald-500! text-black! hover:bg-emerald-400!"
+          class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
           @click="openCreateDialog"
         />
       </template>
     </AdminSectionHeader>
 
-    <FeaturedList />
+    <FeaturedList ref="featuredListRef" />
   </div>
 </template>
 
 <script setup lang="ts">
 import Button from 'primevue/button'
+import { ref } from 'vue'
 
 import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
 import FeaturedList from '@/components/admin/FeaturedList.vue'
 
+const featuredListRef = ref<InstanceType<typeof FeaturedList> | null>(null)
+
 function openCreateDialog() {
-  // FeaturedList handles opening the form dialog internally
+  featuredListRef.value?.openCreateDialog()
 }
 </script>

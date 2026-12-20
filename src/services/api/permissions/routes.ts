@@ -22,20 +22,22 @@ export const usePermissionsApi = () => {
     )
   }
 
-  const listPermissions = async () => {
-    return useRequest<Permission>(
+  const listPermissions = async (): Promise<Permission[]> => {
+    const res = await useRequest<Permission, true>(
       '/permissions',
       { method: 'GET' },
       { schema: PermissionSchema, silent: true },
     )
+    return Array.isArray(res) ? res : []
   }
 
-  const listRoles = async () => {
-    return useRequest<RoleWithPermissions>(
+  const listRoles = async (): Promise<RoleWithPermissions[]> => {
+    const res = await useRequest<RoleWithPermissions, true>(
       '/roles',
       { method: 'GET' },
       { schema: RoleWithPermissionsSchema, silent: true },
     )
+    return Array.isArray(res) ? res : []
   }
 
   const getRole = async (slug: string) => {
@@ -55,12 +57,12 @@ export const usePermissionsApi = () => {
     return useRequest<any>('/roles', { data, method: 'POST' }, { silent: false })
   }
 
-  const updateRole = async (id: number, data: Record<string, any>) => {
-    return useRequest<any>(`/roles/${id}`, { data, method: 'PUT' }, { silent: false })
+  const updateRole = async (idOrSlug: number | string, data: Record<string, any>) => {
+    return useRequest<any>(`/roles/${encodeURIComponent(String(idOrSlug))}`, { data, method: 'PUT' }, { silent: false })
   }
 
-  const deleteRole = async (id: number) => {
-    return useRequest<any>(`/roles/${id}`, { method: 'DELETE' }, { silent: false })
+  const deleteRole = async (idOrSlug: number | string) => {
+    return useRequest<any>(`/roles/${encodeURIComponent(String(idOrSlug))}`, { method: 'DELETE' }, { silent: false })
   }
 
   const setRolePermissions = async (slug: string, permissions: string[]) => {
@@ -103,12 +105,13 @@ export const usePermissionsApi = () => {
     )
   }
 
-  const getUserOverrides = async (userId: string) => {
-    return useRequest<UserPermissionOverride>(
+  const getUserOverrides = async (userId: string): Promise<UserPermissionOverride[]> => {
+    const res = await useRequest<UserPermissionOverride, true>(
       `/users/${userId}/overrides`,
       { method: 'GET' },
       { schema: UserPermissionOverrideSchema, silent: true },
     )
+    return Array.isArray(res) ? res : []
   }
 
   const grantPermission = async (userId: string, permSlug: string, reason: string) => {

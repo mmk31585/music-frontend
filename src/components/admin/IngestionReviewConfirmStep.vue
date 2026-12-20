@@ -1,114 +1,121 @@
 <template>
-  <div>
+  <div dir="rtl">
     <div class="mb-6">
-      <h2 class="text-lg font-semibold text-white">Confirm & Publish</h2>
-      <p class="mt-1 text-sm text-slate-400">
-        Review your selections before publishing to the catalog.
+      <h2 class="text-primary text-lg font-semibold">تأیید و انتشار</h2>
+      <p class="text-secondary mt-1 text-sm leading-relaxed">
+        پیش از انتشار نهایی در کاتالوگ، اطلاعات انتخاب‌شده را بررسی کنید.
       </p>
     </div>
 
-    <div class="mb-6 grid gap-6 md:grid-cols-3">
+    <div class="mb-6 grid gap-4 sm:gap-5 md:grid-cols-3">
       <!-- Artists -->
-      <div class="rounded-lg border border-white/6 bg-white/3 p-4">
-        <h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
-          <Users aria-hidden="true" class="text-emerald-400" />Artists
+      <section class="glass-panel border-border-subtle rounded-2xl border p-4 sm:p-5">
+        <h3 class="text-primary mb-3 flex items-center gap-2 text-sm font-semibold">
+          <Users aria-hidden="true" class="text-accent h-4 w-4 shrink-0" />
+          هنرمندان
         </h3>
         <div class="space-y-2">
           <div
             v-for="(a, i) in finalMetadata.artists"
             :key="i"
-            class="flex items-center gap-2 rounded-lg bg-white/4 p-2"
+            class="bg-surface-2/70 flex items-center gap-2.5 rounded-xl p-2.5"
           >
-            <div v-if="a.imageUrl" class="h-8 w-8 shrink-0 overflow-hidden rounded-full">
+            <div v-if="a.imageUrl" class="h-9 w-9 shrink-0 overflow-hidden rounded-full">
               <img
                 :src="a.imageUrl"
-                :alt="a.name"
+                :alt="a.name || 'تصویر هنرمند'"
                 class="h-full w-full object-cover"
-                @error="($event.target as HTMLImageElement).style.display = 'none'"
+                @error="hideBrokenImage"
               />
             </div>
             <div
               v-else
-              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/6 text-xs text-slate-400"
+              class="bg-surface-active text-tertiary flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
             >
-              <User aria-hidden="true" class="" />
+              <User aria-hidden="true" class="h-4 w-4" />
             </div>
-            <div class="min-w-0">
-              <p class="truncate text-xs font-medium text-white">{{ a.name || '(empty)' }}</p>
-              <div class="flex items-center gap-1.5">
+            <div class="min-w-0 flex-1">
+              <p class="text-primary truncate text-xs font-semibold">
+                {{ a.name || '(خالی)' }}
+              </p>
+              <div class="mt-1 flex flex-wrap items-center gap-1.5">
                 <span
-                  class="rounded-full px-1.5 py-0.5 text-[9px] font-bold tracking-wider uppercase"
+                  class="rounded-full px-2 py-0.5 text-[10px] font-bold"
                   :class="
-                    i === 0
-                      ? 'bg-emerald-500/15 text-emerald-400'
-                      : 'bg-purple-500/15 text-purple-400'
+                    i === 0 ? 'bg-accent-subtle text-accent' : 'bg-info-subtle text-info'
                   "
-                  >{{ i === 0 ? 'Primary' : 'Featured' }}</span
                 >
-                <span class="text-[10px] text-slate-500">
-                  {{ a.action === 'link' ? 'Existing' : 'New' }}
+                  {{ i === 0 ? 'اصلی' : 'مهمان' }}
+                </span>
+                <span class="text-tertiary text-[10px]">
+                  {{ a.action === 'link' ? 'موجود' : 'جدید' }}
                 </span>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
       <!-- Album -->
-      <div class="rounded-lg border border-white/6 bg-white/3 p-4">
-        <h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
-          <Book aria-hidden="true" class="text-emerald-400" />Album
+      <section class="glass-panel border-border-subtle rounded-2xl border p-4 sm:p-5">
+        <h3 class="text-primary mb-3 flex items-center gap-2 text-sm font-semibold">
+          <Book aria-hidden="true" class="text-accent h-4 w-4 shrink-0" />
+          آلبوم
         </h3>
         <img
           v-if="finalMetadata.album.coverUrl"
           :src="finalMetadata.album.coverUrl"
-          alt=""
-          class="mb-2 h-24 w-24 rounded-lg object-cover shadow-xs"
-          @error="($event.target as HTMLImageElement).style.display = 'none'"
+          :alt="finalMetadata.album.title || 'کاور آلبوم'"
+          class="mb-3 h-24 w-24 rounded-xl object-cover"
+          @error="hideBrokenImage"
         />
-        <div class="space-y-1 text-xs">
-          <p>
-            <span class="text-slate-500">Action:</span>
-            {{ finalMetadata.album.action === 'link' ? 'Link existing' : 'Create new' }}
+        <div class="space-y-1.5 text-xs leading-relaxed">
+          <p class="text-primary">
+            <span class="text-tertiary">عملیات:</span>
+            {{ finalMetadata.album.action === 'link' ? 'اتصال به آلبوم موجود' : 'ایجاد آلبوم جدید' }}
           </p>
-          <p>
-            <span class="text-slate-500">Title:</span> {{ finalMetadata.album.title || '(empty)' }}
+          <p class="text-primary">
+            <span class="text-tertiary">عنوان:</span>
+            {{ finalMetadata.album.title || '(خالی)' }}
           </p>
-          <p v-if="finalMetadata.album.releaseYear">
-            <span class="text-slate-500">Year:</span> {{ finalMetadata.album.releaseYear }}
+          <p v-if="finalMetadata.album.releaseYear" class="text-primary tabular-nums">
+            <span class="text-tertiary">سال انتشار:</span>
+            {{ toPersianDigits(finalMetadata.album.releaseYear) }}
           </p>
         </div>
-      </div>
+      </section>
 
       <!-- Track -->
-      <div class="rounded-lg border border-white/6 bg-white/3 p-4">
-        <h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-white">
-          <Music aria-hidden="true" class="text-emerald-400" />Track
+      <section class="glass-panel border-border-subtle rounded-2xl border p-4 sm:p-5">
+        <h3 class="text-primary mb-3 flex items-center gap-2 text-sm font-semibold">
+          <Music aria-hidden="true" class="text-accent h-4 w-4 shrink-0" />
+          قطعه
         </h3>
         <img
           v-if="finalMetadata.track.coverUrl"
           :src="finalMetadata.track.coverUrl"
-          alt=""
-          class="mb-2 h-24 w-24 rounded-lg object-cover shadow-xs"
-          @error="($event.target as HTMLImageElement).style.display = 'none'"
+          :alt="finalMetadata.track.title || 'کاور قطعه'"
+          class="mb-3 h-24 w-24 rounded-xl object-cover"
+          @error="hideBrokenImage"
         />
-        <div class="space-y-1 text-xs">
-          <p>
-            <span class="text-slate-500">Title:</span> {{ finalMetadata.track.title || '(empty)' }}
+        <div class="space-y-1.5 text-xs leading-relaxed">
+          <p class="text-primary">
+            <span class="text-tertiary">عنوان:</span>
+            {{ finalMetadata.track.title || '(خالی)' }}
           </p>
-          <p>
-            <span class="text-slate-500">Duration:</span>
-            {{ formatDuration(finalMetadata.track.durationSeconds) }}
+          <p class="text-primary tabular-nums">
+            <span class="text-tertiary">مدت زمان:</span>
+            {{ formatTimePersian(finalMetadata.track.durationSeconds) }}
           </p>
-          <p>
-            <span class="text-slate-500">Explicit:</span>
-            {{ finalMetadata.track.explicit ? 'Yes' : 'No' }}
+          <p class="text-primary">
+            <span class="text-tertiary">محتوای صریح:</span>
+            {{ finalMetadata.track.explicit ? 'بله' : 'خیر' }}
           </p>
         </div>
-      </div>
+      </section>
     </div>
 
-    <Message v-if="publishingError" severity="error" :closable="false" class="mb-4">
+    <Message v-if="publishingError" :closable="false" class="mb-4" severity="error">
       {{ publishingError }}
     </Message>
   </div>
@@ -119,10 +126,15 @@ import { Book, Music, User, Users } from 'lucide-vue-next'
 
 import type { SaveFinalMetadataRequest } from '@/services/api/ingestion/types'
 
-import { formatDuration } from '@/utils/format'
+import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
 defineProps<{
   finalMetadata: SaveFinalMetadataRequest
   publishingError: null | string
 }>()
+
+function hideBrokenImage(event: Event) {
+  const target = event.target as HTMLImageElement | null
+  if (target) target.style.display = 'none'
+}
 </script>

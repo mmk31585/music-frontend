@@ -1,9 +1,9 @@
 <template>
-  <div class="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 lg:px-8">
+  <div dir="rtl" class="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 lg:px-8">
     <AdminSectionHeader
-      eyebrow="Catalog"
-      title="Artists"
-      description="Create, edit, and manage artists in your catalog."
+      eyebrow="کاتالوگ"
+      title="هنرمندان"
+      description="هنرمندان کاتالوگ را ایجاد، ویرایش و مدیریت کنید."
     />
 
     <AdminArtistsCard />

@@ -1,28 +1,30 @@
 <template>
-  <div class="rounded-2xl border border-white/6 bg-white/3 p-6">
-    <h3 class="text-sm font-semibold tracking-wider text-slate-400 uppercase">Quick actions</h3>
+  <div dir="rtl" class="glass-panel border-border-subtle rounded-2xl border p-4 sm:p-6">
+    <div class="mb-4 flex items-center justify-between gap-3">
+      <h2 class="text-tertiary text-xs font-semibold">دسترسی سریع کاتالوگ</h2>
+    </div>
 
-    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <RouterLink
         v-for="action in actions"
         :key="action.to"
         :to="action.to"
-        class="group flex items-center gap-3 rounded-xl border border-white/6 bg-white/2 px-4 py-3.5 transition-transform duration-200 hover:border-emerald-500/20 hover:bg-emerald-500/5"
+        class="hover-lift group border-border-subtle bg-surface-1/50 hover:border-accent/25 hover:bg-accent-subtle/40 focus-visible:ring-accent/50 flex min-h-14 items-center gap-3 rounded-xl border px-4 py-3 transition-colors duration-200 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
       >
         <div
-          class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 transition-colors group-hover:bg-emerald-500/10"
+          class="bg-surface-hover group-hover:bg-accent-subtle flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors motion-reduce:transition-none"
         >
           <i
             aria-hidden="true"
             :class="[
               action.icon,
-              'text-sm text-slate-400 transition-colors group-hover:text-emerald-400',
+              'text-secondary group-hover:text-accent text-sm transition-colors motion-reduce:transition-none',
             ]"
           />
         </div>
         <div class="min-w-0">
-          <p class="text-sm font-medium text-white">{{ action.label }}</p>
-          <p class="truncate text-xs text-slate-500">{{ action.description }}</p>
+          <p class="text-primary truncate text-sm font-semibold">{{ action.label }}</p>
+          <p class="text-tertiary truncate text-xs">{{ action.description }}</p>
         </div>
       </RouterLink>
     </div>
@@ -32,27 +34,27 @@
 <script setup lang="ts">
 const actions = [
   {
-    description: 'View & edit tracks',
+    description: 'مشاهده و ویرایش آهنگ‌ها',
     icon: 'pi pi-play-circle',
-    label: 'Manage Tracks',
+    label: 'مدیریت آهنگ‌ها',
     to: '/admin/tracks',
   },
   {
-    description: 'View & edit artists',
+    description: 'مشاهده و ویرایش هنرمندان',
     icon: 'pi pi-users',
-    label: 'Manage Artists',
+    label: 'مدیریت هنرمندان',
     to: '/admin/artists',
   },
   {
-    description: 'View & edit albums',
+    description: 'مشاهده و ویرایش آلبوم‌ها',
     icon: 'pi pi-book',
-    label: 'Manage Albums',
+    label: 'مدیریت آلبوم‌ها',
     to: '/admin/albums',
   },
   {
-    description: 'View & edit genres',
+    description: 'مشاهده و ویرایش ژانرها',
     icon: 'pi pi-tags',
-    label: 'Manage Genres',
+    label: 'مدیریت ژانرها',
     to: '/admin/genres',
   },
 ]

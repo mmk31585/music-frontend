@@ -1,509 +1,663 @@
 <template>
-  <div class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
+  <div dir="rtl" class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
     <AdminSectionHeader
-      title="Moderation"
-      eyebrow="Content reports"
-      description="Manage reported content, flags, and audit activity"
+      eyebrow="گزارش‌های محتوا"
+      title="نظارت و بررسی"
+      description="رسیدگی به گزارش‌های کاربران، نشانه‌گذاری محتوا، مشاهده تاریخچه اقدامات و آمار نظارت."
     >
       <template #actions>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/4 px-3 py-1.5 text-xs font-medium text-white/60 transition hover:bg-white/8 disabled:opacity-40"
-            :disabled="refreshing"
-            @click="refreshAll"
-          >
-            <component
-              :is="refreshing ? Loader2 : RefreshCw"
-              aria-hidden="true"
-              class="text-xs"
-              :class="refreshing ? 'animate-spin' : ''"
-            />
-            {{ refreshing ? 'Loading...' : 'RefreshCw' }}
-          </button>
-        </div>
+        <Button
+          :loading="refreshing"
+          severity="secondary"
+          class="border-border-subtle! bg-surface-hover! text-secondary! hover:bg-surface-active! hover:text-primary! min-h-11! rounded-xl! border! px-4! text-sm!"
+          aria-label="بروزرسانی اطلاعات نظارت"
+          @click="refreshAll"
+        >
+          <RefreshCw
+            aria-hidden="true"
+            class="h-4 w-4 shrink-0"
+            :class="refreshing ? 'animate-spin motion-reduce:animate-none' : ''"
+          />
+          <span class="hidden sm:inline">{{ refreshing ? 'در حال بروزرسانی…' : 'بروزرسانی' }}</span>
+        </Button>
       </template>
     </AdminSectionHeader>
 
+    <!-- Summary Stats -->
+    <section
+      aria-label="آمار نظارت"
+      class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+    >
+      <AdminStatCard
+        color="blue"
+        icon="pi pi-inbox"
+        label="کل گزارش‌ها"
+        :loading="statsLoading"
+        :value="stats.total_reports"
+      />
+      <AdminStatCard
+        color="amber"
+        icon="pi pi-clock"
+        label="در انتظار بررسی"
+        :loading="statsLoading"
+        :value="stats.pending_reports"
+      />
+      <AdminStatCard
+        color="emerald"
+        icon="pi pi-check-circle"
+        label="حل‌شده امروز"
+        :loading="statsLoading"
+        :value="stats.resolved_today"
+      />
+      <AdminStatCard
+        color="purple"
+        icon="pi pi-flag"
+        label="محتوای نشانه‌گذاری‌شده"
+        :loading="statsLoading"
+        :value="stats.flagged_content"
+      />
+    </section>
+
     <!-- Tabs -->
-    <div class="mt-6 flex gap-1 rounded-xl bg-white/4 p-1">
+    <div
+      role="tablist"
+      aria-label="بخش‌های نظارت"
+      class="glass-panel border-border-subtle mb-6 flex gap-1.5 overflow-x-auto rounded-2xl border p-1.5"
+    >
       <button
         v-for="tab in tabs"
         :key="tab.key"
-        class="flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-transform duration-200"
+        role="tab"
+        type="button"
+        :aria-selected="activeTab === tab.key"
+        class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
         :class="
           activeTab === tab.key
-            ? 'bg-white/10 text-white shadow-lg'
-            : 'text-white/30 hover:text-white/50'
+            ? 'bg-accent-subtle text-accent border border-accent/25 font-semibold'
+            : 'text-secondary hover:bg-surface-hover hover:text-primary border border-transparent'
         "
         @click="activeTab = tab.key"
       >
         <i aria-hidden="true" :class="tab.icon" class="text-xs" />
-        {{ tab.label }}
+        <span>{{ tab.label }}</span>
         <span
           v-if="tab.badge"
-          class="rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold text-red-400"
-          >{{ tab.badge }}</span
+          class="bg-danger-subtle text-danger rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
         >
+          {{ toPersianDigits(tab.badge) }}
+        </span>
       </button>
     </div>
 
     <!-- === TAB: QUEUE === -->
-    <div v-show="activeTab === 'queue'" class="mt-6 space-y-4">
-      <!-- Bar: filter + bulk -->
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
+    <section v-show="activeTab === 'queue'" class="space-y-4">
+      <!-- Filter & Bulk bar -->
+      <div
+        class="glass-panel border-border-subtle flex flex-col gap-3 rounded-2xl border p-4 lg:flex-row lg:items-center lg:justify-between"
+      >
+        <div class="flex flex-wrap items-center gap-1.5">
           <button
             v-for="f in typeFilters"
-            :key="f"
-            class="rounded-lg px-3 py-1.5 text-xs font-medium transition"
+            :key="f.value"
+            type="button"
+            class="min-h-10 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
             :class="
-              typeFilter === f
-                ? 'bg-white/10 text-white'
-                : 'bg-white/4 text-white/40 hover:text-white/60'
+              typeFilter === f.value
+                ? 'bg-accent text-accent-text border-accent font-semibold'
+                : 'border-border-subtle bg-surface-1/60 text-secondary hover:bg-surface-hover hover:text-primary'
             "
-            @click="typeFilter = f; fetchQueue()"
+            @click="typeFilter = f.value"
           >
-            {{ f === 'all' ? 'All Types' : f }}
+            {{ f.label }}
           </button>
         </div>
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-white/30">{{ selectedIds.length }} selected</span>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            v-if="filteredQueue.length > 0"
+            type="button"
+            class="border-border-subtle text-secondary hover:bg-surface-hover hover:text-primary min-h-10 rounded-xl border px-3 text-xs font-medium transition-colors motion-reduce:transition-none"
+            @click="toggleSelectAll"
+          >
+            {{ allVisibleSelected ? 'لغو انتخاب همه' : 'انتخاب همه' }}
+          </button>
+          <span class="text-tertiary text-xs tabular-nums">
+            {{ toPersianDigits(selectedIds.length) }} مورد انتخاب‌شده
+          </span>
           <button
             v-if="selectedIds.length > 0"
-            class="rounded-lg bg-green-500/10 px-3 py-1.5 text-xs font-medium text-green-400 transition hover:bg-green-500/20"
+            type="button"
+            :disabled="bulkBusy"
+            class="bg-success-subtle text-success border-success/25 hover:bg-success/20 min-h-10 rounded-xl border px-3.5 text-xs font-semibold transition-colors disabled:opacity-40 motion-reduce:transition-none"
             @click="bulkResolve('resolved')"
           >
-            Resolve
+            تأیید و حل‌کردن
           </button>
           <button
             v-if="selectedIds.length > 0"
-            class="rounded-lg bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-400 transition hover:bg-amber-500/20"
+            type="button"
+            :disabled="bulkBusy"
+            class="bg-warning-subtle text-warning border-warning/25 hover:bg-warning/20 min-h-10 rounded-xl border px-3.5 text-xs font-semibold transition-colors disabled:opacity-40 motion-reduce:transition-none"
             @click="bulkResolve('dismissed')"
           >
-            Dismiss
+            رد گزارش‌ها
           </button>
         </div>
       </div>
 
-      <!-- Loading state -->
-      <div v-if="queueLoading" class="space-y-2">
-        <div v-for="i in 4" :key="i" class="h-24 animate-pulse rounded-xl bg-white/6" />
+      <!-- Loading -->
+      <div v-if="queueLoading" class="space-y-3">
+        <div
+          v-for="i in 4"
+          :key="i"
+          class="glass-panel border-border-subtle h-28 animate-pulse rounded-2xl border motion-reduce:animate-none"
+        />
       </div>
 
-      <!-- Empty state -->
+      <!-- Empty -->
       <AdminEmptyState
-        v-else-if="queueItems.length === 0"
-        title="Queue is clear"
-        description="No pending reports. All content is clean."
+        v-else-if="filteredQueue.length === 0"
         icon="pi pi-check-circle"
+        title="صف بررسی خالی است"
+        :description="
+          typeFilter === 'all'
+            ? 'در حال حاضر هیچ گزارش در انتظار بررسی وجود ندارد.'
+            : 'برای این نوع محتوا گزارش در انتظار بررسی ثبت نشده است.'
+        "
       />
 
-      <!-- Queue items -->
-      <div v-else class="space-y-2">
-        <div
+      <!-- Queue cards -->
+      <div v-else class="space-y-3">
+        <article
           v-for="report in filteredQueue"
           :key="report.id"
-          class="group rounded-xl border border-white/5 bg-white/2 p-4 transition hover:bg-white/4"
-          :class="{ 'border-l-2 border-l-red-500/40': isHighPriority(report) }"
+          class="glass-panel border-border-subtle hover:border-border-hover rounded-2xl border p-4 transition-colors motion-reduce:transition-none sm:p-5"
+          :class="{ 'border-s-2 border-s-danger': isHighPriority(report) }"
         >
-          <div class="flex items-start gap-3">
-            <!-- Checkbox -->
-            <label class="mt-1 flex shrink-0 cursor-pointer items-center">
-              <input
-                type="checkbox"
-                :checked="selectedIds.includes(report.id)"
-                class="accent-accent h-4 w-4 rounded border-white/20 bg-white/5"
-                @change="toggleSelect(report.id)"
-              />
-            </label>
-            <!-- Content -->
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-bold text-red-400 uppercase"
-                  >{{ report.reason }}</span
-                >
-                <span
-                  class="rounded-full bg-white/6 px-2 py-0.5 text-[10px] font-medium text-white/40"
-                  >{{ report.target_type }}</span
-                >
-                <span class="font-mono text-[10px] text-white/20"
-                  >#{{ shortId(report.target_id) }}</span
-                >
-                <span
-                  v-if="isHighPriority(report)"
-                  class="rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-bold text-red-400"
-                  >HIGH</span
-                >
-              </div>
-              <p v-if="report.description" class="mt-1.5 line-clamp-2 text-sm text-white/70">
-                {{ report.description }}
-              </p>
-              <p class="mt-1.5 text-xs text-white/30">
-                <span class="font-medium text-white/40">reported</span>
-                {{ timeAgo(report.created_at) }}
-                <span class="mx-1">·</span>
-                <span class="font-medium text-white/40">by</span> {{ shortId(report.reporter_id) }}
-              </p>
-              <!-- Inline resolution note input (shown when resolving) -->
-              <div v-if="resolvingId === report.id" class="mt-3 flex items-center gap-2">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+            <div class="flex min-w-0 flex-1 items-start gap-3">
+              <label class="mt-0.5 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
                 <input
-                  v-model="resolveNote"
-                  placeholder="Resolution note (optional)"
-                  class="flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white outline-hidden focus:border-white/20"
-                  @keyup.esc="resolvingId = null"
+                  type="checkbox"
+                  :checked="selectedIds.includes(report.id)"
+                  :aria-label="`انتخاب گزارش ${shortId(report.id)}`"
+                  class="accent-accent h-4.5 w-4.5 rounded"
+                  @change="toggleSelect(report.id)"
                 />
-                <button
-                  class="rounded-lg bg-green-500/10 px-3 py-1.5 text-xs text-green-400 hover:bg-green-500/20"
-                  @click="confirmResolve(report.id, 'resolved')"
+              </label>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span
+                    class="bg-danger-subtle text-danger rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                  >
+                    {{ reasonLabel(report.reason) }}
+                  </span>
+                  <span
+                    class="bg-surface-hover text-secondary rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                  >
+                    {{ targetLabel(report.target_type) }}
+                  </span>
+                  <span class="text-muted font-mono text-[11px]" dir="ltr">
+                    #{{ shortId(report.target_id) }}
+                  </span>
+                  <span
+                    v-if="isHighPriority(report)"
+                    class="bg-danger/20 text-danger border-danger/30 rounded-full border px-2 py-0.5 text-[10px] font-bold"
+                  >
+                    اولویت بالا
+                  </span>
+                </div>
+
+                <p
+                  v-if="report.description"
+                  class="text-secondary mt-2 line-clamp-2 text-sm leading-relaxed"
                 >
-                  Resolve
-                </button>
-                <button
-                  class="rounded-lg bg-amber-500/10 px-3 py-1.5 text-xs text-amber-400 hover:bg-amber-500/20"
-                  @click="confirmResolve(report.id, 'dismissed')"
+                  {{ report.description }}
+                </p>
+
+                <p class="text-tertiary mt-2 text-xs">
+                  گزارش‌شده {{ timeAgo(report.created_at) }}
+                  <span class="mx-1.5">·</span>
+                  گزارش‌دهنده:
+                  <span class="font-mono" dir="ltr">#{{ shortId(report.reporter_id) }}</span>
+                </p>
+
+                <!-- Inline resolve form -->
+                <div
+                  v-if="resolvingId === report.id"
+                  class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center"
                 >
-                  Dismiss
-                </button>
-                <button
-                  class="text-xs text-white/30 hover:text-white/50"
-                  @click="resolvingId = null"
-                >
-                  Cancel
-                </button>
+                  <InputText
+                    v-model="resolveNote"
+                    placeholder="یادداشت رسیدگی (اختیاری)…"
+                    class="border-border-default! bg-surface-1/80! text-primary! placeholder:text-tertiary! min-h-11! flex-1! rounded-xl! border! px-3.5! text-xs!"
+                    @keyup.esc="resolvingId = null"
+                  />
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      class="bg-success-subtle text-success border-success/25 hover:bg-success/20 min-h-11 rounded-xl border px-3.5 text-xs font-semibold transition-colors motion-reduce:transition-none"
+                      @click="confirmResolve(report.id, 'resolved')"
+                    >
+                      حل‌شده
+                    </button>
+                    <button
+                      type="button"
+                      class="bg-warning-subtle text-warning border-warning/25 hover:bg-warning/20 min-h-11 rounded-xl border px-3.5 text-xs font-semibold transition-colors motion-reduce:transition-none"
+                      @click="confirmResolve(report.id, 'dismissed')"
+                    >
+                      رد گزارش
+                    </button>
+                    <button
+                      type="button"
+                      class="text-tertiary hover:text-primary min-h-11 rounded-xl px-3 text-xs font-medium"
+                      @click="resolvingId = null"
+                    >
+                      انصراف
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
-            <!-- Actions -->
-            <div class="flex shrink-0 gap-1.5">
+
+            <!-- Action buttons -->
+            <div class="flex shrink-0 items-center justify-end gap-2 sm:ps-2">
               <button
                 v-if="resolvingId !== report.id"
-                title="Resolve"
-                class="rounded-lg bg-white/5 p-2 text-xs text-white/30 transition hover:bg-green-500/10 hover:text-green-400"
-                @click="resolvingId = report.id; resolveNote = ''"
+                type="button"
+                title="رسیدگی به گزارش"
+                :aria-label="`رسیدگی به گزارش ${shortId(report.id)}`"
+                class="border-border-subtle bg-surface-1/70 text-secondary hover:bg-success-subtle hover:text-success hover:border-success/25 flex h-11 w-11 items-center justify-center rounded-xl border transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
+                @click="startResolve(report.id)"
               >
-                <Check aria-hidden="true" class="" />
+                <Check aria-hidden="true" class="h-4 w-4" />
               </button>
               <button
-                title="Flag content"
-                class="rounded-lg bg-white/5 p-2 text-xs text-white/30 transition hover:bg-red-500/10 hover:text-red-400"
+                type="button"
+                title="نشانه‌گذاری محتوا"
+                :aria-label="`نشانه‌گذاری ${targetLabel(report.target_type)}`"
+                class="border-border-subtle bg-surface-1/70 text-secondary hover:bg-danger-subtle hover:text-danger hover:border-danger/25 flex h-11 w-11 items-center justify-center rounded-xl border transition-colors focus-visible:ring-2 focus-visible:ring-danger/50 focus-visible:outline-none motion-reduce:transition-none"
                 @click="openFlagDialog(report)"
               >
-                <Flag aria-hidden="true" class="" />
+                <Flag aria-hidden="true" class="h-4 w-4" />
               </button>
             </div>
           </div>
-        </div>
+        </article>
       </div>
-    </div>
+    </section>
 
     <!-- === TAB: FLAGGED === -->
-    <div v-show="activeTab === 'flagged'" class="mt-6 space-y-4">
-      <div class="flex items-center gap-2">
-        <label class="flex items-center gap-2 text-xs text-white/40">
+    <section v-show="activeTab === 'flagged'" class="space-y-4">
+      <div class="glass-panel border-border-subtle flex items-center rounded-2xl border px-4 py-2">
+        <label class="text-secondary flex min-h-11 cursor-pointer items-center gap-2.5 text-xs font-medium">
           <input
             v-model="includeExpiredFlags"
             type="checkbox"
-            class="accent-accent h-4 w-4 rounded border-white/20 bg-white/5"
+            class="accent-accent h-4 w-4 rounded"
             @change="fetchFlags"
           />
-          Include expired
+          نمایش نشانه‌گذاری‌های منقضی‌شده
         </label>
       </div>
 
-      <div v-if="flagsLoading" class="space-y-2">
-        <div v-for="i in 3" :key="i" class="h-16 animate-pulse rounded-xl bg-white/6" />
+      <div v-if="flagsLoading" class="space-y-3">
+        <div
+          v-for="i in 3"
+          :key="i"
+          class="glass-panel border-border-subtle h-20 animate-pulse rounded-2xl border motion-reduce:animate-none"
+        />
       </div>
 
       <AdminEmptyState
         v-else-if="flagItems.length === 0"
-        title="No flagged content"
-        description="No content flags active right now."
         icon="pi pi-flag"
+        title="محتوای نشانه‌گذاری‌شده‌ای وجود ندارد"
+        description="در حال حاضر هیچ نشانه‌گذاری فعالی روی محتواها ثبت نشده است."
       />
 
-      <div v-else class="space-y-2">
-        <div
+      <div v-else class="space-y-2.5">
+        <article
           v-for="flag in flagItems"
           :key="flag.id"
-          class="flex items-center justify-between rounded-xl border border-white/5 bg-white/2 px-4 py-3 transition hover:bg-white/4"
-          :class="{ 'opacity-40': isExpired(flag) }"
+          class="glass-panel border-border-subtle flex flex-col justify-between gap-3 rounded-2xl border p-4 transition-colors sm:flex-row sm:items-center motion-reduce:transition-none"
+          :class="{ 'opacity-55': isExpired(flag) }"
         >
           <div class="flex min-w-0 items-center gap-3">
-            <Flag aria-hidden="true" class="text-sm text-red-400/60" />
+            <div
+              class="bg-danger-subtle text-danger border-danger/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+            >
+              <Flag aria-hidden="true" class="h-4 w-4" />
+            </div>
             <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <span
-                  class="rounded-full bg-white/6 px-2 py-0.5 text-[10px] font-medium text-white/40"
-                  >{{ flag.target_type }}</span
-                >
-                <span class="text-xs font-medium text-white/60">{{ flag.flag_type }}</span>
-                <span class="font-mono text-[10px] text-white/20"
-                  >#{{ shortId(flag.target_id) }}</span
-                >
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="bg-surface-hover text-secondary rounded-full px-2.5 py-0.5 text-[11px] font-medium">
+                  {{ targetLabel(flag.target_type) }}
+                </span>
+                <span class="text-primary text-sm font-semibold">
+                  {{ flagTypeLabel(flag.flag_type) }}
+                </span>
+                <span class="text-muted font-mono text-[11px]" dir="ltr">
+                  #{{ shortId(flag.target_id) }}
+                </span>
               </div>
-              <p class="mt-0.5 text-[10px] text-white/30">
-                Flagged {{ timeAgo(flag.flagged_at) }}
-                <span v-if="flag.expires_at"> · expires {{ timeAgo(flag.expires_at) }}</span>
-                <span v-else> · permanent</span>
+              <p class="text-tertiary mt-1 text-xs">
+                ثبت‌شده {{ timeAgo(flag.flagged_at) }}
+                <span class="mx-1.5">·</span>
+                <template v-if="flag.expires_at">
+                  انقضا: {{ formatDate(flag.expires_at) }}
+                </template>
+                <template v-else>دائمی</template>
               </p>
             </div>
           </div>
-          <span v-if="isExpired(flag)" class="text-[10px] font-medium text-white/20">Expired</span>
-        </div>
+
+          <span
+            class="self-start rounded-full px-2.5 py-1 text-[11px] font-semibold sm:self-center"
+            :class="
+              isExpired(flag)
+                ? 'bg-surface-hover text-tertiary'
+                : 'bg-danger-subtle text-danger'
+            "
+          >
+            {{ isExpired(flag) ? 'منقضی‌شده' : 'فعال' }}
+          </span>
+        </article>
       </div>
-    </div>
+    </section>
 
     <!-- === TAB: HISTORY === -->
-    <div v-show="activeTab === 'history'" class="mt-6 space-y-4">
-      <div class="flex items-center gap-2">
+    <section v-show="activeTab === 'history'" class="space-y-4">
+      <div class="glass-panel border-border-subtle flex flex-wrap items-center gap-1.5 rounded-2xl border p-3">
         <button
           v-for="s in historyStatusFilters"
-          :key="s"
-          class="rounded-lg px-3 py-1.5 text-xs font-medium transition"
+          :key="s.value"
+          type="button"
+          class="min-h-10 rounded-full border px-4 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
           :class="
-            historyFilter === s
-              ? 'bg-white/10 text-white'
-              : 'bg-white/4 text-white/40 hover:text-white/60'
+            historyFilter === s.value
+              ? 'bg-accent text-accent-text border-accent font-semibold'
+              : 'border-border-subtle bg-surface-1/60 text-secondary hover:bg-surface-hover hover:text-primary'
           "
-          @click="historyFilter = s; fetchHistory()"
+          @click="selectHistoryFilter(s.value)"
         >
-          {{ s === 'all' ? 'All' : s.charAt(0).toUpperCase() + s.slice(1) }}
+          {{ s.label }}
         </button>
       </div>
 
-      <div v-if="historyLoading" class="space-y-2">
-        <div v-for="i in 3" :key="i" class="h-20 animate-pulse rounded-xl bg-white/6" />
+      <div v-if="historyLoading" class="space-y-3">
+        <div
+          v-for="i in 3"
+          :key="i"
+          class="glass-panel border-border-subtle h-20 animate-pulse rounded-2xl border motion-reduce:animate-none"
+        />
       </div>
 
       <AdminEmptyState
         v-else-if="historyItems.length === 0"
-        title="No history"
-        description="No resolved or dismissed reports yet."
         icon="pi pi-history"
+        title="تاریخچه‌ای ثبت نشده است"
+        description="هنوز گزارشی حل یا رد نشده است."
       />
 
-      <div v-else class="space-y-2">
-        <div
+      <div v-else class="space-y-2.5">
+        <article
           v-for="report in historyItems"
           :key="report.id"
-          class="rounded-xl border border-white/5 bg-white/2 px-4 py-3 transition hover:bg-white/4"
+          class="glass-panel border-border-subtle rounded-2xl border p-4"
         >
-          <div class="flex items-start justify-between gap-4">
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase"
-                  :class="
-                    report.status === 'resolved'
-                      ? 'bg-green-500/10 text-green-400'
-                      : 'bg-slate-500/10 text-slate-400'
-                  "
-                >
-                  {{ report.status }}
-                </span>
-                <span
-                  class="rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-bold text-red-400"
-                  >{{ report.reason }}</span
-                >
-                <span
-                  class="rounded-full bg-white/6 px-2 py-0.5 text-[10px] font-medium text-white/40"
-                  >{{ report.target_type }}</span
-                >
-              </div>
-              <p v-if="report.description" class="mt-1 line-clamp-1 text-xs text-white/50">
-                {{ report.description }}
-              </p>
-              <p class="mt-1 text-[10px] text-white/20">
-                Resolved {{ timeAgo(report.resolved_at || report.created_at) }}
-                <span v-if="report.resolution_note"> · Note: {{ report.resolution_note }}</span>
-              </p>
-            </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span
+              class="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+              :class="
+                report.status === 'resolved'
+                  ? 'bg-success-subtle text-success'
+                  : 'bg-warning-subtle text-warning'
+              "
+            >
+              {{ statusLabel(report.status) }}
+            </span>
+            <span class="bg-danger-subtle text-danger rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+              {{ reasonLabel(report.reason) }}
+            </span>
+            <span class="bg-surface-hover text-secondary rounded-full px-2.5 py-0.5 text-[11px] font-medium">
+              {{ targetLabel(report.target_type) }}
+            </span>
+            <span class="text-muted font-mono text-[11px]" dir="ltr">
+              #{{ shortId(report.target_id) }}
+            </span>
           </div>
-        </div>
+
+          <p v-if="report.description" class="text-secondary mt-2 line-clamp-2 text-xs leading-relaxed">
+            {{ report.description }}
+          </p>
+
+          <p class="text-tertiary mt-2 text-xs">
+            رسیدگی‌شده {{ timeAgo(report.resolved_at || report.created_at) }}
+            <span v-if="report.resolution_note">
+              <span class="mx-1.5">·</span>
+              یادداشت: <span class="text-secondary">{{ report.resolution_note }}</span>
+            </span>
+          </p>
+        </article>
       </div>
-    </div>
+    </section>
+
+    <!-- === TAB: ACTIONS AUDIT === -->
+    <section v-show="activeTab === 'actions'" class="space-y-4">
+      <div v-if="actionsLoading" class="space-y-3">
+        <div
+          v-for="i in 4"
+          :key="i"
+          class="glass-panel border-border-subtle h-18 animate-pulse rounded-2xl border motion-reduce:animate-none"
+        />
+      </div>
+
+      <AdminEmptyState
+        v-else-if="actionItems.length === 0"
+        icon="pi pi-list"
+        title="هنوز اقدامی ثبت نشده است"
+        description="لاگ اقدامات ناظران پس از رسیدگی به گزارش‌ها در این بخش نمایش داده می‌شود."
+      />
+
+      <div v-else class="space-y-2.5">
+        <article
+          v-for="act in actionItems"
+          :key="act.id"
+          class="glass-panel border-border-subtle flex flex-col justify-between gap-2 rounded-2xl border p-4 sm:flex-row sm:items-center"
+        >
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="bg-info-subtle text-info rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+                {{ actionLabel(act.action) }}
+              </span>
+              <span class="bg-surface-hover text-secondary rounded-full px-2.5 py-0.5 text-[11px] font-medium">
+                {{ targetLabel(act.target_type) }}
+              </span>
+              <span class="text-muted font-mono text-[11px]" dir="ltr">
+                #{{ shortId(act.target_id) }}
+              </span>
+            </div>
+            <p class="text-tertiary text-xs">
+              ناظر: <span class="font-mono" dir="ltr">#{{ shortId(act.moderator_id) }}</span>
+              <template v-if="act.previous_status || act.new_status">
+                <span class="mx-1.5">·</span>
+                {{ statusLabel(act.previous_status || 'pending') }} ←
+                {{ statusLabel(act.new_status || act.action) }}
+              </template>
+              <template v-if="act.note">
+                <span class="mx-1.5">·</span>
+                <span class="text-secondary">{{ act.note }}</span>
+              </template>
+            </p>
+          </div>
+          <span class="text-tertiary shrink-0 text-xs tabular-nums">
+            {{ timeAgo(act.created_at) }}
+          </span>
+        </article>
+      </div>
+    </section>
 
     <!-- === TAB: STATS === -->
-    <div v-show="activeTab === 'stats'" class="mt-6 space-y-6">
-      <div v-if="statsLoading" class="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <div v-for="i in 5" :key="i" class="h-28 animate-pulse rounded-2xl bg-white/6" />
+    <section v-show="activeTab === 'stats'" class="space-y-6">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <AdminStatCard
+          color="blue"
+          icon="pi pi-users"
+          label="گزارش‌دهندگان یکتا"
+          :loading="statsLoading"
+          :value="stats.unique_reporters"
+        />
+        <div class="glass-panel border-border-subtle rounded-2xl border p-5">
+          <p class="text-tertiary text-xs font-medium">میانگین زمان رسیدگی</p>
+          <p class="text-primary mt-2 text-3xl font-bold tabular-nums">
+            {{ formatHours(stats.avg_resolution_hours) }}
+          </p>
+          <p class="text-tertiary mt-2 text-xs">بر اساس گزارش‌های رسیدگی‌شده</p>
+        </div>
       </div>
 
-      <template v-else>
-        <!-- Metric cards -->
-        <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
-          <div class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6">
-            <p class="text-[10px] font-medium tracking-wider text-white/30 uppercase">
-              Total Reports
-            </p>
-            <p class="mt-2 text-3xl font-black text-white tabular-nums">
-              {{ n(stats.total_reports) }}
-            </p>
-          </div>
-          <div class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6">
-            <p class="text-[10px] font-medium tracking-wider text-white/30 uppercase">Pending</p>
-            <p class="mt-2 text-3xl font-black text-red-400 tabular-nums">
-              {{ n(stats.pending_reports) }}
-            </p>
-          </div>
-          <div class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6">
-            <p class="text-[10px] font-medium tracking-wider text-white/30 uppercase">
-              Resolved Today
-            </p>
-            <p class="mt-2 text-3xl font-black text-green-400 tabular-nums">
-              {{ n(stats.resolved_today) }}
-            </p>
-          </div>
-          <div class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6">
-            <p class="text-[10px] font-medium tracking-wider text-white/30 uppercase">
-              Flagged Content
-            </p>
-            <p class="mt-2 text-3xl font-black text-amber-400 tabular-nums">
-              {{ n(stats.flagged_content) }}
-            </p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-4 md:grid-cols-3">
-          <div class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6">
-            <p class="text-[10px] font-medium tracking-wider text-white/30 uppercase">
-              Unique Reporters
-            </p>
-            <p class="mt-2 text-2xl font-black text-white tabular-nums">
-              {{ n(stats.unique_reporters) }}
-            </p>
-          </div>
-          <div class="rounded-2xl bg-white/4 p-5 transition hover:bg-white/6">
-            <p class="text-[10px] font-medium tracking-wider text-white/30 uppercase">
-              Avg Resolution
-            </p>
-            <p class="mt-2 text-2xl font-black text-white tabular-nums">
-              {{ formatHours(stats.avg_resolution_hours) }}
-            </p>
-          </div>
-        </div>
-
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <!-- By Reason -->
-        <section v-if="reasonEntries.length > 0">
-          <h4 class="mb-3 text-sm font-bold text-white/60">Reports by Reason</h4>
-          <div class="rounded-2xl bg-white/4 p-6">
-            <div class="space-y-3">
-              <div
-                v-for="[reason, count] in reasonEntries"
-                :key="reason"
-                class="flex items-center gap-3"
-              >
-                <span class="w-32 shrink-0 truncate text-xs text-slate-400">{{ reason }}</span>
-                <div class="h-5 flex-1 overflow-hidden rounded-full bg-white/6">
-                  <div
-                    class="h-full rounded-full bg-linear-to-r from-red-400 to-amber-400 transition-transform duration-500"
-                    :style="{ width: reasonPercent(count) + '%' }"
-                  />
-                </div>
-                <span class="w-12 text-right text-xs font-medium text-white/80 tabular-nums">{{
-                  count
-                }}</span>
+        <section
+          v-if="reasonEntries.length > 0"
+          class="glass-panel border-border-subtle rounded-2xl border p-5 sm:p-6"
+        >
+          <h3 class="text-primary mb-4 text-sm font-bold">گزارش‌ها بر اساس دلیل</h3>
+          <div class="space-y-3.5">
+            <div
+              v-for="[reason, count] in reasonEntries"
+              :key="reason"
+              class="flex items-center gap-3"
+            >
+              <span class="text-secondary w-28 shrink-0 truncate text-xs">
+                {{ reasonLabel(reason) }}
+              </span>
+              <div class="bg-surface-hover h-3 flex-1 overflow-hidden rounded-full">
+                <div
+                  class="bg-danger h-full rounded-full transition-all duration-500 motion-reduce:transition-none"
+                  :style="{ width: `${reasonPercent(count)}%` }"
+                />
               </div>
+              <span class="text-primary w-10 text-end text-xs font-semibold tabular-nums">
+                {{ toPersianDigits(count) }}
+              </span>
             </div>
           </div>
         </section>
 
         <!-- By Target Type -->
-        <section v-if="typeEntries.length > 0">
-          <h4 class="mb-3 text-sm font-bold text-white/60">Reports by Target Type</h4>
-          <div class="rounded-2xl bg-white/4 p-6">
-            <div class="space-y-3">
-              <div v-for="[tt, count] in typeEntries" :key="tt" class="flex items-center gap-3">
-                <span class="w-24 shrink-0 text-xs text-slate-400">{{ tt }}</span>
-                <div class="h-5 flex-1 overflow-hidden rounded-full bg-white/6">
-                  <div
-                    class="h-full rounded-full bg-linear-to-r from-blue-400 to-purple-400 transition-transform duration-500"
-                    :style="{ width: reasonPercent(count) + '%' }"
-                  />
-                </div>
-                <span class="w-12 text-right text-xs font-medium text-white/80 tabular-nums">{{
-                  count
-                }}</span>
+        <section
+          v-if="typeEntries.length > 0"
+          class="glass-panel border-border-subtle rounded-2xl border p-5 sm:p-6"
+        >
+          <h3 class="text-primary mb-4 text-sm font-bold">گزارش‌ها بر اساس نوع محتوا</h3>
+          <div class="space-y-3.5">
+            <div v-for="[tt, count] in typeEntries" :key="tt" class="flex items-center gap-3">
+              <span class="text-secondary w-24 shrink-0 truncate text-xs">
+                {{ targetLabel(tt) }}
+              </span>
+              <div class="bg-surface-hover h-3 flex-1 overflow-hidden rounded-full">
+                <div
+                  class="bg-accent h-full rounded-full transition-all duration-500 motion-reduce:transition-none"
+                  :style="{ width: `${reasonPercent(count)}%` }"
+                />
               </div>
+              <span class="text-primary w-10 text-end text-xs font-semibold tabular-nums">
+                {{ toPersianDigits(count) }}
+              </span>
             </div>
           </div>
         </section>
-      </template>
-    </div>
+      </div>
 
-    <!-- Flag dialog -->
+      <AdminEmptyState
+        v-if="!statsLoading && reasonEntries.length === 0 && typeEntries.length === 0"
+        icon="pi pi-chart-bar"
+        title="داده‌ای برای نمایش نمودار نیست"
+        description="با ثبت گزارش‌های جدید، توزیع آماری بر اساس دلیل و نوع محتوا در این بخش نمایش داده می‌شود."
+      />
+    </section>
+
+    <!-- Flag Content Dialog -->
     <Dialog
       v-model:visible="showFlagDialog"
       modal
+      closable
       :draggable="false"
-      :style="{ width: '440px' }"
-      :pt="{
-        root: { class: 'border-white/6! bg-surface-overlay! rounded-2xl! shadow-2xl!' },
-        header: { class: 'bg-transparent! border-0! pb-2!' },
-        content: { class: 'bg-transparent! px-6! pt-0! pb-2!' },
-        footer: { class: 'bg-transparent! border-0!' },
-        mask: { class: 'surface-card!' },
-      }"
+      :style="{ width: 'min(440px, calc(100vw - 2rem))' }"
+      :pt="dialogPt"
     >
       <template #header>
-        <div class="flex items-center gap-3">
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-red-500/10">
-            <Flag aria-hidden="true" class="text-red-400" />
+        <div class="flex items-center gap-3" dir="rtl">
+          <div
+            class="bg-danger-subtle border-danger/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+          >
+            <Flag aria-hidden="true" class="text-danger h-4.5 w-4.5" />
           </div>
-          <div>
-            <h3 class="text-base font-semibold text-white">Flag Content</h3>
-            <p class="text-xs text-slate-500">
-              Add a flag to {{ flagTarget?.target_type || '' }} #{{
-                shortId(flagTarget?.target_id || '')
-              }}
+          <div class="min-w-0">
+            <h3 class="text-primary text-base font-semibold">نشانه‌گذاری محتوا</h3>
+            <p class="text-tertiary truncate text-xs">
+              {{ flagTarget ? targetLabel(flagTarget.target_type) : '' }}
+              <span class="font-mono" dir="ltr">#{{ shortId(flagTarget?.target_id || '') }}</span>
             </p>
           </div>
         </div>
       </template>
 
-      <div class="mt-2 space-y-4">
+      <div class="space-y-4 py-2" dir="rtl">
         <div>
-          <label class="mb-1.5 block text-xs font-medium text-slate-400">Flag Type</label>
+          <label for="flag-type-select" class="text-secondary mb-1.5 block text-xs font-semibold">
+            نوع نشانه‌گذاری
+          </label>
           <select
+            id="flag-type-select"
             v-model="flagForm.flag_type"
-            class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white outline-hidden focus:border-white/20"
+            class="border-border-default bg-surface-1 text-primary focus:border-accent/50 min-h-11 w-full rounded-xl border px-3.5 text-sm outline-none"
           >
-            <option value="inappropriate">Inappropriate</option>
-            <option value="copyright">Copyright Violation</option>
-            <option value="spam">Spam</option>
-            <option value="misinformation">Misinformation</option>
-            <option value="hate_speech">Hate Speech</option>
-            <option value="explicit">Explicit Content</option>
+            <option
+              v-for="opt in flagTypeOptions"
+              :key="opt.value"
+              :value="opt.value"
+              class="bg-surface-2 text-primary"
+            >
+              {{ opt.label }}
+            </option>
           </select>
         </div>
+
         <div>
-          <label class="mb-1.5 block text-xs font-medium text-slate-400">Duration</label>
+          <label for="flag-duration-select" class="text-secondary mb-1.5 block text-xs font-semibold">
+            مدت اعتبار
+          </label>
           <select
+            id="flag-duration-select"
             v-model.number="flagForm.expires_in_hours"
-            class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white outline-hidden focus:border-white/20"
+            class="border-border-default bg-surface-1 text-primary focus:border-accent/50 min-h-11 w-full rounded-xl border px-3.5 text-sm outline-none"
           >
-            <option :value="0">Permanent</option>
-            <option :value="24">24 hours</option>
-            <option :value="72">3 days</option>
-            <option :value="168">7 days</option>
-            <option :value="720">30 days</option>
+            <option :value="0" class="bg-surface-2 text-primary">دائمی</option>
+            <option :value="24" class="bg-surface-2 text-primary">۲۴ ساعت</option>
+            <option :value="72" class="bg-surface-2 text-primary">۳ روز</option>
+            <option :value="168" class="bg-surface-2 text-primary">۷ روز</option>
+            <option :value="720" class="bg-surface-2 text-primary">۳۰ روز</option>
           </select>
         </div>
       </div>
 
       <template #footer>
-        <div class="flex justify-end gap-2">
+        <div class="border-border-subtle flex items-center justify-end gap-2.5 border-t pt-4" dir="rtl">
           <Button
-            label="Cancel"
-            text
-            class="text-slate-400! hover:text-white!"
+            label="انصراف"
+            severity="secondary"
+            class="border-border-subtle! bg-surface-hover! text-secondary! hover:text-primary! min-h-11! rounded-xl! border! px-4!"
             @click="showFlagDialog = false"
           />
           <Button
-            label="Flag Content"
+            label="ثبت نشانه‌گذاری"
             icon="pi pi-flag"
-            class="rounded-xl! bg-red-500/20! text-red-400! ring-1! ring-red-500/20! hover:bg-red-500/30!"
+            :loading="flagging"
+            class="bg-danger-subtle! text-danger! border-danger/25! hover:bg-danger/20! min-h-11! rounded-xl! border! px-4! font-semibold!"
             @click="confirmFlag"
           />
         </div>
@@ -513,31 +667,110 @@
 </template>
 
 <script setup lang="ts">
-import { Check, Flag, Loader2, RefreshCw } from 'lucide-vue-next'
+import { Check, Flag, RefreshCw } from 'lucide-vue-next'
+import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import InputText from 'primevue/inputtext'
 import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, reactive, ref } from 'vue'
 
-import type { ContentFlag, ContentReport, ModerationStats } from '@/services/api/moderation/types'
+import type {
+  ContentFlag,
+  ContentReport,
+  ModerationAction,
+  ModerationStats,
+} from '@/services/api/moderation/types'
 
-import { AdminEmptyState, AdminSectionHeader } from '@/components/admin'
+import { AdminEmptyState, AdminSectionHeader, AdminStatCard } from '@/components/admin'
 import { useModerationApi } from '@/services/api/moderation'
+import { dateUtil } from '@/utils/date'
+import { formatRelativeTimeAgo, toPersianDigits } from '@/utils/persian'
+
+const dialogPt = {
+  content: { class: 'bg-transparent! pt-0! px-5! pb-4!' },
+  footer: { class: 'bg-transparent! border-0! px-5! pb-5! pt-0!' },
+  header: { class: 'bg-transparent! border-0! px-5! pt-5! pb-3!' },
+  mask: { class: 'bg-bg-overlay/75! backdrop-blur-md!' },
+  root: {
+    class:
+      'glass-elevated! rounded-2xl! border! border-border-strong! bg-surface-dialog/95! shadow-2xl! backdrop-blur-2xl!',
+  },
+}
+
+const TARGET_LABELS: Record<string, string> = {
+  album: 'آلبوم',
+  artist: 'هنرمند',
+  comment: 'نظر',
+  playlist: 'پلی‌لیست',
+  track: 'آهنگ',
+  user: 'کاربر',
+}
+
+const REASON_LABELS: Record<string, string> = {
+  copyright: 'نقض حق نشر',
+  explicit: 'محتوای نامناسب بزرگسال',
+  hate_speech: 'سخنان نفرت‌پراکنانه',
+  inappropriate: 'محتوای نامناسب',
+  misinformation: 'اطلاعات نادرست',
+  other: 'سایر',
+  spam: 'هرزنامه',
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  dismissed: 'رد‌شده',
+  pending: 'در انتظار',
+  resolved: 'حل‌شده',
+}
+
+const ACTION_LABELS: Record<string, string> = {
+  bulk_dismissed: 'رد گروهی',
+  bulk_resolved: 'حل گروهی',
+  dismissed: 'رد گزارش',
+  resolved: 'حل گزارش',
+}
+
+const flagTypeOptions = [
+  { label: 'محتوای نامناسب', value: 'inappropriate' },
+  { label: 'نقض حق نشر', value: 'copyright' },
+  { label: 'هرزنامه', value: 'spam' },
+  { label: 'اطلاعات نادرست', value: 'misinformation' },
+  { label: 'سخنان نفرت‌پراکنانه', value: 'hate_speech' },
+  { label: 'محتوای صریح / بزرگسال', value: 'explicit' },
+]
+
+const typeFilters = [
+  { label: 'همه نوع‌ها', value: 'all' },
+  { label: 'آهنگ', value: 'track' },
+  { label: 'آلبوم', value: 'album' },
+  { label: 'هنرمند', value: 'artist' },
+  { label: 'پلی‌لیست', value: 'playlist' },
+  { label: 'نظر', value: 'comment' },
+  { label: 'کاربر', value: 'user' },
+]
+
+const historyStatusFilters = [
+  { label: 'همه', value: 'all' },
+  { label: 'حل‌شده', value: 'resolved' },
+  { label: 'رد‌شده', value: 'dismissed' },
+]
 
 const moderationApi = useModerationApi()
 const toast = useToast()
 
-const activeTab = ref('queue')
+const activeTab = ref<'actions' | 'flagged' | 'history' | 'queue' | 'stats'>('queue')
 const refreshing = ref(false)
+const bulkBusy = ref(false)
+const flagging = ref(false)
 
 // Queue state
 const queueItems = ref<ContentReport[]>([])
 const queueLoading = ref(true)
 const typeFilter = ref('all')
-const typeFilters = ['all', 'track', 'album', 'artist', 'playlist', 'comment', 'user']
 const selectedIds = ref<string[]>([])
 const resolvingId = ref<null | string>(null)
 const resolveNote = ref('')
 
-// Flag state
+// Flag dialog state
 const showFlagDialog = ref(false)
 const flagTarget = ref<ContentReport | null>(null)
 const flagForm = reactive({ expires_in_hours: 0, flag_type: 'inappropriate' })
@@ -551,7 +784,10 @@ const includeExpiredFlags = ref(false)
 const historyItems = ref<ContentReport[]>([])
 const historyLoading = ref(true)
 const historyFilter = ref('resolved')
-const historyStatusFilters = ['all', 'resolved', 'dismissed']
+
+// Actions audit state
+const actionItems = ref<ModerationAction[]>([])
+const actionsLoading = ref(true)
 
 // Stats state
 const statsLoading = ref(true)
@@ -570,17 +806,18 @@ const tabs = computed(() => [
   {
     badge: queueItems.value.length || undefined,
     icon: 'pi pi-inbox',
-    key: 'queue',
-    label: 'Queue',
+    key: 'queue' as const,
+    label: 'صف بررسی',
   },
   {
     badge: flagItems.value.length || undefined,
     icon: 'pi pi-flag',
-    key: 'flagged',
-    label: 'Flagged',
+    key: 'flagged' as const,
+    label: 'نشانه‌گذاری‌شده',
   },
-  { icon: 'pi pi-history', key: 'history', label: 'History' },
-  { icon: 'pi pi-chart-bar', key: 'stats', label: 'Stats' },
+  { icon: 'pi pi-history', key: 'history' as const, label: 'تاریخچه' },
+  { icon: 'pi pi-list', key: 'actions' as const, label: 'لاگ اقدامات' },
+  { icon: 'pi pi-chart-bar', key: 'stats' as const, label: 'آمار' },
 ])
 
 const filteredQueue = computed(() => {
@@ -588,31 +825,48 @@ const filteredQueue = computed(() => {
   return queueItems.value.filter((r) => r.target_type === typeFilter.value)
 })
 
-const reasonEntries = computed(() =>
-  Object.entries(stats.by_reason ?? {}).sort((a, b) => (b[1] as number) - (a[1] as number)),
-)
-const typeEntries = computed(() =>
-  Object.entries(stats.by_target_type ?? {}).sort((a, b) => (b[1] as number) - (a[1] as number)),
+const allVisibleSelected = computed(
+  () =>
+    filteredQueue.value.length > 0 &&
+    filteredQueue.value.every((r) => selectedIds.value.includes(r.id)),
 )
 
-async function bulkResolve(action: string) {
+const reasonEntries = computed(() =>
+  Object.entries(stats.by_reason ?? {}).sort((a, b) => Number(b[1]) - Number(a[1])),
+)
+
+const typeEntries = computed(() =>
+  Object.entries(stats.by_target_type ?? {}).sort((a, b) => Number(b[1]) - Number(a[1])),
+)
+
+function actionLabel(action: string): string {
+  return ACTION_LABELS[action] || action
+}
+
+async function bulkResolve(action: 'dismissed' | 'resolved') {
   if (selectedIds.value.length === 0) return
+  bulkBusy.value = true
+  const ids = [...selectedIds.value]
   try {
-    await moderationApi.bulkAction(selectedIds.value, action)
-    queueItems.value = queueItems.value.filter((r) => selectedIds.value.includes!(r.id))
-    toast.add({
-      life: 2000,
-      severity: 'success',
-      summary: `${selectedIds.value.length} reports ${action}`,
-    })
+    await moderationApi.bulkAction(ids, action)
+    queueItems.value = queueItems.value.filter((r) => !ids.includes(r.id))
     selectedIds.value = []
+    toast.add({
+      life: 3000,
+      severity: 'success',
+      summary: `${toPersianDigits(ids.length)} گزارش ${action === 'resolved' ? 'حل شد' : 'رد شد'}`,
+    })
+    await Promise.all([fetchHistory(), fetchActions(), fetchStats()])
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Bulk action failed' })
+    toast.add({ life: 4000, severity: 'error', summary: 'انجام عملیات گروهی ناموفق بود' })
+  } finally {
+    bulkBusy.value = false
   }
 }
 
 async function confirmFlag() {
   if (!flagTarget.value) return
+  flagging.value = true
   try {
     await moderationApi.flagContent({
       expires_in_hours: flagForm.expires_in_hours > 0 ? flagForm.expires_in_hours : undefined,
@@ -621,22 +875,42 @@ async function confirmFlag() {
       target_type: flagTarget.value.target_type,
     })
     showFlagDialog.value = false
-    toast.add({ life: 2000, severity: 'success', summary: 'Content flagged' })
+    toast.add({ life: 3000, severity: 'success', summary: 'محتوا با موفقیت نشانه‌گذاری شد' })
+    await Promise.all([fetchFlags(), fetchStats()])
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to flag content' })
+    toast.add({ life: 4000, severity: 'error', summary: 'ثبت نشانه‌گذاری ناموفق بود' })
+  } finally {
+    flagging.value = false
   }
 }
 
-async function confirmResolve(id: string, status: string) {
+async function confirmResolve(id: string, status: 'dismissed' | 'resolved') {
   try {
-    await moderationApi.resolveReport(id, status, resolveNote.value)
+    await moderationApi.resolveReport(id, status, resolveNote.value.trim() || undefined)
     queueItems.value = queueItems.value.filter((r) => r.id !== id)
     selectedIds.value = selectedIds.value.filter((s) => s !== id)
     resolvingId.value = null
     resolveNote.value = ''
-    toast.add({ life: 2000, severity: 'success', summary: `Report ${status}` })
+    toast.add({
+      life: 3000,
+      severity: 'success',
+      summary: status === 'resolved' ? 'گزارش حل شد' : 'گزارش رد شد',
+    })
+    await Promise.all([fetchHistory(), fetchActions(), fetchStats()])
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to resolve' })
+    toast.add({ life: 4000, severity: 'error', summary: 'ثبت نتیجه رسیدگی ناموفق بود' })
+  }
+}
+
+async function fetchActions() {
+  actionsLoading.value = true
+  try {
+    const data = await moderationApi.getActions({ limit: 50 })
+    actionItems.value = Array.isArray(data?.items) ? data.items : []
+  } catch {
+    toast.add({ life: 4000, severity: 'error', summary: 'خطا در دریافت لاگ اقدامات' })
+  } finally {
+    actionsLoading.value = false
   }
 }
 
@@ -644,9 +918,9 @@ async function fetchFlags() {
   flagsLoading.value = true
   try {
     const data = await moderationApi.getFlags({ expired: includeExpiredFlags.value, limit: 50 })
-    flagItems.value = data?.items ?? []
+    flagItems.value = Array.isArray(data?.items) ? data.items : []
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load flags' })
+    toast.add({ life: 4000, severity: 'error', summary: 'خطا در دریافت نشانه‌گذاری‌ها' })
   } finally {
     flagsLoading.value = false
   }
@@ -660,17 +934,20 @@ async function fetchHistory() {
         moderationApi.getReportsByStatus('resolved', { limit: 25 }),
         moderationApi.getReportsByStatus('dismissed', { limit: 25 }),
       ])
-      historyItems.value = [...(resolved?.items || []), ...(dismissed?.items || [])].sort(
+      historyItems.value = [
+        ...(Array.isArray(resolved?.items) ? resolved.items : []),
+        ...(Array.isArray(dismissed?.items) ? dismissed.items : []),
+      ].sort(
         (a, b) =>
           new Date(b.resolved_at || b.created_at).getTime() -
           new Date(a.resolved_at || a.created_at).getTime(),
       )
     } else {
       const data = await moderationApi.getReportsByStatus(historyFilter.value, { limit: 50 })
-      historyItems.value = data?.items ?? []
+      historyItems.value = Array.isArray(data?.items) ? data.items : []
     }
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load history' })
+    toast.add({ life: 4000, severity: 'error', summary: 'خطا در دریافت تاریخچه نظارت' })
   } finally {
     historyLoading.value = false
   }
@@ -680,10 +957,9 @@ async function fetchQueue() {
   queueLoading.value = true
   try {
     const data = await moderationApi.getPendingReports({ limit: 50 })
-    queueItems.value = data?.items ?? []
-  } catch (err) {
-    console.error('Failed to load queue:', err)
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load queue' })
+    queueItems.value = Array.isArray(data?.items) ? data.items : []
+  } catch {
+    toast.add({ life: 4000, severity: 'error', summary: 'خطا در دریافت صف بررسی' })
   } finally {
     queueLoading.value = false
   }
@@ -695,15 +971,24 @@ async function fetchStats() {
     const data = await moderationApi.getStats()
     if (data?.stats) Object.assign(stats, data.stats)
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load stats' })
+    toast.add({ life: 4000, severity: 'error', summary: 'خطا در دریافت آمار نظارت' })
   } finally {
     statsLoading.value = false
   }
 }
 
+function flagTypeLabel(flagType: string): string {
+  return REASON_LABELS[flagType] || flagType
+}
+
+function formatDate(dateStr: string): string {
+  return dateUtil.toPersianDate(dateStr)
+}
+
 function formatHours(h: number): string {
-  if (h < 1) return `${Math.round(h * 60)}m`
-  return `${h.toFixed(1)}h`
+  if (!h || h <= 0) return '—'
+  if (h < 1) return `${toPersianDigits(Math.round(h * 60))} دقیقه`
+  return `${toPersianDigits(h.toFixed(1))} ساعت`
 }
 
 function isExpired(flag: ContentFlag): boolean {
@@ -715,12 +1000,6 @@ function isHighPriority(r: ContentReport): boolean {
   return ['copyright', 'explicit', 'hate_speech'].includes(r.reason)
 }
 
-function n(v: number): string {
-  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`
-  if (v >= 1_000) return `${(v / 1_000).toFixed(1)}K`
-  return String(v)
-}
-
 function openFlagDialog(report: ContentReport) {
   flagTarget.value = report
   flagForm.flag_type = 'inappropriate'
@@ -728,30 +1007,45 @@ function openFlagDialog(report: ContentReport) {
   showFlagDialog.value = true
 }
 
+function reasonLabel(reason: string): string {
+  return REASON_LABELS[reason] || reason
+}
+
 function reasonPercent(count: number): number {
   const total = stats.total_reports || 1
-  return (count / total) * 100
+  return Math.min(100, Math.max(2, (count / total) * 100))
 }
 
 async function refreshAll() {
   refreshing.value = true
-  await Promise.all([fetchQueue(), fetchFlags(), fetchHistory(), fetchStats()])
+  await Promise.all([fetchQueue(), fetchFlags(), fetchHistory(), fetchActions(), fetchStats()])
   refreshing.value = false
 }
 
+function selectHistoryFilter(val: string) {
+  historyFilter.value = val
+  fetchHistory()
+}
+
 function shortId(id: string): string {
-  return id.length > 8 ? id.slice(0, 8) + '…' : id
+  return id.length > 8 ? `${id.slice(0, 8)}…` : id
+}
+
+function startResolve(id: string) {
+  resolvingId.value = id
+  resolveNote.value = ''
+}
+
+function statusLabel(status: string): string {
+  return STATUS_LABELS[status] || status
+}
+
+function targetLabel(target: string): string {
+  return TARGET_LABELS[target] || target
 }
 
 function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
+  return formatRelativeTimeAgo(dateStr)
 }
 
 function toggleSelect(id: string) {
@@ -760,7 +1054,15 @@ function toggleSelect(id: string) {
   else selectedIds.value.push(id)
 }
 
-onMounted(async () => {
-  await Promise.all([fetchQueue(), fetchFlags(), fetchHistory(), fetchStats()])
-})
+function toggleSelectAll() {
+  if (allVisibleSelected.value) {
+    const visibleIds = new Set(filteredQueue.value.map((r) => r.id))
+    selectedIds.value = selectedIds.value.filter((id) => !visibleIds.has(id))
+  } else {
+    const merged = new Set([...selectedIds.value, ...filteredQueue.value.map((r) => r.id)])
+    selectedIds.value = [...merged]
+  }
+}
+
+onMounted(refreshAll)
 </script>

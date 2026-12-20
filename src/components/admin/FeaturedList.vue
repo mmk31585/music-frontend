@@ -1,294 +1,420 @@
 <template>
-  <div class="mb-6">
-    <!-- Toolbar: filters + actions -->
-    <div class="flex flex-wrap items-center gap-3 mb-4">
-      <div class="flex-1 min-w-[200px]">
-        <label class="mb-1 block text-xs font-medium text-slate-400">
-          {{ $t('featured.filter_status') }}
-        </label>
-        <Select
-          v-model="filter.status"
-          :options="statusOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="{{ $t('featured.all_statuses') }}"
-          class="w-full"
-          input-class="rounded-xl! border-white/8! bg-white/3! text-white! placeholder:text-slate-600!"
-          panel-class="bg-surface-overlay! border-white/8!"
-          @change="onFilterChange"
-        />
-      </div>
-
-      <div class="flex-1 min-w-[200px]">
-        <label class="mb-1 block text-xs font-medium text-slate-400">
-          {{ $t('featured.filter_live_expired') }}
-        </label>
-        <Select
-          v-model="filter.liveExpired"
-          :options="liveExpiredOptions"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="{{ $t('featured.all') }}"
-          class="w-full"
-          input-class="rounded-xl! border-white/8! bg-white/3! text-white! placeholder:text-slate-600!"
-          panel-class="bg-surface-overlay! border-white/8!"
-          @change="onFilterChange"
-        />
-      </div>
-
-      <div class="flex-1 min-w-[240px]">
-        <label class="mb-1 block text-xs font-medium text-slate-400">
-          {{ $t('featured.search') }}
-        </label>
-        <InputText
-          v-model="filter.search"
-          placeholder="{{ $t('featured.search_placeholder') }}"
-          class="w-full rounded-xl! border-white/8! bg-white/3! text-white! placeholder:text-slate-600! focus:border-emerald-500/40!"
-          @keyup.enter="onFilterChange"
-        />
-      </div>
-
-      <Button
-        icon="pi pi-refresh"
-        :loading="loading"
-        class="text-slate-400! hover:text-white!"
-        @click="fetchFeatured"
-        aria-label="Refresh"
-      />
-      <Button
-        label="{{ $t('featured.create_new') }}"
-        icon="pi pi-plus"
-        class="rounded-xl! bg-emerald-500! text-black! hover:bg-emerald-400!"
-        @click="openCreateDialog"
-      />
-    </div>
-
-    <!-- Empty state -->
-    <div v-if="!loading && filteredItems.length === 0" class="py-12 text-center">
-      <div class="flex items-center justify-center h-16 w-16 rounded-full bg-white/4 mx-auto mb-3">
-        <Inbox aria-hidden="true" class="text-xs text-slate-700" />
-      </div>
-      <p class="text-sm text-slate-500">{{ $t('featured.no_items') }}</p>
-      <Button
-        v-if="!loading"
-        label="{{ $t('featured.create_new') }}"
-        icon="pi pi-plus"
-        class="mt-3 rounded-xl! bg-emerald-500! text-black! hover:bg-emerald-400!"
-        @click="openCreateDialog"
-      />
-    </div>
-
-    <!-- Loading skeleton -->
-    <div v-if="loading" class="divide-y divide-white/4">
-      <div v-for="i in 6" :key="i" class="flex items-center gap-3 px-5 py-4">
-        <div class="h-10 w-10 animate-pulse rounded-md bg-white/6" />
-        <div class="flex-1 space-y-2">
-          <div class="h-3 w-48 animate-pulse rounded bg-white/6" />
-          <div class="h-2.5 w-64 animate-pulse rounded bg-white/4" />
-          <div class="h-2.5 w-40 animate-pulse rounded bg-white/4" />
+  <div dir="rtl" class="space-y-4">
+    <!-- Filters toolbar -->
+    <div class="glass-panel border-border-subtle rounded-2xl border p-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr_auto] lg:items-end">
+        <div>
+          <label for="featured-status-filter" class="text-secondary mb-1.5 block text-xs font-medium">
+            فیلتر بر اساس وضعیت
+          </label>
+          <Select
+            input-id="featured-status-filter"
+            aria-label="فیلتر بر اساس وضعیت"
+            v-model="filter.status"
+            :options="statusOptions"
+            option-label="label"
+            option-value="value"
+            placeholder="همه وضعیت‌ها"
+            class="min-h-11! w-full!"
+            :pt="{
+              root: {
+                class: 'rounded-xl! border-border-subtle! bg-surface-hover! text-primary!',
+              },
+              overlay: { class: 'bg-surface-popover! border-border-strong!' },
+            }"
+            @change="onFilterChange"
+          />
         </div>
-        <div class="h-8 w-20 animate-pulse rounded bg-white/6" />
-        <div class="h-8 w-12 animate-pulse rounded bg-white/6" />
+
+        <div>
+          <label for="featured-live-filter" class="text-secondary mb-1.5 block text-xs font-medium">
+            بازه زمانی
+          </label>
+          <Select
+            input-id="featured-live-filter"
+            aria-label="فیلتر بر اساس بازه زمانی"
+            v-model="liveExpired"
+            :options="liveExpiredOptions"
+            option-label="label"
+            option-value="value"
+            placeholder="همه"
+            class="min-h-11! w-full!"
+            :pt="{
+              root: {
+                class: 'rounded-xl! border-border-subtle! bg-surface-hover! text-primary!',
+              },
+              overlay: { class: 'bg-surface-popover! border-border-strong!' },
+            }"
+            @change="onFilterChange"
+          />
+        </div>
+
+        <div>
+          <label for="featured-search-input" class="text-secondary mb-1.5 block text-xs font-medium">
+            جستجو
+          </label>
+          <InputText
+            id="featured-search-input"
+            v-model="filter.search"
+            placeholder="جستجوی عنوان یا نام آهنگ و هنرمند…"
+            class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! focus:border-accent! min-h-11! w-full! rounded-xl!"
+            @keyup.enter="onFilterChange"
+          />
+        </div>
+
+        <Button
+          icon="pi pi-refresh"
+          text
+          rounded
+          :loading="loading"
+          aria-label="به‌روزرسانی فهرست"
+          v-tooltip.top="'به‌روزرسانی'"
+          class="text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! min-w-11! shrink-0!"
+          @click="fetchFeatured"
+        />
       </div>
     </div>
 
-    <!-- List table -->
-    <div v-else class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
-      <table class="w-full text-sm">
-        <thead>
-          <tr class="border-b border-white/6 bg-white/3">
-            <th class="px-5 py-3 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              {{ $t('featured.column_track') }}
-            </th>
-            <th class="px-5 py-3 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              {{ $t('featured.column_title') }}
-            </th>
-            <th class="px-5 py-3 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              {{ $t('featured.column_status') }}
-            </th>
-            <th class="px-5 py-3 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              {{ $t('featured.column_priority') }}
-            </th>
-            <th class="px-5 py-3 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              {{ $t('featured.column_period') }}
-            </th>
-            <th class="px-5 py-3 text-right text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              {{ $t('featured.column_actions') }}
-            </th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-white/4">
-          <tr
+    <!-- Error state -->
+    <div
+      v-if="loadError && !loading"
+      class="glass-panel border-danger/25 rounded-2xl border p-5"
+      role="alert"
+    >
+      <div class="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+        <p class="text-danger text-sm">{{ loadError }}</p>
+        <Button
+          label="تلاش مجدد"
+          icon="pi pi-refresh"
+          size="small"
+          class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
+          @click="fetchFeatured"
+        />
+      </div>
+    </div>
+
+    <!-- Content panel -->
+    <div class="glass-panel border-border-subtle overflow-hidden rounded-2xl border">
+      <!-- Loading skeleton -->
+      <div v-if="loading" class="divide-border-subtle divide-y">
+        <div v-for="i in 6" :key="i" class="flex items-center gap-3 px-5 py-4">
+          <div class="bg-surface-active h-11 w-11 shrink-0 animate-pulse rounded-lg motion-reduce:animate-none" />
+          <div class="flex-1 space-y-2">
+            <div class="bg-surface-active h-3.5 w-44 animate-pulse rounded motion-reduce:animate-none" />
+            <div class="bg-surface-hover h-3 w-64 animate-pulse rounded motion-reduce:animate-none" />
+          </div>
+          <div class="bg-surface-active h-7 w-20 animate-pulse rounded-full motion-reduce:animate-none" />
+        </div>
+      </div>
+
+      <!-- Empty state -->
+      <AdminEmptyState
+        v-else-if="filteredItems.length === 0"
+        icon="pi pi-star"
+        title="مورد ویژه‌ای موجود نیست"
+        description="برای نمایش آهنگ‌ها در بخش ویژه صفحه اصلی، نخستین کمپین را بسازید."
+      >
+        <template #action>
+          <Button
+            label="افزودن مورد ویژه"
+            icon="pi pi-plus"
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
+            @click="openCreateDialog"
+          />
+        </template>
+      </AdminEmptyState>
+
+      <!-- Items -->
+      <template v-else>
+        <!-- Mobile card list -->
+        <div class="divide-border-subtle divide-y md:hidden">
+          <article
             v-for="item in filteredItems"
             :key="item.featured_id"
-            class="group hover:bg-white/3 transition-colors"
+            class="space-y-3 p-4"
           >
-            <td class="px-5 py-4">
-              <div class="flex items-center gap-3">
-                <div
-                  class="h-10 w-10 shrink-0 overflow-hidden rounded-md bg-white/6"
-                >
-                  <img
-                    v-if="item.card?.cover_medium || item.card?.cover_small"
-                    :src="item.card?.cover_medium || item.card?.cover_small"
-                    :alt="item.card?.title"
-                    class="h-full w-full object-cover"
-                    @error="($event.target as HTMLImageElement).style.display = 'none'"
-                  />
-                  <div v-else class="flex h-full w-full items-center justify-center">
-                    <Music aria-hidden="true" class="text-xs text-slate-700" />
-                  </div>
-                </div>
-                <div class="min-w-0 flex-1">
-                  <p class="truncate text-sm font-medium text-white">
-                    {{ item.card?.title || $t('common.untitled') }}
-                  </p>
-                  <p class="truncate text-xs text-slate-500">
-                    {{ item.card?.artist_name || $t('common.unknown_artist') }}
-                  </p>
+            <div class="flex items-start gap-3">
+              <div
+                class="bg-surface-2 border-border-subtle h-12 w-12 shrink-0 overflow-hidden rounded-lg border"
+              >
+                <img
+                  v-if="getCoverUrl(item)"
+                  :src="getCoverUrl(item)!"
+                  :alt="item.card?.title || item.title || 'کاور آهنگ'"
+                  class="h-full w-full object-cover"
+                  @error="($event.target as HTMLImageElement).style.display = 'none'"
+                />
+                <div v-else class="flex h-full w-full items-center justify-center">
+                  <Music aria-hidden="true" class="text-tertiary h-4 w-4" />
                 </div>
               </div>
-            </td>
+              <div class="min-w-0 flex-1">
+                <p class="text-primary truncate text-sm font-semibold">
+                  {{ item.title || item.card?.title || 'بدون عنوان' }}
+                </p>
+                <p class="text-tertiary mt-0.5 truncate text-xs">
+                  {{ item.card?.artist_name || 'هنرمند ناشناس' }}
+                </p>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                  <span
+                    class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium"
+                    :class="statusBadgeClass(item.derived_status)"
+                  >
+                    {{ item.derived_status_label }}
+                  </span>
+                  <span class="text-tertiary text-xs tabular-nums">
+                    اولویت: {{ toPersianDigits(item.priority) }}
+                  </span>
+                </div>
+              </div>
+            </div>
 
-            <td class="px-5 py-4">
-              <p class="text-sm text-white truncate" :title="item.title || ''">
-                {{ item.title || $t('common.no_title') }}
-              </p>
-              <p v-if="item.description" class="text-xs text-slate-500 truncate" :title="item.description">
-                {{ item.description }}
-              </p>
-            </td>
+            <div v-if="item.start_at || item.end_at" class="text-secondary space-y-1 text-xs tabular-nums">
+              <p v-if="item.start_at">شروع: {{ formatTehranDate(item.start_at) }}</p>
+              <p v-if="item.end_at">پایان: {{ formatTehranDate(item.end_at) }}</p>
+            </div>
 
-            <td class="px-5 py-4">
-              <Chip
-                :label="item.derived_status_label"
-                :variant="item.derived_status_variant"
-                class="text-xs"
+            <div class="flex items-center justify-end gap-2">
+              <Button
+                icon="pi pi-pencil"
+                text
+                rounded
+                aria-label="ویرایش مورد ویژه"
+                class="text-secondary! hover:bg-surface-hover! hover:text-accent! min-h-11! min-w-11!"
+                @click="openEditDialog(item)"
               />
-            </td>
-
-            <td class="px-5 py-4">
-              <span class="text-sm text-white tabular-nums">{{ item.priority }}</span>
-            </td>
-
-            <td class="px-5 py-4">
-              <div class="text-sm text-slate-300">
-                <div v-if="item.start_at_tehran">
-                  <span class="text-xs text-slate-500">{{ $t('featured.starts') }}</span>
-                  <div class="text-white">{{ item.start_at_tehran }}</div>
-                </div>
-                <div v-if="item.end_at_tehran" class="mt-1">
-                  <span class="text-xs text-slate-500">{{ $t('featured.ends') }}</span>
-                  <div class="text-white">{{ item.end_at_tehran }}</div>
-                </div>
-              </div>
-            </td>
-
-            <td class="px-5 py-4 text-right">
-              <div class="flex items-center justify-end gap-2">
-                <Button
-                  icon="pi pi-pencil"
-                  text
-                  size="small"
-                  class="text-slate-400! hover:text-emerald-400!"
-                  @click="openEditDialog(item)"
-                  :aria-label="$t('featured.edit') + ' ' + item.featured_id"
-                />
-                <Button
-                  icon="pi pi-trash"
-                  text
-                  size="small"
-                  class="text-slate-400! hover:text-red-400!"
-                  :disabled="deleting"
-                  @click="openDeleteDialog(item)"
-                  :aria-label="$t('featured.delete') + ' ' + item.featured_id"
-                />
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <!-- Pagination -->
-      <div v-if="total > limit" class="px-5 py-3 border-t border-white/6 flex items-center justify-between">
-        <span class="text-sm text-slate-400">
-          {{ $t('featured.showing') }} {{ offset + 1 }} - {{ Math.min(offset + limit, total) }}
-          {{ $t('featured.of') }} {{ total }}
-        </span>
-        <div class="flex gap-1">
-          <Button
-            icon="pi pi-chevron-left"
-            text
-            :disabled="offset === 0"
-            class="rounded-full! p-2! text-xs!"
-            @click="prevPage"
-            :aria-label="$t('featured.prev_page')"
-          />
-          <Button
-            icon="pi pi-chevron-right"
-            text
-            :disabled="offset + limit >= total"
-            class="rounded-full! p-2! text-xs!"
-            @click="nextPage"
-            :aria-label="$t('featured.next_page')"
-          />
+              <Button
+                icon="pi pi-trash"
+                text
+                rounded
+                :disabled="deleting"
+                aria-label="حذف مورد ویژه"
+                class="text-secondary! hover:bg-danger-subtle! hover:text-danger! min-h-11! min-w-11!"
+                @click="openDeleteDialog(item)"
+              />
+            </div>
+          </article>
         </div>
-      </div>
+
+        <!-- Desktop table -->
+        <div class="hidden overflow-x-auto md:block">
+          <table class="w-full min-w-180 text-sm">
+            <thead>
+              <tr class="border-border-subtle bg-surface-hover/50 border-b text-start">
+                <th class="text-tertiary px-5 py-3 text-start text-xs font-semibold">آهنگ</th>
+                <th class="text-tertiary px-5 py-3 text-start text-xs font-semibold">عنوان</th>
+                <th class="text-tertiary px-5 py-3 text-start text-xs font-semibold">وضعیت</th>
+                <th class="text-tertiary px-5 py-3 text-start text-xs font-semibold">اولویت</th>
+                <th class="text-tertiary px-5 py-3 text-start text-xs font-semibold">دوره زمانی</th>
+                <th class="text-tertiary px-5 py-3 text-end text-xs font-semibold">عملیات</th>
+              </tr>
+            </thead>
+            <tbody class="divide-border-subtle divide-y">
+              <tr
+                v-for="item in filteredItems"
+                :key="item.featured_id"
+                class="hover:bg-surface-hover/60 transition-colors motion-reduce:transition-none"
+              >
+                <td class="px-5 py-4">
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="bg-surface-2 border-border-subtle h-10 w-10 shrink-0 overflow-hidden rounded-lg border"
+                    >
+                      <img
+                        v-if="getCoverUrl(item)"
+                        :src="getCoverUrl(item)!"
+                        :alt="item.card?.title || item.title || 'کاور آهنگ'"
+                        class="h-full w-full object-cover"
+                        @error="($event.target as HTMLImageElement).style.display = 'none'"
+                      />
+                      <div v-else class="flex h-full w-full items-center justify-center">
+                        <Music aria-hidden="true" class="text-tertiary h-4 w-4" />
+                      </div>
+                    </div>
+                    <div class="min-w-0">
+                      <p class="text-primary truncate text-sm font-medium">
+                        {{ item.card?.title || 'بدون عنوان' }}
+                      </p>
+                      <p class="text-tertiary truncate text-xs">
+                        {{ item.card?.artist_name || 'هنرمند ناشناس' }}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+
+                <td class="max-w-56 px-5 py-4">
+                  <p class="text-primary truncate text-sm" :title="item.title || ''">
+                    {{ item.title || 'بدون عنوان' }}
+                  </p>
+                  <p
+                    v-if="item.description"
+                    class="text-tertiary truncate text-xs"
+                    :title="item.description"
+                  >
+                    {{ item.description }}
+                  </p>
+                </td>
+
+                <td class="px-5 py-4">
+                  <span
+                    class="inline-flex rounded-full px-2.5 py-1 text-xs font-medium"
+                    :class="statusBadgeClass(item.derived_status)"
+                  >
+                    {{ item.derived_status_label }}
+                  </span>
+                </td>
+
+                <td class="text-primary px-5 py-4 text-sm tabular-nums">
+                  {{ toPersianDigits(item.priority) }}
+                </td>
+
+                <td class="text-secondary px-5 py-4 text-xs tabular-nums">
+                  <div v-if="item.start_at">
+                    <span class="text-tertiary">شروع: </span>
+                    <span class="text-primary">{{ formatTehranDate(item.start_at) }}</span>
+                  </div>
+                  <div v-if="item.end_at" class="mt-1">
+                    <span class="text-tertiary">پایان: </span>
+                    <span class="text-primary">{{ formatTehranDate(item.end_at) }}</span>
+                  </div>
+                  <span v-if="!item.start_at && !item.end_at" class="text-tertiary">—</span>
+                </td>
+
+                <td class="px-5 py-4 text-end">
+                  <div class="flex items-center justify-end gap-1.5">
+                    <Button
+                      icon="pi pi-pencil"
+                      text
+                      rounded
+                      aria-label="ویرایش مورد ویژه"
+                      v-tooltip.top="'ویرایش'"
+                      class="text-secondary! hover:bg-surface-hover! hover:text-accent! min-h-11! min-w-11!"
+                      @click="openEditDialog(item)"
+                    />
+                    <Button
+                      icon="pi pi-trash"
+                      text
+                      rounded
+                      :disabled="deleting"
+                      aria-label="حذف مورد ویژه"
+                      v-tooltip.top="'حذف'"
+                      class="text-secondary! hover:bg-danger-subtle! hover:text-danger! min-h-11! min-w-11!"
+                      @click="openDeleteDialog(item)"
+                    />
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div
+          v-if="total > limit"
+          class="border-border-subtle flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3"
+        >
+          <span class="text-secondary text-xs tabular-nums">
+            نمایش {{ toPersianDigits(offset + 1) }} تا
+            {{ toPersianDigits(Math.min(offset + limit, total)) }} از
+            {{ toPersianDigits(total) }}
+          </span>
+          <div class="flex items-center gap-1.5">
+            <Button
+              icon="pi pi-chevron-right"
+              text
+              rounded
+              :disabled="offset === 0"
+              aria-label="صفحه قبل"
+              class="text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! min-w-11!"
+              @click="prevPage"
+            />
+            <Button
+              icon="pi pi-chevron-left"
+              text
+              rounded
+              :disabled="offset + limit >= total"
+              aria-label="صفحه بعد"
+              class="text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! min-w-11!"
+              @click="nextPage"
+            />
+          </div>
+        </div>
+      </template>
     </div>
 
-    <!-- Featured Track Picker Dialog -->
-    <FeaturedTrackPicker
-      v-model:visible="trackPickerVisible"
-      :saving="trackPickerSaving"
-      @select="onTrackSelected"
-    />
-
-    <!-- Featured Form Dialog -->
+    <!-- Form dialog -->
     <FeaturedFormDialog
       v-model:visible="formDialogVisible"
       :item="editingItem"
       :saving="saving"
+      :api-error="dialogError"
       @save="handleFormSave"
-      @delete="openDeleteDialog"
     />
 
-    <!-- Delete Confirm -->
+    <!-- Delete confirm -->
     <AdminDeleteConfirm
       v-model:visible="deleteConfirmVisible"
       :deleting="deleting"
-      item-name="مورد ویژه"
-      title="{{ $t('featured.delete_confirm_title') }}"
+      :item-name="deleteTarget?.title || deleteTarget?.card?.title || 'مورد ویژه'"
+      title="حذف مورد ویژه"
       @confirm="confirmDelete"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { Music } from 'lucide-vue-next'
-import Chip from 'primevue/chip'
+import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
-import { computed, ref } from 'vue'
+import { useToast } from 'primevue/usetoast'
+import { computed, onMounted, ref } from 'vue'
+
+import type {
+  CreateFeaturedRequest,
+  FeaturedListItem,
+  UpdateFeaturedRequest,
+} from '@/services/api/featured'
 
 import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
+import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
 import FeaturedFormDialog from '@/components/admin/FeaturedFormDialog.vue'
-import FeaturedTrackPicker from '@/components/admin/FeaturedTrackPicker.vue'
 import {
   computeFeaturedStatus,
+  type DerivedFeaturedStatus,
+  formatTehranDate,
   useAdminFeatured,
 } from '@/composables/admin/useAdminFeatured'
+import { toPersianDigits } from '@/utils/persian'
 
-const featured = useAdminFeatured()
+const toast = useToast()
+const {
+  createFeatured,
+  deleteFeatured,
+  deleting,
+  error: loadError,
+  fetchFeatured,
+  filter,
+  items,
+  limit,
+  loading,
+  offset,
+  saving,
+  setFilter,
+  setPage,
+  total,
+  updateFeatured,
+} = useAdminFeatured()
 
-const trackPickerVisible = ref(false)
-const trackPickerSaving = ref(false)
+const liveExpired = ref<'expired' | 'live' | null>(null)
 const formDialogVisible = ref(false)
 const deleteConfirmVisible = ref(false)
-const editingItem = ref<null | typeof featured.items.value[0]>(null)
+const editingItem = ref<FeaturedListItem | null>(null)
+const deleteTarget = ref<FeaturedListItem | null>(null)
+const dialogError = ref<null | string>(null)
 
 const statusOptions = [
-  { label: 'همه', value: 'all' },
+  { label: 'همه وضعیت‌ها', value: 'all' },
   { label: 'پیش‌نویس', value: 'draft' },
   { label: 'فعال', value: 'published' },
   { label: 'غیرفعال', value: 'disabled' },
@@ -297,7 +423,7 @@ const statusOptions = [
 const liveExpiredOptions = [
   { label: 'همه', value: null },
   { label: 'فعال‌های زنده', value: 'live' },
-  { label: 'منقضی شده‌ها', value: 'expired' },
+  { label: 'منقضی‌شده‌ها', value: 'expired' },
 ]
 
 const filteredItems = computed(() => {
@@ -305,13 +431,13 @@ const filteredItems = computed(() => {
   if (filter.value.status !== 'all') {
     result = result.filter((item) => item.status === filter.value.status)
   }
-  if (filter.value.liveExpired === 'live') {
+  if (liveExpired.value === 'live') {
     result = result.filter((item) => computeFeaturedStatus(item) === 'published')
-  } else if (filter.value.liveExpired === 'expired') {
+  } else if (liveExpired.value === 'expired') {
     result = result.filter((item) => computeFeaturedStatus(item) === 'expired')
   }
   if (filter.value.search) {
-    const q = filter.value.search.toLowerCase()
+    const q = filter.value.search.toLowerCase().trim()
     result = result.filter(
       (item) =>
         item.card?.title?.toLowerCase().includes(q) ||
@@ -322,25 +448,63 @@ const filteredItems = computed(() => {
   return result
 })
 
+onMounted(() => {
+  void fetchFeatured().catch(() => {
+    // Error message stored in loadError
+  })
+})
+
+function getCoverUrl(item: FeaturedListItem): null | string {
+  const card = item.card
+  return card?.cover_medium || card?.cover_large || card?.cover_small || card?.cover_url || null
+}
+
 async function confirmDelete() {
-  if (!editingItem.value) return
-  deleteConfirmVisible.value = false
+  if (!deleteTarget.value) return
   try {
-    await deleteFeatured(editingItem.value.featured_id)
-  } finally {
-    editingItem.value = null
+    await deleteFeatured(deleteTarget.value.featured_id)
+    toast.add({ life: 2500, severity: 'success', summary: 'مورد ویژه حذف شد' })
+    deleteConfirmVisible.value = false
+    deleteTarget.value = null
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'حذف مورد ویژه ناموفق بود' })
   }
 }
 
-async function handleFormSave(payload: any) {
-  if (editingItem.value?.featured_id) {
-    await updateFeatured(editingItem.value.featured_id, payload)
-  } else {
-    await createFeatured(payload)
+function statusBadgeClass(status: DerivedFeaturedStatus): string {
+  switch (status) {
+    case 'disabled':
+      return 'bg-danger-subtle text-danger'
+    case 'draft':
+      return 'bg-info-subtle text-info'
+    case 'expired':
+      return 'bg-surface-active text-tertiary'
+    case 'published':
+      return 'bg-accent-subtle text-accent'
+    case 'scheduled':
+      return 'bg-warning-subtle text-warning'
+    default:
+      return 'bg-surface-active text-tertiary'
   }
-  formDialogVisible.value = false
-  editingItem.value = null
-  await fetchFeatured()
+}
+
+async function handleFormSave(payload: CreateFeaturedRequest | UpdateFeaturedRequest) {
+  dialogError.value = null
+  try {
+    if (editingItem.value?.featured_id) {
+      await updateFeatured(editingItem.value.featured_id, payload)
+      toast.add({ life: 2500, severity: 'success', summary: 'مورد ویژه به‌روزرسانی شد' })
+    } else {
+      await createFeatured(payload as CreateFeaturedRequest)
+      toast.add({ life: 2500, severity: 'success', summary: 'مورد ویژه ایجاد شد' })
+    }
+    formDialogVisible.value = false
+    editingItem.value = null
+    await fetchFeatured()
+  } catch (err) {
+    dialogError.value =
+      err instanceof Error ? err.message : 'ذخیره مورد ویژه با خطا مواجه شد.'
+  }
 }
 
 function nextPage() {
@@ -349,35 +513,28 @@ function nextPage() {
 }
 
 function onFilterChange() {
-  setFilter({ ...filter.value })
+  setFilter({
+    ...filter.value,
+    expired: liveExpired.value === 'expired' ? true : undefined,
+    live: liveExpired.value === 'live' ? true : undefined,
+  })
   setPage(1)
   void fetchFeatured()
 }
 
-function onTrackSelected(trackId: string) {
-  trackPickerVisible.value = false
-  // Pre-fill form with selected track
-  editingItem.value = {
-    card: undefined,
-    featured_id: '',
-    priority: 0,
-    status: 'draft',
-    track_id: trackId,
-  } as any
-  formDialogVisible.value = true
-}
-
 function openCreateDialog() {
+  dialogError.value = null
   editingItem.value = null
   formDialogVisible.value = true
 }
 
-function openDeleteDialog(item: typeof items.value[0]) {
-  editingItem.value = item
+function openDeleteDialog(item: FeaturedListItem) {
+  deleteTarget.value = item
   deleteConfirmVisible.value = true
 }
 
-function openEditDialog(item: typeof items.value[0]) {
+function openEditDialog(item: FeaturedListItem) {
+  dialogError.value = null
   editingItem.value = item
   formDialogVisible.value = true
 }
@@ -388,16 +545,6 @@ function prevPage() {
     void fetchFeatured()
   }
 }
-</script>
 
-<style scoped>
-/* RTL-aware table alignment */
-[dir='rtl'] th,
-[dir='rtl'] td {
-  text-align: right;
-}
-[dir='rtl'] thead th:last-child,
-[dir='rtl'] tbody td:last-child {
-  text-align: left;
-}
-</style>
+defineExpose({ openCreateDialog })
+</script>

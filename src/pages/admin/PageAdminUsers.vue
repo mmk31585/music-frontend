@@ -1,272 +1,535 @@
 <template>
-  <div class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
+  <div dir="rtl" class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
     <AdminSectionHeader
-      eyebrow="Account management"
-      title="Users"
-      description="View and manage platform users."
+      eyebrow="مدیریت حساب‌ها"
+      title="کاربران"
+      description="مشاهده، جستجو و مدیریت حساب کاربران، نقش‌های دسترسی و وضعیت فعالیت در پلتفرم."
     >
       <template #actions>
         <span
-          class="rounded-full bg-blue-500/10 px-3 py-1 text-xs font-medium text-blue-400 tabular-nums"
+          class="bg-info-subtle text-info border-info/20 inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold tabular-nums"
         >
-          {{ total }} users
+          <Users aria-hidden="true" class="h-3.5 w-3.5" />
+          {{ toPersianDigits(total) }} کاربر
         </span>
         <Button
-          icon="pi pi-refresh"
-          size="small"
-          severity="secondary"
-          class="rounded-xl! border-white/8! bg-white/4! text-white/60! hover:bg-white/8!"
           :loading="loading"
+          severity="secondary"
+          class="border-border-subtle! bg-surface-hover! text-secondary! hover:bg-surface-active! hover:text-primary! min-h-11! rounded-xl! border! px-4! text-sm!"
+          aria-label="بروزرسانی فهرست کاربران"
           @click="fetchUsers()"
-        />
+        >
+          <RefreshCw
+            aria-hidden="true"
+            class="h-4 w-4 shrink-0"
+            :class="loading ? 'animate-spin motion-reduce:animate-none' : ''"
+          />
+          <span class="hidden sm:inline">بروزرسانی</span>
+        </Button>
       </template>
     </AdminSectionHeader>
 
-    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="relative">
+    <!-- Summary Stats -->
+    <section
+      aria-label="آمار کاربران"
+      class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+    >
+      <AdminStatCard
+        color="blue"
+        icon="pi pi-users"
+        label="کل کاربران"
+        :loading="loading"
+        :value="total"
+        hint="مطابق فیلترهای فعلی"
+      />
+      <AdminStatCard
+        color="emerald"
+        icon="pi pi-check-circle"
+        label="فعال (این صفحه)"
+        :loading="loading"
+        :value="pageStats.active"
+        :hint="`از ${toPersianDigits(users.length)} کاربر نمایش‌داده‌شده`"
+      />
+      <AdminStatCard
+        color="amber"
+        icon="pi pi-ban"
+        label="غیرفعال (این صفحه)"
+        :loading="loading"
+        :value="pageStats.inactive"
+        hint="نیازمند بررسی یا بازیابی"
+      />
+      <AdminStatCard
+        color="purple"
+        icon="pi pi-verified"
+        label="تأیید‌شده (این صفحه)"
+        :loading="loading"
+        :value="pageStats.verified"
+        hint="ایمیل تأیید‌شده"
+      />
+    </section>
+
+    <!-- Filters Toolbar -->
+    <div class="glass-panel border-border-subtle mb-6 space-y-4 rounded-2xl border p-4">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="relative w-full lg:max-w-sm">
           <Search
             aria-hidden="true"
-            class="absolute top-1/2 left-3 -translate-y-1/2 text-xs text-slate-500"
+            class="text-tertiary pointer-events-none absolute top-1/2 inset-s-3.5 h-4 w-4 -translate-y-1/2"
           />
           <InputText
             v-model="searchQuery"
-            placeholder="Search email, username, display name…"
-            class="h-9! w-full! rounded-lg! border-white/8! bg-white/3! pl-9! text-sm! text-white! placeholder:text-slate-600! sm:w-72!"
+            placeholder="جستجوی نام، ایمیل، موبایل یا نام کاربری…"
+            aria-label="جستجوی کاربران"
+            class="border-border-default! bg-surface-1/70! text-primary! placeholder:text-tertiary! focus:border-accent/50! min-h-11! w-full! rounded-xl! border! ps-10! pe-4! text-sm!"
             @input="onSearchInput"
           />
         </div>
 
-        <div class="flex items-center gap-1 rounded-lg border border-white/6 bg-white/2 p-0.5">
-          <button
-            v-for="opt in roleOptions"
-            :key="opt.value"
-            class="rounded-md px-2.5 py-1 text-xs font-medium transition"
-            :class="
-              roleFilter === opt.value
-                ? 'bg-white/10 text-white'
-                : 'text-slate-500 hover:text-slate-300'
-            "
-            @click="() => { roleFilter = opt.value; fetchUsers() }"
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Status filter -->
+          <div
+            role="group"
+            aria-label="فیلتر وضعیت"
+            class="border-border-subtle bg-surface-1/60 flex flex-wrap items-center gap-1 rounded-xl border p-1"
           >
-            {{ opt.label }}
-          </button>
-        </div>
+            <button
+              v-for="opt in statusOptions"
+              :key="opt.value"
+              type="button"
+              class="min-h-9 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
+              :class="
+                statusFilter === opt.value
+                  ? 'bg-accent-subtle text-accent border border-accent/25'
+                  : 'text-secondary hover:bg-surface-hover hover:text-primary border border-transparent'
+              "
+              @click="selectStatusFilter(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
 
-        <div class="flex items-center gap-1 rounded-lg border border-white/6 bg-white/2 p-0.5">
-          <button
-            v-for="opt in statusOptions"
-            :key="opt.value"
-            class="rounded-md px-2.5 py-1 text-xs font-medium transition"
-            :class="
-              statusFilter === opt.value
-                ? 'bg-white/10 text-white'
-                : 'text-slate-500 hover:text-slate-300'
-            "
-            @click="statusFilter = opt.value; fetchUsers()"
+          <!-- Mobile sort selector -->
+          <select
+            v-model="mobileSortValue"
+            aria-label="مرتب‌سازی کاربران"
+            class="border-border-default bg-surface-1 text-primary focus:border-accent/50 min-h-11 rounded-xl border px-3 text-xs font-medium outline-none md:hidden"
+            @change="onMobileSortChange"
           >
-            {{ opt.label }}
+            <option value="created_at:desc" class="bg-surface-2 text-primary">
+              جدیدترین عضویت
+            </option>
+            <option value="created_at:asc" class="bg-surface-2 text-primary">
+              قدیمی‌ترین عضویت
+            </option>
+            <option value="display_name:asc" class="bg-surface-2 text-primary">
+              نام نمایشی (صعودی)
+            </option>
+            <option value="role:asc" class="bg-surface-2 text-primary">
+              نقش (صعودی)
+            </option>
+            <option value="is_active:desc" class="bg-surface-2 text-primary">
+              وضعیت (فعال ابتدا)
+            </option>
+          </select>
+
+          <button
+            v-if="hasActiveFilters"
+            type="button"
+            class="border-border-subtle text-secondary hover:bg-surface-hover hover:text-primary min-h-11 rounded-xl border px-3.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
+            @click="resetFilters"
+          >
+            پاک‌کردن فیلترها
           </button>
         </div>
+      </div>
+
+      <!-- Role filter chips -->
+      <div
+        role="group"
+        aria-label="فیلتر نقش"
+        class="flex flex-wrap items-center gap-1.5"
+      >
+        <span class="text-tertiary me-1 text-xs font-medium">نقش:</span>
+        <button
+          v-for="opt in roleOptions"
+          :key="opt.value"
+          type="button"
+          class="min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
+          :class="
+            roleFilter === opt.value
+              ? 'bg-accent text-accent-text border-accent font-semibold'
+              : 'border-border-subtle bg-surface-1/50 text-secondary hover:bg-surface-hover hover:text-primary'
+          "
+          @click="selectRoleFilter(opt.value)"
+        >
+          {{ opt.label }}
+        </button>
       </div>
     </div>
 
-    <div class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
-      <div v-if="loading" class="divide-y divide-white/4">
+    <!-- Users List Container -->
+    <div class="glass-panel border-border-subtle overflow-hidden rounded-2xl border">
+      <!-- Loading skeleton -->
+      <div v-if="loading" class="divide-y divide-border-subtle">
         <div v-for="i in 6" :key="i" class="flex items-center gap-4 px-5 py-4">
-          <div class="h-9 w-9 animate-pulse rounded-full bg-white/6" />
-          <div class="flex-1 space-y-2">
-            <div class="h-4 w-44 animate-pulse rounded bg-white/6" />
-            <div class="h-3 w-32 animate-pulse rounded bg-white/4" />
+          <div
+            class="bg-surface-active h-10 w-10 shrink-0 animate-pulse rounded-full motion-reduce:animate-none"
+          />
+          <div class="min-w-0 flex-1 space-y-2">
+            <div
+              class="bg-surface-active h-4 w-40 max-w-full animate-pulse rounded-lg motion-reduce:animate-none"
+            />
+            <div
+              class="bg-surface-hover h-3 w-52 max-w-full animate-pulse rounded-lg motion-reduce:animate-none"
+            />
           </div>
-          <div class="h-4 w-16 animate-pulse rounded bg-white/4" />
-          <div class="h-4 w-12 animate-pulse rounded bg-white/4" />
+          <div
+            class="bg-surface-hover hidden h-6 w-20 animate-pulse rounded-full motion-reduce:animate-none sm:block"
+          />
+          <div
+            class="bg-surface-hover hidden h-6 w-16 animate-pulse rounded-full motion-reduce:animate-none md:block"
+          />
         </div>
       </div>
 
+      <!-- Error state -->
       <AdminEmptyState
-        v-else-if="users.length === 0 && !searchQuery && !roleFilter && !statusFilter"
+        v-else-if="loadError"
+        icon="pi pi-exclamation-triangle"
+        title="خطا در دریافت کاربران"
+        description="ارتباط با سرور برای دریافت فهرست کاربران برقرار نشد. لطفاً دوباره تلاش کنید."
+      >
+        <template #action>
+          <Button
+            label="تلاش مجدد"
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-5! font-semibold!"
+            @click="fetchUsers()"
+          />
+        </template>
+      </AdminEmptyState>
+
+      <!-- Empty states -->
+      <AdminEmptyState
+        v-else-if="users.length === 0 && !hasActiveFilters"
         icon="pi pi-users"
-        title="No users found"
-        description="No users registered yet."
+        title="هنوز کاربری ثبت نشده است"
+        description="پس از ثبت‌نام کاربران در پلتفرم، اطلاعات آن‌ها در این بخش نمایش داده می‌شود."
       />
 
       <AdminEmptyState
         v-else-if="users.length === 0"
         icon="pi pi-search"
-        title="No results found"
+        title="نتیجه‌ای یافت نشد"
         :description="filterDescription"
-      />
+      >
+        <template #action>
+          <Button
+            label="پاک‌کردن فیلترها"
+            severity="secondary"
+            class="border-border-default! bg-surface-hover! text-primary! hover:bg-surface-active! min-h-11! rounded-xl! border! px-5!"
+            @click="resetFilters"
+          />
+        </template>
+      </AdminEmptyState>
 
+      <!-- Data views -->
       <template v-else>
-        <div class="overflow-x-auto">
-          <table class="admin-table min-w-200">
+        <!-- Mobile Card List (< md) -->
+        <div class="divide-border-subtle divide-y md:hidden">
+          <article
+            v-for="u in users"
+            :key="u.id"
+            class="hover:bg-surface-hover/50 space-y-3 p-4 transition-colors motion-reduce:transition-none"
+          >
+            <div class="flex items-start gap-3">
+              <div
+                class="bg-accent-subtle text-accent border-accent/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-xs font-bold"
+              >
+                {{ initials(u) }}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <p class="text-primary truncate text-sm font-semibold">
+                    {{ displayLabel(u) }}
+                  </p>
+                  <span
+                    v-if="u.id === currentUserId"
+                    class="bg-info-subtle text-info rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                  >
+                    شما
+                  </span>
+                </div>
+                <p
+                  class="text-secondary mt-0.5 truncate text-xs"
+                  dir="ltr"
+                  :class="'text-start'"
+                >
+                  {{ primaryContact(u) }}
+                </p>
+                <p v-if="u.username" class="text-tertiary mt-0.5 truncate font-mono text-[11px]" dir="ltr">
+                  @{{ u.username }}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span
+                class="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                :class="roleClass(u.role)"
+              >
+                {{ roleLabel(u.role) }}
+              </span>
+              <span
+                class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                :class="
+                  u.is_active
+                    ? 'bg-success-subtle text-success'
+                    : 'bg-danger-subtle text-danger'
+                "
+              >
+                {{ u.is_active ? 'فعال' : 'غیرفعال' }}
+              </span>
+              <span
+                v-if="u.email_verified"
+                class="bg-info-subtle text-info inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+              >
+                <Check aria-hidden="true" class="h-3 w-3" />
+                ایمیل تأیید‌شده
+              </span>
+              <span class="text-tertiary ms-auto text-[11px] tabular-nums">
+                {{ formatDate(u.created_at) }}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                class="border-border-subtle bg-surface-1/70 text-secondary hover:bg-surface-hover hover:text-primary inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
+                :aria-label="`مشاهده جزئیات ${displayLabel(u)}`"
+                @click="viewUser(u)"
+              >
+                <Eye aria-hidden="true" class="h-3.5 w-3.5" />
+                جزئیات
+              </button>
+              <button
+                type="button"
+                class="border-border-subtle bg-surface-1/70 text-secondary hover:bg-surface-hover hover:text-primary inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
+                :aria-label="`ویرایش ${displayLabel(u)}`"
+                @click="openEdit(u)"
+              >
+                <Pencil aria-hidden="true" class="h-3.5 w-3.5" />
+                ویرایش
+              </button>
+              <button
+                type="button"
+                :disabled="u.id === currentUserId"
+                class="border-danger/20 bg-danger-subtle/50 text-danger hover:bg-danger-subtle inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border transition-colors focus-visible:ring-2 focus-visible:ring-danger/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 motion-reduce:transition-none"
+                :title="u.id === currentUserId ? 'امکان حذف حساب فعلی وجود ندارد' : 'حذف کاربر'"
+                :aria-label="`حذف ${displayLabel(u)}`"
+                @click="confirmDelete(u)"
+              >
+                <Trash2 aria-hidden="true" class="h-4 w-4" />
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <!-- Desktop Table (md+) -->
+        <div class="hidden overflow-x-auto md:block">
+          <table class="admin-table min-w-[780px]">
             <thead>
               <tr>
                 <th
-                  class="cursor-pointer select-none hover:text-white"
+                  class="hover:text-primary cursor-pointer select-none"
                   @click="toggleSort('display_name')"
                 >
-                  <span class="inline-flex items-center gap-1">
-                    User
+                  <span class="inline-flex items-center gap-1.5">
+                    کاربر
                     <i
-                      aria-hidden="true"
                       v-if="sortBy === 'display_name'"
+                      aria-hidden="true"
                       :class="sortIcon"
-                      class="text-[10px]"
+                      class="text-accent text-[10px]"
                     />
                   </span>
                 </th>
                 <th
-                  class="cursor-pointer select-none hover:text-white"
+                  class="hover:text-primary cursor-pointer select-none"
                   @click="toggleSort('email')"
                 >
-                  <span class="inline-flex items-center gap-1">
-                    Email
+                  <span class="inline-flex items-center gap-1.5">
+                    اطلاعات تماس
                     <i
-                      aria-hidden="true"
                       v-if="sortBy === 'email'"
+                      aria-hidden="true"
                       :class="sortIcon"
-                      class="text-[10px]"
+                      class="text-accent text-[10px]"
                     />
                   </span>
                 </th>
                 <th
-                  class="hidden cursor-pointer select-none hover:text-white md:table-cell"
+                  class="hover:text-primary cursor-pointer select-none"
                   @click="toggleSort('username')"
                 >
-                  <span class="inline-flex items-center gap-1">
-                    Username
+                  <span class="inline-flex items-center gap-1.5">
+                    نام کاربری
                     <i
-                      aria-hidden="true"
                       v-if="sortBy === 'username'"
-                      :class="sortIcon"
-                      class="text-[10px]"
-                    />
-                  </span>
-                </th>
-                <th class="cursor-pointer select-none hover:text-white" @click="toggleSort('role')">
-                  <span class="inline-flex items-center gap-1">
-                    Role
-                    <i
                       aria-hidden="true"
-                      v-if="sortBy === 'role'"
                       :class="sortIcon"
-                      class="text-[10px]"
+                      class="text-accent text-[10px]"
                     />
                   </span>
                 </th>
                 <th
-                  class="cursor-pointer select-none hover:text-white"
+                  class="hover:text-primary cursor-pointer select-none"
+                  @click="toggleSort('role')"
+                >
+                  <span class="inline-flex items-center gap-1.5">
+                    نقش
+                    <i
+                      v-if="sortBy === 'role'"
+                      aria-hidden="true"
+                      :class="sortIcon"
+                      class="text-accent text-[10px]"
+                    />
+                  </span>
+                </th>
+                <th
+                  class="hover:text-primary cursor-pointer select-none"
                   @click="toggleSort('is_active')"
                 >
-                  <span class="inline-flex items-center gap-1">
-                    Status
+                  <span class="inline-flex items-center gap-1.5">
+                    وضعیت
                     <i
-                      aria-hidden="true"
                       v-if="sortBy === 'is_active'"
+                      aria-hidden="true"
                       :class="sortIcon"
-                      class="text-[10px]"
+                      class="text-accent text-[10px]"
                     />
                   </span>
                 </th>
                 <th
-                  class="hidden cursor-pointer select-none hover:text-white lg:table-cell"
+                  class="hover:text-primary hidden cursor-pointer select-none lg:table-cell"
                   @click="toggleSort('created_at')"
                 >
-                  <span class="inline-flex items-center gap-1">
-                    Created
+                  <span class="inline-flex items-center gap-1.5">
+                    تاریخ عضویت
                     <i
-                      aria-hidden="true"
                       v-if="sortBy === 'created_at'"
+                      aria-hidden="true"
                       :class="sortIcon"
-                      class="text-[10px]"
+                      class="text-accent text-[10px]"
                     />
                   </span>
                 </th>
-                <th class="text-right">Actions</th>
+                <th class="text-end">عملیات</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-white/4">
-              <tr v-for="u in users" :key="u.id" class="group transition-colors">
+            <tbody>
+              <tr v-for="u in users" :key="u.id">
                 <td>
                   <div class="flex items-center gap-3">
                     <div
-                      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-bold text-white"
+                      class="bg-accent-subtle text-accent border-accent/20 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-xs font-bold"
                     >
                       {{ initials(u) }}
                     </div>
                     <div class="min-w-0">
-                      <p class="truncate text-sm font-medium text-white">
-                        {{ u.display_name || u.displayName || u.username || u.email }}
-                      </p>
+                      <div class="flex items-center gap-1.5">
+                        <p class="text-primary truncate text-sm font-medium">
+                          {{ displayLabel(u) }}
+                        </p>
+                        <span
+                          v-if="u.id === currentUserId"
+                          class="bg-info-subtle text-info rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                        >
+                          شما
+                        </span>
+                      </div>
                       <div class="mt-0.5 flex items-center gap-1.5">
                         <span
                           v-if="u.email_verified"
-                          class="flex h-4 w-4 items-center justify-center rounded-full bg-blue-500/20 text-[8px] text-blue-400"
-                          title="Verified"
+                          class="bg-info-subtle text-info inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium"
                         >
-                          <Check aria-hidden="true" />
+                          <Check aria-hidden="true" class="h-2.5 w-2.5" />
+                          تأیید‌شده
                         </span>
-                        <span v-else class="text-[10px] text-slate-600" title="Not verified"
-                          >unverified</span
-                        >
+                        <span v-else class="text-muted text-[10px]">
+                          تأیید‌نشده
+                        </span>
                       </div>
                     </div>
                   </div>
                 </td>
                 <td>
-                  {{ u.email }}
+                  <div class="min-w-0 space-y-0.5 text-end" dir="ltr">
+                    <p v-if="u.email" class="text-secondary truncate text-xs">{{ u.email }}</p>
+                    <p v-if="u.phone" class="text-tertiary truncate font-mono text-xs tabular-nums">
+                      {{ toPersianDigits(u.phone) }}
+                    </p>
+                    <p v-if="!u.email && !u.phone" class="text-muted text-xs">—</p>
+                  </div>
                 </td>
-                <td class="hidden md:table-cell">
-                  {{ u.username }}
+                <td>
+                  <span v-if="u.username" class="text-secondary font-mono text-xs" dir="ltr">
+                    @{{ u.username }}
+                  </span>
+                  <span v-else class="text-muted text-xs">—</span>
                 </td>
                 <td>
                   <span
-                    class="rounded-full px-2 py-0.5 text-xs font-medium"
+                    class="inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium"
                     :class="roleClass(u.role)"
                   >
-                    {{ u.role || 'user' }}
+                    {{ roleLabel(u.role) }}
                   </span>
                 </td>
                 <td>
                   <span
-                    class="rounded-full px-2 py-0.5 text-[10px] font-medium"
+                    class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                     :class="
                       u.is_active
-                        ? 'bg-emerald-500/10 text-emerald-400'
-                        : 'bg-red-500/10 text-red-400'
+                        ? 'bg-success-subtle text-success'
+                        : 'bg-danger-subtle text-danger'
                     "
                   >
-                    {{ u.is_active ? 'Active' : 'Inactive' }}
+                    {{ u.is_active ? 'فعال' : 'غیرفعال' }}
                   </span>
                 </td>
                 <td class="hidden tabular-nums lg:table-cell">
                   {{ formatDate(u.created_at) }}
                 </td>
-                <td class="text-right">
-                  <div class="flex items-center justify-end gap-1">
-                    <Button
-                      icon="pi pi-eye"
-                      size="small"
-                      severity="secondary"
-                      class="h-8! w-8! rounded-lg! border-white/6! bg-transparent! text-slate-500! hover:bg-white/6! hover:text-white!"
+                <td class="text-end">
+                  <div class="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      title="مشاهده جزئیات"
+                      :aria-label="`مشاهده جزئیات ${displayLabel(u)}`"
+                      class="border-border-subtle text-secondary hover:bg-surface-hover hover:text-primary flex h-10 w-10 items-center justify-center rounded-xl border transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
                       @click="viewUser(u)"
-                    />
-                    <Button
-                      icon="pi pi-pencil"
-                      size="small"
-                      severity="secondary"
-                      class="h-8! w-8! rounded-lg! border-white/6! bg-transparent! text-slate-500! hover:bg-white/6! hover:text-white!"
+                    >
+                      <Eye aria-hidden="true" class="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      title="ویرایش کاربر"
+                      :aria-label="`ویرایش ${displayLabel(u)}`"
+                      class="border-border-subtle text-secondary hover:bg-surface-hover hover:text-primary flex h-10 w-10 items-center justify-center rounded-xl border transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
                       @click="openEdit(u)"
-                    />
-                    <Button
-                      icon="pi pi-trash"
-                      size="small"
-                      severity="danger"
-                      class="h-8! w-8! rounded-lg! border-white/6! bg-transparent! text-red-400/60! hover:bg-red-500/10! hover:text-red-400!"
+                    >
+                      <Pencil aria-hidden="true" class="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      :disabled="u.id === currentUserId"
+                      :title="u.id === currentUserId ? 'امکان حذف حساب فعلی وجود ندارد' : 'حذف کاربر'"
+                      :aria-label="`حذف ${displayLabel(u)}`"
+                      class="border-border-subtle text-danger/75 hover:bg-danger-subtle hover:text-danger flex h-10 w-10 items-center justify-center rounded-xl border transition-colors focus-visible:ring-2 focus-visible:ring-danger/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-30 motion-reduce:transition-none"
                       @click="confirmDelete(u)"
-                    />
+                    >
+                      <Trash2 aria-hidden="true" class="h-4 w-4" />
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -274,330 +537,386 @@
           </table>
         </div>
 
-        <div class="flex items-center justify-between border-t border-white/6 px-5 py-3">
-          <span class="text-xs text-slate-500 tabular-nums">
-            Page {{ page }} of {{ totalPages }}
+        <!-- Pagination -->
+        <div
+          class="border-border-subtle flex flex-col items-center justify-between gap-3 border-t px-4 py-3 sm:flex-row sm:px-5"
+        >
+          <span class="text-tertiary text-xs tabular-nums">
+            صفحه {{ toPersianDigits(page) }} از {{ toPersianDigits(totalPages) }}
+            <span class="mx-1">·</span>
+            مجموع {{ toPersianDigits(total) }} کاربر
           </span>
           <div class="flex items-center gap-1">
-            <Button
-              icon="pi pi-chevron-left"
-              size="small"
-              severity="secondary"
-              class="h-8! w-8! rounded-lg! border-white/6! bg-transparent! text-slate-500! hover:bg-white/6! hover:text-white!"
+            <button
+              type="button"
               :disabled="page <= 1"
-              @click="page > 1 && goToPage(page - 1)"
-            />
+              aria-label="صفحه قبلی"
+              class="border-border-subtle text-secondary hover:bg-surface-hover hover:text-primary flex h-11 w-11 items-center justify-center rounded-xl border transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 motion-reduce:transition-none"
+              @click="goToPage(page - 1)"
+            >
+              <ChevronRight aria-hidden="true" class="h-4 w-4" />
+            </button>
             <button
               v-for="p in visiblePages"
               :key="p"
-              class="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-medium transition"
+              type="button"
+              :aria-current="p === page ? 'page' : undefined"
+              class="flex h-11 min-w-11 items-center justify-center rounded-xl px-2 text-xs font-semibold tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
               :class="
                 p === page
-                  ? 'bg-white/10 text-white'
-                  : 'text-slate-500 hover:bg-white/4 hover:text-slate-300'
+                  ? 'bg-accent text-accent-text'
+                  : 'text-secondary hover:bg-surface-hover hover:text-primary'
               "
               @click="goToPage(p)"
             >
-              {{ p }}
+              {{ toPersianDigits(p) }}
             </button>
-            <Button
-              icon="pi pi-chevron-right"
-              size="small"
-              severity="secondary"
-              class="h-8! w-8! rounded-lg! border-white/6! bg-transparent! text-slate-500! hover:bg-white/6! hover:text-white!"
+            <button
+              type="button"
               :disabled="page >= totalPages"
-              @click="page < totalPages && goToPage(page + 1)"
-            />
+              aria-label="صفحه بعدی"
+              class="border-border-subtle text-secondary hover:bg-surface-hover hover:text-primary flex h-11 w-11 items-center justify-center rounded-xl border transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 motion-reduce:transition-none"
+              @click="goToPage(page + 1)"
+            >
+              <ChevronLeft aria-hidden="true" class="h-4 w-4" />
+            </button>
           </div>
         </div>
       </template>
     </div>
 
+    <!-- Edit User Dialog -->
     <Dialog
       v-model:visible="showEditDialog"
-      :modal="true"
-      :closable="true"
+      modal
+      closable
       :draggable="false"
-      :pt="{
-        root: { class: 'border-white/6! bg-surface-raised! rounded-2xl! shadow-2xl!' },
-        header: { class: 'bg-transparent! border-0! pb-0!' },
-        content: { class: 'bg-transparent! p-0!' },
-        footer: { class: 'bg-transparent! border-0!' },
-        mask: { class: 'surface-card!' },
-      }"
+      :style="{ width: 'min(480px, calc(100vw - 2rem))' }"
+      :pt="dialogPt"
     >
       <template #header>
-        <div class="flex items-center gap-3">
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10">
-            <User aria-hidden="true" class="text-blue-400" />
+        <div class="flex items-center gap-3" dir="rtl">
+          <div
+            class="bg-info-subtle border-info/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+          >
+            <User aria-hidden="true" class="text-info h-4.5 w-4.5" />
           </div>
-          <div>
-            <h3 class="text-base font-semibold text-white">
-              Edit User — {{ editTarget?.display_name || editTarget?.username || '' }}
-            </h3>
+          <div class="min-w-0">
+            <h3 class="text-primary truncate text-base font-semibold">ویرایش کاربر</h3>
+            <p class="text-tertiary truncate text-xs">
+              {{ editTarget ? displayLabel(editTarget) : '' }}
+            </p>
           </div>
         </div>
       </template>
-      <div class="space-y-4 p-6">
+
+      <div class="space-y-4 py-2" dir="rtl">
+        <div
+          v-if="isEditingSelf"
+          class="bg-warning-subtle border-warning/25 text-warning rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed"
+        >
+          برای جلوگیری از قفل‌شدن دسترسی، تغییر نقش و وضعیت فعال‌بودن حساب کاربری خودتان غیرفعال است.
+        </div>
+
         <div>
-          <label class="mb-1.5 block text-xs font-medium text-slate-400">Role</label>
-          <div class="flex items-center gap-2">
+          <p id="edit-role-label" class="text-secondary mb-2 block text-xs font-semibold">
+            نقش کاربری
+          </p>
+          <div role="group" aria-labelledby="edit-role-label" class="flex flex-wrap gap-2">
             <button
-              v-for="r in ['user', 'creator', 'admin']"
-              :key="r"
-              class="rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition"
+              v-for="r in editableRoles"
+              :key="r.value"
+              type="button"
+              :disabled="isEditingSelf"
+              class="min-h-11 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
               :class="
-                editRole === r
-                  ? 'bg-white/15 text-white'
-                  : 'bg-white/4 text-slate-400 hover:text-white'
+                editRole === r.value
+                  ? 'bg-accent-subtle border-accent/40 text-accent font-semibold'
+                  : 'border-border-subtle bg-surface-1/60 text-secondary hover:bg-surface-hover hover:text-primary'
               "
-              @click="editRole = r"
+              @click="editRole = r.value"
             >
-              {{ r }}
+              {{ r.label }}
             </button>
           </div>
         </div>
 
-        <div class="flex items-center justify-between rounded-xl bg-white/3 px-4 py-3">
-          <div>
-            <p class="text-sm font-medium text-white">Active</p>
-            <p class="text-xs text-slate-500">Allow this user to log in</p>
+        <label
+          class="border-border-subtle bg-surface-1/60 flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3"
+          :class="isEditingSelf ? 'cursor-not-allowed opacity-50' : ''"
+        >
+          <div class="min-w-0">
+            <p class="text-primary text-sm font-medium">حساب فعال</p>
+            <p class="text-tertiary text-xs">اجازه ورود و استفاده از پلتفرم</p>
           </div>
-          <label class="relative inline-flex h-5 w-9 cursor-pointer items-center">
-            <input type="checkbox" v-model="editActive" class="peer sr-only" />
-            <span
-              class="absolute inset-0 rounded-full bg-white/8 transition peer-checked:bg-emerald-500"
+          <span class="relative inline-flex h-6 w-11 shrink-0 items-center">
+            <input
+              v-model="editActive"
+              :disabled="isEditingSelf"
+              type="checkbox"
+              class="peer sr-only"
             />
             <span
-              class="absolute left-0.5 h-4 w-4 rounded-full bg-white transition peer-checked:translate-x-4"
+              class="bg-surface-active peer-checked:bg-accent absolute inset-0 rounded-full transition-colors motion-reduce:transition-none"
             />
-          </label>
-        </div>
+            <span
+              class="bg-primary absolute inset-s-1 h-4 w-4 rounded-full transition-all peer-checked:inset-s-6 motion-reduce:transition-none"
+            />
+          </span>
+        </label>
 
-        <div class="flex items-center justify-between rounded-xl bg-white/3 px-4 py-3">
-          <div>
-            <p class="text-sm font-medium text-white">Email verified</p>
-            <p class="text-xs text-slate-500">Mark email as confirmed</p>
+        <label
+          class="border-border-subtle bg-surface-1/60 flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3"
+        >
+          <div class="min-w-0">
+            <p class="text-primary text-sm font-medium">تأیید ایمیل</p>
+            <p class="text-tertiary text-xs">ثبت ایمیل این کاربر به‌عنوان تأیید‌شده</p>
           </div>
-          <label class="relative inline-flex h-5 w-9 cursor-pointer items-center">
-            <input type="checkbox" v-model="editEmailVerified" class="peer sr-only" />
+          <span class="relative inline-flex h-6 w-11 shrink-0 items-center">
+            <input v-model="editEmailVerified" type="checkbox" class="peer sr-only" />
             <span
-              class="absolute inset-0 rounded-full bg-white/8 transition peer-checked:bg-blue-500"
+              class="bg-surface-active peer-checked:bg-info absolute inset-0 rounded-full transition-colors motion-reduce:transition-none"
             />
             <span
-              class="absolute left-0.5 h-4 w-4 rounded-full bg-white transition peer-checked:translate-x-4"
+              class="bg-primary absolute inset-s-1 h-4 w-4 rounded-full transition-all peer-checked:inset-s-6 motion-reduce:transition-none"
             />
-          </label>
-        </div>
+          </span>
+        </label>
       </div>
 
-      <div class="flex justify-end gap-2 border-t border-white/6 px-6 py-4">
-        <Button
-          label="Cancel"
-          severity="secondary"
-          size="small"
-          class="rounded-xl! border-white/8! bg-white/4! text-slate-300! hover:bg-white/8!"
-          @click="showEditDialog = false"
-        />
-        <Button
-          label="Save"
-          size="small"
-          :loading="saving"
-          class="rounded-xl! bg-emerald-500! px-5! text-black! hover:bg-emerald-400!"
-          @click="saveEdit"
-        />
-      </div>
+      <template #footer>
+        <div class="border-border-subtle flex items-center justify-end gap-2.5 border-t pt-4" dir="rtl">
+          <Button
+            label="انصراف"
+            severity="secondary"
+            class="border-border-subtle! bg-surface-hover! text-secondary! hover:text-primary! min-h-11! rounded-xl! border! px-4!"
+            @click="showEditDialog = false"
+          />
+          <Button
+            label="ذخیره تغییرات"
+            :loading="saving"
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-5! font-semibold!"
+            @click="saveEdit"
+          />
+        </div>
+      </template>
     </Dialog>
 
+    <!-- User Detail Dialog -->
     <Dialog
       v-model:visible="showDetailDialog"
-      :modal="true"
-      :closable="true"
+      modal
+      closable
       :draggable="false"
-      :pt="{
-        root: { class: 'border-white/6! bg-surface-raised! rounded-2xl! shadow-2xl!' },
-        header: { class: 'bg-transparent! border-0! pb-0!' },
-        content: { class: 'bg-transparent! p-0!' },
-        footer: { class: 'bg-transparent! border-0!' },
-        mask: { class: 'surface-card!' },
-      }"
+      :style="{ width: 'min(520px, calc(100vw - 2rem))' }"
+      :pt="dialogPt"
     >
       <template #header>
-        <div class="flex items-center gap-3">
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/10">
-            <Eye aria-hidden="true" class="text-sky-400" />
+        <div class="flex items-center gap-3" dir="rtl">
+          <div
+            class="bg-info-subtle border-info/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+          >
+            <Eye aria-hidden="true" class="text-info h-4.5 w-4.5" />
           </div>
-          <div>
-            <h3 class="text-base font-semibold text-white">
-              {{ userDetail?.display_name || userDetail?.username || 'User Detail' }}
+          <div class="min-w-0">
+            <h3 class="text-primary truncate text-base font-semibold">
+              {{ userDetail ? displayLabel(userDetail) : 'جزئیات کاربر' }}
             </h3>
+            <p class="text-tertiary text-xs">مشخصات، اعتبار و سطح دسترسی</p>
           </div>
         </div>
       </template>
-      <div v-if="detailLoading" class="flex items-center justify-center p-12">
-        <Loader2 aria-hidden="true" class="animate-spin text-2xl text-slate-500" />
+
+      <div v-if="detailLoading" class="flex items-center justify-center py-12" dir="rtl">
+        <Loader2
+          aria-hidden="true"
+          class="text-accent h-6 w-6 animate-spin motion-reduce:animate-none"
+        />
       </div>
-      <div v-else-if="userDetail" class="divide-y divide-white/6">
-        <div class="flex items-center gap-4 p-6">
+
+      <div v-else-if="userDetail" class="divide-border-subtle divide-y" dir="rtl">
+        <div class="flex items-center gap-4 pb-4">
           <div
-            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/10 text-xl font-bold text-white"
+            class="bg-accent-subtle text-accent border-accent/25 flex h-14 w-14 shrink-0 items-center justify-center rounded-full border text-lg font-bold"
           >
             {{ initials(userDetail) }}
           </div>
-          <div>
-            <p class="text-lg font-bold text-white">
-              {{
-                userDetail.display_name ||
-                userDetail.displayName ||
-                userDetail.username ||
-                'Unknown'
-              }}
+          <div class="min-w-0 flex-1">
+            <p class="text-primary truncate text-lg font-bold">
+              {{ displayLabel(userDetail) }}
             </p>
-            <p class="text-sm text-slate-400">{{ userDetail.email }}</p>
+            <p v-if="userDetail.email" class="text-secondary truncate text-xs text-end" dir="ltr">
+              {{ userDetail.email }}
+            </p>
+            <p v-if="userDetail.phone" class="text-tertiary truncate font-mono text-xs text-end" dir="ltr">
+              {{ toPersianDigits(userDetail.phone) }}
+            </p>
           </div>
         </div>
-        <div class="space-y-4 p-6">
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Username</span>
-            <span class="text-sm text-white/80">{{ userDetail.username || '-' }}</span>
+
+        <dl class="space-y-3 py-4 text-sm">
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">نام کاربری</dt>
+            <dd class="text-primary font-mono text-xs" dir="ltr">
+              {{ userDetail.username ? `@${userDetail.username}` : '—' }}
+            </dd>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Role</span>
-            <span
-              class="rounded-full px-2.5 py-0.5 text-xs font-medium"
-              :class="roleClass(userDetail.role)"
-            >
-              {{ userDetail.role || 'user' }}
-            </span>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">نقش</dt>
+            <dd>
+              <span
+                class="rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+                :class="roleClass(userDetail.role)"
+              >
+                {{ roleLabel(userDetail.role) }}
+              </span>
+            </dd>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Status</span>
-            <span
-              class="rounded-full px-2.5 py-0.5 text-xs font-medium"
-              :class="
-                userDetail.is_active
-                  ? 'bg-emerald-500/10 text-emerald-400'
-                  : 'bg-red-500/10 text-red-400'
-              "
-            >
-              {{ userDetail.is_active ? 'Active' : 'Inactive' }}
-            </span>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">وضعیت حساب</dt>
+            <dd>
+              <span
+                class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                :class="
+                  userDetail.is_active
+                    ? 'bg-success-subtle text-success'
+                    : 'bg-danger-subtle text-danger'
+                "
+              >
+                {{ userDetail.is_active ? 'فعال' : 'غیرفعال' }}
+              </span>
+            </dd>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Email verified</span>
-            <span
-              v-if="userDetail.email_verified"
-              class="flex items-center gap-1.5 rounded-full bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-400"
-            >
-              <CheckCircle aria-hidden="true" /> Verified
-            </span>
-            <span v-else class="text-xs text-slate-600">Not verified</span>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">وضعیت ایمیل</dt>
+            <dd>
+              <span
+                v-if="userDetail.email_verified"
+                class="bg-info-subtle text-info inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium"
+              >
+                <CheckCircle aria-hidden="true" class="h-3.5 w-3.5" />
+                تأیید‌شده
+              </span>
+              <span v-else class="text-muted text-xs">تأیید‌نشده</span>
+            </dd>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Created</span>
-            <span class="text-sm text-white/60 tabular-nums">{{
-              formatDate(userDetail.created_at)
-            }}</span>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">تاریخ عضویت</dt>
+            <dd class="text-secondary text-xs tabular-nums">
+              {{ formatDate(userDetail.created_at) }}
+            </dd>
           </div>
-          <div v-if="userDetail.updated_at" class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Updated</span>
-            <span class="text-sm text-white/60 tabular-nums">{{
-              formatDate(userDetail.updated_at)
-            }}</span>
+          <div v-if="userDetail.updated_at" class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">آخرین بروزرسانی</dt>
+            <dd class="text-secondary text-xs tabular-nums">
+              {{ formatDate(userDetail.updated_at) }}
+            </dd>
           </div>
-        </div>
+        </dl>
 
         <!-- Reputation -->
-        <div v-if="userReputation" class="space-y-4 p-6">
-          <p class="text-xs font-semibold tracking-wider text-slate-500 uppercase">Reputation</p>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Trust Tier</span>
-            <span
-              class="rounded-full px-2.5 py-0.5 text-xs font-medium"
-              :class="tierClass(userReputation.tier)"
-            >
-              {{ userReputation.tierLabel || userReputation.tier || '-' }}
-            </span>
+        <dl v-if="userReputation" class="space-y-3 py-4 text-sm">
+          <p class="text-accent text-xs font-bold">اعتبار و اعتماد</p>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">سطح اعتماد</dt>
+            <dd>
+              <span
+                class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                :class="tierClass(userReputation.tier)"
+              >
+                {{ userReputation.tierLabel || tierLabel(userReputation.tier) }}
+              </span>
+            </dd>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Trust Score</span>
-            <span class="text-sm text-white/80 tabular-nums">{{
-              userReputation.trustScore ?? userReputation.score ?? 0
-            }}</span>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">امتیاز اعتماد</dt>
+            <dd class="text-primary font-semibold tabular-nums">
+              {{ toPersianDigits(userReputation.trustScore ?? 0) }}
+            </dd>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Accepted Contributions</span>
-            <span class="text-sm text-white/80 tabular-nums">{{
-              userReputation.acceptedContributions ?? 0
-            }}</span>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">مشارکت‌های پذیرفته‌شده</dt>
+            <dd class="text-primary tabular-nums">
+              {{ toPersianDigits(userReputation.acceptedContributions ?? 0) }}
+            </dd>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Upload Slots</span>
-            <span class="text-sm text-white/80 tabular-nums">{{
-              userReputation.uploadSlots ?? 0
-            }}</span>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">سهمیه بارگذاری</dt>
+            <dd class="text-primary tabular-nums">
+              {{ toPersianDigits(userReputation.uploadSlots ?? 0) }}
+            </dd>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Auto-publish</span>
-            <span
-              class="rounded-full px-2.5 py-0.5 text-xs font-medium"
-              :class="
-                userReputation.autoPublish
-                  ? 'bg-emerald-500/10 text-emerald-400'
-                  : 'bg-white/5 text-slate-500'
-              "
-            >
-              {{ userReputation.autoPublish ? 'Yes' : 'No' }}
-            </span>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">انتشار خودکار</dt>
+            <dd>
+              <span
+                class="rounded-full px-2.5 py-0.5 text-xs font-medium"
+                :class="
+                  userReputation.autoPublish
+                    ? 'bg-success-subtle text-success'
+                    : 'bg-surface-hover text-tertiary'
+                "
+              >
+                {{ userReputation.autoPublish ? 'بله' : 'خیر' }}
+              </span>
+            </dd>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Can Review</span>
-            <span
-              class="rounded-full px-2.5 py-0.5 text-xs font-medium"
-              :class="
-                userReputation.canReview
-                  ? 'bg-emerald-500/10 text-emerald-400'
-                  : 'bg-white/5 text-slate-500'
-              "
-            >
-              {{ userReputation.canReview ? 'Yes' : 'No' }}
-            </span>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">دسترسی بازبینی</dt>
+            <dd>
+              <span
+                class="rounded-full px-2.5 py-0.5 text-xs font-medium"
+                :class="
+                  userReputation.canReview
+                    ? 'bg-success-subtle text-success'
+                    : 'bg-surface-hover text-tertiary'
+                "
+              >
+                {{ userReputation.canReview ? 'بله' : 'خیر' }}
+              </span>
+            </dd>
           </div>
-        </div>
+        </dl>
 
         <!-- Permissions -->
-        <div v-if="userPermissions" class="space-y-4 p-6">
-          <p class="text-xs font-semibold tracking-wider text-slate-500 uppercase">Access</p>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Role</span>
-            <span class="rounded-full bg-white/8 px-2.5 py-0.5 text-xs font-medium text-white/80">
-              {{ userPermissions.roleSlug || userPermissions.role || '-' }}
-            </span>
+        <dl v-if="userPermissions" class="space-y-3 pt-4 text-sm">
+          <p class="text-accent text-xs font-bold">دسترسی سیستمی</p>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">نقش RBAC</dt>
+            <dd class="bg-surface-hover text-primary rounded-full px-2.5 py-0.5 text-xs font-medium">
+              {{ roleLabel(userPermissions.roleSlug || '') }}
+            </dd>
           </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-slate-400">Permissions</span>
-            <span class="text-sm text-white/80 tabular-nums">
-              {{ userPermissions.permissions?.length ?? 0 }} granted
-            </span>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">تعداد مجوزها</dt>
+            <dd class="text-primary tabular-nums">
+              {{ toPersianDigits(userPermissions.permissions?.length ?? 0) }} مجوز فعال
+            </dd>
           </div>
+        </dl>
+      </div>
+
+      <p v-else class="text-tertiary py-8 text-center text-sm" dir="rtl">
+        اطلاعات کاربر در دسترس نیست.
+      </p>
+
+      <template #footer>
+        <div class="border-border-subtle flex justify-end border-t pt-4" dir="rtl">
+          <Button
+            label="بستن"
+            severity="secondary"
+            class="border-border-subtle! bg-surface-hover! text-secondary! hover:text-primary! min-h-11! rounded-xl! border! px-5!"
+            @click="showDetailDialog = false"
+          />
         </div>
-      </div>
-      <div v-else class="p-6 text-center text-sm text-slate-500">Could not load user details.</div>
-      <div class="flex justify-end border-t border-white/6 px-6 py-4">
-        <Button
-          label="Close"
-          severity="secondary"
-          size="small"
-          class="rounded-xl! border-white/8! bg-white/4! text-slate-300! hover:bg-white/8!"
-          @click="showDetailDialog = false"
-        />
-      </div>
+      </template>
     </Dialog>
 
+    <!-- Delete Confirmation Dialog -->
     <AdminDeleteConfirm
       v-model="showDeleteDialog"
-      title="Delete User"
-      :item-name="deleteTarget?.display_name || deleteTarget?.username || deleteTarget?.email"
+      title="حذف کاربر"
+      :item-name="deleteTarget ? displayLabel(deleteTarget) : ''"
       :deleting="deleting"
       @confirm="deleteUser"
     />
@@ -605,61 +924,128 @@
 </template>
 
 <script setup lang="ts">
-import { Check, CheckCircle, Eye, Loader2, Search, User } from 'lucide-vue-next'
+import {
+  Check,
+  CheckCircle,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Loader2,
+  Pencil,
+  RefreshCw,
+  Search,
+  Trash2,
+  User,
+  Users,
+} from 'lucide-vue-next'
+import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import InputText from 'primevue/inputtext'
 import { useToast } from 'primevue/usetoast'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
-import { AdminEmptyState, AdminSectionHeader } from '@/components/admin'
-import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
+import type { AdminUser } from '@/services/api/auth/types'
+import type { UserAccess } from '@/services/api/permissions/types'
+import type { ReputationSummary } from '@/services/api/reputation/types'
+
+import {
+  AdminDeleteConfirm,
+  AdminEmptyState,
+  AdminSectionHeader,
+  AdminStatCard,
+} from '@/components/admin'
 import { useAuthApi } from '@/services/api/auth'
 import { usePermissionsApi } from '@/services/api/permissions'
 import { useReputationApi } from '@/services/api/reputation'
+import { useUserAuthStore } from '@/stores/user-auth'
+import { dateUtil } from '@/utils/date'
+import { toPersianDigits } from '@/utils/persian'
 
-interface AdminUser {
-  avatar_url?: string
-  created_at: string
-  display_name?: string
-  displayName?: string
-  email: string
-  email_verified: boolean
-  id: string
-  is_active: boolean
-  role: string
-  updated_at?: string
-  username?: string
+const dialogPt = {
+  content: { class: 'bg-transparent! pt-0! px-5! pb-4!' },
+  footer: { class: 'bg-transparent! border-0! px-5! pb-5! pt-0!' },
+  header: { class: 'bg-transparent! border-0! px-5! pt-5! pb-3!' },
+  mask: { class: 'bg-bg-overlay/75! backdrop-blur-md!' },
+  root: {
+    class:
+      'glass-elevated! rounded-2xl! border! border-border-strong! bg-surface-dialog/95! shadow-2xl! backdrop-blur-2xl!',
+  },
 }
+
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'مدیر',
+  creator: 'سازنده',
+  curator: 'کیوریتور',
+  listener: 'شنونده',
+  moderator: 'ناظر',
+  user: 'شنونده',
+}
+
+const TIER_LABELS: Record<string, string> = {
+  contributor: 'مشارکت‌کننده',
+  elite: 'نخبه',
+  legend: 'افسانه‌ای',
+  newcomer: 'تازه‌وارد',
+  trusted: 'معتمد',
+  verified: 'تأیید‌شده',
+}
+
+const roleOptions = [
+  { label: 'همه نقش‌ها', value: '' },
+  { label: 'شنونده', value: 'listener' },
+  { label: 'سازنده', value: 'creator' },
+  { label: 'کیوریتور', value: 'curator' },
+  { label: 'ناظر', value: 'moderator' },
+  { label: 'مدیر', value: 'admin' },
+]
+
+const editableRoles = roleOptions.filter((r) => r.value !== '')
+
+const statusOptions = [
+  { label: 'همه', value: '' },
+  { label: 'فعال', value: 'active' },
+  { label: 'غیرفعال', value: 'inactive' },
+]
 
 const { adminDeleteUser, adminGetUser, adminListUsers, adminUpdateUser } = useAuthApi()
 const { getUserReputation } = useReputationApi()
 const { getUserAccess } = usePermissionsApi()
+const authStore = useUserAuthStore()
 const toast = useToast()
+
+const currentUserId = computed(() => String(authStore.user?.id ?? ''))
 
 const users = ref<AdminUser[]>([])
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
 const loading = ref(false)
+const loadError = ref(false)
 const saving = ref(false)
 const deleting = ref(false)
 const searchQuery = ref('')
 const roleFilter = ref('')
 const statusFilter = ref('')
 const sortBy = ref('created_at')
-const sortOrder = ref('desc')
+const sortOrder = ref<'asc' | 'desc'>('desc')
+const mobileSortValue = ref('created_at:desc')
 let searchTimer: null | ReturnType<typeof setTimeout> = null
 
-const roleOptions = [
-  { label: 'All', value: '' },
-  { label: 'User', value: 'user' },
-  { label: 'Creator', value: 'creator' },
-  { label: 'Admin', value: 'admin' },
-]
+const hasActiveFilters = computed(
+  () => Boolean(searchQuery.value.trim() || roleFilter.value || statusFilter.value),
+)
 
-const statusOptions = [
-  { label: 'All', value: '' },
-  { label: 'Active', value: 'active' },
-  { label: 'Inactive', value: 'inactive' },
-]
+const pageStats = computed(() => {
+  let active = 0
+  let inactive = 0
+  let verified = 0
+  for (const u of users.value) {
+    if (u.is_active) active++
+    else inactive++
+    if (u.email_verified) verified++
+  }
+  return { active, inactive, verified }
+})
 
 const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
 
@@ -683,14 +1069,61 @@ const sortIcon = computed(() =>
 
 const filterDescription = computed(() => {
   const parts: string[] = []
-  if (searchQuery.value) parts.push(`"${searchQuery.value}"`)
-  if (roleFilter.value) parts.push(`role: ${roleFilter.value}`)
-  if (statusFilter.value) parts.push(`status: ${statusFilter.value}`)
-  return `No users matching ${parts.join(', ') || 'criteria'}.`
+  if (searchQuery.value.trim()) parts.push(`عبارت «${searchQuery.value.trim()}»`)
+  if (roleFilter.value) parts.push(`نقش «${roleLabel(roleFilter.value)}»`)
+  if (statusFilter.value === 'active') parts.push('وضعیت «فعال»')
+  else if (statusFilter.value === 'inactive') parts.push('وضعیت «غیرفعال»')
+  return `هیچ کاربری مطابق ${parts.join('، ') || 'شرایط انتخاب‌شده'} یافت نشد.`
 })
+
+const showEditDialog = ref(false)
+const editTarget = ref<AdminUser | null>(null)
+const editRole = ref('listener')
+const editActive = ref(true)
+const editEmailVerified = ref(false)
+
+const isEditingSelf = computed(
+  () => Boolean(editTarget.value && editTarget.value.id === currentUserId.value),
+)
+
+const showDetailDialog = ref(false)
+const userDetail = ref<AdminUser | null>(null)
+const userReputation = ref<null | ReputationSummary>(null)
+const userPermissions = ref<null | UserAccess>(null)
+const detailLoading = ref(false)
+
+const showDeleteDialog = ref(false)
+const deleteTarget = ref<AdminUser | null>(null)
+
+function confirmDelete(u: AdminUser) {
+  if (u.id === currentUserId.value) return
+  deleteTarget.value = u
+  showDeleteDialog.value = true
+}
+
+async function deleteUser() {
+  if (!deleteTarget.value) return
+  deleting.value = true
+  try {
+    await adminDeleteUser(deleteTarget.value.id)
+    toast.add({ life: 3000, severity: 'success', summary: 'کاربر با موفقیت حذف شد' })
+    showDeleteDialog.value = false
+    deleteTarget.value = null
+    await fetchUsers()
+  } catch {
+    toast.add({ life: 4000, severity: 'error', summary: 'حذف کاربر ناموفق بود' })
+  } finally {
+    deleting.value = false
+  }
+}
+
+function displayLabel(u: AdminUser): string {
+  return u.display_name || u.username || u.email || u.phone || 'کاربر بدون نام'
+}
 
 async function fetchUsers() {
   loading.value = true
+  loadError.value = false
   try {
     const params: Record<string, unknown> = {
       page: page.value,
@@ -698,32 +1131,25 @@ async function fetchUsers() {
       sort_by: sortBy.value,
       sort_order: sortOrder.value,
     }
-    if (searchQuery.value) params.search = searchQuery.value
+    if (searchQuery.value.trim()) params.search = searchQuery.value.trim()
     if (roleFilter.value) params.role = roleFilter.value
     if (statusFilter.value === 'active') params.is_active = true
     else if (statusFilter.value === 'inactive') params.is_active = false
     const res = await adminListUsers(params)
-    users.value = res?.items ?? []
-    total.value = res?.total ?? 0
-    page.value = res?.page ?? 1
+    users.value = Array.isArray(res?.items) ? res.items : []
+    total.value = Number(res?.total ?? 0)
+    page.value = Number(res?.page ?? 1)
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load users' })
+    loadError.value = true
     users.value = []
+    toast.add({ life: 4000, severity: 'error', summary: 'خطا در دریافت فهرست کاربران' })
   } finally {
     loading.value = false
   }
 }
 
-function formatDate(dateStr: string) {
-  try {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    })
-  } catch {
-    return dateStr
-  }
+function formatDate(dateStr: string): string {
+  return dateUtil.toPersianDate(dateStr)
 }
 
 function goToPage(p: number) {
@@ -732,9 +1158,17 @@ function goToPage(p: number) {
   fetchUsers()
 }
 
-function initials(u: AdminUser) {
-  const name = u.display_name || u.displayName || u.username || u.email || '?'
-  return name.slice(0, 2).toUpperCase()
+function initials(u: AdminUser): string {
+  const name = u.display_name || u.username || u.email || u.phone || '؟'
+  return name.trim().slice(0, 2).toUpperCase()
+}
+
+function onMobileSortChange() {
+  const [col, ord] = mobileSortValue.value.split(':')
+  sortBy.value = col || 'created_at'
+  sortOrder.value = ord === 'asc' ? 'asc' : 'desc'
+  page.value = 1
+  fetchUsers()
 }
 
 function onSearchInput() {
@@ -745,23 +1179,90 @@ function onSearchInput() {
   }, 300)
 }
 
+function openEdit(u: AdminUser) {
+  editTarget.value = u
+  editRole.value = u.role === 'user' ? 'listener' : u.role || 'listener'
+  editActive.value = u.is_active !== false
+  editEmailVerified.value = u.email_verified === true
+  showEditDialog.value = true
+}
+
+function primaryContact(u: AdminUser): string {
+  if (u.email) return u.email
+  if (u.phone) return toPersianDigits(u.phone)
+  return 'بدون اطلاعات تماس'
+}
+
+function resetFilters() {
+  searchQuery.value = ''
+  roleFilter.value = ''
+  statusFilter.value = ''
+  page.value = 1
+  fetchUsers()
+}
+
 function roleClass(role: string): string {
-  if (role === 'admin') return 'bg-yellow-500/10 text-yellow-400'
-  if (role === 'creator') return 'bg-purple-500/10 text-purple-400'
-  return 'bg-white/5 text-slate-400'
+  if (role === 'admin') return 'bg-warning-subtle text-warning border-warning/25'
+  if (role === 'moderator') return 'bg-info-subtle text-info border-info/25'
+  if (role === 'curator') return 'bg-purple-500/12 text-purple-300 border-purple-500/25'
+  if (role === 'creator') return 'bg-accent-subtle text-accent border-accent/25'
+  return 'bg-surface-hover text-secondary border-border-subtle'
+}
+
+function roleLabel(role: string): string {
+  return ROLE_LABELS[role] || role || 'شنونده'
+}
+
+async function saveEdit() {
+  if (!editTarget.value) return
+  saving.value = true
+  try {
+    const payload: Record<string, unknown> = {
+      email_verified: editEmailVerified.value,
+    }
+    if (!isEditingSelf.value) {
+      payload.role = editRole.value
+      payload.is_active = editActive.value
+    }
+    await adminUpdateUser(editTarget.value.id, payload)
+    toast.add({ life: 3000, severity: 'success', summary: 'اطلاعات کاربر با موفقیت ذخیره شد' })
+    showEditDialog.value = false
+    await fetchUsers()
+  } catch {
+    toast.add({ life: 4000, severity: 'error', summary: 'بروزرسانی اطلاعات کاربر ناموفق بود' })
+  } finally {
+    saving.value = false
+  }
+}
+
+function selectRoleFilter(val: string) {
+  roleFilter.value = val
+  page.value = 1
+  fetchUsers()
+}
+
+function selectStatusFilter(val: string) {
+  statusFilter.value = val
+  page.value = 1
+  fetchUsers()
 }
 
 function tierClass(tier?: string): string {
-  if (!tier) return 'bg-white/5 text-slate-400'
+  if (!tier) return 'bg-surface-hover text-secondary'
   const map: Record<string, string> = {
-    contributor: 'bg-blue-500/10 text-blue-400',
-    elite: 'bg-yellow-500/10 text-yellow-400',
-    legend: 'bg-gradient-to-r from-yellow-500/20 to-amber-500/20 text-amber-400',
-    newcomer: 'bg-white/5 text-slate-400',
-    trusted: 'bg-emerald-500/10 text-emerald-400',
-    verified: 'bg-purple-500/10 text-purple-400',
+    contributor: 'bg-info-subtle text-info',
+    elite: 'bg-warning-subtle text-warning',
+    legend: 'bg-warning-subtle text-warning',
+    newcomer: 'bg-surface-hover text-secondary',
+    trusted: 'bg-success-subtle text-success',
+    verified: 'bg-purple-500/12 text-purple-300',
   }
-  return map[tier.toLowerCase()] || 'bg-white/5 text-slate-400'
+  return map[tier.toLowerCase()] || 'bg-surface-hover text-secondary'
+}
+
+function tierLabel(tier?: string): string {
+  if (!tier) return '—'
+  return TIER_LABELS[tier.toLowerCase()] || tier
 }
 
 function toggleSort(col: string) {
@@ -771,93 +1272,35 @@ function toggleSort(col: string) {
     sortBy.value = col
     sortOrder.value = 'desc'
   }
+  mobileSortValue.value = `${sortBy.value}:${sortOrder.value}`
   fetchUsers()
 }
 
-const showEditDialog = ref(false)
-const editTarget = ref<AdminUser | null>(null)
-const editRole = ref('user')
-const editActive = ref(true)
-const editEmailVerified = ref(false)
-
-const showDetailDialog = ref(false)
-const userDetail = ref<AdminUser | null>(null)
-const userReputation = ref<null | Record<string, any>>(null)
-const userPermissions = ref<null | Record<string, any>>(null)
-const detailLoading = ref(false)
-
-function openEdit(u: AdminUser) {
-  editTarget.value = u
-  editRole.value = u.role || 'user'
-  editActive.value = u.is_active !== false
-  editEmailVerified.value = u.email_verified === true
-  showEditDialog.value = true
-}
-
-async function saveEdit() {
-  if (!editTarget.value) return
-  saving.value = true
-  try {
-    await adminUpdateUser(editTarget.value.id, {
-      email_verified: editEmailVerified.value,
-      is_active: editActive.value,
-      role: editRole.value,
-    })
-    toast.add({ life: 3000, severity: 'success', summary: 'User updated' })
-    showEditDialog.value = false
-    fetchUsers()
-  } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to update user' })
-  } finally {
-    saving.value = false
-  }
-}
-
-function viewUser(u: AdminUser) {
+async function viewUser(u: AdminUser) {
   showDetailDialog.value = true
   detailLoading.value = true
+  userDetail.value = null
   userReputation.value = null
   userPermissions.value = null
-  Promise.all([
-    adminGetUser(u.id),
-    getUserReputation(u.id).catch(() => null),
-    getUserAccess(u.id).catch(() => null),
-  ])
-    .then(([user, rep, access]) => {
-      if (user) userDetail.value = user as unknown as AdminUser
-      userReputation.value = rep as null | Record<string, any>
-      userPermissions.value = access as null | Record<string, any>
-    })
-    .catch(() => {
-      toast.add({ life: 3000, severity: 'error', summary: 'Failed to load user details' })
-    })
-    .finally(() => {
-      detailLoading.value = false
-    })
-}
-
-const showDeleteDialog = ref(false)
-const deleteTarget = ref<AdminUser | null>(null)
-
-function confirmDelete(u: AdminUser) {
-  deleteTarget.value = u
-  showDeleteDialog.value = true
-}
-
-async function deleteUser() {
-  if (!deleteTarget.value) return
-  deleting.value = true
   try {
-    await adminDeleteUser(deleteTarget.value.id)
-    toast.add({ life: 3000, severity: 'success', summary: 'User deleted' })
-    showDeleteDialog.value = false
-    fetchUsers()
+    const [user, rep, access] = await Promise.all([
+      adminGetUser(u.id),
+      getUserReputation(u.id).catch(() => null),
+      getUserAccess(u.id).catch(() => null),
+    ])
+    userDetail.value = user ?? null
+    userReputation.value = rep ?? null
+    userPermissions.value = access ?? null
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to delete user' })
+    toast.add({ life: 4000, severity: 'error', summary: 'خطا در دریافت جزئیات کاربر' })
   } finally {
-    deleting.value = false
+    detailLoading.value = false
   }
 }
 
 onMounted(fetchUsers)
+
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
+})
 </script>

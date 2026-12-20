@@ -1,109 +1,127 @@
 <template>
-  <div>
+  <div dir="rtl">
     <div class="mb-6">
-      <h2 class="text-lg font-semibold text-white">Track</h2>
-      <p class="mt-1 text-sm text-slate-400">Review and edit the track details.</p>
+      <h2 class="text-primary text-lg font-semibold">قطعه</h2>
+      <p class="text-secondary mt-1 text-sm leading-relaxed">
+        جزئیات قطعه، پیش‌نمایش صوتی و متن ترانه را بررسی و ویرایش کنید.
+      </p>
     </div>
 
     <!-- Artists summary -->
-    <div class="mb-4 rounded-lg border border-white/6 bg-white/3 p-3">
+    <div class="glass-panel border-border-subtle mb-5 rounded-2xl border p-3.5">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-medium text-slate-500">Artists:</span>
+        <span class="text-tertiary text-xs font-medium">هنرمندان:</span>
         <template v-for="(a, i) in ctx.finalMetadata.artists" :key="i">
           <span
-            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs"
-            :class="
-              i === 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-purple-500/15 text-purple-300'
-            "
+            class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"
+            :class="i === 0 ? 'bg-accent-subtle text-accent' : 'bg-info-subtle text-info'"
           >
-            <User aria-hidden="true" class="text-[9px]" />
-            {{ a.name || 'Unnamed' }}
+            <User aria-hidden="true" class="h-3 w-3" />
+            {{ a.name || 'بدون نام' }}
           </span>
-          <span v-if="i < ctx.finalMetadata.artists.length - 1" class="text-white/20">,</span>
+          <span v-if="i < ctx.finalMetadata.artists.length - 1" class="text-tertiary">،</span>
         </template>
       </div>
     </div>
 
     <!-- Cover image picker -->
-    <div class="mb-6 flex flex-wrap gap-6">
-      <div v-if="ctx.embeddedCover.value">
-        <p class="mb-2 text-xs font-medium text-slate-500">Embedded Cover</p>
+    <div class="mb-6 flex flex-wrap gap-4 sm:gap-5">
+      <button
+        v-if="ctx.embeddedCover.value"
+        aria-label="انتخاب کاور توکار فایل"
+        class="focus-visible:ring-accent/50 flex flex-col items-start gap-2 rounded-xl p-1 text-start focus-visible:ring-2 focus-visible:outline-none"
+        type="button"
+        @click="selectCover(ctx.embeddedCover.value)"
+      >
+        <span class="text-tertiary text-xs font-medium">کاور توکار</span>
         <img
           :src="ctx.embeddedCover.value"
-          alt="Embedded"
-          class="h-24 w-24 cursor-pointer rounded-lg object-cover shadow-md ring-2 transition-transform"
+          alt="کاور توکار فایل"
+          class="h-24 w-24 rounded-xl object-cover shadow-md ring-2"
           :class="
             ctx.finalMetadata.track.coverUrl === ctx.embeddedCover.value
-              ? 'ring-green-500'
-              : 'ring-transparent hover:ring-white/20'
+              ? 'ring-accent'
+              : 'ring-transparent hover:ring-border-strong'
           "
-          @click="ctx.finalMetadata.track.coverUrl = ctx.embeddedCover.value"
         />
-      </div>
-      <div v-if="ctx.suggestedAlbumCover.value">
-        <p class="mb-2 flex items-center gap-1 text-xs font-medium text-slate-500">
-          <Music2 aria-hidden="true" class="text-green-400"></Music2>Spotify
-        </p>
+      </button>
+
+      <button
+        v-if="ctx.suggestedAlbumCover.value"
+        aria-label="انتخاب کاور از Spotify"
+        class="focus-visible:ring-accent/50 flex flex-col items-start gap-2 rounded-xl p-1 text-start focus-visible:ring-2 focus-visible:outline-none"
+        type="button"
+        @click="selectCover(ctx.suggestedAlbumCover.value)"
+      >
+        <span class="text-tertiary flex items-center gap-1 text-xs font-medium">
+          <Music2 aria-hidden="true" class="text-success h-3.5 w-3.5" />
+          <span dir="ltr">Spotify</span>
+        </span>
         <img
           :src="ctx.suggestedAlbumCover.value"
-          alt="Spotify"
-          class="h-24 w-24 cursor-pointer rounded-lg object-cover shadow-md ring-2 transition-transform"
+          alt="کاور قطعه از Spotify"
+          class="h-24 w-24 rounded-xl object-cover shadow-md ring-2"
           :class="
             ctx.finalMetadata.track.coverUrl === ctx.suggestedAlbumCover.value
-              ? 'ring-green-500'
-              : 'ring-transparent hover:ring-white/20'
+              ? 'ring-accent'
+              : 'ring-transparent hover:ring-border-strong'
           "
-          @click="ctx.finalMetadata.track.coverUrl = ctx.suggestedAlbumCover.value"
         />
-      </div>
-      <div v-if="ctx.suggestedLastfmAlbumCover.value">
-        <p class="mb-2 flex items-center gap-1 text-xs font-medium text-slate-500">
-          <Star aria-hidden="true" class="text-yellow-400"></Star>Last.fm
-        </p>
+      </button>
+
+      <button
+        v-if="ctx.suggestedLastfmAlbumCover.value"
+        aria-label="انتخاب کاور از Last.fm"
+        class="focus-visible:ring-accent/50 flex flex-col items-start gap-2 rounded-xl p-1 text-start focus-visible:ring-2 focus-visible:outline-none"
+        type="button"
+        @click="selectCover(ctx.suggestedLastfmAlbumCover.value)"
+      >
+        <span class="text-tertiary flex items-center gap-1 text-xs font-medium">
+          <Star aria-hidden="true" class="text-warning h-3.5 w-3.5" />
+          <span dir="ltr">Last.fm</span>
+        </span>
         <img
           :src="ctx.suggestedLastfmAlbumCover.value"
-          alt="Last.fm"
-          class="h-24 w-24 cursor-pointer rounded-lg object-cover shadow-md ring-2 transition-transform"
+          alt="کاور قطعه از Last.fm"
+          class="h-24 w-24 rounded-xl object-cover shadow-md ring-2"
           :class="
             ctx.finalMetadata.track.coverUrl === ctx.suggestedLastfmAlbumCover.value
-              ? 'ring-green-500'
-              : 'ring-transparent hover:ring-white/20'
+              ? 'ring-accent'
+              : 'ring-transparent hover:ring-border-strong'
           "
-          @click="ctx.finalMetadata.track.coverUrl = ctx.suggestedLastfmAlbumCover.value"
         />
-      </div>
-      <div v-if="ctx.enrichment.value?.ml?.albumCoverUrl">
-        <p class="mb-2 flex items-center gap-1 text-xs font-medium text-slate-500">
-          <Bot aria-hidden="true" class="text-purple-400"></Bot>ML Server
-        </p>
-        <img
-          :src="ctx.enrichment.value.ml.albumCoverUrl"
-          alt="ML"
-          class="h-24 w-24 cursor-pointer rounded-lg object-cover shadow-md ring-2 transition-transform"
-          :class="
-            ctx.finalMetadata.track.coverUrl === ctx.enrichment.value.ml.albumCoverUrl
-              ? 'ring-green-500'
-              : 'ring-transparent hover:ring-white/20'
-          "
-          @click="ctx.finalMetadata.track.coverUrl = ctx.enrichment.value.ml.albumCoverUrl"
-        />
-      </div>
-      <div
-        v-if="
-          ctx.finalMetadata.track.coverUrl &&
-          ctx.finalMetadata.track.coverUrl !== ctx.embeddedCover.value &&
-          ctx.finalMetadata.track.coverUrl !== ctx.suggestedAlbumCover.value &&
-          ctx.finalMetadata.track.coverUrl !== ctx.suggestedLastfmAlbumCover.value &&
-          ctx.finalMetadata.track.coverUrl !== ctx.enrichment.value?.ml?.albumCoverUrl
-        "
-        class="shrink-0"
+      </button>
+
+      <button
+        v-if="mlAlbumCoverUrl"
+        aria-label="انتخاب کاور از سرور ML"
+        class="focus-visible:ring-accent/50 flex flex-col items-start gap-2 rounded-xl p-1 text-start focus-visible:ring-2 focus-visible:outline-none"
+        type="button"
+        @click="selectCover(mlAlbumCoverUrl)"
       >
-        <p class="mb-2 text-xs font-medium text-slate-500">Selected</p>
+        <span class="text-tertiary flex items-center gap-1 text-xs font-medium">
+          <Bot aria-hidden="true" class="text-info h-3.5 w-3.5" />
+          <span>سرور <span dir="ltr">ML</span></span>
+        </span>
+        <img
+          :src="mlAlbumCoverUrl"
+          alt="کاور قطعه از سرور ML"
+          class="h-24 w-24 rounded-xl object-cover shadow-md ring-2"
+          :class="
+            ctx.finalMetadata.track.coverUrl === mlAlbumCoverUrl
+              ? 'ring-accent'
+              : 'ring-transparent hover:ring-border-strong'
+          "
+        />
+      </button>
+
+      <div v-if="isCustomCover" class="shrink-0 p-1">
+        <p class="text-tertiary mb-2 text-xs font-medium">انتخاب‌شده</p>
         <img
           :src="ctx.finalMetadata.track.coverUrl"
-          alt="Selected"
-          class="h-24 w-24 rounded-lg object-cover shadow-md ring-2 ring-green-500"
-          @error="($event.target as HTMLImageElement).style.display = 'none'"
+          alt="کاور انتخاب‌شده قطعه"
+          class="ring-accent h-24 w-24 rounded-xl object-cover shadow-md ring-2"
+          @error="hideBrokenImage"
         />
       </div>
     </div>
@@ -111,107 +129,139 @@
     <!-- Fetch track data -->
     <div class="mb-6">
       <Button
-        :loading="ctx.enrichingTrack.value"
         :disabled="ctx.enriching.value"
-        label="Fetch Lyrics &amp; Cover"
+        :loading="ctx.enrichingTrack.value"
+        aria-label="دریافت متن و کاور از تگ‌های فایل"
+        class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
         icon="pi pi-cloud-download"
-        severity="help"
-        size="small"
+        label="دریافت متن و کاور"
         outlined
+        severity="secondary"
+        size="small"
         @click="ctx.fetchSection('track')"
-        aria-label="Fetch Lyrics &amp; Cover"
       />
-      <p class="mt-1.5 text-[11px] text-slate-500">
-        Load track data from the track's embedded metadata (ID3 tags).
+      <p class="text-tertiary mt-1.5 text-xs">
+        بارگذاری عنوان، شماره قطعه و متن ترانه از متادیتای توکار فایل صوتی (تگ‌های <span dir="ltr">ID3</span>).
       </p>
     </div>
 
     <!-- Audio Preview Player -->
-    <AdminAudioPreview v-if="ctx.trackAudioUrl.value" :src="ctx.trackAudioUrl.value" />
+    <div v-if="ctx.trackAudioUrl.value" class="mb-5">
+      <AdminAudioPreview
+        ref="audioPreviewRef"
+        :src="ctx.trackAudioUrl.value"
+        @loaded="ctx.audioDuration.value = $event"
+        @playstate="ctx.audioPlaying.value = $event"
+        @timeupdate="ctx.audioCurrentTime.value = $event"
+      />
+    </div>
 
-    <div class="space-y-4 rounded-lg border border-white/6 bg-white/3 p-5">
+    <div class="glass-panel border-border-subtle space-y-4 rounded-2xl border p-4 sm:p-5">
       <div class="grid gap-4 md:grid-cols-2">
         <div>
-          <label class="mb-1 block text-xs font-medium text-slate-400">
-            Title
-            <template v-if="ctx.findSuggestion('title')">
+          <label
+            class="text-tertiary mb-1.5 flex flex-wrap items-center gap-1.5 text-xs font-medium"
+            for="track-title-input"
+          >
+            <span>عنوان قطعه</span>
+            <template v-if="titleSuggestion">
               <Badge
-                :value="ctx.sourceLabel(ctx.findSuggestion('title')!.source)"
-                :severity="ctx.sourceSeverity(ctx.findSuggestion('title')!.source)"
+                :severity="ctx.sourceSeverity(titleSuggestion.source)"
+                :value="ctx.sourceLabel(titleSuggestion.source)"
                 size="small"
               />
               <Badge
-                :value="ctx.findSuggestion('title')!.confidence"
-                :severity="ctx.confidenceSeverity(ctx.findSuggestion('title')!.confidence)"
+                :severity="ctx.confidenceSeverity(titleSuggestion.confidence)"
+                :value="ctx.confidenceLabel(titleSuggestion.confidence)"
                 size="small"
               />
             </template>
           </label>
           <InputText
+            id="track-title-input"
             v-model="ctx.finalMetadata.track.title"
+            class="min-h-11 w-full"
             dir="auto"
-            class="w-full"
-            placeholder="Track title"
+            placeholder="عنوان قطعه"
           />
         </div>
+
         <div>
-          <label class="mb-1 block text-xs font-medium text-slate-400">Track Number</label>
+          <label class="text-tertiary mb-1.5 block text-xs font-medium" for="track-number-input">
+            شماره قطعه
+          </label>
           <InputNumber
             v-model="ctx.finalMetadata.track.trackNumber"
-            :use-grouping="false"
             :min="1"
+            :use-grouping="false"
             class="w-full"
-            placeholder="1"
+            input-class="min-h-11 w-full"
+            input-id="track-number-input"
+            placeholder="۱"
           />
         </div>
       </div>
 
       <div class="grid gap-4 md:grid-cols-3">
         <div>
-          <label class="mb-1 block text-xs font-medium text-slate-400">Duration (seconds)</label>
+          <label class="text-tertiary mb-1.5 block text-xs font-medium" for="track-duration-input">
+            مدت زمان (ثانیه)
+          </label>
           <InputNumber
             :model-value="ctx.finalMetadata.track.durationSeconds"
-            class="w-full text-slate-400"
-            disabled
-          />
-        </div>
-        <div>
-          <label class="mb-1 block text-xs font-medium text-slate-400">Genre</label>
-          <InputText
-            v-model="ctx.finalMetadata.track.genre"
-            dir="auto"
             class="w-full"
-            placeholder="Genre"
+            disabled
+            input-class="min-h-11 w-full text-secondary"
+            input-id="track-duration-input"
           />
         </div>
+
         <div>
-          <label class="mb-1 block text-xs font-medium text-slate-400">
-            Explicit
-            <Info aria-hidden="true" class="ml-1 text-[10px] text-slate-500"></Info>
+          <label class="text-tertiary mb-1.5 block text-xs font-medium" for="track-genre-input">
+            ژانر
           </label>
-          <div class="flex items-center gap-2 pt-1">
-            <ToggleSwitch v-model="ctx.finalMetadata.track.explicit" />
-            <span class="text-xs text-slate-400">{{
-              ctx.finalMetadata.track.explicit ? 'Yes' : 'No'
-            }}</span>
+          <InputText
+            id="track-genre-input"
+            v-model="ctx.finalMetadata.track.genre"
+            class="min-h-11 w-full"
+            dir="auto"
+            placeholder="ژانر قطعه"
+          />
+        </div>
+
+        <div>
+          <span class="text-tertiary mb-1.5 flex items-center gap-1 text-xs font-medium">
+            محتوای صریح
+            <Info aria-hidden="true" class="h-3.5 w-3.5" />
+          </span>
+          <div class="flex min-h-11 items-center gap-2.5">
+            <ToggleSwitch
+              v-model="ctx.finalMetadata.track.explicit"
+              input-id="track-explicit-switch"
+            />
+            <label class="text-secondary text-xs" for="track-explicit-switch">
+              {{ ctx.finalMetadata.track.explicit ? 'بله (صریح)' : 'خیر' }}
+            </label>
           </div>
         </div>
       </div>
 
       <div>
-        <div class="mb-1 flex items-center justify-between">
-          <label class="text-xs font-medium text-slate-400">Lyrics</label>
-          <div class="flex items-center gap-2">
+        <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <label class="text-tertiary text-xs font-medium" for="track-lyrics-input">
+            متن ترانه
+          </label>
+          <div class="flex flex-wrap items-center gap-2">
             <Badge
-              v-if="ctx.findSuggestion('lyrics_type')"
-              :value="ctx.findSuggestion('lyrics_type')!.value === 'lrc' ? 'Synced' : 'Plain'"
-              :severity="ctx.findSuggestion('lyrics_type')!.value === 'lrc' ? 'success' : 'info'"
+              v-if="lyricsTypeSuggestion"
+              :severity="lyricsTypeSuggestion.value === 'lrc' ? 'success' : 'info'"
+              :value="lyricsTypeSuggestion.value === 'lrc' ? 'همگام' : 'ساده'"
               size="small"
             />
             <Badge
-              v-if="ctx.findSuggestion('lyrics')"
-              :value="ctx.sourceLabel(ctx.findSuggestion('lyrics')!.source)"
-              :severity="ctx.sourceSeverity(ctx.findSuggestion('lyrics')!.source)"
+              v-if="lyricsSuggestion"
+              :severity="ctx.sourceSeverity(lyricsSuggestion.source)"
+              :value="ctx.sourceLabel(lyricsSuggestion.source)"
               size="small"
             />
             <Button
@@ -220,19 +270,22 @@
                 ctx.lyricsType.value === 'lrc' &&
                 ctx.finalMetadata.track.lyrics
               "
+              :aria-label="ctx.showSyncedLyrics.value ? 'مخفی کردن کارائوکه' : 'نمایش حالت کارائوکه'"
               :icon="ctx.showSyncedLyrics.value ? 'pi pi-eye-slash' : 'pi pi-eye'"
-              :label="ctx.showSyncedLyrics.value ? 'Hide' : 'Karaoke'"
-              severity="help"
+              :label="ctx.showSyncedLyrics.value ? 'مخفی کردن' : 'کارائوکه'"
+              class="min-h-11! rounded-xl! px-3! motion-reduce:transition-none"
+              outlined
+              severity="secondary"
               size="small"
               @click="ctx.showSyncedLyrics.value = !ctx.showSyncedLyrics.value"
-              :aria-label="ctx.showSyncedLyrics.value ? 'Hide' : 'Karaoke'"
             />
             <Button
+              :aria-label="ctx.lyricsExpanded.value ? 'کوچک کردن کادر متن' : 'بزرگ کردن کادر متن'"
+              class="min-h-11! min-w-11! rounded-xl! motion-reduce:transition-none"
               icon="pi pi-arrows-alt"
               severity="secondary"
-              text
               size="small"
-              :pt="{ root: { class: 'h-6 w-6' } }"
+              text
               @click="ctx.lyricsExpanded.value = !ctx.lyricsExpanded.value"
             />
           </div>
@@ -242,54 +295,66 @@
         <div
           v-if="ctx.showSyncedLyrics.value && ctx.trackAudioUrl.value && parsedLyrics.length > 0"
           ref="syncedLyricsContainer"
-          class="mb-3 max-h-64 scrollbar-none overflow-y-auto rounded-lg bg-black/60 p-4"
+          class="bg-bg-overlay/90 border-border-subtle mb-3 max-h-64 overflow-y-auto rounded-xl border p-4"
         >
-          <div
+          <button
             v-for="(line, idx) in parsedLyrics"
             :key="idx"
             :ref="
-              (el: any) => {
+              (el) => {
                 if (el) syncedLyricLineRefs[idx] = el as HTMLElement
               }
             "
-            class="cursor-pointer px-2 py-1.5 text-center text-sm leading-relaxed transition-transform duration-300"
+            class="block w-full cursor-pointer rounded-lg px-2 py-2 text-center text-sm leading-relaxed transition-colors duration-200 motion-reduce:transition-none"
             :class="{
-              'scale-105 font-bold text-white': idx === activeLyricLine,
-              'text-white/15': activeLyricLine >= 0 && idx < activeLyricLine,
-              'text-white/30': idx > activeLyricLine,
+              'bg-accent-subtle text-primary font-bold': idx === activeLyricLine,
+              'text-tertiary/60': activeLyricLine >= 0 && idx < activeLyricLine,
+              'text-secondary': idx > activeLyricLine || activeLyricLine < 0,
             }"
-            @click="ctx.seekAudio(line.timeSeconds)"
+            dir="auto"
+            type="button"
+            @click="seekToLyric(line.timeSeconds)"
           >
             {{ line.text }}
-          </div>
+          </button>
         </div>
 
         <Textarea
+          id="track-lyrics-input"
           v-model="ctx.finalMetadata.track.lyrics"
-          dir="auto"
           :auto-resize="true"
-          class="w-full font-mono text-xs leading-relaxed"
           :class="{ 'min-h-64': ctx.lyricsExpanded.value, 'min-h-24': !ctx.lyricsExpanded.value }"
-          placeholder="Lyrics…"
+          class="w-full font-mono text-xs leading-relaxed"
+          dir="auto"
+          placeholder="متن ترانه…"
         />
       </div>
 
       <div class="grid gap-4 md:grid-cols-2">
         <div>
-          <label class="mb-1 block text-xs font-medium text-slate-400">Cover URL</label>
+          <label class="text-tertiary mb-1.5 block text-xs font-medium" for="track-cover-url">
+            نشانی کاور
+          </label>
           <InputText
+            id="track-cover-url"
             v-model="ctx.finalMetadata.track.coverUrl"
-            class="w-full font-mono text-xs"
+            class="min-h-11 w-full font-mono text-xs"
+            dir="ltr"
             placeholder="https://…"
           />
         </div>
+
         <div>
-          <label class="mb-1 block text-xs font-medium text-slate-400">Spotify Preview URL</label>
+          <label class="text-tertiary mb-1.5 block text-xs font-medium" for="track-preview-url">
+            نشانی پیش‌نمایش <span dir="ltr">Spotify</span>
+          </label>
           <InputText
+            id="track-preview-url"
             v-model="ctx.finalMetadata.track.spotifyPreviewUrl"
-            class="w-full font-mono text-xs text-slate-400"
-            :disabled="!!ctx.enrichment.value?.spotify?.previewUrl"
-            :placeholder="ctx.enrichment.value?.spotify?.previewUrl || 'Not available'"
+            :disabled="!!spotifyPreviewUrl"
+            :placeholder="spotifyPreviewUrl || 'در دسترس نیست'"
+            class="text-secondary min-h-11 w-full font-mono text-xs"
+            dir="ltr"
           />
         </div>
       </div>
@@ -309,32 +374,39 @@ import { useIngestionReviewContext } from '@/composables/useIngestionReviewConte
 
 const ctx = useIngestionReviewContext()
 
-let parsedLyrics: ParsedLine[] = []
-const syncedLyricsContainer = ref<HTMLElement | null>(null)
+const audioPreviewRef = ref<InstanceType<typeof AdminAudioPreview> | null>(null)
 const syncedLyricLineRefs = ref<HTMLElement[]>([])
+const syncedLyricsContainer = ref<HTMLElement | null>(null)
 let lyricsScrollTimer: null | ReturnType<typeof setTimeout> = null
 
-function rebuildParsedLyrics() {
-  const text = ctx.finalMetadata.track.lyrics
-  if (!text) {
-    parsedLyrics = []
-    return
-  }
-  parsedLyrics = ctx.lyricsType.value === 'lrc' ? parseLRCLines(text) : parsePlainLines(text)
-}
+const lyricsSuggestion = computed(() => ctx.findSuggestion('lyrics'))
+const lyricsTypeSuggestion = computed(() => ctx.findSuggestion('lyrics_type'))
+const mlAlbumCoverUrl = computed(() => ctx.enrichment.value?.ml?.albumCoverUrl || '')
+const spotifyPreviewUrl = computed(() => ctx.enrichment.value?.spotify?.previewUrl || '')
+const titleSuggestion = computed(() => ctx.findSuggestion('title'))
 
-watch(
-  () => ctx.finalMetadata.track.lyrics,
-  () => {
-    rebuildParsedLyrics()
-  },
-  { immediate: true },
-)
+const isCustomCover = computed(() => {
+  const url = ctx.finalMetadata.track.coverUrl
+  if (!url) return false
+  return (
+    url !== ctx.embeddedCover.value &&
+    url !== ctx.suggestedAlbumCover.value &&
+    url !== ctx.suggestedLastfmAlbumCover.value &&
+    url !== mlAlbumCoverUrl.value
+  )
+})
+
+const parsedLyrics = computed<ParsedLine[]>(() => {
+  const text = ctx.finalMetadata.track.lyrics
+  if (!text) return []
+  return ctx.lyricsType.value === 'lrc' ? parseLRCLines(text) : parsePlainLines(text)
+})
 
 const activeLyricLine = computed(() => {
   const t = ctx.audioCurrentTime.value
-  for (let i = parsedLyrics.length - 1; i >= 0; i--) {
-    if (t >= parsedLyrics[i]!.timeSeconds) return i
+  const lines = parsedLyrics.value
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (t >= lines[i]!.timeSeconds) return i
   }
   return -1
 })
@@ -344,11 +416,30 @@ watch(activeLyricLine, (idx) => {
   lyricsScrollTimer = setTimeout(() => {
     if (idx < 0 || !syncedLyricsContainer.value) return
     const target = syncedLyricLineRefs.value[idx]
-    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    target?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'center' })
   }, 80)
 })
 
 onUnmounted(() => {
   if (lyricsScrollTimer) clearTimeout(lyricsScrollTimer)
 })
+
+function hideBrokenImage(event: Event) {
+  const target = event.target as HTMLImageElement | null
+  if (target) target.style.display = 'none'
+}
+
+function seekToLyric(seconds: number) {
+  ctx.seekAudio(seconds)
+  audioPreviewRef.value?.setCurrentTime(seconds)
+}
+
+function selectCover(url: null | string) {
+  if (!url) return
+  ctx.finalMetadata.track.coverUrl = url
+  ctx.hasUnsavedChanges.value = true
+}
 </script>

@@ -1,77 +1,88 @@
 <template>
-  <div class="mx-auto w-full max-w-5xl px-4 py-6 md:px-6 lg:px-8">
+  <div class="mx-auto w-full max-w-5xl px-3 py-5 sm:px-4 md:px-6 lg:px-8 lg:py-6" dir="rtl">
     <AdminSectionHeader
-      eyebrow="Import"
-      title="Import from Internet"
-      description="Discover tracks via Spotify, Deezer, MusicBrainz, Last.fm, or your local catalog, then import into the ingestion pipeline."
+      description="قطعات را از Spotify، Deezer، MusicBrainz، Last.fm یا کاتالوگ داخلی جستجو و به صف ورود موسیقی اضافه کنید."
+      eyebrow="ورود از اینترنت"
+      title="ورود قطعه از اینترنت"
     />
 
     <div class="mt-6">
-      <div class="flex gap-3">
-        <IconField class="flex-1">
-          <InputIcon><Search aria-hidden="true" class=""></Search></InputIcon>
+      <div class="flex flex-col gap-2.5 sm:flex-row sm:gap-3">
+        <IconField class="min-w-0 flex-1">
+          <InputIcon>
+            <Search aria-hidden="true" class="h-4 w-4" />
+          </InputIcon>
           <InputText
             v-model="query"
-            placeholder="Search for a track — e.g. 'feel it from d4vd'"
-            class="w-full"
+            aria-label="جستجوی قطعه یا پیوند مستقیم"
+            class="min-h-11 w-full"
+            dir="auto"
+            placeholder="نام قطعه یا پیوند YouTube / SoundCloud را وارد کنید…"
             @keydown.enter="doSearch"
           />
         </IconField>
         <Button
-          label="Search"
-          icon="pi pi-search"
-          :loading="searching"
           :disabled="!query.trim()"
+          :loading="searching"
+          class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! shrink-0! rounded-xl! border-0! px-5! motion-reduce:transition-none"
+          icon="pi pi-search"
+          label="جستجو"
+          type="button"
           @click="doSearch"
         />
       </div>
     </div>
 
     <div v-if="searching" class="mt-12 text-center">
-      <Loader2 aria-hidden="true" class="animate-spin text-3xl text-slate-400"></Loader2>
-      <p class="mt-3 text-sm text-slate-500">
-        Searching across Spotify, Deezer, MusicBrainz, Last.fm, and local catalog...
+      <Loader2
+        aria-hidden="true"
+        class="text-tertiary mx-auto h-8 w-8 animate-spin motion-reduce:animate-none"
+      />
+      <p class="text-secondary mt-3 text-sm leading-relaxed">
+        در حال جستجو در <span dir="ltr">Spotify</span>، <span dir="ltr">Deezer</span>،
+        <span dir="ltr">MusicBrainz</span>، <span dir="ltr">Last.fm</span> و کاتالوگ داخلی…
       </p>
     </div>
 
     <div v-else-if="searchError" class="mt-6">
-      <Message severity="error" :closable="false">{{ searchError }}</Message>
+      <Message :closable="false" severity="error">{{ searchError }}</Message>
     </div>
 
     <!-- No-source error (shows alongside results, not replacing them) -->
     <div v-if="importError && !searching && !importJobId" class="mt-6">
-      <div class="rounded-xl border border-amber-500/20 bg-amber-500/5 p-5">
+      <div class="border-warning/25 bg-warning-subtle rounded-2xl border p-4 sm:p-5">
         <div class="flex items-start gap-3">
           <div
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-500/15"
+            class="bg-warning/15 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
           >
-            <Info aria-hidden="true" class="text-lg text-amber-400"></Info>
+            <Info aria-hidden="true" class="text-warning h-4.5 w-4.5" />
           </div>
-          <div class="flex-1">
-            <h4 class="text-sm font-semibold text-amber-300">No downloadable source found</h4>
-            <p class="mt-1 text-xs text-slate-400">
-              We couldn't find a downloadable version of this track. Try these alternatives:
+          <div class="min-w-0 flex-1">
+            <h3 class="text-warning text-sm font-semibold">منبع قابل دانلودی یافت نشد</h3>
+            <p class="text-secondary mt-1 text-xs leading-relaxed">
+              نسخه قابل دانلود این قطعه پیدا نشد. می‌توانید از این روش‌ها استفاده کنید:
             </p>
-            <ul class="mt-2 space-y-1 text-xs text-slate-400">
-              <li class="flex items-center gap-1.5">
-                <Youtube aria-hidden="true" class="text-[10px] text-red-400"></Youtube>
-                Paste a YouTube URL directly in the search box
+            <ul class="text-secondary mt-2.5 space-y-1.5 text-xs">
+              <li class="flex items-center gap-2">
+                <Youtube aria-hidden="true" class="text-danger h-3.5 w-3.5 shrink-0" />
+                پیوند مستقیم <span dir="ltr">YouTube</span> را در کادر جستجو وارد کنید.
               </li>
-              <li class="flex items-center gap-1.5">
-                <Cloud aria-hidden="true" class="text-[10px] text-orange-400"></Cloud>
-                Paste a SoundCloud URL directly in the search box
+              <li class="flex items-center gap-2">
+                <Cloud aria-hidden="true" class="text-warning h-3.5 w-3.5 shrink-0" />
+                پیوند مستقیم <span dir="ltr">SoundCloud</span> را در کادر جستجو وارد کنید.
               </li>
-              <li class="flex items-center gap-1.5">
-                <Search aria-hidden="true" class="text-[10px] text-slate-400"></Search>
-                Try a different search term or check for spelling errors
+              <li class="flex items-center gap-2">
+                <Search aria-hidden="true" class="text-tertiary h-3.5 w-3.5 shrink-0" />
+                عبارت جستجو را تغییر دهید یا املای نام اثر را بررسی کنید.
               </li>
             </ul>
             <Button
-              label="Dismiss"
-              size="small"
+              class="text-secondary! hover:bg-surface-hover! hover:text-primary! mt-3! min-h-11! rounded-xl! px-3.5! motion-reduce:transition-none"
+              label="بستن"
               severity="secondary"
+              size="small"
               text
-              class="mt-3"
+              type="button"
               @click="importError = ''"
             />
           </div>
@@ -80,140 +91,174 @@
     </div>
 
     <div v-else-if="importJobId" class="mt-6">
-      <div class="rounded-xl border border-white/6 bg-white/3 p-6 text-center">
-        <Loader2 aria-hidden="true" class="animate-spin text-3xl text-emerald-400"></Loader2>
-        <p class="mt-3 text-sm font-medium text-white">Import in progress...</p>
-        <p class="mt-1 text-xs text-slate-500">{{ importStage }}</p>
-        <div class="mx-auto mt-4 h-2 w-full max-w-md overflow-hidden rounded-full bg-white/6">
+      <div class="glass-panel border-border-subtle rounded-2xl border p-6 text-center">
+        <Loader2
+          aria-hidden="true"
+          class="text-accent mx-auto h-8 w-8 animate-spin motion-reduce:animate-none"
+        />
+        <p class="text-primary mt-3 text-sm font-semibold">در حال ورود قطعه…</p>
+        <p class="text-tertiary mt-1 text-xs">{{ importStage }}</p>
+        <div class="bg-surface-active mx-auto mt-4 h-2 w-full max-w-md overflow-hidden rounded-full">
           <div
-            class="h-full rounded-full bg-emerald-500 transition-transform duration-500"
-            :style="{ width: importProgress + '%' }"
+            class="bg-accent h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
+            :style="{ width: `${importProgress}%` }"
           />
         </div>
-        <p class="mt-2 text-xs text-slate-500">{{ importProgress }}%</p>
+        <p class="text-tertiary mt-2 text-xs tabular-nums">
+          {{ toPersianDigits(importProgress) }}٪
+        </p>
       </div>
     </div>
 
     <div v-else-if="results.length > 0" class="mt-6 space-y-3">
-      <p class="text-sm text-slate-500">
-        {{ results.length }} result{{ results.length !== 1 ? 's' : '' }}
+      <p class="text-tertiary text-sm tabular-nums">
+        {{ toPersianDigits(results.length) }} نتیجه
       </p>
 
-      <div
+      <article
         v-for="r in results"
-        :key="r.url"
-        class="group flex items-center gap-4 rounded-xl border border-white/6 bg-white/3 p-4 transition hover:border-white/12"
+        :key="resultKey(r)"
+        class="glass-panel hover-lift border-border-subtle hover:border-border-hover flex flex-col gap-3.5 rounded-2xl border p-4 transition-colors sm:flex-row sm:items-center motion-reduce:transition-none"
       >
-        <img
-          v-if="r.thumbnail"
-          :src="r.thumbnail"
-          alt=""
-          class="h-16 w-16 shrink-0 rounded-lg object-cover"
-        />
-        <div
-          v-else
-          class="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-white/6"
-        >
-          <Music aria-hidden="true" class="text-xl text-slate-500"></Music>
-        </div>
-
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-2">
-            <p class="truncate text-sm font-medium text-white">{{ r.title }}</p>
-            <span
-              class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wider uppercase"
-              :class="sourceBadge(r.source)"
-              >{{ r.source }}</span
-            >
-            <span v-if="r.score && r.score > 0" class="shrink-0 text-[10px] text-slate-500"
-              >{{ (r.score * 100).toFixed(0) }}%</span
-            >
+        <div class="flex min-w-0 flex-1 items-center gap-3.5">
+          <img
+            v-if="r.thumbnail"
+            :src="r.thumbnail"
+            :alt="r.title"
+            class="h-16 w-16 shrink-0 rounded-xl object-cover"
+          />
+          <div
+            v-else
+            class="bg-surface-2 flex h-16 w-16 shrink-0 items-center justify-center rounded-xl"
+          >
+            <Music aria-hidden="true" class="text-tertiary h-6 w-6" />
           </div>
-          <p class="mt-0.5 text-xs text-slate-400">{{ r.artist }}</p>
-          <p class="mt-0.5 text-xs text-slate-500">
-            {{ formatDuration(r.duration) }}
-            <template v-if="r.isrc"> &bull; ISRC: {{ r.isrc }}</template>
-          </p>
+
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="text-primary truncate text-sm font-semibold">{{ r.title }}</p>
+              <span
+                class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
+                :class="sourceBadge(r.source)"
+                dir="ltr"
+              >
+                {{ sourceDisplayLabel(r.source) }}
+              </span>
+              <span
+                v-if="r.score && r.score > 0"
+                class="text-tertiary shrink-0 text-[11px] tabular-nums"
+              >
+                {{ toPersianDigits((r.score * 100).toFixed(0)) }}٪
+              </span>
+            </div>
+            <p class="text-secondary mt-0.5 truncate text-xs">{{ r.artist }}</p>
+            <p class="text-tertiary mt-0.5 text-xs tabular-nums">
+              {{ formatTimePersian(r.duration) }}
+              <template v-if="r.isrc">
+                &bull; <span dir="ltr">ISRC: {{ r.isrc }}</span>
+              </template>
+            </p>
+          </div>
         </div>
 
         <Button
-          :label="importingUrl === r.url ? 'Importing...' : 'Import'"
-          :icon="importingUrl === r.url ? 'pi pi-spin pi-spinner' : 'pi pi-download'"
-          :loading="importingUrl === r.url"
-          :disabled="!!importingUrl && importingUrl !== r.url"
+          :disabled="!!importingKey && importingKey !== resultKey(r)"
+          :icon="importingKey === resultKey(r) ? 'pi pi-spin pi-spinner' : 'pi pi-download'"
+          :label="importingKey === resultKey(r) ? 'در حال ورود…' : 'ورود قطعه'"
+          :loading="importingKey === resultKey(r)"
+          class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! w-full shrink-0! rounded-xl! border-0! px-4! sm:w-auto! motion-reduce:transition-none"
           size="small"
+          type="button"
           @click="doImport(r)"
         />
-      </div>
+      </article>
     </div>
 
-    <div v-else-if="searched" class="mt-12 text-center">
-      <Search aria-hidden="true" class="text-3xl text-slate-500"></Search>
-      <p class="mt-3 text-sm text-slate-500">No results found. Try a different search term.</p>
-    </div>
+    <AdminEmptyState
+      v-else-if="searched"
+      class="mt-8"
+      description="نتیجه‌ای یافت نشد؛ عبارت جستجوی دیگری را امتحان کنید."
+      icon="pi pi-search"
+      title="نتیجه‌ای پیدا نشد"
+    />
 
-    <div v-else class="mt-12 text-center">
-      <CloudDownload aria-hidden="true" class="text-3xl text-slate-500"></CloudDownload>
-      <p class="mt-3 text-sm text-slate-500">Search for a track to get started.</p>
-    </div>
+    <AdminEmptyState
+      v-else
+      class="mt-8"
+      description="برای شروع، نام قطعه یا هنرمند را در کادر بالا جستجو کنید."
+      icon="pi pi-cloud-download"
+      title="آماده جستجو"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { Cloud, CloudDownload, Info, Loader2, Music, Search, Youtube } from 'lucide-vue-next'
+import { Cloud, Info, Loader2, Music, Search, Youtube } from 'lucide-vue-next'
 import { useToast } from 'primevue/usetoast'
 import { onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import type { SearchResult } from '@/services/api/importcmd'
 
-import { AdminSectionHeader } from '@/components/admin'
+import { AdminEmptyState, AdminSectionHeader } from '@/components/admin'
 import { useImportApi } from '@/services/api/importcmd'
-import { formatDuration } from '@/utils/format'
+import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
 const router = useRouter()
 const toast = useToast()
 const importApi = useImportApi()
 
-const query = ref('')
-const results = ref<SearchResult[]>([])
-const searching = ref(false)
-const searchError = ref('')
-const searched = ref(false)
-const importingUrl = ref('')
+const importError = ref('')
 const importJobId = ref('')
 const importProgress = ref(0)
 const importStage = ref('')
-const importError = ref('')
+const importingKey = ref('')
+const query = ref('')
+const results = ref<SearchResult[]>([])
+const searched = ref(false)
+const searchError = ref('')
+const searching = ref(false)
 let progressTimer: null | ReturnType<typeof setInterval> = null
 
 async function doImport(r: SearchResult) {
-  importingUrl.value = r.url || r.title
+  const key = resultKey(r)
+  importingKey.value = key
   importError.value = ''
   try {
     const res = await importApi.importTrack(r)
+    if (res.warning) {
+      toast.add({
+        detail: res.warning,
+        life: 6000,
+        severity: 'warn',
+        summary: 'هشدار در یافتن منبع',
+      })
+    }
     if (res.jobId) {
       importJobId.value = res.jobId
       importProgress.value = 0
-      importStage.value = 'Queued...'
+      importStage.value = stageLabel('queued')
       startProgressPolling(res.jobId)
       toast.add({
-        detail: `Track added to import queue.`,
+        detail: 'قطعه به صف ورود موسیقی اضافه شد.',
         life: 3000,
         severity: 'info',
-        summary: 'Import queued',
+        summary: 'در صف ورود',
       })
     } else if (res.draftId) {
       toast.add({
-        detail: `${res.title} added to ingestion.`,
+        detail: `${res.title || r.title} به بخش پیش‌نویس‌ها اضافه شد.`,
         life: 4000,
         severity: 'success',
-        summary: 'Import complete',
+        summary: 'ورود کامل شد',
       })
       router.push({ name: 'admin.ingestion.review', params: { id: res.draftId } })
     }
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Could not import track.'
+    const msg =
+      typeof err === 'object' && err !== null && 'message' in err
+        ? String((err as { message?: unknown }).message ?? '')
+        : ''
     const isNoSourceError =
       /could not find.*downloadable|no downloadable source|no suitable source|unable to find.*source/i.test(
         msg,
@@ -222,14 +267,14 @@ async function doImport(r: SearchResult) {
       importError.value = msg
     } else {
       toast.add({
-        detail: msg,
+        detail: msg || 'ورود قطعه با خطا مواجه شد.',
         life: 5000,
         severity: 'error',
-        summary: 'Import failed',
+        summary: 'خطا در ورود',
       })
     }
   } finally {
-    importingUrl.value = ''
+    importingKey.value = ''
   }
 }
 
@@ -246,41 +291,55 @@ async function doSearch() {
     results.value = await importApi.search(q)
     searched.value = true
   } catch (err: unknown) {
-    searchError.value = err instanceof Error ? err.message : 'Search failed.'
+    const msg =
+      typeof err === 'object' && err !== null && 'message' in err
+        ? String((err as { message?: unknown }).message ?? '')
+        : ''
+    searchError.value = msg || 'جستجو با خطا مواجه شد.'
   } finally {
     searching.value = false
   }
 }
 
+function resultKey(r: SearchResult): string {
+  return r.url || `${r.source}:${r.artist}:${r.title}`
+}
+
 function sourceBadge(source: string): string {
   const map: Record<string, string> = {
-    archiveorg: 'bg-amber-500/20! text-amber-400!',
-    bandcamp: 'bg-cyan-500/20! text-cyan-400!',
-    deezer: 'bg-purple-500/20! text-purple-400!',
-    lastfm: 'bg-red-500/20! text-red-400!',
-    local: 'bg-slate-500/20! text-slate-400!',
-    musicbrainz: 'bg-blue-500/20! text-blue-400!',
-    soundcloud: 'bg-orange-500/20! text-orange-400!',
-    spotify: 'bg-emerald-500/20! text-emerald-400!',
-    youtube: 'bg-rose-500/20! text-rose-400!',
+    archiveorg: 'bg-warning-subtle text-warning',
+    bandcamp: 'bg-info-subtle text-info',
+    deezer: 'bg-info-subtle text-info',
+    lastfm: 'bg-danger-subtle text-danger',
+    local: 'bg-surface-active text-secondary',
+    musicbrainz: 'bg-info-subtle text-info',
+    soundcloud: 'bg-warning-subtle text-warning',
+    spotify: 'bg-success-subtle text-success',
+    youtube: 'bg-danger-subtle text-danger',
   }
-  return map[source.toLowerCase()] || 'bg-slate-500/20! text-slate-400!'
+  return map[source.toLowerCase()] || 'bg-surface-active text-secondary'
+}
+
+function sourceDisplayLabel(source: string): string {
+  if (source.toLowerCase() === 'local') return 'داخلی'
+  return source
 }
 
 function stageLabel(stage: string): string {
   const labels: Record<string, string> = {
-    complete: 'Import complete!',
-    downloading: 'Downloading track...',
-    extracting: 'Extracting metadata...',
-    failed: 'Import failed',
-    queued: 'Waiting in queue...',
-    resolving: 'Searching for a downloadable source...',
-    uploading: 'Uploading...',
+    complete: 'ورود کامل شد!',
+    downloading: 'در حال دانلود قطعه…',
+    extracting: 'در حال استخراج متادیتا…',
+    failed: 'ورود ناموفق بود',
+    queued: 'در انتظار در صف…',
+    resolving: 'در حال جستجوی منبع قابل دانلود…',
+    uploading: 'در حال بارگذاری…',
   }
-  return labels[stage] || stage || 'Processing...'
+  return labels[stage] || stage || 'در حال پردازش…'
 }
 
 function startProgressPolling(jobId: string) {
+  stopProgressPolling()
   progressTimer = setInterval(async () => {
     try {
       const progress = await importApi.getProgress(jobId)
@@ -290,10 +349,10 @@ function startProgressPolling(jobId: string) {
       if (progress.status === 'complete') {
         stopProgressPolling()
         toast.add({
-          detail: 'Track added to ingestion. Redirecting to review...',
+          detail: 'قطعه به بخش پیش‌نویس‌ها اضافه شد؛ در حال انتقال به صفحه بررسی…',
           life: 3000,
           severity: 'success',
-          summary: 'Import complete',
+          summary: 'ورود کامل شد',
         })
         if (progress.draftId) {
           setTimeout(() => {
@@ -302,7 +361,7 @@ function startProgressPolling(jobId: string) {
         }
       } else if (progress.status === 'failed') {
         stopProgressPolling()
-        const errorMsg = progress.error || 'Unknown error'
+        const errorMsg = progress.error || 'خطای ناشناخته'
         const isNoSource =
           /could not find.*downloadable|no downloadable source|no suitable source|unable to find.*source/i.test(
             errorMsg,
@@ -315,7 +374,7 @@ function startProgressPolling(jobId: string) {
             detail: errorMsg,
             life: 5000,
             severity: 'error',
-            summary: 'Import failed',
+            summary: 'ورود ناموفق بود',
           })
           importJobId.value = ''
         }
@@ -323,6 +382,12 @@ function startProgressPolling(jobId: string) {
     } catch {
       stopProgressPolling()
       importJobId.value = ''
+      toast.add({
+        detail: 'دریافت وضعیت ورود قطعه با خطا مواجه شد.',
+        life: 5000,
+        severity: 'error',
+        summary: 'خطای ارتباط',
+      })
     }
   }, 3000)
 }

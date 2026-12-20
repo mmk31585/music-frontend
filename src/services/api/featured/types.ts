@@ -2,8 +2,17 @@ import { z } from 'zod'
 
 import { TrackSchema } from '@/services/api/catalog/tracks/types'
 
-export const FeaturedCardSchema = TrackSchema.extend({
+export const FeaturedCardSchema = TrackSchema.partial().extend({
+  album_title: z.string().optional().nullable(),
+  cover_large: z.string().optional().nullable(),
+  cover_medium: z.string().optional().nullable(),
+  cover_small: z.string().optional().nullable(),
+  duration_ms: z.number().optional().nullable(),
+  id: z.union([z.string(), z.number()]),
+  playable: z.boolean().optional(),
+  published_at: z.string().optional().nullable(),
   source_section: z.string().optional().nullable(),
+  title: z.string().default(''),
 })
 
 export type FeaturedCard = z.infer<typeof FeaturedCardSchema>
@@ -13,9 +22,11 @@ export const FeaturedTrackResponseSchema = z.object({
   description: z.string().optional().nullable(),
   end_at: z.string().datetime().optional().nullable(),
   featured_id: z.string().uuid(),
-  priority: z.number().int().min(0).max(1000),
+  priority: z.number().int().min(0).max(1000).default(0),
   start_at: z.string().datetime().optional().nullable(),
+  status: z.enum(['draft', 'published', 'disabled']).optional(),
   title: z.string().optional().nullable(),
+  track_id: z.string().optional().nullable(),
 })
 
 export type FeaturedTrackResponse = z.infer<typeof FeaturedTrackResponseSchema>
@@ -25,12 +36,13 @@ export const FeaturedListItemSchema = z.object({
   description: z.string().optional().nullable(),
   end_at: z.string().datetime().optional().nullable(),
   featured_id: z.string().uuid(),
-  is_expired: z.boolean().default(false),
-  is_live: z.boolean().default(false),
-  priority: z.number().int().min(0).max(1000),
+  is_expired: z.boolean().optional().default(false),
+  is_live: z.boolean().optional().default(false),
+  priority: z.number().int().min(0).max(1000).default(0),
   start_at: z.string().datetime().optional().nullable(),
-  status: z.enum(['draft', 'published', 'disabled']),
+  status: z.enum(['draft', 'published', 'disabled']).optional().default('draft'),
   title: z.string().optional().nullable(),
+  track_id: z.string().optional().nullable(),
 })
 
 export type FeaturedListItem = z.infer<typeof FeaturedListItemSchema>

@@ -2,240 +2,274 @@
   <Dialog
     v-model:visible="visible"
     modal
-    :closable="saving!"
+    :closable="!saving"
+    :close-on-escape="!saving"
+    :dismissable-mask="!saving"
     :draggable="false"
-    :style="{ width: '560px' }"
+    :style="{ width: 'min(580px, calc(100vw - 2rem))' }"
     :pt="{
-      root: { class: 'border-white/6! bg-surface-raised! rounded-2xl! shadow-2xl!' },
-      header: { class: 'bg-transparent! border-0! pb-2!' },
-      content: { class: 'bg-transparent! px-6! pt-0! pb-2!' },
-      footer: { class: 'bg-transparent! border-0!' },
-      mask: { class: 'surface-card!' },
+      root: {
+        class:
+          'glass-elevated! rounded-2xl! border! border-border-strong! bg-surface-dialog/95! shadow-2xl! backdrop-blur-2xl!',
+      },
+      header: { class: 'bg-transparent! border-0! px-5! pt-5! pb-3!' },
+      content: { class: 'bg-transparent! px-5! pt-0! pb-3!' },
+      footer: { class: 'bg-transparent! border-0! px-5! pt-2! pb-5!' },
+      mask: { class: 'bg-bg-overlay/75! backdrop-blur-md!' },
     }"
   >
     <template #header>
-      <div class="flex items-center gap-3">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10">
-          <Star aria-hidden="true" class="text-emerald-400" />
+      <div class="flex items-center gap-3" dir="rtl">
+        <div
+          class="bg-accent-subtle flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+        >
+          <Star aria-hidden="true" class="text-accent h-4.5 w-4.5" />
         </div>
-        <div>
-          <h3 class="text-base font-semibold text-white">
-            {{ isEditing ? $t('featured.edit_featured') : $t('featured.create_featured') }}
+        <div class="min-w-0">
+          <h3 class="text-primary truncate text-base font-semibold">
+            {{ isEditing ? 'ویرایش مورد ویژه' : 'ایجاد مورد ویژه' }}
           </h3>
-          <p class="text-xs text-slate-500">
-            {{ isEditing ? $t('featured.edit_desc') : $t('featured.create_desc') }}
+          <p class="text-tertiary text-xs">
+            {{
+              isEditing
+                ? 'جزئیات مورد ویژه را ویرایش کنید.'
+                : 'یک کمپین جدید برای نمایش در صفحه اصلی بسازید.'
+            }}
           </p>
         </div>
       </div>
     </template>
 
-    <form @submit.prevent="handleSubmit" class="mt-4 space-y-5">
+    <form dir="rtl" class="mt-2 space-y-5" @submit.prevent="handleSubmit">
       <!-- Track picker -->
       <div>
-        <label class="mb-1.5 block text-xs font-medium text-slate-400">
-          {{ $t('featured.track') }} <span class="text-red-400">*</span>
+        <label for="featured-track-id" class="text-secondary mb-1.5 block text-xs font-medium">
+          آهنگ <span class="text-danger">*</span>
         </label>
-        <div class="flex gap-2">
+        <div class="flex flex-col gap-2 sm:flex-row">
           <InputText
+            id="featured-track-id"
             v-model="form.track_id"
-            placeholder="{{ $t('featured.track_id_placeholder') }}"
-            class="flex-1 rounded-xl! border-white/8! bg-white/3! text-white! placeholder:text-slate-600! focus:border-emerald-500/40!"
+            placeholder="شناسه آهنگ…"
+            class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! focus:border-accent! min-h-11! flex-1! rounded-xl!"
             readonly
           />
           <Button
+            type="button"
             icon="pi pi-search"
-            label="{{ $t('featured.pick_track') }}"
+            label="انتخاب آهنگ"
             outlined
             severity="secondary"
-            class="rounded-xl! border-white/8! bg-white/3! hover:bg-white/8!"
-            @click="openTrackPicker"
+            :disabled="isEditing"
+            class="border-border-subtle! bg-surface-hover! text-primary! hover:bg-surface-active! min-h-11! shrink-0! rounded-xl! px-4!"
+            @click="pickerVisible = true"
           />
         </div>
         <div v-if="form.track_id" class="mt-2 flex items-center gap-2">
-          <Music aria-hidden="true" class="text-xs text-slate-500" />
-          <span class="text-xs text-slate-400">{{ selectedTrackTitle }}</span>
+          <Music aria-hidden="true" class="text-tertiary h-3.5 w-3.5 shrink-0" />
+          <span class="text-secondary truncate text-xs">
+            {{ selectedTrackTitle || 'آهنگ انتخاب‌شده' }}
+          </span>
           <Button
+            v-if="!isEditing"
+            type="button"
             icon="pi pi-times"
             text
+            rounded
             size="small"
-            class="text-xs text-red-400! hover:text-red-300!"
+            aria-label="حذف آهنگ انتخاب‌شده"
+            class="text-danger! hover:bg-danger-subtle! min-h-9! min-w-9!"
             @click="clearTrack"
           />
         </div>
-        <small v-if="errors.track_id" class="mt-1 block text-xs text-red-400">
+        <small v-if="errors.track_id" class="text-danger mt-1 block text-xs">
           {{ errors.track_id }}
         </small>
       </div>
 
       <!-- Title -->
       <div>
-        <label class="mb-1.5 block text-xs font-medium text-slate-400">
-          {{ $t('featured.title') }} <span class="text-red-400">*</span>
+        <label for="featured-title" class="text-secondary mb-1.5 block text-xs font-medium">
+          عنوان <span class="text-danger">*</span>
         </label>
         <InputText
+          id="featured-title"
           v-model="form.title"
-          placeholder="{{ $t('featured.title_placeholder') }}"
-          class="w-full rounded-xl! border-white/8! bg-white/3! text-white! placeholder:text-slate-600! focus:border-emerald-500/40!"
-          :invalid="!!errors.title"
+          placeholder="عنوان مورد ویژه…"
+          class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! focus:border-accent! min-h-11! w-full! rounded-xl!"
+          :invalid="Boolean(errors.title)"
           :maxlength="FEATURED_TITLE_MAX"
-          @input="onTitleInput"
+          @input="errors.title = null"
         />
-        <div class="flex justify-between mt-1">
-          <span class="text-xs">
-            {{ titleRuneCount }} / {{ FEATURED_TITLE_MAX }}
+        <div class="mt-1 flex items-center justify-between text-xs">
+          <span class="text-tertiary tabular-nums">
+            {{ toPersianDigits(titleRuneCount) }} / {{ toPersianDigits(FEATURED_TITLE_MAX) }}
           </span>
-          <span
-            v-if="titleRuneCount > FEATURED_TITLE_MAX"
-            class="text-xs text-red-400"
-          >
-            {{ $t('featured.title_too_long') }}
+          <span v-if="titleRuneCount > FEATURED_TITLE_MAX" class="text-danger">
+            بیش از حد مجاز
           </span>
         </div>
-        <small v-if="errors.title" class="mt-1 block text-xs text-red-400">
+        <small v-if="errors.title" class="text-danger mt-1 block text-xs">
           {{ errors.title }}
         </small>
       </div>
 
       <!-- Description -->
       <div>
-        <label class="mb-1.5 block text-xs font-medium text-slate-400">
-          {{ $t('featured.description') }}
+        <label for="featured-description" class="text-secondary mb-1.5 block text-xs font-medium">
+          توضیحات
         </label>
-        <InputTextarea
+        <Textarea
+          id="featured-description"
           v-model="form.description"
-          placeholder="{{ $t('featured.description_placeholder') }}"
-          class="w-full rounded-xl! border-white/8! bg-white/3! text-white! placeholder:text-slate-600! focus:border-emerald-500/40!"
+          placeholder="توضیحات مورد ویژه…"
+          class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! focus:border-accent! w-full! rounded-xl!"
           :rows="3"
           :maxlength="FEATURED_DESC_MAX"
-          @input="onDescInput"
+          @input="errors.description = null"
         />
-        <div class="flex justify-between mt-1">
-          <span class="text-xs">
-            {{ descRuneCount }} / {{ FEATURED_DESC_MAX }}
+        <div class="mt-1 flex items-center justify-between text-xs">
+          <span class="text-tertiary tabular-nums">
+            {{ toPersianDigits(descRuneCount) }} / {{ toPersianDigits(FEATURED_DESC_MAX) }}
           </span>
-          <span
-            v-if="descRuneCount > FEATURED_DESC_MAX"
-            class="text-xs text-red-400"
-          >
-            {{ $t('featured.desc_too_long') }}
+          <span v-if="descRuneCount > FEATURED_DESC_MAX" class="text-danger">
+            بیش از حد مجاز
           </span>
         </div>
-        <small v-if="errors.description" class="mt-1 block text-xs text-red-400">
+        <small v-if="errors.description" class="text-danger mt-1 block text-xs">
           {{ errors.description }}
         </small>
       </div>
 
-      <!-- Status -->
-      <div>
-        <label class="mb-1.5 block text-xs font-medium text-slate-400">
-          {{ $t('featured.status') }}
-        </label>
-        <Select
-          v-model="form.status"
-          :options="statusOptions"
-          optionLabel="label"
-          optionValue="value"
-          class="w-full"
-          input-class="rounded-xl! border-white/8! bg-white/3! text-white!"
-          panel-class="bg-surface-overlay! border-white/8!"
-        />
-      </div>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <!-- Status -->
+        <div>
+          <label for="featured-status" class="text-secondary mb-1.5 block text-xs font-medium">
+            وضعیت
+          </label>
+          <Select
+            input-id="featured-status"
+            aria-label="وضعیت"
+            v-model="form.status"
+            :options="statusOptions"
+            option-label="label"
+            option-value="value"
+            class="min-h-11! w-full!"
+            :pt="{
+              root: {
+                class: 'rounded-xl! border-border-subtle! bg-surface-hover! text-primary!',
+              },
+              overlay: { class: 'bg-surface-popover! border-border-strong!' },
+            }"
+          />
+        </div>
 
-      <!-- Priority -->
-      <div>
-        <label class="mb-1.5 block text-xs font-medium text-slate-400">
-          {{ $t('featured.priority') }}
-        </label>
-        <InputNumber
-          v-model="form.priority"
-          :min="FEATURED_PRIORITY_MIN"
-          :max="FEATURED_PRIORITY_MAX"
-          class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
-          input-class="w-full rounded-xl! border-white/8! bg-white/3! text-white!"
-        />
-        <small class="mt-1 block text-xs text-slate-500">
-          {{ $t('featured.priority_hint', { min: FEATURED_PRIORITY_MIN, max: FEATURED_PRIORITY_MAX }) }}
-        </small>
-        <small v-if="errors.priority" class="mt-1 block text-xs text-red-400">
-          {{ errors.priority }}
-        </small>
+        <!-- Priority -->
+        <div>
+          <label for="featured-priority" class="text-secondary mb-1.5 block text-xs font-medium">
+            اولویت
+          </label>
+          <InputNumber
+            input-id="featured-priority"
+            v-model="form.priority"
+            :min="FEATURED_PRIORITY_MIN"
+            :max="FEATURED_PRIORITY_MAX"
+            class="w-full!"
+            input-class="min-h-11! w-full! rounded-xl! border-border-subtle! bg-surface-hover! text-primary! tabular-nums!"
+          />
+          <small class="text-tertiary mt-1 block text-xs">
+            عدد بین {{ toPersianDigits(FEATURED_PRIORITY_MIN) }} تا
+            {{ toPersianDigits(FEATURED_PRIORITY_MAX) }}
+          </small>
+          <small v-if="errors.priority" class="text-danger mt-1 block text-xs">
+            {{ errors.priority }}
+          </small>
+        </div>
       </div>
 
       <!-- Start / End date-time -->
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label class="mb-1.5 block text-xs font-medium text-slate-400">
-            {{ $t('featured.starts_at') }} <span class="text-red-400">*</span>
+          <label for="featured-start-at" class="text-secondary mb-1.5 block text-xs font-medium">
+            شروع از <span class="text-danger">*</span>
           </label>
           <div class="relative">
             <Calendar
               aria-hidden="true"
-              class="absolute left-3 top-3 text-xs text-slate-500"
+              class="text-tertiary pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2"
             />
             <InputText
+              id="featured-start-at"
               v-model="form.start_at_local"
               type="datetime-local"
-              class="w-full pl-9 rounded-xl! border-white/8! bg-white/3! text-white! focus:border-emerald-500/40!"
-              :invalid="!!errors.start_at"
-              @change="onStartAtChange"
+              class="border-border-subtle! bg-surface-hover! text-primary! focus:border-accent! min-h-11! w-full! rounded-xl! ps-10!"
+              :invalid="Boolean(errors.start_at)"
+              @change="errors.start_at = null"
             />
           </div>
-          <span class="text-[10px] text-slate-500">Asia/Tehran</span>
-          <small v-if="errors.start_at" class="mt-1 block text-xs text-red-400">
+          <span class="text-tertiary mt-1 block text-[11px]">منطقه زمانی تهران (UTC+۳:۳۰)</span>
+          <small v-if="errors.start_at" class="text-danger mt-1 block text-xs">
             {{ errors.start_at }}
           </small>
         </div>
 
         <div>
-          <label class="mb-1.5 block text-xs font-medium text-slate-400">
-            {{ $t('featured.ends_at') }} <span class="text-red-400">*</span>
+          <label for="featured-end-at" class="text-secondary mb-1.5 block text-xs font-medium">
+            پایان در <span class="text-danger">*</span>
           </label>
           <div class="relative">
             <Calendar
               aria-hidden="true"
-              class="absolute left-3 top-3 text-xs text-slate-500"
+              class="text-tertiary pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2"
             />
             <InputText
+              id="featured-end-at"
               v-model="form.end_at_local"
               type="datetime-local"
-              class="w-full pl-9 rounded-xl! border-white/8! bg-white/3! text-white! focus:border-emerald-500/40!"
-              :invalid="!!errors.end_at"
-              @change="onEndAtChange"
+              class="border-border-subtle! bg-surface-hover! text-primary! focus:border-accent! min-h-11! w-full! rounded-xl! ps-10!"
+              :invalid="Boolean(errors.end_at)"
+              @change="errors.end_at = null"
             />
           </div>
-          <span class="text-[10px] text-slate-500">Asia/Tehran</span>
-          <small v-if="errors.end_at" class="mt-1 block text-xs text-red-400">
+          <span class="text-tertiary mt-1 block text-[11px]">منطقه زمانی تهران (UTC+۳:۳۰)</span>
+          <small v-if="errors.end_at" class="text-danger mt-1 block text-xs">
             {{ errors.end_at }}
           </small>
         </div>
       </div>
 
-      <!-- Backend validation errors -->
-      <div v-if="apiError" class="p-3 rounded-xl bg-red-500/10 border border-red-500/20">
-        <span class="text-xs text-red-400">{{ apiError }}</span>
+      <!-- Error feedback -->
+      <div
+        v-if="apiError"
+        role="alert"
+        class="bg-danger-subtle border-danger/25 text-danger rounded-xl border p-3 text-xs"
+      >
+        {{ apiError }}
       </div>
     </form>
 
     <template #footer>
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap items-center justify-end gap-2.5" dir="rtl">
         <Button
-          label="{{ $t('common.cancel') }}"
+          label="انصراف"
           text
           :disabled="saving"
-          class="text-slate-400! hover:text-white!"
+          class="text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4!"
           @click="visible = false"
         />
         <Button
-          :label="isEditing ? $t('featured.save_changes') : $t('featured.create_featured')"
+          :label="isEditing ? 'ذخیره تغییرات' : 'ایجاد مورد ویژه'"
           :icon="isEditing ? 'pi pi-check' : 'pi pi-plus'"
           :loading="saving"
-          :disabled="!formIsValid()"
-          class="rounded-xl! bg-emerald-500! text-black! hover:bg-emerald-400! disabled:opacity-50!"
+          :disabled="!isFormReady"
+          class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4! disabled:opacity-50!"
           @click="handleSubmit"
         />
       </div>
     </template>
   </Dialog>
+
+  <FeaturedTrackPicker v-model:visible="pickerVisible" @select="onTrackPicked" />
 </template>
 
 <script setup lang="ts">
@@ -245,8 +279,15 @@ import Dialog from 'primevue/dialog'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
-import InputTextarea from 'primevue/textarea'
+import Textarea from 'primevue/textarea'
 import { computed, ref, watch } from 'vue'
+
+import type {
+  CreateFeaturedRequest,
+  FeaturedListItem,
+  FeaturedStatus,
+  UpdateFeaturedRequest,
+} from '@/services/api/featured'
 
 import {
   FEATURED_DESC_MAX,
@@ -257,26 +298,34 @@ import {
   toTehranLocal,
   toUtcIso,
 } from '@/composables/admin/useAdminFeatured'
-import { useFeaturedApi } from '@/services/api/featured'
+import { toPersianDigits } from '@/utils/persian'
 
-const visible = defineModel<boolean>({ default: false })
+import FeaturedTrackPicker from './FeaturedTrackPicker.vue'
 
-/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
+const visible = defineModel<boolean>('visible', { default: false })
+
 const props = defineProps<{
-  item?: any | null
+  apiError?: null | string
+  item?: FeaturedListItem | null
   saving?: boolean
 }>()
 
 const emit = defineEmits<{
-  delete: [item: any]
-  save: [payload: any]
+  save: [payload: CreateFeaturedRequest | UpdateFeaturedRequest]
 }>()
 
-const featuredApi = useFeaturedApi()
+const isEditing = computed(() => Boolean(props.item?.featured_id))
+const pickerVisible = ref(false)
 
-const isEditing = computed(() => !!props.item)
-
-const form = ref({
+const form = ref<{
+  description: string
+  end_at_local: string
+  priority: number
+  start_at_local: string
+  status: FeaturedStatus
+  title: string
+  track_id: string
+}>({
   description: '',
   end_at_local: '',
   priority: FEATURED_PRIORITY_MIN,
@@ -286,11 +335,10 @@ const form = ref({
   track_id: '',
 })
 
-const errors = ref<Record<string, string>>({})
-const apiError = ref<null | string>(null)
+const errors = ref<Record<string, null | string>>({})
 const selectedTrackTitle = ref('')
 
-const statusOptions = [
+const statusOptions: Array<{ label: string; value: FeaturedStatus }> = [
   { label: 'پیش‌نویس', value: 'draft' },
   { label: 'فعال', value: 'published' },
   { label: 'غیرفعال', value: 'disabled' },
@@ -299,111 +347,107 @@ const statusOptions = [
 const titleRuneCount = computed(() => runeCount(form.value.title))
 const descRuneCount = computed(() => runeCount(form.value.description))
 
+const isFormReady = computed(() => {
+  if (!form.value.track_id) return false
+  if (!form.value.title.trim()) return false
+  if (!form.value.start_at_local || !form.value.end_at_local) return false
+  if (titleRuneCount.value > FEATURED_TITLE_MAX) return false
+  if (descRuneCount.value > FEATURED_DESC_MAX) return false
+  return true
+})
+
+function clearErrors() {
+  errors.value = {}
+}
+
 function clearTrack() {
   form.value.track_id = ''
   selectedTrackTitle.value = ''
 }
 
-function formIsValid(): boolean {
-  if (!form.value.track_id) return false
-  if (!form.value.title?.trim()) return false
-  if (!form.value.start_at_local) return false
-  if (!form.value.end_at_local) return false
-  if (titleRuneCount.value > FEATURED_TITLE_MAX) return false
-  if (descRuneCount.value > FEATURED_DESC_MAX) return false
-  return true
-}
-
-function onDescInput() {
-  errors.value.description = null
-}
-
-function onEndAtChange() {
-  errors.value.end_at = null
-}
-
-function onStartAtChange() {
-  errors.value.start_at = null
-}
-
-function onTitleInput() {
-  errors.value.title = null
-}
-
-function openTrackPicker() {
-  // Emit to parent to open track picker
-  // This is handled by the parent FeaturedList component
+function hydrateFromItem(item: FeaturedListItem | null | undefined) {
+  clearErrors()
+  if (item) {
+    form.value = {
+      description: item.description || '',
+      end_at_local: toTehranLocal(item.end_at ?? null) || '',
+      priority: item.priority ?? FEATURED_PRIORITY_MIN,
+      start_at_local: toTehranLocal(item.start_at ?? null) || '',
+      status: item.status || 'draft',
+      title: item.title || '',
+      track_id: String(item.card?.id || item.track_id || ''),
+    }
+    selectedTrackTitle.value = item.card?.title || ''
+  } else {
+    form.value = {
+      description: '',
+      end_at_local: '',
+      priority: FEATURED_PRIORITY_MIN,
+      start_at_local: '',
+      status: 'draft',
+      title: '',
+      track_id: '',
+    }
+    selectedTrackTitle.value = ''
+  }
 }
 
 watch(
-  () => props.item,
-  (item) => {
-    clearErrors()
-    if (item) {
-      form.value.track_id = item.card?.id || item.track_id || ''
-      form.value.title = item.title || ''
-      form.value.description = item.description || ''
-      form.value.priority = item.priority ?? FEATURED_PRIORITY_MIN
-      form.value.status = item.status || 'draft'
-      form.value.start_at_local = toTehranLocal(item.start_at ?? null) || ''
-      form.value.end_at_local = toTehranLocal(item.end_at ?? null) || ''
-      selectedTrackTitle.value = item.card?.title || ''
-    } else {
-      form.value.track_id = ''
-      form.value.title = ''
-      form.value.description = ''
-      form.value.priority = FEATURED_PRIORITY_MIN
-      form.value.status = 'draft'
-      form.value.start_at_local = ''
-      form.value.end_at_local = ''
-      selectedTrackTitle.value = ''
-    }
+  () => [props.item, visible.value] as const,
+  ([item, isOpen]) => {
+    if (isOpen) hydrateFromItem(item)
   },
   { immediate: true },
 )
 
-function clearErrors() {
-  Object.keys(errors.value).forEach((key) => delete errors.value[key])
-  apiError.value = null
-}
-
-async function handleSubmit() {
+function handleSubmit() {
   clearErrors()
 
   if (!form.value.track_id) {
-    errors.value.track_id = 'انتخاب آهنگ الزامی است'
+    errors.value.track_id = 'انتخاب آهنگ الزامی است.'
     return
   }
-  if (!form.value.title?.trim()) {
-    errors.value.title = 'عنوان الزامی است'
+  if (!form.value.title.trim()) {
+    errors.value.title = 'عنوان الزامی است.'
     return
   }
   if (!form.value.start_at_local) {
-    errors.value.start_at = 'تاریخ شروع الزامی است'
+    errors.value.start_at = 'تاریخ شروع الزامی است.'
     return
   }
   if (!form.value.end_at_local) {
-    errors.value.end_at = 'تاریخ پایان الزامی است'
+    errors.value.end_at = 'تاریخ پایان الزامی است.'
     return
   }
   if (titleRuneCount.value > FEATURED_TITLE_MAX) {
-    errors.value.title = 'عنوان بیش از ۱۲۰ نویسه است'
+    errors.value.title = `عنوان نباید بیش از ${toPersianDigits(FEATURED_TITLE_MAX)} نویسه باشد.`
     return
   }
   if (descRuneCount.value > FEATURED_DESC_MAX) {
-    errors.value.description = 'توضیحات بیش از ۴۰۰ نویسه است'
+    errors.value.description = `توضیحات نباید بیش از ${toPersianDigits(FEATURED_DESC_MAX)} نویسه باشد.`
+    return
+  }
+  if (
+    form.value.priority < FEATURED_PRIORITY_MIN ||
+    form.value.priority > FEATURED_PRIORITY_MAX
+  ) {
+    errors.value.priority = `اولویت باید بین ${toPersianDigits(FEATURED_PRIORITY_MIN)} تا ${toPersianDigits(FEATURED_PRIORITY_MAX)} باشد.`
     return
   }
 
   const startAtUtc = toUtcIso(form.value.start_at_local)
   const endAtUtc = toUtcIso(form.value.end_at_local)
 
-  if (startAtUtc && endAtUtc && new Date(startAtUtc) >= new Date(endAtUtc)) {
-    errors.value.start_at = 'تاریخ شروع باید قبل از تاریخ پایان باشد'
+  if (!startAtUtc || !endAtUtc) {
+    errors.value.start_at = 'فرمت تاریخ و زمان نامعتبر است.'
+    return
+  }
+  if (new Date(startAtUtc) >= new Date(endAtUtc)) {
+    errors.value.start_at = 'تاریخ شروع باید قبل از تاریخ پایان باشد.'
     return
   }
 
-  const payload: any = {
+  const basePayload: CreateFeaturedRequest = {
     description: form.value.description.trim() || undefined,
     end_at: endAtUtc,
     priority: form.value.priority,
@@ -413,19 +457,12 @@ async function handleSubmit() {
     track_id: form.value.track_id,
   }
 
-  try {
-    if (isEditing.value && props.item?.featured_id) {
-      await featuredApi.updateFeatured(props.item.featured_id, payload)
-    } else {
-      await featuredApi.createFeatured(payload)
-    }
-    emit('save', payload)
-    visible.value = false
-  } catch (err: any) {
-    // Backend validation errors
-    const msg = err?.message ?? 'خطا در ذخیره'
-    // Try to extract field-specific errors
-    apiError.value = msg
-  }
+  emit('save', basePayload)
+}
+
+function onTrackPicked(track: { id: string; title: string }) {
+  form.value.track_id = track.id
+  selectedTrackTitle.value = track.title
+  errors.value.track_id = null
 }
 </script>

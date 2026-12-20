@@ -93,7 +93,9 @@ export interface TrackUpdatePayload {
   artists?: TrackArtistRequest[]
   audio_media_id?: null | string
   audio_url?: null | string
-  /** Names of nullable fields to set to NULL (backend uses these to distinguish 'clear' from 'absent') */
+  /** Names of nullable DB columns to set to NULL (backend UpdateRequest.ClearedFields) */
+  cleared_fields?: string[]
+  /** @deprecated Use `cleared_fields` */
   clear_fields?: string[]
   cover_media_id?: null | string
   cover_url?: null | string

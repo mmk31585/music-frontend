@@ -1,9 +1,9 @@
 <template>
-  <div class="mx-auto w-full max-w-5xl px-4 py-6 md:px-6 lg:px-8">
+  <div class="mx-auto w-full max-w-5xl px-3 py-5 sm:px-4 md:px-6 lg:px-8 lg:py-6" dir="rtl">
     <AdminSectionHeader
-      eyebrow="Content"
-      title="Review Ingestion Draft"
-      :description="`${draftDetail?.originalFilename || ''} — ${formatDuration(draftDetail?.durationSeconds)}`"
+      :description="headerDescription"
+      eyebrow="مدیریت محتوا"
+      title="بررسی پیش‌نویس ورود موسیقی"
     >
       <template #actions>
         <Button
@@ -11,44 +11,53 @@
             !enriching &&
             (draftDetail?.status === 'pending' || draftDetail?.status === 'enrichment_failed')
           "
-          label="Enrich Now"
-          icon="pi pi-magic"
+          class="bg-warning-subtle! text-warning! border-warning/25! hover:bg-warning/20! min-h-11! rounded-xl! border! px-4! motion-reduce:transition-none"
+          icon="pi pi-sparkles"
+          label="غنی‌سازی الان"
           severity="warn"
           size="small"
+          type="button"
           @click="triggerEnrich"
         />
         <Button
           v-if="enriching"
-          label="Enriching..."
+          class="min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
+          disabled
           icon="pi pi-spin pi-spinner"
+          label="در حال غنی‌سازی…"
           severity="warn"
           size="small"
-          disabled
+          type="button"
         />
         <Button
-          label="Back to List"
-          icon="pi pi-arrow-left"
+          class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
+          icon="pi pi-arrow-right"
+          label="بازگشت به فهرست"
           severity="secondary"
           text
+          type="button"
           @click="goBack"
         />
       </template>
     </AdminSectionHeader>
 
     <div v-if="loading" class="py-20 text-center">
-      <Loader2 aria-hidden="true" class="animate-spin text-3xl text-slate-400"></Loader2>
-      <p class="mt-4 text-slate-500">Loading draft...</p>
+      <Loader2
+        aria-hidden="true"
+        class="text-tertiary mx-auto h-8 w-8 animate-spin motion-reduce:animate-none"
+      />
+      <p class="text-secondary mt-4 text-sm">در حال بارگذاری پیش‌نویس…</p>
     </div>
 
     <div v-else-if="error" class="mb-8">
-      <Message severity="error" :closable="false">{{ error }}</Message>
+      <Message :closable="false" severity="error">{{ error }}</Message>
     </div>
 
     <IngestionReviewSuccess
       v-else-if="published && publishResult"
       :filename="draftDetail?.originalFilename || ''"
-      :publish-result="publishResult"
       :final-metadata="finalMetadata"
+      :publish-result="publishResult"
       @back="goBack"
     />
 
@@ -56,77 +65,83 @@
       <!-- Extracted metadata summary -->
       <div
         v-if="extractedTitle || extractedArtist || extractedAlbum"
-        class="mb-6 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-lg border border-white/6 bg-white/3 px-4 py-2.5"
+        class="glass-panel border-border-subtle mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border px-4 py-3"
       >
-        <div v-if="extractedTitle" class="flex items-center gap-1.5 text-xs">
-          <Music aria-hidden="true" class="text-slate-500"></Music>
-          <span class="text-slate-500">Title:</span>
-          <span class="font-medium text-white">{{ extractedTitle }}</span>
+        <div v-if="extractedTitle" class="flex min-w-0 items-center gap-1.5 text-xs">
+          <Music aria-hidden="true" class="text-tertiary h-3.5 w-3.5 shrink-0" />
+          <span class="text-tertiary">عنوان:</span>
+          <span class="text-primary truncate font-medium">{{ extractedTitle }}</span>
         </div>
-        <div v-if="extractedArtist" class="flex items-center gap-1.5 text-xs">
-          <User aria-hidden="true" class="text-slate-500"></User>
-          <span class="text-slate-500">Artist:</span>
-          <span class="font-medium text-white">{{ extractedArtist }}</span>
+        <div v-if="extractedArtist" class="flex min-w-0 items-center gap-1.5 text-xs">
+          <User aria-hidden="true" class="text-tertiary h-3.5 w-3.5 shrink-0" />
+          <span class="text-tertiary">هنرمند:</span>
+          <span class="text-primary truncate font-medium">{{ extractedArtist }}</span>
         </div>
-        <div v-if="extractedAlbum" class="flex items-center gap-1.5 text-xs">
-          <Book aria-hidden="true" class="text-slate-500"></Book>
-          <span class="text-slate-500">Album:</span>
-          <span class="font-medium text-white">{{ extractedAlbum }}</span>
+        <div v-if="extractedAlbum" class="flex min-w-0 items-center gap-1.5 text-xs">
+          <Book aria-hidden="true" class="text-tertiary h-3.5 w-3.5 shrink-0" />
+          <span class="text-tertiary">آلبوم:</span>
+          <span class="text-primary truncate font-medium">{{ extractedAlbum }}</span>
         </div>
       </div>
 
-      <div class="mb-8">
-        <div class="flex items-center gap-2">
-          <div v-for="(s, i) in steps" :key="i" class="flex items-center">
-            <div
-              class="flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
+      <!-- Stepper -->
+      <nav aria-label="مراحل بررسی پیش‌نویس" class="mb-6 overflow-x-auto pb-1 sm:mb-8">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <div v-for="(s, i) in steps" :key="s.key" class="flex shrink-0 items-center">
+            <button
+              :aria-current="step === i ? 'step' : undefined"
+              class="flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-colors motion-reduce:transition-none"
               :class="stepperClass(i)"
+              type="button"
               @click="step = i"
             >
               <span
-                class="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold"
+                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums"
                 :class="stepIconClass(i)"
               >
-                <Check aria-hidden="true" v-if="i < step" />
-                <span v-else>{{ i + 1 }}</span>
+                <Check v-if="i < step" aria-hidden="true" class="h-3 w-3" />
+                <span v-else>{{ toPersianDigits(i + 1) }}</span>
               </span>
               {{ s.label }}
-            </div>
-            <ChevronRight
-              aria-hidden="true"
+            </button>
+            <ChevronLeft
               v-if="i < steps.length - 1"
-              class="mx-2 text-xs text-slate-500"
-            ></ChevronRight>
+              aria-hidden="true"
+              class="text-tertiary mx-1 h-4 w-4 shrink-0 sm:mx-2"
+            />
           </div>
         </div>
-      </div>
+      </nav>
 
-      <div v-if="enriching" class="mb-8">
-        <Message severity="info" :closable="false">
-          <Loader2 aria-hidden="true" class="mr-2 animate-spin"></Loader2>Enrichment in progress —
-          covers, bio, and suggestions will appear once complete.
+      <div v-if="enriching" class="mb-6">
+        <Message :closable="false" severity="info">
+          <div class="flex items-center gap-2 text-xs sm:text-sm">
+            <Loader2
+              aria-hidden="true"
+              class="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none"
+            />
+            <span>
+              غنی‌سازی در حال انجام است؛ پس از اتمام، کاورها، زندگی‌نامه و پیشنهادها نمایش داده می‌شوند.
+            </span>
+          </div>
         </Message>
       </div>
 
-      <div v-if="enrichmentComplete" class="mb-8">
-        <Message severity="success" :closable="true" @close="enrichmentComplete = false">
-          <CheckCircle aria-hidden="true" class="mr-2"></CheckCircle>Enrichment complete. Found data
-          from
-          <template v-if="enrichment?.spotify"> Spotify,</template>
-          <template v-if="enrichment?.lastfm"> Last.fm,</template>
-          <template v-if="enrichment?.musicbrainz"> MusicBrainz,</template>
-          <template v-if="enrichment?.ml"> ML service,</template>
-          <template
-            v-if="
-              !enrichment?.spotify &&
-              !enrichment?.lastfm &&
-              !enrichment?.musicbrainz &&
-              !enrichment?.ml
-            "
-          >
-            no external sources</template
-          >
-          and applied to empty fields. Click any image or "Apply" button to use specific results.
+      <div v-if="enrichmentComplete" class="mb-6">
+        <Message :closable="true" severity="success" @close="enrichmentComplete = false">
+          <div class="flex items-start gap-2 text-xs leading-relaxed sm:text-sm">
+            <CheckCircle aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              غنی‌سازی کامل شد.
+              <template v-if="enrichmentSourcesText">
+                اطلاعات از {{ enrichmentSourcesText }} دریافت و در فیلدهای خالی اعمال شد.
+              </template>
+              <template v-else>
+                اطلاعاتی از منابع خارجی یافت نشد؛ می‌توانید فیلدها را به‌صورت دستی تکمیل کنید.
+              </template>
+              برای استفاده از هر پیشنهاد، روی تصویر یا دکمه «اعمال» کلیک کنید.
+            </span>
+          </div>
         </Message>
       </div>
 
@@ -135,22 +150,28 @@
           !enriching &&
           (draftDetail?.status === 'pending' || draftDetail?.status === 'enrichment_failed')
         "
-        class="mb-8"
+        class="mb-6"
       >
-        <Message severity="warn" :closable="false">
-          <AlertTriangle aria-hidden="true" class="mr-2"></AlertTriangle>No enrichment data yet.
-          Click "Enrich Now" above or fill in the fields manually.
+        <Message :closable="false" severity="warn">
+          <div class="flex items-start gap-2 text-xs leading-relaxed sm:text-sm">
+            <AlertTriangle aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              <template v-if="draftDetail?.status === 'pending'">
+                این پیش‌نویس هنوز غنی‌سازی نشده است. پیش از انتشار نهایی، دکمه «غنی‌سازی الان» را بزنید تا پیش‌نویس به وضعیت آماده بررسی منتقل شود.
+              </template>
+              <template v-else>
+                غنی‌سازی قبلی ناموفق بود. می‌توانید دوباره «غنی‌سازی الان» را بزنید یا اطلاعات را به‌صورت دستی تکمیل و منتشر کنید.
+              </template>
+            </span>
+          </div>
         </Message>
       </div>
 
-      <Transition name="fade" mode="out-in">
+      <Transition mode="out-in" name="fade">
         <div :key="step">
-          <IngestionReviewArtistStep v-if="step === 0" /> />
-
+          <IngestionReviewArtistStep v-if="step === 0" />
           <IngestionReviewAlbumStep v-if="step === 1" />
-
           <IngestionReviewTrackStep v-if="step === 2" />
-
           <IngestionReviewConfirmStep
             v-if="step === 3"
             :final-metadata="finalMetadata"
@@ -159,40 +180,50 @@
         </div>
       </Transition>
 
-      <div class="mt-8 flex items-center justify-between border-t border-white/6 pt-6">
+      <div
+        class="border-border-subtle mt-8 flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between"
+      >
         <div>
           <Button
             v-if="step > 0"
-            label="Back"
-            icon="pi pi-chevron-left"
+            class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
+            icon="pi pi-chevron-right"
+            label="مرحله قبل"
             severity="secondary"
             text
+            type="button"
             @click="step--"
           />
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <Button
             v-if="step < 3"
-            label="Next"
-            icon="pi pi-chevron-right"
-            icon-pos="right"
             :disabled="!canProceed"
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! border-0! px-4! motion-reduce:transition-none"
+            icon="pi pi-chevron-left"
+            icon-pos="right"
+            label="مرحله بعد"
+            type="button"
             @click="step++"
           />
           <Button
             v-if="step === 3"
-            label="Publish to Catalog"
-            icon="pi pi-check"
-            :loading="publishing"
             :disabled="!isValid"
+            :loading="publishing"
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! border-0! px-5! motion-reduce:transition-none"
+            icon="pi pi-check"
+            label="انتشار در کاتالوگ"
+            type="button"
             @click="publish"
           />
           <Button
-            label="Reject"
+            :loading="rejecting"
+            class="text-danger! hover:bg-danger-subtle! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
             icon="pi pi-times"
+            label="رد پیش‌نویس"
             severity="danger"
             text
-            :loading="rejecting"
+            type="button"
             @click="confirmReject"
           />
         </div>
@@ -213,13 +244,13 @@ import {
   Book,
   Check,
   CheckCircle,
-  ChevronRight,
+  ChevronLeft,
   Loader2,
   Music,
   User,
 } from 'lucide-vue-next'
 import { useToast } from 'primevue/usetoast'
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 
 import type {
@@ -242,7 +273,7 @@ import IngestionReviewTrackStep from '@/components/admin/IngestionReviewTrackSte
 import { useEnrichmentPolling } from '@/composables/admin'
 import { provideIngestionReviewContext } from '@/composables/useIngestionReviewContext'
 import { useIngestionApi } from '@/services/api/ingestion/routes'
-import { formatDuration } from '@/utils/format'
+import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
 // TODO LOW: Album upsert in finalization doesn't use embedded cover as fallback when user doesn't provide one.
 defineOptions({ name: 'PageAdminIngestionReview' })
@@ -279,6 +310,8 @@ const enrichingTrack = ref(false)
 const draftDetail = ref<DraftDetailResponse | null>(null)
 const enrichment = ref<EnrichmentResult | null>(null)
 const step = ref(0)
+const hasUnsavedChanges = ref(false)
+let suppressDirtyWatch = false
 
 const finalMetadata = reactive<SaveFinalMetadataRequest>({
   album: {
@@ -304,22 +337,27 @@ const finalMetadata = reactive<SaveFinalMetadataRequest>({
   },
 })
 
+const headerDescription = computed(() => {
+  const name = draftDetail.value?.originalFilename || ''
+  const duration = formatTimePersian(draftDetail.value?.durationSeconds)
+  return name ? `${name} — ${duration}` : `مدت زمان: ${duration}`
+})
+
 const trackAudioUrl = computed(() => {
   return draftDetail.value?.assets?.find((a) => a.assetType === 'audio')?.url || null
 })
 
 const lyricsType = computed(() => {
-  return findSuggestion('lyrics_type')?.value || 'plain'
+  const val = findSuggestion('lyrics_type')?.value
+  return typeof val === 'string' && val ? val : 'plain'
 })
 
 const steps = [
-  { key: 'artist', label: 'Artist' },
-  { key: 'album', label: 'Album' },
-  { key: 'track', label: 'Track' },
-  { key: 'confirm', label: 'Confirm' },
+  { key: 'artist', label: 'هنرمند' },
+  { key: 'album', label: 'آلبوم' },
+  { key: 'track', label: 'قطعه' },
+  { key: 'confirm', label: 'تأیید نهایی' },
 ]
-
-const hasUnsavedChanges = ref(false)
 
 const embeddedCover = computed(() => {
   return (
@@ -347,6 +385,16 @@ const suggestedAlbumCover = computed(() => {
 
 const suggestedLastfmAlbumCover = computed(() => {
   return enrichment.value?.lastfm?.albumCoverUrl || null
+})
+
+const enrichmentSourcesText = computed(() => {
+  const e = enrichment.value
+  const sources: string[] = []
+  if (e?.spotify) sources.push('Spotify')
+  if (e?.lastfm) sources.push('Last.fm')
+  if (e?.musicbrainz) sources.push('MusicBrainz')
+  if (e?.ml) sources.push('سرویس ML')
+  return sources.join('، ')
 })
 
 const selectedArtistId = ref<string | undefined>()
@@ -379,68 +427,6 @@ const isValid = computed(() => {
   )
 })
 
-function confidenceSeverity(c: string) {
-  const map: Record<string, string> = { exact_match: 'success', fallback: 'danger', fuzzy: 'warn' }
-  return map[c] || undefined
-}
-
-function findSuggestion(field: string): EnrichedSuggestion | undefined {
-  return enrichment.value?.suggestions?.find((s) => s.field === field)
-}
-
-function seekAudio(seconds: number) {
-  audioCurrentTime.value = seconds
-}
-
-function selectExistingArtist(a: ArtistSearchResult, index: number = 0) {
-  selectedArtistId.value = a.id
-  const artist = finalMetadata.artists[index]
-  if (!artist) return
-  artist.existingId = a.id
-  artist.name = a.name
-  artist.country = a.country || ''
-  artist.imageUrl = a.imageUrl || ''
-  artist.bio = a.bio || ''
-  hasUnsavedChanges.value = true
-}
-
-function sourceLabel(source: string): string {
-  const map: Record<string, string> = {
-    file: 'Embedded',
-    lastfm: 'Last.fm',
-    musicbrainz: 'MB',
-    spotify: 'Spotify',
-  }
-  return map[source] || source
-}
-
-function sourceSeverity(source: string) {
-  const map: Record<string, string> = {
-    file: 'info',
-    lastfm: 'help',
-    musicbrainz: 'warn',
-    spotify: 'success',
-  }
-  return map[source] || undefined
-}
-
-function stepIconClass(i: number): string {
-  if (i === step.value) return 'bg-emerald-500 text-white'
-  if (i < step.value) return 'bg-green-500 text-white'
-  return 'bg-white/6 text-slate-400'
-}
-
-function stepperClass(i: number): string {
-  if (i === step.value) return 'bg-emerald-500/20 text-emerald-400'
-  if (i < step.value) return 'bg-green-500/10 text-green-400'
-  return 'text-slate-500 hover:text-white/70'
-}
-
-function truncateBio(bio: string): string {
-  if (!bio) return ''
-  return bio.length > 300 ? bio.slice(0, 300) + '...' : bio
-}
-
 // ── Featured artists management ──
 const featuredArtistDefaults = () => ({
   action: 'create' as const,
@@ -453,6 +439,7 @@ const featuredArtistDefaults = () => ({
 
 function addFeaturedArtist() {
   finalMetadata.artists.push(featuredArtistDefaults())
+  hasUnsavedChanges.value = true
 }
 
 function applyEnrichmentToEmptyFields() {
@@ -462,21 +449,19 @@ function applyEnrichmentToEmptyFields() {
   const ml = enrichment.value?.ml
   const sug = enrichment.value?.suggestions || []
 
-  const sugMap = new Map<string, string>()
-  for (const s of sug) {
-    sugMap.set(s.field, s.value)
-  }
+  const sugMap = buildSuggestionMap(sug)
 
   const artist = finalMetadata.artists[0]
   if (artist) {
     if (!artist.bio) artist.bio = lfm?.artistBio || sugMap.get('artist_bio') || ''
-    if (!artist.imageUrl)
+    if (!artist.imageUrl) {
       artist.imageUrl =
         spot?.artistImageUrl ||
         lfm?.artistImageUrl ||
         ml?.artistImageUrl ||
         sugMap.get('artist_image_url') ||
         ''
+    }
     if (!artist.musicbrainzMbid && mb?.artistMbid) artist.musicbrainzMbid = mb.artistMbid
   }
   if (!finalMetadata.album.musicbrainzReleaseId && mb?.albumMbid) {
@@ -485,6 +470,30 @@ function applyEnrichmentToEmptyFields() {
   if (!finalMetadata.track.lyrics && ml?.lyrics) {
     finalMetadata.track.lyrics = ml.lyrics
   }
+}
+
+function buildSuggestionMap(suggestions: EnrichedSuggestion[]): Map<string, string> {
+  const map = new Map<string, string>()
+  for (const s of suggestions) {
+    if (s.value !== null && s.value !== undefined) {
+      map.set(s.field, String(s.value))
+    }
+  }
+  return map
+}
+
+function confidenceLabel(c: string): string {
+  const map: Record<string, string> = {
+    exact_match: 'دقیق',
+    fallback: 'جایگزین',
+    fuzzy: 'تقریبی',
+  }
+  return map[c] || c
+}
+
+function confidenceSeverity(c: string) {
+  const map: Record<string, string> = { exact_match: 'success', fallback: 'danger', fuzzy: 'warn' }
+  return map[c] || undefined
 }
 
 function confirmReject() {
@@ -552,21 +561,44 @@ function fetchSection(section: 'album' | 'artist' | 'track') {
   }
   if (section === 'album') {
     if (tags.album) finalMetadata.album.title = tags.album
-    if (tags.year) finalMetadata.album.releaseYear = Number(tags.year) || undefined
+    if (tags.year) finalMetadata.album.releaseYear = toPositiveInt(tags.year)
   }
   if (section === 'track') {
     if (tags.title) finalMetadata.track.title = tags.title
     if (tags.lyrics) finalMetadata.track.lyrics = tags.lyrics
-    if (tags.trackNumber) finalMetadata.track.trackNumber = Number(tags.trackNumber) || undefined
+    if (tags.trackNumber) finalMetadata.track.trackNumber = toPositiveInt(tags.trackNumber)
   }
   hasUnsavedChanges.value = true
 }
 
+function findSuggestion(field: string): EnrichedSuggestion | undefined {
+  return enrichment.value?.suggestions?.find((s) => s.field === field)
+}
+
 function goBack() {
-  if (hasUnsavedChanges.value) {
-    if (window.confirm!('You have unsaved changes. Are you sure you want to leave?')) return
-  }
   router.push({ name: 'admin.ingestion' })
+}
+
+function handleKeydown(e: KeyboardEvent) {
+  if (rejectDialogVisible.value || loading.value || published.value) return
+  const tag = (e.target as HTMLElement)?.tagName
+  const isInteractive =
+    tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A'
+  if (e.key === 'Escape') {
+    if (!isInteractive && step.value > 0) {
+      e.preventDefault()
+      step.value--
+    }
+  } else if (e.key === 'Enter') {
+    if (!isInteractive) {
+      e.preventDefault()
+      if (step.value < 3 && canProceed.value) {
+        step.value++
+      } else if (step.value === 3 && isValid.value) {
+        publish()
+      }
+    }
+  }
 }
 
 async function loadDraft() {
@@ -576,7 +608,7 @@ async function loadDraft() {
   try {
     const detail = await ingestionApi.getDraftDetail(draftId)
     if (!detail) {
-      error.value = 'Draft not found.'
+      error.value = 'پیش‌نویس مورد نظر یافت نشد.'
       return
     }
     draftDetail.value = detail
@@ -585,9 +617,14 @@ async function loadDraft() {
       enriching.value = true
       pollEnrichment()
     }
+    suppressDirtyWatch = true
     prefillForm(detail)
+    await nextTick()
+    hasUnsavedChanges.value = false
+    suppressDirtyWatch = false
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Failed to load draft.'
+    error.value =
+      err instanceof Error ? err.message : 'بارگذاری اطلاعات پیش‌نویس با خطا مواجه شد.'
   } finally {
     loading.value = false
   }
@@ -611,33 +648,41 @@ function onEnrichmentComplete(detail: DraftDetailResponse) {
   enrichment.value = detail.enrichedMetadata || null
   applyEnrichmentToEmptyFields()
   if (!hasUnsavedChanges.value) {
+    suppressDirtyWatch = true
     prefillForm(detail)
+    void nextTick(() => {
+      hasUnsavedChanges.value = false
+      suppressDirtyWatch = false
+    })
   }
   const parts: string[] = []
   const e = enrichment.value
-  if (e?.spotify?.artistImageUrl) parts.push('Spotify artist image')
-  if (e?.lastfm?.artistImageUrl) parts.push('Last.fm artist image')
-  if (e?.lastfm?.artistBio) parts.push('artist bio')
-  if (e?.ml?.artistImageUrl) parts.push('ML artist image')
-  if (e?.ml?.albumCoverUrl) parts.push('ML cover art')
-  if (e?.ml?.lyrics) parts.push('lyrics')
-  if (e?.spotify?.albumCoverUrl) parts.push('Spotify cover art')
-  if (e?.lastfm?.albumCoverUrl) parts.push('Last.fm cover art')
-  if (e?.musicbrainz?.artistMbid || e?.musicbrainz?.albumMbid) parts.push('MusicBrainz IDs')
-  const summary = parts.length > 0 ? parts.join(', ') + '.' : 'No additional data found.'
-  toast.add({ detail: summary, life: 4000, severity: 'success', summary: 'Enrichment complete' })
+  if (e?.spotify?.artistImageUrl) parts.push('تصویر هنرمند (Spotify)')
+  if (e?.lastfm?.artistImageUrl) parts.push('تصویر هنرمند (Last.fm)')
+  if (e?.lastfm?.artistBio) parts.push('زندگی‌نامه هنرمند')
+  if (e?.ml?.artistImageUrl) parts.push('تصویر هنرمند (ML)')
+  if (e?.ml?.albumCoverUrl) parts.push('کاور آلبوم (ML)')
+  if (e?.ml?.lyrics) parts.push('متن ترانه')
+  if (e?.spotify?.albumCoverUrl) parts.push('کاور آلبوم (Spotify)')
+  if (e?.lastfm?.albumCoverUrl) parts.push('کاور آلبوم (Last.fm)')
+  if (e?.musicbrainz?.artistMbid || e?.musicbrainz?.albumMbid) parts.push('شناسه‌های MusicBrainz')
+  const summary = parts.length > 0 ? parts.join('، ') : 'اطلاعات جدیدی یافت نشد.'
+  toast.add({
+    detail: summary,
+    life: 4000,
+    severity: 'success',
+    summary: 'غنی‌سازی کامل شد',
+  })
 }
 
 /** Parse "feat." / "ft." patterns from a raw artist string */
 function parseFeatArtists(rawArtist: string): string[] {
   if (!rawArtist) return []
-  // Split on common feat/ft patterns
   const parts = rawArtist.split(/\s+(?:feat\.|ft\.|featuring|Feat\.|Ft\.|Featuring)\s+/i)
   const mainArtist = parts[0]?.trim()
   if (!mainArtist) return []
   const result = [mainArtist]
   if (parts.length > 1) {
-    // Split the feat part further by ",", "&", "and"
     const featPart = parts.slice(1).join(', ')
     const featArtists = featPart
       .split(/\s*[,&]\s*|\s+and\s+/i)
@@ -660,10 +705,10 @@ function pollEnrichment() {
       enrichingAlbum.value = false
       enrichingTrack.value = false
       toast.add({
-        detail: 'Enrichment is taking longer than expected. The data may still appear.',
+        detail: 'فرآیند غنی‌سازی بیشتر از حد معمول طول کشید. اطلاعات ممکن است کمی بعد آماده شود.',
         life: 5000,
         severity: 'warn',
-        summary: 'Timed out',
+        summary: 'پایان مهلت انتظار',
       })
     },
   })
@@ -677,25 +722,24 @@ function prefillForm(detail: DraftDetailResponse) {
   const spot = enrichment.value?.spotify
   const ml = enrichment.value?.ml
 
-  const sugMap = new Map<string, string>()
-  for (const s of sug) {
-    sugMap.set(s.field, s.value)
-  }
+  const sugMap = buildSuggestionMap(sug)
 
-  // ── Artists (multi-artist with feat. support) ──
+  // ── Artists (multi-artist with feat. support, always at least 1 primary artist) ──
   const rawArtist = tags?.artist || sugMap.get('artist') || ''
   const parsedArtists = parseFeatArtists(rawArtist)
 
-  finalMetadata.artists = parsedArtists.map((name) => ({
-    action: 'create' as const,
-    bio: '',
-    country: '',
-    imageUrl: '',
-    musicbrainzMbid: '',
-    name,
-  }))
+  finalMetadata.artists =
+    parsedArtists.length > 0
+      ? parsedArtists.map((name) => ({
+          action: 'create' as const,
+          bio: '',
+          country: '',
+          imageUrl: '',
+          musicbrainzMbid: '',
+          name,
+        }))
+      : [featuredArtistDefaults()]
 
-  // Apply enrichment to primary artist (index 0)
   if (finalMetadata.artists[0]) {
     finalMetadata.artists[0].bio = lfm?.artistBio || sugMap.get('artist_bio') || ''
     finalMetadata.artists[0].imageUrl =
@@ -708,7 +752,6 @@ function prefillForm(detail: DraftDetailResponse) {
     if (mb?.artistMbid) finalMetadata.artists[0].musicbrainzMbid = mb.artistMbid
   }
 
-  // Apply imageUrl to featured artists from enrichment if available
   const featImage =
     sugMap.get('artist_image_url') || spot?.artistImageUrl || lfm?.artistImageUrl || ''
   for (let i = 1; i < finalMetadata.artists.length; i++) {
@@ -719,8 +762,7 @@ function prefillForm(detail: DraftDetailResponse) {
 
   // ── Album ──
   finalMetadata.album.title = tags?.album || sugMap.get('album') || ''
-  finalMetadata.album.releaseYear = (sugMap.get('year') || tags?.year || undefined) as
-    number | undefined
+  finalMetadata.album.releaseYear = toPositiveInt(sugMap.get('year') ?? tags?.year)
   finalMetadata.album.genre = sugMap.get('genre') || tags?.genre || ''
   finalMetadata.album.coverUrl =
     albumCoverAsset.value ||
@@ -734,7 +776,7 @@ function prefillForm(detail: DraftDetailResponse) {
 
   // ── Track ──
   finalMetadata.track.title = tags?.title || sugMap.get('title') || ''
-  finalMetadata.track.trackNumber = tags?.trackNumber || undefined
+  finalMetadata.track.trackNumber = toPositiveInt(tags?.trackNumber)
   finalMetadata.track.durationSeconds = Math.round(detail.durationSeconds || tags?.duration || 0)
   finalMetadata.track.genre = sugMap.get('genre') || tags?.genre || ''
   finalMetadata.track.lyrics = ml?.lyrics || sugMap.get('lyrics') || tags?.lyrics || ''
@@ -745,26 +787,60 @@ function prefillForm(detail: DraftDetailResponse) {
 }
 
 async function publish() {
-  publishing.value = true
   publishingError.value = null
+
+  const missingArtistLink = finalMetadata.artists.some((a) => a.action === 'link' && !a.existingId)
+  if (missingArtistLink) {
+    publishingError.value =
+      'برای هنرمندانی که روی گزینه «استفاده از موجود» هستند، لطفاً یک هنرمند از فهرست جستجو انتخاب کنید.'
+    return
+  }
+
+  if (finalMetadata.album.action === 'link' && !finalMetadata.album.existingId) {
+    publishingError.value =
+      'گزینه «استفاده از آلبوم موجود» فعال است؛ لطفاً یک آلبوم از فهرست جستجو انتخاب کنید.'
+    return
+  }
+
+  const payload: SaveFinalMetadataRequest = {
+    album: {
+      ...finalMetadata.album,
+      existingId:
+        finalMetadata.album.action === 'link' && finalMetadata.album.existingId
+          ? finalMetadata.album.existingId
+          : undefined,
+      releaseYear: toPositiveInt(finalMetadata.album.releaseYear),
+    },
+    artists: finalMetadata.artists.map((a) => ({
+      ...a,
+      existingId: a.action === 'link' && a.existingId ? a.existingId : undefined,
+    })),
+    track: {
+      ...finalMetadata.track,
+      durationSeconds: Math.max(0, Math.round(finalMetadata.track.durationSeconds || 0)),
+      trackNumber: toPositiveInt(finalMetadata.track.trackNumber),
+    },
+  }
+
+  publishing.value = true
   try {
-    await ingestionApi.saveFinalMetadata(draftId, {
-      album: finalMetadata.album,
-      artists: finalMetadata.artists,
-      track: finalMetadata.track,
-    })
+    await ingestionApi.saveFinalMetadata(draftId, payload)
     const result = await ingestionApi.finalizeDraft(draftId)
     publishResult.value = result
     hasUnsavedChanges.value = false
     published.value = true
     toast.add({
-      detail: 'The draft has been published to the catalog.',
+      detail: 'پیش‌نویس با موفقیت در کاتالوگ منتشر شد.',
       life: 5000,
       severity: 'success',
-      summary: 'Draft published',
+      summary: 'منتشر شد',
     })
   } catch (err) {
-    publishingError.value = err instanceof Error ? err.message : 'Failed to publish draft.'
+    const msg =
+      typeof err === 'object' && err !== null && 'message' in err
+        ? String((err as { message?: unknown }).message ?? '')
+        : ''
+    publishingError.value = msg || 'انتشار پیش‌نویس با خطا مواجه شد.'
   } finally {
     publishing.value = false
   }
@@ -777,24 +853,36 @@ async function rejectDraft(reason: string) {
     hasUnsavedChanges.value = false
     rejectDialogVisible.value = false
     toast.add({
-      detail: 'The draft has been rejected.',
+      detail: 'پیش‌نویس رد شد.',
       life: 4000,
       severity: 'info',
-      summary: 'Draft rejected',
+      summary: 'رد پیش‌نویس',
     })
-    setTimeout(() => router.push({ name: 'admin.ingestion' }), 1500)
+    setTimeout(() => router.push({ name: 'admin.ingestion' }), 1200)
   } catch (err) {
-    console.error('Reject draft failed:', err)
+    const msg =
+      typeof err === 'object' && err !== null && 'message' in err
+        ? String((err as { message?: unknown }).message ?? '')
+        : ''
+    toast.add({
+      detail: msg || 'رد پیش‌نویس با خطا مواجه شد.',
+      life: 5000,
+      severity: 'error',
+      summary: 'خطا',
+    })
   } finally {
     rejecting.value = false
   }
 }
 
 function removeFeaturedArtist(index: number) {
-  // Don't remove the primary artist (index 0)
   if (index === 0) return
   finalMetadata.artists.splice(index, 1)
   hasUnsavedChanges.value = true
+}
+
+function seekAudio(seconds: number) {
+  audioCurrentTime.value = seconds
 }
 
 function selectExistingAlbum(a: AlbumSearchResult) {
@@ -806,6 +894,59 @@ function selectExistingAlbum(a: AlbumSearchResult) {
   hasUnsavedChanges.value = true
 }
 
+function selectExistingArtist(a: ArtistSearchResult, index: number = 0) {
+  selectedArtistId.value = a.id
+  const artist = finalMetadata.artists[index]
+  if (!artist) return
+  artist.existingId = a.id
+  artist.name = a.name
+  artist.country = a.country || ''
+  artist.imageUrl = a.imageUrl || ''
+  artist.bio = a.bio || ''
+  hasUnsavedChanges.value = true
+}
+
+function sourceLabel(source: string): string {
+  const map: Record<string, string> = {
+    file: 'فایل',
+    lastfm: 'Last.fm',
+    lrclib: 'LRCLIB',
+    ml: 'ML',
+    musicbrainz: 'MB',
+    spotify: 'Spotify',
+  }
+  return map[source] || source
+}
+
+function sourceSeverity(source: string) {
+  const map: Record<string, string> = {
+    file: 'info',
+    lastfm: 'help',
+    musicbrainz: 'warn',
+    spotify: 'success',
+  }
+  return map[source] || undefined
+}
+
+function stepIconClass(i: number): string {
+  if (i === step.value) return 'bg-accent text-accent-text'
+  if (i < step.value) return 'bg-success text-inverse'
+  return 'bg-surface-active text-tertiary'
+}
+
+function stepperClass(i: number): string {
+  if (i === step.value) return 'bg-accent-subtle text-accent ring-1 ring-accent/30'
+  if (i < step.value) return 'bg-success-subtle text-success'
+  return 'text-tertiary hover:text-primary hover:bg-surface-hover'
+}
+
+function toPositiveInt(value: unknown): number | undefined {
+  if (value === null || value === undefined || value === '') return undefined
+  const num = Number(value)
+  if (!Number.isFinite(num) || num <= 0) return undefined
+  return Math.trunc(num)
+}
+
 async function triggerEnrich() {
   enriching.value = true
   enrichmentComplete.value = false
@@ -815,8 +956,18 @@ async function triggerEnrich() {
   } catch (err) {
     console.error('Enrichment failed:', err)
     enriching.value = false
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to start enrichment' })
+    toast.add({
+      detail: 'امکان شروع غنی‌سازی متادیتا وجود نداشت.',
+      life: 4000,
+      severity: 'error',
+      summary: 'خطا در شروع غنی‌سازی',
+    })
   }
+}
+
+function truncateBio(bio: string): string {
+  if (!bio) return ''
+  return bio.length > 300 ? bio.slice(0, 300) + '…' : bio
 }
 
 async function uploadAlbumCover(e: Event) {
@@ -829,18 +980,19 @@ async function uploadAlbumCover(e: Event) {
       finalMetadata.album.coverUrl = res.url
       hasUnsavedChanges.value = true
       toast.add({
-        detail: 'Album cover uploaded successfully.',
+        detail: 'کاور آلبوم با موفقیت بارگذاری شد.',
         life: 3000,
         severity: 'success',
-        summary: 'Cover uploaded',
+        summary: 'کاور بارگذاری شد',
       })
     }
   } catch (err) {
+    const msg = err instanceof Error ? err.message : ''
     toast.add({
-      detail: err instanceof Error ? err.message : 'Failed to upload image.',
+      detail: msg || 'بارگذاری تصویر با خطا مواجه شد.',
       life: 5000,
       severity: 'error',
-      summary: 'Upload failed',
+      summary: 'خطا در بارگذاری',
     })
   }
   target.value = ''
@@ -859,18 +1011,19 @@ async function uploadArtistImage(e: Event, index: number = 0) {
       }
       hasUnsavedChanges.value = true
       toast.add({
-        detail: 'Artist image uploaded successfully.',
+        detail: 'تصویر هنرمند با موفقیت بارگذاری شد.',
         life: 3000,
         severity: 'success',
-        summary: 'Image uploaded',
+        summary: 'تصویر بارگذاری شد',
       })
     }
   } catch (err) {
+    const msg = err instanceof Error ? err.message : ''
     toast.add({
-      detail: err instanceof Error ? err.message : 'Failed to upload image.',
+      detail: msg || 'بارگذاری تصویر با خطا مواجه شد.',
       life: 5000,
       severity: 'error',
-      summary: 'Upload failed',
+      summary: 'خطا در بارگذاری',
     })
   }
   target.value = ''
@@ -890,6 +1043,7 @@ provideIngestionReviewContext({
   audioDuration,
   audioPlaying,
   canProceed,
+  confidenceLabel,
   confidenceSeverity,
   confirmReject,
   debouncedAlbumSearch,
@@ -944,27 +1098,6 @@ provideIngestionReviewContext({
   uploadArtistImage,
 })
 
-function handleKeydown(e: KeyboardEvent) {
-  if (rejectDialogVisible.value || loading.value || published.value) return
-  const tag = (e.target as HTMLElement)?.tagName
-  const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
-  if (e.key === 'Escape') {
-    if (!isInput && step.value > 0) {
-      e.preventDefault()
-      step.value--
-    }
-  } else if (e.key === 'Enter') {
-    if (!isInput) {
-      e.preventDefault()
-      if (step.value < 3 && canProceed.value) {
-        step.value++
-      } else if (step.value === 3 && isValid.value) {
-        publish()
-      }
-    }
-  }
-}
-
 watch(
   () => ({
     album: { ...finalMetadata.album },
@@ -972,7 +1105,9 @@ watch(
     track: { ...finalMetadata.track },
   }),
   () => {
-    hasUnsavedChanges.value = true
+    if (!suppressDirtyWatch) {
+      hasUnsavedChanges.value = true
+    }
   },
   { deep: true },
 )
@@ -990,7 +1125,7 @@ onUnmounted(() => {
 
 onBeforeRouteLeave((_to, _from, next) => {
   if (hasUnsavedChanges.value) {
-    const answer = window.confirm('You have unsaved changes. Leave anyway?')
+    const answer = window.confirm('تغییرات ذخیره‌نشده دارید. آیا از خروج از این صفحه مطمئن هستید؟')
     if (!answer) {
       next(false)
       return
@@ -1008,5 +1143,12 @@ onBeforeRouteLeave((_to, _from, next) => {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-enter-active,
+  .fade-leave-active {
+    transition: none;
+  }
 }
 </style>

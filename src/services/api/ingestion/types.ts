@@ -98,8 +98,16 @@ export const LastFMResultSchema = z.object({
   artistImageUrl: z.string().optional(),
   listenerCount: z.number().optional(),
   playCount: z.number().optional(),
-  similarArtists: z.array(z.string()).optional(),
-  tags: z.array(z.string()).optional(),
+  similarArtists: z
+    .array(z.string())
+    .nullable()
+    .optional()
+    .transform((v) => v ?? undefined),
+  tags: z
+    .array(z.string())
+    .nullable()
+    .optional()
+    .transform((v) => v ?? undefined),
 })
 
 export const SpotifyResultSchema = z.object({

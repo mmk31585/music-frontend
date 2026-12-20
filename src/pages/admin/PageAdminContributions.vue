@@ -1,429 +1,542 @@
 <template>
-  <div class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
+  <div dir="rtl" class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
     <AdminSectionHeader
-      title="Contributions"
-      eyebrow="User submitted content"
-      description="Review, approve, reject, and apply contributions from users"
+      eyebrow="محتوای ارسالی کاربران"
+      title="مشارکت‌ها"
+      description="بررسی، تأیید، رد و اعمال مشارکت‌های کاربران در اطلاعات آهنگ‌ها، آلبوم‌ها و هنرمندان."
     >
       <template #actions>
-        <div class="flex items-center gap-2">
-          <span class="rounded-full bg-blue-500/10 px-3 py-1 text-xs font-medium text-blue-400"
-            >{{ pendingCount }} pending</span
-          >
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/4 px-3 py-1.5 text-xs font-medium text-white/60 transition hover:bg-white/8 disabled:opacity-40"
-            :disabled="loading"
-            @click="refreshAll"
-          >
-            <component
-              :is="loading ? Loader2 : RefreshCw"
-              aria-hidden="true"
-              class="text-xs"
-              :class="loading ? 'animate-spin' : ''"
-            />
-            {{ loading ? 'Loading...' : 'RefreshCw' }}
-          </button>
-        </div>
+        <span
+          class="bg-warning-subtle text-warning border-warning/25 inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold tabular-nums"
+        >
+          {{ toPersianDigits(pendingTotal) }} در انتظار
+        </span>
+        <Button
+          :loading="loading"
+          severity="secondary"
+          class="border-border-subtle! bg-surface-hover! text-secondary! hover:bg-surface-active! hover:text-primary! min-h-11! rounded-xl! border! px-4! text-sm!"
+          aria-label="بروزرسانی فهرست مشارکت‌ها"
+          @click="refreshAll"
+        >
+          <RefreshCw
+            aria-hidden="true"
+            class="h-4 w-4 shrink-0"
+            :class="loading ? 'animate-spin motion-reduce:animate-none' : ''"
+          />
+          <span class="hidden sm:inline">{{ loading ? 'در حال بروزرسانی…' : 'بروزرسانی' }}</span>
+        </Button>
       </template>
     </AdminSectionHeader>
 
+    <!-- Summary Stats -->
+    <section
+      aria-label="آمار مشارکت‌ها"
+      class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4"
+    >
+      <AdminStatCard
+        color="amber"
+        icon="pi pi-inbox"
+        label="در انتظار بررسی"
+        :loading="loading"
+        :value="pendingTotal"
+      />
+      <AdminStatCard
+        color="emerald"
+        icon="pi pi-check-circle"
+        label="تأیید‌شده"
+        :loading="loading"
+        :value="approvedTotal"
+      />
+      <AdminStatCard
+        color="purple"
+        icon="pi pi-times-circle"
+        label="رد‌شده"
+        :loading="loading"
+        :value="rejectedTotal"
+      />
+    </section>
+
     <!-- Tabs -->
-    <div class="mt-6 flex gap-1 rounded-xl bg-white/4 p-1">
+    <div
+      role="tablist"
+      aria-label="وضعیت مشارکت‌ها"
+      class="glass-panel border-border-subtle mb-5 flex gap-1.5 overflow-x-auto rounded-2xl border p-1.5"
+    >
       <button
         v-for="tab in tabs"
         :key="tab.key"
-        class="flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-transform duration-200"
+        role="tab"
+        type="button"
+        :aria-selected="activeTab === tab.key"
+        class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
         :class="
           activeTab === tab.key
-            ? 'bg-white/10 text-white shadow-lg'
-            : 'text-white/30 hover:text-white/50'
+            ? 'bg-accent-subtle text-accent border border-accent/25 font-semibold'
+            : 'text-secondary hover:bg-surface-hover hover:text-primary border border-transparent'
         "
         @click="activeTab = tab.key"
       >
         <i aria-hidden="true" :class="tab.icon" class="text-xs" />
-        {{ tab.label }}
+        <span>{{ tab.label }}</span>
         <span
-          v-if="tab.badge"
-          class="rounded-full bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-bold text-blue-400"
-          >{{ tab.badge }}</span
+          v-if="tab.badge > 0"
+          class="bg-surface-active text-primary rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
         >
+          {{ toPersianDigits(tab.badge) }}
+        </span>
       </button>
     </div>
 
-    <!-- Search & Filter Bar -->
-    <div class="mt-4 flex items-center gap-3">
+    <!-- Search & Type Filter -->
+    <div
+      class="glass-panel border-border-subtle mb-6 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center"
+    >
       <div class="relative flex-1">
         <Search
-          class="absolute top-1/2 left-3 -translate-y-1/2 text-xs text-white/30"
           aria-hidden="true"
+          class="text-tertiary pointer-events-none absolute top-1/2 inset-s-3.5 h-4 w-4 -translate-y-1/2"
         />
-        <input
+        <InputText
           v-model="searchQuery"
-          placeholder="Search by summary or contributor name…"
-          class="w-full rounded-lg border border-white/10 bg-white/4 py-2 pr-3 pl-9 text-xs text-white outline-hidden placeholder:text-white/20 focus:border-white/20"
+          placeholder="جستجو بر اساس خلاصه یا نام کاربری مشارکت‌کننده…"
+          aria-label="جستجوی مشارکت‌ها"
+          class="border-border-default! bg-surface-1/70! text-primary! placeholder:text-tertiary! focus:border-accent/50! min-h-11! w-full! rounded-xl! border! ps-10! pe-4! text-sm!"
           @input="onSearchInput"
         />
       </div>
+
       <select
         v-model="typeFilter"
-        class="rounded-lg border border-white/10 bg-white/4 px-3 py-2 text-xs text-white/60 outline-hidden focus:border-white/20"
-        @change="fetchCurrentTab"
+        aria-label="فیلتر نوع مشارکت"
+        class="border-border-default bg-surface-1 text-primary focus:border-accent/50 min-h-11 w-full rounded-xl border px-3.5 text-sm outline-none sm:w-52"
+        @change="onFilterChange"
       >
-        <option value="">All types</option>
-        <option value="lyrics">Lyrics</option>
-        <option value="translation">Translation</option>
-        <option value="credits">Credits</option>
-        <option value="metadata">Metadata</option>
-        <option value="album_art">Album Art</option>
-        <option value="bio">Bio</option>
+        <option value="" class="bg-surface-2 text-primary">همه نوع‌های مشارکت</option>
+        <option
+          v-for="opt in contributionTypeOptions"
+          :key="opt.value"
+          :value="opt.value"
+          class="bg-surface-2 text-primary"
+        >
+          {{ opt.label }}
+        </option>
       </select>
     </div>
 
     <!-- === TAB: PENDING === -->
-    <div v-show="activeTab === 'pending'" class="mt-6 space-y-4">
+    <section v-show="activeTab === 'pending'" class="space-y-3">
       <div v-if="loading" class="space-y-3">
-        <div v-for="i in 5" :key="i" class="h-24 animate-pulse rounded-xl bg-white/6" />
+        <div
+          v-for="i in 5"
+          :key="i"
+          class="glass-panel border-border-subtle h-28 animate-pulse rounded-2xl border motion-reduce:animate-none"
+        />
       </div>
 
       <AdminEmptyState
         v-else-if="pendingItems.length === 0"
-        title="No pending contributions"
-        description="All contributions have been reviewed."
         icon="pi pi-check-circle"
+        title="مشارکتی در انتظار بررسی نیست"
+        description="تمام مشارکت‌های ثبت‌شده بررسی شده‌اند."
       />
 
-      <div v-else class="space-y-2">
-        <div
+      <template v-else>
+        <article
           v-for="c in pendingItems"
           :key="c.id"
-          class="rounded-xl border border-white/5 bg-white/2 p-4 transition hover:bg-white/4"
+          class="glass-panel border-border-subtle hover:border-border-hover rounded-2xl border p-4 transition-colors motion-reduce:transition-none sm:p-5"
         >
-          <div class="flex items-start justify-between gap-4">
-            <div class="min-w-0 flex-1">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div class="min-w-0 flex-1 space-y-2">
               <div class="flex flex-wrap items-center gap-2">
                 <span
-                  class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase"
+                  class="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                   :class="contributionTypeClass(c.contribution_type)"
                 >
-                  {{ c.contribution_type }}
+                  {{ contributionTypeLabel(c.contribution_type) }}
                 </span>
-                <span
-                  class="rounded-full bg-white/6 px-2 py-0.5 text-[10px] font-medium text-white/40"
-                  >{{ c.target_type }}</span
-                >
+                <span class="bg-surface-hover text-secondary rounded-full px-2.5 py-0.5 text-[11px] font-medium">
+                  {{ targetLabel(c.target_type) }}
+                </span>
                 <router-link
-                  :to="{ name: c.target_type, params: { id: c.target_id } }"
-                  class="font-mono text-[10px] text-blue-400/60 hover:text-blue-400"
-                  >#{{ shortId(c.target_id) }}</router-link
+                  :to="targetRoute(c)"
+                  class="text-info hover:text-info-hover font-mono text-[11px] underline-offset-2 hover:underline"
+                  dir="ltr"
                 >
-              </div>
-              <p class="mt-1.5 line-clamp-2 text-xs text-white/50">
-                {{ c.summary || c.contribution_type + ' contribution' }}
-              </p>
-              <p class="mt-1.5 text-xs text-white/30">
-                by
-                <span class="font-medium text-white/40">{{
-                  c.contributor_username || shortId(c.contributor_id)
-                }}</span>
-                ·
-                {{ timeAgo(c.created_at) }}
-                <span v-if="c.ai_verdict">
-                  · AI: <span :class="aiVerdictClass(c.ai_verdict)">{{ c.ai_verdict }}</span>
-                  <span v-if="c.ai_confidence">({{ (c.ai_confidence * 100).toFixed(0) }}%)</span>
+                  #{{ shortId(c.target_id) }}
+                </router-link>
+                <span
+                  v-if="c.status === 'needs_review'"
+                  class="bg-warning-subtle text-warning rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                >
+                  نیازمند بازبینی
                 </span>
+              </div>
+
+              <p class="text-primary/90 line-clamp-2 text-sm leading-relaxed">
+                {{ c.summary || `مشارکت ${contributionTypeLabel(c.contribution_type)}` }}
+              </p>
+
+              <p class="text-tertiary text-xs">
+                توسط
+                <span class="text-secondary font-medium">
+                  {{ c.contributor_username || `#${shortId(c.contributor_id)}` }}
+                </span>
+                <span class="mx-1.5">·</span>
+                {{ timeAgo(c.created_at) }}
+                <template v-if="c.ai_verdict">
+                  <span class="mx-1.5">·</span>
+                  ارزیابی هوش مصنوعی:
+                  <span :class="aiVerdictClass(c.ai_verdict)" class="font-semibold">
+                    {{ aiVerdictLabel(c.ai_verdict) }}
+                  </span>
+                  <span v-if="c.ai_confidence != null" class="tabular-nums">
+                    ({{ toPersianDigits(Math.round(c.ai_confidence * 100)) }}٪)
+                  </span>
+                </template>
               </p>
             </div>
-            <div class="flex shrink-0 gap-1.5">
+
+            <div class="flex shrink-0 items-center justify-end gap-2">
               <button
-                title="View details"
-                class="rounded-lg bg-white/5 p-2 text-xs text-white/30 transition hover:bg-white/10 hover:text-white"
+                type="button"
+                title="مشاهده جزئیات"
+                :aria-label="`مشاهده جزئیات مشارکت ${shortId(c.id)}`"
+                class="border-border-subtle bg-surface-1/70 text-secondary hover:bg-surface-hover hover:text-primary flex h-11 w-11 items-center justify-center rounded-xl border transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
                 @click="viewDetails(c)"
               >
-                <Eye aria-hidden="true" class="" />
+                <Eye aria-hidden="true" class="h-4 w-4" />
               </button>
               <button
                 v-if="reviewingId !== c.id"
-                title="Review"
-                class="rounded-lg bg-white/5 p-2 text-xs text-white/30 transition hover:bg-amber-500/10 hover:text-amber-400"
+                type="button"
+                title="بررسی و تصمیم‌گیری"
+                :aria-label="`بررسی مشارکت ${shortId(c.id)}`"
+                class="border-border-subtle bg-surface-1/70 text-secondary hover:bg-accent-subtle hover:text-accent hover:border-accent/25 flex h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:outline-none motion-reduce:transition-none"
                 @click="startReview(c.id)"
               >
-                <CheckCircle aria-hidden="true" class="" />
+                <CheckCircle aria-hidden="true" class="h-4 w-4" />
+                <span>بررسی</span>
               </button>
             </div>
           </div>
 
           <!-- Inline review form -->
-          <div v-if="reviewingId === c.id" class="mt-3 flex items-center gap-2">
-            <input
+          <div
+            v-if="reviewingId === c.id"
+            class="border-border-subtle mt-3 flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center"
+          >
+            <InputText
               v-model="reviewNote"
-              placeholder="Review note (optional)"
-              class="flex-1 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white outline-hidden focus:border-white/20"
+              placeholder="یادداشت ناظر (اختیاری)…"
+              class="border-border-default! bg-surface-1/80! text-primary! placeholder:text-tertiary! min-h-11! flex-1! rounded-xl! border! px-3.5! text-xs!"
               @keyup.esc="reviewingId = null"
             />
-            <button
-              class="rounded-lg bg-green-500/10 px-3 py-1.5 text-xs text-green-400 hover:bg-green-500/20"
-              @click="doReview(c.id, 'approve')"
-            >
-              Approve
-            </button>
-            <button
-              class="rounded-lg bg-red-500/10 px-3 py-1.5 text-xs text-red-400 hover:bg-red-500/20"
-              @click="doReview(c.id, 'reject')"
-            >
-              Reject
-            </button>
-            <button class="text-xs text-white/30 hover:text-white/50" @click="reviewingId = null">
-              Cancel
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                :disabled="reviewBusy"
+                class="bg-success-subtle text-success border-success/25 hover:bg-success/20 min-h-11 rounded-xl border px-4 text-xs font-semibold transition-colors disabled:opacity-40 motion-reduce:transition-none"
+                @click="doReview(c.id, 'approve')"
+              >
+                تأیید
+              </button>
+              <button
+                type="button"
+                :disabled="reviewBusy"
+                class="bg-danger-subtle text-danger border-danger/25 hover:bg-danger/20 min-h-11 rounded-xl border px-4 text-xs font-semibold transition-colors disabled:opacity-40 motion-reduce:transition-none"
+                @click="doReview(c.id, 'reject')"
+              >
+                رد
+              </button>
+              <button
+                type="button"
+                class="text-tertiary hover:text-primary min-h-11 rounded-xl px-3 text-xs font-medium"
+                @click="reviewingId = null"
+              >
+                انصراف
+              </button>
+            </div>
           </div>
-        </div>
+        </article>
 
-        <!-- Pagination -->
         <div v-if="pendingTotal > pendingItems.length" class="flex justify-center pt-2">
-          <button
-            class="rounded-lg bg-white/5 px-4 py-2 text-xs text-white/50 hover:bg-white/10"
-            @click="pendingPage++"
-          >
-            Load more
-          </button>
+          <Button
+            label="بارگذاری موارد بیشتر"
+            severity="secondary"
+            class="border-border-subtle! bg-surface-hover! text-secondary! hover:text-primary! min-h-11! rounded-xl! border! px-6! text-xs!"
+            @click="loadMorePending"
+          />
         </div>
-      </div>
-    </div>
+      </template>
+    </section>
 
     <!-- === TAB: APPROVED === -->
-    <div v-show="activeTab === 'approved'" class="mt-6 space-y-4">
+    <section v-show="activeTab === 'approved'" class="space-y-3">
       <div v-if="loading" class="space-y-3">
-        <div v-for="i in 3" :key="i" class="h-20 animate-pulse rounded-xl bg-white/6" />
+        <div
+          v-for="i in 3"
+          :key="i"
+          class="glass-panel border-border-subtle h-24 animate-pulse rounded-2xl border motion-reduce:animate-none"
+        />
       </div>
 
       <AdminEmptyState
         v-else-if="approvedItems.length === 0"
-        title="No approved contributions"
-        description="Approved contributions will appear here."
         icon="pi pi-check"
+        title="مشارکت تأیید‌شده‌ای وجود ندارد"
+        description="مشارکت‌های تأیید‌شده در این بخش نمایش داده می‌شوند."
       />
 
-      <div v-else class="space-y-2">
-        <div
+      <div v-else class="space-y-3">
+        <article
           v-for="c in approvedItems"
           :key="c.id"
-          class="rounded-xl border border-white/5 bg-white/2 p-4 transition hover:bg-white/4"
+          class="glass-panel border-border-subtle rounded-2xl border p-4 sm:p-5"
         >
-          <div class="flex items-start justify-between gap-4">
-            <div class="min-w-0 flex-1">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0 flex-1 space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded-full bg-green-500/10 px-2 py-0.5 text-[10px] font-bold text-green-400 uppercase"
-                  >Approved</span
-                >
-                <span
-                  class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase"
-                  :class="contributionTypeClass(c.contribution_type)"
-                >
-                  {{ c.contribution_type }}
+                <span class="bg-success-subtle text-success rounded-full px-2.5 py-0.5 text-[11px] font-bold">
+                  تأیید‌شده
                 </span>
                 <span
-                  class="rounded-full bg-white/6 px-2 py-0.5 text-[10px] font-medium text-white/40"
-                  >{{ c.target_type }}</span
+                  class="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                  :class="contributionTypeClass(c.contribution_type)"
                 >
+                  {{ contributionTypeLabel(c.contribution_type) }}
+                </span>
+                <span class="bg-surface-hover text-secondary rounded-full px-2.5 py-0.5 text-[11px] font-medium">
+                  {{ targetLabel(c.target_type) }}
+                </span>
+                <router-link
+                  :to="targetRoute(c)"
+                  class="text-info hover:text-info-hover font-mono text-[11px] hover:underline"
+                  dir="ltr"
+                >
+                  #{{ shortId(c.target_id) }}
+                </router-link>
               </div>
-              <p class="mt-1 text-xs text-white/30">
-                by {{ c.contributor_username || shortId(c.contributor_id) }} ·
+              <p v-if="c.summary" class="text-secondary line-clamp-1 text-xs">{{ c.summary }}</p>
+              <p class="text-tertiary text-xs">
+                توسط {{ c.contributor_username || `#${shortId(c.contributor_id)}` }}
+                <span class="mx-1.5">·</span>
                 {{ timeAgo(c.created_at) }}
               </p>
             </div>
-            <div class="flex shrink-0 gap-1.5">
+
+            <div class="flex shrink-0 items-center justify-end gap-2">
               <span
                 v-if="c.applied_at"
-                class="flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-1 text-[10px] font-medium text-blue-400"
+                class="bg-info-subtle text-info inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold"
               >
-                <Check aria-hidden="true" /> Applied
+                <Check aria-hidden="true" class="h-3.5 w-3.5" />
+                اعمال‌شده
               </span>
-              <button
+              <Button
                 v-else
-                class="rounded-lg bg-blue-500/10 px-3 py-1.5 text-xs font-medium text-blue-400 transition hover:bg-blue-500/20"
-                :disabled="applyingId === c.id"
+                label="اعمال روی هدف"
+                :loading="applyingId === c.id"
+                class="bg-accent-subtle! text-accent! border-accent/30! hover:bg-accent/20! min-h-11! rounded-xl! border! px-4! text-xs! font-semibold!"
                 @click="doApply(c.id)"
-              >
-                <Loader2 aria-hidden="true" v-if="applyingId === c.id" class="mr-1 animate-spin" />
-                Apply
-              </button>
+              />
               <button
-                title="View"
-                class="rounded-lg bg-white/5 p-2 text-xs text-white/30 transition hover:bg-white/10 hover:text-white"
-                @click="selected =c; showDetail = true"
+                type="button"
+                title="مشاهده جزئیات"
+                :aria-label="`مشاهده جزئیات مشارکت ${shortId(c.id)}`"
+                class="border-border-subtle bg-surface-1/70 text-secondary hover:bg-surface-hover hover:text-primary flex h-11 w-11 items-center justify-center rounded-xl border transition-colors motion-reduce:transition-none"
+                @click="viewDetails(c)"
               >
-                <Eye aria-hidden="true" class="" />
+                <Eye aria-hidden="true" class="h-4 w-4" />
               </button>
             </div>
           </div>
-        </div>
+        </article>
       </div>
-    </div>
+    </section>
 
     <!-- === TAB: REJECTED === -->
-    <div v-show="activeTab === 'rejected'" class="mt-6 space-y-4">
+    <section v-show="activeTab === 'rejected'" class="space-y-3">
       <div v-if="loading" class="space-y-3">
-        <div v-for="i in 3" :key="i" class="h-16 animate-pulse rounded-xl bg-white/6" />
+        <div
+          v-for="i in 3"
+          :key="i"
+          class="glass-panel border-border-subtle h-20 animate-pulse rounded-2xl border motion-reduce:animate-none"
+        />
       </div>
 
       <AdminEmptyState
         v-else-if="rejectedItems.length === 0"
-        title="No rejected contributions"
-        description="Rejected contributions will appear here."
         icon="pi pi-times"
+        title="مشارکت رد‌شده‌ای وجود ندارد"
+        description="مشارکت‌های رد‌شده در این بخش نمایش داده می‌شوند."
       />
 
-      <div v-else class="space-y-2">
-        <div
+      <div v-else class="space-y-3">
+        <article
           v-for="c in rejectedItems"
           :key="c.id"
-          class="rounded-xl border border-white/5 bg-white/2 p-4 transition hover:bg-white/4"
+          class="glass-panel border-border-subtle flex flex-col justify-between gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:p-5"
         >
-          <div class="flex items-start gap-4">
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="rounded-full bg-red-500/10 px-2 py-0.5 text-[10px] font-bold text-red-400 uppercase"
-                  >Rejected</span
-                >
-                <span
-                  class="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase"
-                  :class="contributionTypeClass(c.contribution_type)"
-                >
-                  {{ c.contribution_type }}
-                </span>
-                <span
-                  class="rounded-full bg-white/6 px-2 py-0.5 text-[10px] font-medium text-white/40"
-                  >{{ c.target_type }}</span
-                >
-              </div>
-              <p class="mt-1 text-xs text-white/30">
-                by {{ c.contributor_username || shortId(c.contributor_id) }} ·
-                {{ timeAgo(c.created_at) }}
-                <span v-if="c.moderator_note"> · Note: {{ c.moderator_note }}</span>
-              </p>
+          <div class="min-w-0 flex-1 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="bg-danger-subtle text-danger rounded-full px-2.5 py-0.5 text-[11px] font-bold">
+                رد‌شده
+              </span>
+              <span
+                class="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                :class="contributionTypeClass(c.contribution_type)"
+              >
+                {{ contributionTypeLabel(c.contribution_type) }}
+              </span>
+              <span class="bg-surface-hover text-secondary rounded-full px-2.5 py-0.5 text-[11px] font-medium">
+                {{ targetLabel(c.target_type) }}
+              </span>
             </div>
-            <button
-              title="View"
-              class="rounded-lg bg-white/5 p-2 text-xs text-white/30 transition hover:bg-white/10 hover:text-white"
-              @click="selected =c; showDetail = true"
-            >
-              <Eye aria-hidden="true" class="" />
-            </button>
+            <p v-if="c.summary" class="text-secondary line-clamp-1 text-xs">{{ c.summary }}</p>
+            <p class="text-tertiary text-xs">
+              توسط {{ c.contributor_username || `#${shortId(c.contributor_id)}` }}
+              <span class="mx-1.5">·</span>
+              {{ timeAgo(c.created_at) }}
+              <span v-if="c.moderator_note">
+                <span class="mx-1.5">·</span>
+                یادداشت: <span class="text-secondary">{{ c.moderator_note }}</span>
+              </span>
+            </p>
           </div>
-        </div>
-      </div>
-    </div>
 
-    <!-- Detail dialog -->
+          <button
+            type="button"
+            title="مشاهده جزئیات"
+            :aria-label="`مشاهده جزئیات مشارکت ${shortId(c.id)}`"
+            class="border-border-subtle bg-surface-1/70 text-secondary hover:bg-surface-hover hover:text-primary flex h-11 w-11 shrink-0 items-center justify-center self-end rounded-xl border transition-colors sm:self-center motion-reduce:transition-none"
+            @click="viewDetails(c)"
+          >
+            <Eye aria-hidden="true" class="h-4 w-4" />
+          </button>
+        </article>
+      </div>
+    </section>
+
+    <!-- Detail Dialog -->
     <Dialog
       v-model:visible="showDetail"
       modal
+      closable
       :draggable="false"
-      :style="{ width: '520px' }"
-      :pt="{
-        root: { class: 'border-white/6! bg-surface-raised! rounded-2xl! shadow-2xl!' },
-        header: { class: 'bg-transparent! border-0! pb-2!' },
-        content: { class: 'bg-transparent! px-6! pt-0! pb-2!' },
-        footer: { class: 'bg-transparent! border-0!' },
-        mask: { class: 'surface-card!' },
-      }"
+      :style="{ width: 'min(540px, calc(100vw - 2rem))' }"
+      :pt="dialogPt"
     >
       <template #header>
-        <div class="flex items-center gap-3">
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10">
-            <SquarePen aria-hidden="true" class="text-amber-400" />
+        <div class="flex items-center gap-3" dir="rtl">
+          <div
+            class="bg-warning-subtle border-warning/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+          >
+            <SquarePen aria-hidden="true" class="text-warning h-4.5 w-4.5" />
           </div>
           <div>
-            <h3 class="text-base font-semibold text-white">Contribution Details</h3>
+            <h3 class="text-primary text-base font-semibold">جزئیات مشارکت</h3>
+            <p class="text-tertiary text-xs">بررسی داده‌ها و وضعیت اعمال</p>
           </div>
         </div>
       </template>
 
-      <div v-if="selected" class="mt-2 space-y-3 text-sm">
-        <div class="flex gap-2">
-          <span class="w-28 shrink-0 text-white/40">Type</span>
-          <span
-            class="rounded-full px-2 py-0.5 text-xs font-bold uppercase"
-            :class="contributionTypeClass(selected.contribution_type)"
-            >{{ selected.contribution_type }}</span
-          >
-        </div>
-        <div class="flex gap-2">
-          <span class="w-28 shrink-0 text-white/40">Target</span>
-          <router-link
-            :to="{ name: selected.target_type, params: { id: selected.target_id } }"
-            class="text-blue-400/60 hover:text-blue-400"
-            >{{ selected.target_type }} #{{ shortId(selected.target_id) }}</router-link
-          >
-        </div>
-        <div class="flex gap-2">
-          <span class="w-28 shrink-0 text-white/40">Contributor</span>
-          <span class="font-mono text-xs text-white/80">{{ selected.contributor_id }}</span>
-        </div>
-        <div class="flex gap-2">
-          <span class="w-28 shrink-0 text-white/40">Status</span>
-          <span
-            class="rounded-full px-2 py-0.5 text-xs font-bold uppercase"
-            :class="
-              selected.status === 'approved'
-                ? 'bg-green-500/10 text-green-400'
-                : selected.status === 'rejected'
-                  ? 'bg-red-500/10 text-red-400'
-                  : 'bg-yellow-500/10 text-yellow-400'
-            "
-          >
-            {{ selected.status }}
-          </span>
-        </div>
-        <div class="flex gap-2">
-          <span class="w-28 shrink-0 text-white/40">Created</span>
-          <span class="text-white/60">{{ formatDate(selected.created_at) }}</span>
-        </div>
-        <div v-if="selected.applied_at" class="flex gap-2">
-          <span class="w-28 shrink-0 text-white/40">Applied</span>
-          <span class="text-green-400/60">{{ formatDate(selected.applied_at) }}</span>
-        </div>
-        <div v-if="selected.ai_verdict" class="flex gap-2">
-          <span class="w-28 shrink-0 text-white/40">AI Verdict</span>
-          <span :class="aiVerdictClass(selected.ai_verdict)" class="font-medium">
-            {{ selected.ai_verdict }}
-            <span v-if="selected.ai_confidence"
-              >({{ (selected.ai_confidence * 100).toFixed(0) }}%)</span
-            >
-          </span>
-        </div>
-        <div v-if="selected.ai_confidence && selected.ai_confidence > 0" class="flex gap-2">
-          <span class="w-28 shrink-0 text-white/40">AI Confidence</span>
-          <span class="text-xs text-white/50"
-            >{{ (selected.ai_confidence * 100).toFixed(0) }}%</span
-          >
-        </div>
+      <div v-if="selected" class="space-y-3.5 py-2 text-sm" dir="rtl">
+        <dl class="space-y-3">
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">نوع مشارکت</dt>
+            <dd>
+              <span
+                class="rounded-full px-2.5 py-0.5 text-xs font-bold"
+                :class="contributionTypeClass(selected.contribution_type)"
+              >
+                {{ contributionTypeLabel(selected.contribution_type) }}
+              </span>
+            </dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">هدف</dt>
+            <dd>
+              <router-link
+                :to="targetRoute(selected)"
+                class="text-info hover:text-info-hover text-xs font-medium hover:underline"
+                @click="showDetail = false"
+              >
+                {{ targetLabel(selected.target_type) }}
+                <span class="font-mono" dir="ltr">#{{ shortId(selected.target_id) }}</span>
+              </router-link>
+            </dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">مشارکت‌کننده</dt>
+            <dd class="text-secondary text-xs">
+              {{ selected.contributor_username || shortId(selected.contributor_id) }}
+            </dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">وضعیت</dt>
+            <dd>
+              <span
+                class="rounded-full px-2.5 py-0.5 text-xs font-bold"
+                :class="statusClass(selected.status)"
+              >
+                {{ statusLabel(selected.status) }}
+              </span>
+            </dd>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">تاریخ ثبت</dt>
+            <dd class="text-secondary text-xs tabular-nums">
+              {{ formatDateTime(selected.created_at) }}
+            </dd>
+          </div>
+          <div v-if="selected.applied_at" class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">تاریخ اعمال</dt>
+            <dd class="text-success text-xs tabular-nums">
+              {{ formatDateTime(selected.applied_at) }}
+            </dd>
+          </div>
+          <div v-if="selected.ai_verdict" class="flex items-center justify-between gap-4">
+            <dt class="text-tertiary">ارزیابی هوش مصنوعی</dt>
+            <dd :class="aiVerdictClass(selected.ai_verdict)" class="text-xs font-semibold">
+              {{ aiVerdictLabel(selected.ai_verdict) }}
+              <span v-if="selected.ai_confidence != null" class="tabular-nums">
+                ({{ toPersianDigits(Math.round(selected.ai_confidence * 100)) }}٪ اطمینان)
+              </span>
+            </dd>
+          </div>
+          <div v-if="selected.moderator_note" class="flex items-start justify-between gap-4">
+            <dt class="text-tertiary shrink-0">یادداشت ناظر</dt>
+            <dd class="text-secondary text-end text-xs leading-relaxed">
+              {{ selected.moderator_note }}
+            </dd>
+          </div>
+        </dl>
+
         <div>
-          <span class="mb-1 block text-white/40">Data</span>
+          <p class="text-tertiary mb-1.5 text-xs font-medium">داده پیشنهادی (JSON)</p>
           <pre
-            class="max-h-40 overflow-x-auto rounded-xl bg-black/40 p-3 font-mono text-xs text-white/60"
-            >{{ formatJSON(selected.data) }}</pre>
+            dir="ltr"
+            class="border-border-subtle bg-surface-0/80 text-secondary max-h-56 overflow-auto rounded-xl border p-3.5 text-start font-mono text-xs leading-relaxed"
+          >{{ formatJSON(selected.data) }}</pre>
         </div>
       </div>
 
       <template #footer>
-        <div class="flex justify-end gap-2">
+        <div class="border-border-subtle flex items-center justify-end gap-2.5 border-t pt-4" dir="rtl">
           <Button
-            label="Close"
-            text
-            class="text-slate-400! hover:text-white!"
+            label="بستن"
+            severity="secondary"
+            class="border-border-subtle! bg-surface-hover! text-secondary! hover:text-primary! min-h-11! rounded-xl! border! px-4!"
             @click="showDetail = false"
           />
           <Button
             v-if="selected?.status === 'approved' && !selected?.applied_at"
-            label="Apply Now"
+            label="اعمال فوری"
             icon="pi pi-check"
             :loading="applyingId === selected?.id"
-            class="rounded-xl! bg-blue-500/20! text-blue-400! ring-1! ring-blue-500/20! hover:bg-blue-500/30!"
-            @click="doApply(selected.id)"
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-5! font-semibold!"
+            @click="selected && doApply(selected.id)"
           />
         </div>
       </template>
@@ -432,98 +545,159 @@
 </template>
 
 <script setup lang="ts">
-import { Check, CheckCircle, Eye, Loader2, RefreshCw, Search, SquarePen } from 'lucide-vue-next'
+import { Check, CheckCircle, Eye, RefreshCw, Search, SquarePen } from 'lucide-vue-next'
+import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import InputText from 'primevue/inputtext'
 import { useToast } from 'primevue/usetoast'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 import type { Contribution } from '@/services/api/contribution'
 
-import { AdminEmptyState, AdminSectionHeader } from '@/components/admin'
+import { AdminEmptyState, AdminSectionHeader, AdminStatCard } from '@/components/admin'
 import { useContributionApi } from '@/services/api/contribution'
+import { dateUtil } from '@/utils/date'
+import { formatRelativeTimeAgo, toPersianDigits } from '@/utils/persian'
+
+const dialogPt = {
+  content: { class: 'bg-transparent! pt-0! px-5! pb-4!' },
+  footer: { class: 'bg-transparent! border-0! px-5! pb-5! pt-0!' },
+  header: { class: 'bg-transparent! border-0! px-5! pt-5! pb-3!' },
+  mask: { class: 'bg-bg-overlay/75! backdrop-blur-md!' },
+  root: {
+    class:
+      'glass-elevated! rounded-2xl! border! border-border-strong! bg-surface-dialog/95! shadow-2xl! backdrop-blur-2xl!',
+  },
+}
+
+const contributionTypeOptions = [
+  { label: 'متن آهنگ', value: 'lyrics' },
+  { label: 'ترجمه', value: 'translation' },
+  { label: 'عوامل اثر', value: 'credits' },
+  { label: 'متادیتا', value: 'metadata' },
+  { label: 'کاور آلبوم', value: 'album_art' },
+  { label: 'بیوگرافی', value: 'bio' },
+]
+
+const TYPE_LABELS: Record<string, string> = Object.fromEntries(
+  contributionTypeOptions.map((o) => [o.value, o.label]),
+)
+
+const TARGET_LABELS: Record<string, string> = {
+  album: 'آلبوم',
+  artist: 'هنرمند',
+  track: 'آهنگ',
+}
+
+const TARGET_ROUTE_NAMES: Record<string, string> = {
+  album: 'admin.album.detail',
+  artist: 'admin.artist.detail',
+  track: 'admin.track.detail',
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  approved: 'تأیید‌شده',
+  needs_review: 'نیازمند بازبینی',
+  pending: 'در انتظار بررسی',
+  rejected: 'رد‌شده',
+}
 
 const api = useContributionApi()
 const toast = useToast()
 
-const activeTab = ref('pending')
+const activeTab = ref<'approved' | 'pending' | 'rejected'>('pending')
 const loading = ref(true)
+const reviewBusy = ref(false)
 const reviewingId = ref<null | string>(null)
 const reviewNote = ref('')
 const applyingId = ref<null | string>(null)
 const selected = ref<Contribution | null>(null)
 const showDetail = ref(false)
 
-// Filters
 const searchQuery = ref('')
 const typeFilter = ref('')
 let searchTimer: null | ReturnType<typeof setTimeout> = null
 
-function onSearchInput() {
-  if (searchTimer) clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => fetchCurrentTab(), 300)
-}
-
-// Pending
 const pendingItems = ref<Contribution[]>([])
 const pendingPage = ref(1)
 const pendingTotal = ref(0)
 
-// Approved (fetched from API with status filter - using listMy as placeholder)
 const approvedItems = ref<Contribution[]>([])
+const approvedTotal = ref(0)
 
-// Rejected
 const rejectedItems = ref<Contribution[]>([])
+const rejectedTotal = ref(0)
 
 const tabs = computed(() => [
-  { badge: pendingCount.value || undefined, icon: 'pi pi-inbox', key: 'pending', label: 'Pending' },
-  { icon: 'pi pi-check', key: 'approved', label: 'Approved' },
-  { icon: 'pi pi-times', key: 'rejected', label: 'Rejected' },
+  { badge: pendingTotal.value, icon: 'pi pi-inbox', key: 'pending' as const, label: 'در انتظار' },
+  { badge: approvedTotal.value, icon: 'pi pi-check', key: 'approved' as const, label: 'تأیید‌شده' },
+  { badge: rejectedTotal.value, icon: 'pi pi-times', key: 'rejected' as const, label: 'رد‌شده' },
 ])
 
-const pendingCount = computed(() => pendingTotal.value)
-
 function aiVerdictClass(verdict: string): string {
-  const v = verdict?.toLowerCase()
-  if (v === 'approved' || v === 'approve') return 'text-green-400'
-  if (v === 'rejected' || v === 'reject') return 'text-red-400'
-  return 'text-yellow-400'
+  const v = verdict.toLowerCase()
+  if (v === 'approved' || v === 'approve' || v === 'pass') return 'text-success'
+  if (v === 'rejected' || v === 'reject' || v === 'fail') return 'text-danger'
+  return 'text-warning'
+}
+
+function aiVerdictLabel(verdict: string): string {
+  const v = verdict.toLowerCase()
+  if (v === 'approved' || v === 'approve' || v === 'pass') return 'قابل‌قبول'
+  if (v === 'rejected' || v === 'reject' || v === 'fail') return 'مردود'
+  return 'نیازمند بررسی'
 }
 
 function contributionTypeClass(type: string): string {
   const map: Record<string, string> = {
-    album_art: 'bg-orange-500/10 text-orange-400',
-    bio: 'bg-green-500/10 text-green-400',
-    credits: 'bg-amber-500/10 text-amber-400',
-    lyrics: 'bg-purple-500/10 text-purple-400',
-    metadata: 'bg-pink-500/10 text-pink-400',
-    translation: 'bg-cyan-500/10 text-cyan-400',
+    album_art: 'bg-warning-subtle text-warning',
+    bio: 'bg-success-subtle text-success',
+    credits: 'bg-info-subtle text-info',
+    lyrics: 'bg-purple-500/12 text-purple-300',
+    metadata: 'bg-accent-subtle text-accent',
+    translation: 'bg-info-subtle text-info',
   }
-  return map[type] || 'bg-white/10 text-white/50'
+  return map[type] || 'bg-surface-hover text-secondary'
+}
+
+function contributionTypeLabel(type: string): string {
+  return TYPE_LABELS[type] || type
 }
 
 async function doApply(id: string) {
   applyingId.value = id
   try {
     await api.apply(id)
-    toast.add({ life: 2000, severity: 'success', summary: 'Contribution applied to target' })
-    // RefreshCw both tabs
+    toast.add({ life: 3000, severity: 'success', summary: 'مشارکت با موفقیت روی هدف اعمال شد' })
     await Promise.all([fetchPending(), fetchApproved()])
+    if (selected.value?.id === id) {
+      showDetail.value = false
+      selected.value = null
+    }
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to apply contribution' })
+    toast.add({ life: 4000, severity: 'error', summary: 'اعمال مشارکت روی هدف ناموفق بود' })
   } finally {
     applyingId.value = null
   }
 }
 
 async function doReview(id: string, action: 'approve' | 'reject') {
+  reviewBusy.value = true
   try {
-    await api.review(id, { action, note: reviewNote.value || undefined })
-    pendingItems.value = pendingItems.value.filter((c) => c.id !== id)
-    pendingTotal.value--
+    await api.review(id, { action, note: reviewNote.value.trim() || undefined })
     reviewingId.value = null
     reviewNote.value = ''
-    toast.add({ life: 2000, severity: 'success', summary: `Contribution ${action}d` })
+    toast.add({
+      life: 3000,
+      severity: 'success',
+      summary: action === 'approve' ? 'مشارکت تأیید شد' : 'مشارکت رد شد',
+    })
+    pendingPage.value = 1
+    await Promise.all([fetchPending(), fetchApproved(), fetchRejected()])
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to review contribution' })
+    toast.add({ life: 4000, severity: 'error', summary: 'ثبت نتیجه بررسی ناموفق بود' })
+  } finally {
+    reviewBusy.value = false
   }
 }
 
@@ -535,36 +709,32 @@ async function fetchApproved() {
       status: 'approved',
     }
     if (typeFilter.value) params.type = typeFilter.value
-    if (searchQuery.value) params.q = searchQuery.value
+    if (searchQuery.value.trim()) params.q = searchQuery.value.trim()
     const res = await api.adminListContributions(params)
-    approvedItems.value = res?.data || []
+    approvedItems.value = res.data
+    approvedTotal.value = res.meta.total
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load approved contributions' })
-  }
-}
-
-async function fetchCurrentTab() {
-  if (activeTab.value === 'pending') {
-    pendingPage.value = 1
-    await fetchPending()
-  } else if (activeTab.value === 'approved') {
-    await fetchApproved()
-  } else {
-    await fetchRejected()
+    toast.add({ life: 4000, severity: 'error', summary: 'خطا در دریافت مشارکت‌های تأیید‌شده' })
   }
 }
 
 async function fetchPending() {
   try {
-    const res = await api.listPending({ page: pendingPage.value, page_size: 20 })
-    if (pendingPage.value === 1) {
-      pendingItems.value = res?.data || []
-    } else {
-      pendingItems.value = [...pendingItems.value, ...(res?.data || [])]
+    const params: { page: number; page_size: number; q?: string; type?: string } = {
+      page: pendingPage.value,
+      page_size: 20,
     }
-    pendingTotal.value = res?.meta.total || 0
+    if (typeFilter.value) params.type = typeFilter.value
+    if (searchQuery.value.trim()) params.q = searchQuery.value.trim()
+    const res = await api.listPending(params)
+    if (pendingPage.value === 1) {
+      pendingItems.value = res.data
+    } else {
+      pendingItems.value = [...pendingItems.value, ...res.data]
+    }
+    pendingTotal.value = res.meta.total
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load pending contributions' })
+    toast.add({ life: 4000, severity: 'error', summary: 'خطا در دریافت مشارکت‌های در انتظار' })
   }
 }
 
@@ -576,26 +746,17 @@ async function fetchRejected() {
       status: 'rejected',
     }
     if (typeFilter.value) params.type = typeFilter.value
-    if (searchQuery.value) params.q = searchQuery.value
+    if (searchQuery.value.trim()) params.q = searchQuery.value.trim()
     const res = await api.adminListContributions(params)
-    rejectedItems.value = res?.data || []
+    rejectedItems.value = res.data
+    rejectedTotal.value = res.meta.total
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load rejected contributions' })
+    toast.add({ life: 4000, severity: 'error', summary: 'خطا در دریافت مشارکت‌های رد‌شده' })
   }
 }
 
-function formatDate(dateStr: string): string {
-  try {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    })
-  } catch {
-    return dateStr
-  }
+function formatDateTime(dateStr: string): string {
+  return dateUtil.toPersianDateTime(dateStr)
 }
 
 function formatJSON(data: unknown): string {
@@ -607,6 +768,24 @@ function formatJSON(data: unknown): string {
   }
 }
 
+async function loadMorePending() {
+  pendingPage.value++
+  await fetchPending()
+}
+
+function onFilterChange() {
+  pendingPage.value = 1
+  refreshAll()
+}
+
+function onSearchInput() {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    pendingPage.value = 1
+    refreshAll()
+  }, 300)
+}
+
 async function refreshAll() {
   loading.value = true
   await Promise.all([fetchPending(), fetchApproved(), fetchRejected()])
@@ -614,7 +793,7 @@ async function refreshAll() {
 }
 
 function shortId(id: string): string {
-  return id.length > 8 ? id.slice(0, 8) + '\u2026' : id
+  return id.length > 8 ? `${id.slice(0, 8)}…` : id
 }
 
 function startReview(id: string) {
@@ -622,15 +801,29 @@ function startReview(id: string) {
   reviewNote.value = ''
 }
 
+function statusClass(status: string): string {
+  if (status === 'approved') return 'bg-success-subtle text-success'
+  if (status === 'rejected') return 'bg-danger-subtle text-danger'
+  return 'bg-warning-subtle text-warning'
+}
+
+function statusLabel(status: string): string {
+  return STATUS_LABELS[status] || status
+}
+
+function targetLabel(target: string): string {
+  return TARGET_LABELS[target] || target
+}
+
+function targetRoute(c: Contribution) {
+  return {
+    name: TARGET_ROUTE_NAMES[c.target_type] || 'admin.catalog',
+    params: { id: c.target_id },
+  }
+}
+
 function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
-  const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
-  const days = Math.floor(hours / 24)
-  return `${days}d ago`
+  return formatRelativeTimeAgo(dateStr)
 }
 
 function viewDetails(c: Contribution) {
@@ -638,12 +831,9 @@ function viewDetails(c: Contribution) {
   showDetail.value = true
 }
 
-watch(activeTab, () => fetchCurrentTab())
-watch(pendingPage, () => fetchPending())
+onMounted(refreshAll)
 
-onMounted(async () => {
-  loading.value = true
-  await Promise.all([fetchPending(), fetchApproved(), fetchRejected()])
-  loading.value = false
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer)
 })
 </script>

@@ -1,321 +1,498 @@
 <template>
-  <div class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
+  <div dir="rtl" class="mx-auto w-full max-w-7xl px-3 py-5 sm:px-4 md:px-6 lg:px-8 lg:py-6">
     <AdminSectionHeader
-      eyebrow="Performance"
-      title="Cache Management"
-      description="View and manage platform caches, Redis stats, and warm-up operations."
+      eyebrow="کارایی و زیرساخت"
+      title="مدیریت کش"
+      description="پایش وضعیت اتصال، تعداد کلیدها، حافظه مصرفی و زمان فعالیت سرور Redis و پاک‌سازی کش."
     >
       <template #actions>
         <Button
           type="button"
-          severity="warn"
-          size="small"
-          icon="pi pi-trash"
-          :loading="clearing"
-          @click="clearAll"
+          severity="secondary"
+          outlined
+          :loading="loading"
+          aria-label="بروزرسانی وضعیت کش"
+          class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! min-w-11! rounded-xl! px-3.5! motion-reduce:transition-none"
+          @click="fetchCacheStatus"
         >
-          Clear all caches
+          <RefreshCw
+            aria-hidden="true"
+            class="h-4 w-4 shrink-0"
+            :class="{ 'animate-spin motion-reduce:animate-none': loading }"
+          />
+          <span class="hidden sm:inline">بروزرسانی</span>
+        </Button>
+
+        <Button
+          type="button"
+          severity="danger"
+          :disabled="flushing || !cacheStatus.connected"
+          :loading="flushing"
+          class="bg-danger-subtle! text-danger! border-danger/25! hover:bg-danger/20! min-h-11! rounded-xl! border! px-4! motion-reduce:transition-none"
+          @click="flushDialogVisible = true"
+        >
+          <Trash2 aria-hidden="true" class="h-4 w-4 shrink-0" />
+          <span>پاک‌سازی کامل کش</span>
         </Button>
       </template>
     </AdminSectionHeader>
 
-    <!-- Cache Stats Cards -->
-    <section class="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div
+      v-if="loadError || (!loading && !cacheStatus.connected)"
+      role="alert"
+      class="border-warning/25 bg-warning-subtle text-warning mb-6 rounded-2xl border px-4 py-3.5 text-sm sm:px-5 sm:py-4"
+    >
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-start gap-3">
+          <AlertTriangle aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" />
+          <div class="min-w-0">
+            <p class="font-semibold">
+              {{ loadError ? 'خطا در دریافت وضعیت کش از سرور' : 'اتصال به سرور Redis برقرار نیست' }}
+            </p>
+            <p class="text-warning/85 mt-1 text-xs leading-relaxed">
+              {{
+                loadError
+                  ? 'درخواست وضعیت کش ناموفق بود. لطفاً اتصال سرور را بررسی کنید و دوباره تلاش نمایید.'
+                  : 'سرور پاسخ داد اما اتصال فعال به Redis گزارش نشد.'
+              }}
+            </p>
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          severity="warn"
+          text
+          :loading="loading"
+          class="text-warning! hover:bg-warning/15! min-h-11! shrink-0! self-start! rounded-xl! px-3.5! sm:self-center!"
+          @click="fetchCacheStatus"
+        >
+          تلاش مجدد
+        </Button>
+      </div>
+    </div>
+
+    <!-- Real Cache Stats (GET /admin/cache) -->
+    <section
+      aria-label="شاخص‌های سرور کش"
+      class="mb-6 grid gap-3.5 sm:mb-8 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
+    >
+      <!-- Connection Status Card (matches AdminStatCard visual rhythm) -->
+      <div
+        class="glass-panel border-border-subtle hover:border-border-hover group relative overflow-hidden rounded-2xl border p-5 transition-colors duration-300 motion-reduce:transition-none"
+      >
+        <div class="relative flex items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <p class="text-tertiary text-xs font-medium">
+              وضعیت اتصال <span dir="ltr">Redis</span>
+            </p>
+
+            <div class="mt-2 flex items-center gap-2">
+              <span
+                v-if="loading"
+                class="bg-surface-active inline-block h-8 w-20 animate-pulse rounded-lg motion-reduce:animate-none"
+              />
+              <template v-else>
+                <span
+                  aria-hidden="true"
+                  class="h-2.5 w-2.5 shrink-0 rounded-full"
+                  :class="cacheStatus.connected ? 'bg-success' : 'bg-danger'"
+                />
+                <p
+                  class="text-2xl font-bold sm:text-3xl"
+                  :class="cacheStatus.connected ? 'text-success' : 'text-danger'"
+                >
+                  {{ cacheStatus.connected ? 'متصل' : 'قطع' }}
+                </p>
+              </template>
+            </div>
+
+            <p class="text-tertiary mt-2 text-xs leading-relaxed">
+              {{ cacheStatus.connected ? 'پاسخ‌گویی سالم سرور کش' : 'در دسترس نیست' }}
+            </p>
+          </div>
+
+          <div
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors motion-reduce:transition-none"
+            :class="cacheStatus.connected ? 'bg-success-subtle' : 'bg-danger-subtle'"
+          >
+            <Server
+              aria-hidden="true"
+              class="h-4 w-4"
+              :class="cacheStatus.connected ? 'text-success' : 'text-danger'"
+            />
+          </div>
+        </div>
+      </div>
+
       <AdminStatCard
-        label="Redis Memory"
-        :value="cacheStats.redisMemoryMB"
-        :hint="`Used / ${cacheStats.redisMaxMemoryMB} MB`"
-        icon="pi pi-database"
-        color="blue"
-        :loading="loading"
-      />
-      <AdminStatCard
-        label="Cache Keys"
-        :value="cacheStats.totalKeys"
-        hint="Total keys in Redis"
+        label="کلیدهای ذخیره‌شده"
+        :value="cacheStatus.key_count"
+        hint="تعداد کل کلیدها در پایگاه داده فعال"
         icon="pi pi-key"
         color="purple"
         :loading="loading"
       />
+
       <AdminStatCard
-        label="Hit Rate"
-        :value="cacheStats.hitRatePercent"
-        hint="Cache hit rate (last 24h)"
-        icon="pi pi-check-circle"
+        label="حافظه مصرفی"
+        :value="memoryStat.value"
+        :hint="memoryStat.hint"
+        icon="pi pi-database"
+        color="blue"
+        :loading="loading"
+      />
+
+      <AdminStatCard
+        label="زمان فعالیت"
+        :value="uptimeStat.value"
+        :hint="uptimeStat.hint"
+        icon="pi pi-clock"
         color="emerald"
         :loading="loading"
       />
-      <AdminStatCard
-        label="Miss Rate"
-        :value="cacheStats.missRatePercent"
-        hint="Cache miss rate (last 24h)"
-        icon="pi pi-exclamation-circle"
-        color="amber"
-        :loading="loading"
-      />
     </section>
 
-    <!-- Cache Sections -->
-    <section class="mb-8 grid gap-6 xl:grid-cols-2">
-      <!-- Cache Groups -->
-      <div class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
-        <div class="border-b border-white/6 px-5 py-4">
+    <!-- Detail Panels -->
+    <section class="grid gap-5 sm:gap-6 xl:grid-cols-2">
+      <!-- Technical Details -->
+      <div class="glass-panel border-border-subtle overflow-hidden rounded-2xl border">
+        <div class="border-border-subtle border-b px-4 py-3.5 sm:px-5 sm:py-4">
           <div class="flex items-center gap-3">
-            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/10">
-              <Layers aria-hidden="true" class="text-xs text-purple-400" />
+            <div class="bg-info-subtle flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
+              <Database aria-hidden="true" class="text-info h-4 w-4" />
             </div>
-            <h2 class="text-base font-semibold text-white">Cache Groups</h2>
-          </div>
-        </div>
-
-        <div v-if="loading" class="divide-y divide-white/4">
-          <div v-for="i in 4" :key="i" class="flex items-center justify-between px-5 py-4">
-            <div class="space-y-1.5">
-              <div class="h-3.5 w-28 animate-pulse rounded bg-white/6" />
-              <div class="h-3 w-20 animate-pulse rounded bg-white/4" />
-            </div>
-            <div class="h-7 w-20 animate-pulse rounded-lg bg-white/6" />
-          </div>
-        </div>
-
-        <div v-else-if="cacheGroups.length === 0" class="py-12 text-center">
-          <Layers aria-hidden="true" class="text-2xl text-slate-700" />
-          <p class="mt-2 text-sm text-slate-500">No cache groups available</p>
-        </div>
-
-        <div v-else class="divide-y divide-white/4">
-          <div
-            v-for="group in cacheGroups"
-            :key="group.key"
-            class="flex items-center justify-between px-5 py-4 transition-colors hover:bg-white/2"
-          >
             <div>
-              <p class="text-sm font-medium text-white">{{ group.label }}</p>
-              <p class="mt-0.5 text-xs text-slate-500">{{ group.keys.toLocaleString() }} keys</p>
+              <h2 class="text-primary text-base font-semibold">جزئیات فنی سرور</h2>
+              <p class="text-tertiary text-xs">
+                اطلاعات زنده دریافت‌شده از <span dir="ltr">GET /admin/cache</span>
+              </p>
             </div>
-            <Button
-              type="button"
-              severity="secondary"
-              size="small"
-              icon="pi pi-refresh"
-              :loading="clearingKey === group.key"
-              @click="clearGroup(group.key)"
-            >
-              Clear
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Server Info -->
-      <div class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
-        <div class="border-b border-white/6 px-5 py-4">
-          <div class="flex items-center gap-3">
-            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10">
-              <Server aria-hidden="true" class="text-xs text-emerald-400" />
-            </div>
-            <h2 class="text-base font-semibold text-white">Server Status</h2>
           </div>
         </div>
 
-        <div v-if="loading" class="space-y-3 p-5">
-          <div v-for="i in 4" :key="i" class="h-4 w-full animate-pulse rounded bg-white/6" />
+        <div v-if="loading" class="space-y-3.5 p-4 sm:p-5">
+          <div
+            v-for="i in 5"
+            :key="i"
+            class="bg-surface-active h-5 w-full animate-pulse rounded-lg motion-reduce:animate-none"
+          />
         </div>
 
-        <div v-else class="divide-y divide-white/4">
-          <div class="flex items-center justify-between px-5 py-3">
-            <span class="text-sm text-slate-400">Redis Server</span>
+        <div v-else class="divide-border-subtle divide-y">
+          <div class="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+            <span class="text-secondary text-sm">وضعیت <span dir="ltr">Redis</span></span>
             <div class="flex items-center gap-1.5">
-              <div
+              <span
+                aria-hidden="true"
                 class="h-2 w-2 rounded-full"
-                :class="serverOnline ? 'bg-emerald-400' : 'bg-red-400'"
+                :class="cacheStatus.connected ? 'bg-success' : 'bg-danger'"
               />
-              <span class="text-xs" :class="serverOnline ? 'text-emerald-400' : 'text-red-400'">
-                {{ serverOnline ? 'Online' : 'Offline' }}
+              <span
+                class="text-xs font-semibold"
+                :class="cacheStatus.connected ? 'text-success' : 'text-danger'"
+              >
+                {{ cacheStatus.connected ? 'متصل و آماده' : 'قطع' }}
               </span>
             </div>
           </div>
-          <div class="flex items-center justify-between px-5 py-3">
-            <span class="text-sm text-slate-400">Uptime</span>
-            <span class="text-xs text-slate-500 tabular-nums">{{ serverUptime }}</span>
+
+          <div class="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+            <span class="text-secondary text-sm">تعداد کلیدها</span>
+            <span class="text-primary text-xs font-medium tabular-nums">
+              {{ formatNumberFa(cacheStatus.key_count) }} کلید
+            </span>
           </div>
-          <div class="flex items-center justify-between px-5 py-3">
-            <span class="text-sm text-slate-400">Connected Clients</span>
-            <span class="text-xs text-slate-500 tabular-nums">{{
-              cacheStats.connectedClients
-            }}</span>
+
+          <div class="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+            <span class="text-secondary text-sm">حافظه مصرفی دقیق</span>
+            <span class="text-primary text-xs font-medium tabular-nums">
+              {{ exactMemoryLabel }}
+            </span>
           </div>
-          <div class="flex items-center justify-between px-5 py-3">
-            <span class="text-sm text-slate-400">Cache Version</span>
-            <span class="text-xs text-slate-500">{{ cacheVersion }}</span>
+
+          <div class="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+            <span class="text-secondary text-sm">مدت زمان فعالیت</span>
+            <span class="text-primary text-xs font-medium tabular-nums">
+              {{ exactUptimeLabel }}
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+            <span class="text-secondary text-sm">آخرین بروزرسانی</span>
+            <span class="text-tertiary text-xs tabular-nums">
+              {{ lastUpdatedLabel }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cache Actions -->
+      <div class="glass-panel border-border-subtle flex flex-col overflow-hidden rounded-2xl border">
+        <div class="border-border-subtle border-b px-4 py-3.5 sm:px-5 sm:py-4">
+          <div class="flex items-center gap-3">
+            <div class="bg-warning-subtle flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
+              <Zap aria-hidden="true" class="text-warning h-4 w-4" />
+            </div>
+            <div>
+              <h2 class="text-primary text-base font-semibold">عملیات مدیریت کش</h2>
+              <p class="text-tertiary text-xs">اجرای دستورات پشتیبانی‌شده توسط سرویس کش سرور</p>
+            </div>
           </div>
         </div>
 
-        <div class="border-t border-white/6 px-5 py-4">
-          <p class="mb-3 text-xs font-medium tracking-wider text-slate-500 uppercase">Actions</p>
-          <div class="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              severity="secondary"
-              size="small"
-              icon="pi pi-refresh"
-              :loading="warming"
-              @click="warmCache"
-            >
-              Warm cache
-            </Button>
-            <Button
-              type="button"
-              severity="danger"
-              size="small"
-              icon="pi pi-trash"
-              :loading="flushing"
-              @click="flushRedis"
-            >
-              Flush Redis
-            </Button>
+        <div class="flex flex-1 flex-col justify-between gap-5 p-4 sm:p-5">
+          <div class="border-border-subtle bg-surface-1/50 rounded-xl border p-4">
+            <h3 class="text-primary text-sm font-semibold">پاک‌سازی کامل پایگاه داده Redis</h3>
+            <p class="text-secondary mt-1.5 text-xs leading-relaxed">
+              با اجرای این عملیات (<span dir="ltr">FLUSHDB</span>)، تمام کلیدهای ذخیره‌شده در پایگاه داده فعلی کش حذف می‌شوند. این کار ممکن است باعث افزایش موقت بار روی پایگاه داده یا خروج نشست‌های وابسته به کش شود.
+            </p>
+
+            <div class="mt-4 flex flex-wrap gap-2.5">
+              <Button
+                type="button"
+                severity="secondary"
+                outlined
+                :loading="loading"
+                class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
+                @click="fetchCacheStatus"
+              >
+                <RefreshCw
+                  aria-hidden="true"
+                  class="h-4 w-4 shrink-0"
+                  :class="{ 'animate-spin motion-reduce:animate-none': loading }"
+                />
+                <span>بروزرسانی وضعیت</span>
+              </Button>
+
+              <Button
+                type="button"
+                severity="danger"
+                :disabled="flushing || !cacheStatus.connected"
+                :loading="flushing"
+                class="bg-danger-subtle! text-danger! border-danger/25! hover:bg-danger/20! min-h-11! rounded-xl! border! px-4! motion-reduce:transition-none"
+                @click="flushDialogVisible = true"
+              >
+                <Trash2 aria-hidden="true" class="h-4 w-4 shrink-0" />
+                <span>پاک‌سازی کامل کش</span>
+              </Button>
+            </div>
+          </div>
+
+          <div class="border-border-subtle bg-surface-hover/50 flex items-start gap-2.5 rounded-xl border p-3.5">
+            <Info aria-hidden="true" class="text-info mt-0.5 h-4 w-4 shrink-0" />
+            <p class="text-secondary text-xs leading-relaxed">
+              امکانات تفکیک گروه‌های کش، نرخ موفقیت (<span dir="ltr">Hit/Miss</span>) و پیش‌گرمایش خودکار کش هنوز توسط سرویس بک‌اند ارائه نشده‌اند.
+            </p>
           </div>
         </div>
       </div>
     </section>
+
+    <AdminDeleteConfirm
+      v-model:visible="flushDialogVisible"
+      cancel-label="انصراف"
+      confirm-label="تأیید و پاک‌سازی"
+      :deleting="flushing"
+      title="تأیید پاک‌سازی کامل کش"
+      description="آیا از حذف تمام کلیدهای کش Redis اطمینان دارید؟ این عملیات قابل بازگشت نیست و ممکن است موقتاً باعث کاهش سرعت پاسخ‌گویی یا بازنشانی برخی داده‌های موقت شود."
+      @confirm="confirmFlushRedis"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { Layers, Server } from 'lucide-vue-next'
+import { AlertTriangle, Database, Info, RefreshCw, Server, Trash2, Zap } from 'lucide-vue-next'
 import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
+import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
 import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
 import AdminStatCard from '@/components/admin/AdminStatCard.vue'
 import { client } from '@/composables/useRequest'
+import { toPersianDigits } from '@/utils/persian'
 
-interface CacheGroup {
-  key: string
-  keys: number
-  label: string
-}
-
-interface CacheStats {
-  connectedClients: number
-  hitRatePercent: number
-  missRatePercent: number
-  redisMaxMemoryMB: number
-  redisMemoryMB: number
-  totalKeys: number
+interface CacheStatusResponse {
+  connected: boolean
+  key_count: number
+  memory_bytes: number
+  uptime_seconds: number
 }
 
 const loading = ref(false)
-const clearing = ref(false)
-const clearingKey = ref<null | string>(null)
-const warming = ref(false)
 const flushing = ref(false)
-const serverOnline = ref(true)
-const serverUptime = ref('--')
-const cacheVersion = ref('1.0')
+const loadError = ref(false)
+const flushDialogVisible = ref(false)
+const lastUpdatedAt = ref<Date | null>(null)
 
 const toast = useToast()
 
-const cacheStats = ref<CacheStats>({
-  connectedClients: 0,
-  hitRatePercent: 0,
-  missRatePercent: 0,
-  redisMaxMemoryMB: 0,
-  redisMemoryMB: 0,
-  totalKeys: 0,
+const cacheStatus = ref<CacheStatusResponse>({
+  connected: false,
+  key_count: 0,
+  memory_bytes: 0,
+  uptime_seconds: 0,
 })
 
-const cacheGroups = ref<CacheGroup[]>([
-  { key: 'catalog', keys: 0, label: 'Catalog (tracks, albums, artists)' },
-  { key: 'session', keys: 0, label: 'User sessions' },
-  { key: 'search', keys: 0, label: 'Search results' },
-  { key: 'media', keys: 0, label: 'Media metadata' },
-  { key: 'player', keys: 0, label: 'Player queue & state' },
-])
-
-async function clearAll() {
-  clearing.value = true
-  try {
-    await client.post('/admin/cache/clear-all')
-    toast.add({ life: 3000, severity: 'success', summary: 'All caches cleared' })
-    await fetchCacheStats()
-  } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to clear all caches' })
-  } finally {
-    clearing.value = false
+const memoryStat = computed(() => {
+  const bytes = Math.max(0, cacheStatus.value.memory_bytes)
+  if (bytes >= 1073741824) {
+    return {
+      hint: 'گیگابایت حافظه مصرفی',
+      value: Number((bytes / 1073741824).toFixed(1)),
+    }
   }
-}
-
-async function clearGroup(key: string) {
-  clearingKey.value = key
-  try {
-    await client.post(`/admin/cache/clear/${key}`)
-    toast.add({ life: 3000, severity: 'success', summary: `Cleared "${key}" cache` })
-    await fetchCacheStats()
-  } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to clear cache group' })
-  } finally {
-    clearingKey.value = null
+  if (bytes >= 1048576) {
+    return {
+      hint: 'مگابایت حافظه مصرفی',
+      value: Number((bytes / 1048576).toFixed(1)),
+    }
   }
-}
+  if (bytes >= 1024) {
+    return {
+      hint: 'کیلوبایت حافظه مصرفی',
+      value: Math.round(bytes / 1024),
+    }
+  }
+  return {
+    hint: 'بایت حافظه مصرفی',
+    value: bytes,
+  }
+})
 
-async function fetchCacheStats() {
-  loading.value = true
+const exactMemoryLabel = computed(() => {
+  const bytes = Math.max(0, cacheStatus.value.memory_bytes)
+  if (bytes >= 1048576) {
+    return `${toPersianDigits((bytes / 1048576).toFixed(2))} مگابایت (${formatNumberFa(bytes)} بایت)`
+  }
+  if (bytes >= 1024) {
+    return `${toPersianDigits((bytes / 1024).toFixed(1))} کیلوبایت (${formatNumberFa(bytes)} بایت)`
+  }
+  return `${formatNumberFa(bytes)} بایت`
+})
+
+const exactUptimeLabel = computed(() => {
+  const totalSeconds = Math.max(0, Math.floor(cacheStatus.value.uptime_seconds))
+  if (totalSeconds === 0) return cacheStatus.value.connected ? 'کمتر از ۱ ثانیه' : '—'
+
+  const days = Math.floor(totalSeconds / 86400)
+  const hours = Math.floor((totalSeconds % 86400) / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+
+  const parts: string[] = []
+  if (days > 0) parts.push(`${formatNumberFa(days)} روز`)
+  if (hours > 0) parts.push(`${toPersianDigits(hours)} ساعت`)
+  if (minutes > 0) parts.push(`${toPersianDigits(minutes)} دقیقه`)
+  if (parts.length === 0 && seconds > 0) parts.push(`${toPersianDigits(seconds)} ثانیه`)
+
+  return parts.join(' و ')
+})
+
+const uptimeStat = computed(() => {
+  const totalSeconds = Math.max(0, Math.floor(cacheStatus.value.uptime_seconds))
+  if (totalSeconds >= 86400) {
+    return {
+      hint: `روز (${exactUptimeLabel.value})`,
+      value: Math.floor(totalSeconds / 86400),
+    }
+  }
+  if (totalSeconds >= 3600) {
+    return {
+      hint: `ساعت (${exactUptimeLabel.value})`,
+      value: Math.floor(totalSeconds / 3600),
+    }
+  }
+  if (totalSeconds >= 60) {
+    return {
+      hint: `دقیقه (${exactUptimeLabel.value})`,
+      value: Math.floor(totalSeconds / 60),
+    }
+  }
+  return {
+    hint: totalSeconds > 0 ? 'ثانیه از آخرین راه‌اندازی' : 'بدون داده فعالیت',
+    value: totalSeconds,
+  }
+})
+
+const lastUpdatedLabel = computed(() => {
+  if (!lastUpdatedAt.value) return '—'
+  return lastUpdatedAt.value.toLocaleTimeString('fa-IR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
+})
+
+async function confirmFlushRedis(): Promise<void> {
+  flushing.value = true
   try {
-    const res = await client.get('/admin/cache/stats').then((r) => r.data)
-    if (res.data) {
-      cacheStats.value = { ...cacheStats.value, ...res.data }
-    }
-    const groupsRes = await client.get('/admin/cache/groups').then((r) => r.data)
-    if (groupsRes.data && Array.isArray(groupsRes.data)) {
-      cacheGroups.value = groupsRes.data
-    }
-    const infoRes = await client.get('/admin/cache/info').then((r) => r.data)
-    if (infoRes.data) {
-      serverOnline.value = infoRes.data.online ?? true
-      serverUptime.value = infoRes.data.uptime ?? '--'
-      cacheVersion.value = infoRes.data.version ?? '1.0'
-    }
-  } catch {
-    serverOnline.value = false
+    await client.post('/admin/cache/flush')
+    flushDialogVisible.value = false
     toast.add({
-      detail: 'Could not reach Redis. Showing placeholder data.',
-      life: 5000,
+      detail: 'تمام کلیدهای پایگاه داده فعلی Redis پاک‌سازی شدند.',
+      life: 3500,
+      severity: 'success',
+      summary: 'کش با موفقیت پاک‌سازی شد',
+    })
+    await fetchCacheStatus()
+  } catch {
+    toast.add({
+      detail: 'اجرای عملیات پاک‌سازی کش با خطا مواجه شد.',
+      life: 4000,
+      severity: 'error',
+      summary: 'خطا در پاک‌سازی کش',
+    })
+  } finally {
+    flushing.value = false
+  }
+}
+
+async function fetchCacheStatus(): Promise<void> {
+  loading.value = true
+  loadError.value = false
+  try {
+    const res = await client.get<CacheStatusResponse | { data?: CacheStatusResponse }>(
+      '/admin/cache',
+    )
+    const body = res.data
+    const payload =
+      body && typeof body === 'object' && 'data' in body && body.data
+        ? body.data
+        : (body as CacheStatusResponse)
+
+    cacheStatus.value = {
+      connected: Boolean(payload?.connected),
+      key_count: Number(payload?.key_count ?? 0),
+      memory_bytes: Number(payload?.memory_bytes ?? 0),
+      uptime_seconds: Number(payload?.uptime_seconds ?? 0),
+    }
+    lastUpdatedAt.value = new Date()
+  } catch {
+    loadError.value = true
+    cacheStatus.value = {
+      connected: false,
+      key_count: 0,
+      memory_bytes: 0,
+      uptime_seconds: 0,
+    }
+    toast.add({
+      detail: 'دریافت وضعیت کش از سرور انجام نشد.',
+      life: 4500,
       severity: 'warn',
-      summary: 'Cache server unavailable',
+      summary: 'سرور کش در دسترس نیست',
     })
   } finally {
     loading.value = false
   }
 }
 
-async function flushRedis() {
-  flushing.value = true
-  try {
-    await client.post('/admin/cache/flush')
-    toast.add({ life: 3000, severity: 'success', summary: 'Redis flushed successfully' })
-    await fetchCacheStats()
-  } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to flush Redis' })
-  } finally {
-    flushing.value = false
-  }
-}
-
-async function warmCache() {
-  warming.value = true
-  try {
-    await client.post('/admin/cache/warm')
-    toast.add({ life: 3000, severity: 'success', summary: 'Cache warm initiated' })
-  } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to warm cache' })
-  } finally {
-    warming.value = false
-  }
+function formatNumberFa(value: number): string {
+  return toPersianDigits(value.toLocaleString('en-US').replace(/,/g, '٬'))
 }
 
 onMounted(() => {
-  void fetchCacheStats()
+  void fetchCacheStatus()
 })
 </script>

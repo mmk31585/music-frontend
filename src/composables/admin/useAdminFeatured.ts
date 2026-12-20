@@ -11,6 +11,8 @@ import type {
 import { useFeaturedApi } from '@/services/api/featured'
 import { translateMessage } from '@/utils/message-translations'
 
+export type DerivedFeaturedStatus = 'expired' | 'scheduled' | FeaturedStatus
+
 export const FEATURED_TITLE_MAX = 120
 export const FEATURED_DESC_MAX = 400
 export const FEATURED_PRIORITY_MIN = 0
@@ -22,7 +24,7 @@ const TEHRAN_OFFSET_MINUTES = 3 * 60 + 30 // Asia/Tehran = UTC+3:30
  * Compute the derived status chip for a featured item.
  * Status is computed relative to server time (approximated via client time offset).
  */
-export function computeFeaturedStatus(item: FeaturedListItem): FeaturedStatus {
+export function computeFeaturedStatus(item: FeaturedListItem): DerivedFeaturedStatus {
   if (item.status === 'disabled') return 'disabled'
   if (item.status === 'draft') return 'draft'
 
@@ -40,8 +42,8 @@ export function computeFeaturedStatus(item: FeaturedListItem): FeaturedStatus {
 }
 
 /** Display label for a featured status in Persian. */
-export function featuredStatusLabel(status: FeaturedStatus): string {
-  const labels: Record<FeaturedStatus, string> = {
+export function featuredStatusLabel(status: DerivedFeaturedStatus): string {
+  const labels: Record<DerivedFeaturedStatus, string> = {
     disabled: 'غیرفعال',
     draft: 'پیش‌نویس',
     expired: 'منقضی شده',
@@ -52,8 +54,8 @@ export function featuredStatusLabel(status: FeaturedStatus): string {
 }
 
 /** Status color variant for chips. */
-export function featuredStatusVariant(status: FeaturedStatus): string {
-  const variants: Record<FeaturedStatus, string> = {
+export function featuredStatusVariant(status: DerivedFeaturedStatus): string {
+  const variants: Record<DerivedFeaturedStatus, string> = {
     disabled: 'danger',
     draft: 'info',
     expired: 'secondary',
@@ -72,8 +74,10 @@ export function formatTehranDate(utcIso: null | string | undefined): null | stri
   if (!local) return null
   // Display as YYYY/MM/DD HH:mm in Persian digits
   const [datePart, timePart] = local.split('T')
+  if (!datePart || !timePart) return null
   const [year, month, day] = datePart.split('-')
   const [hour, minute] = timePart.split(':')
+  if (!year || !month || !day || !hour || !minute) return null
   const toPersian = (n: string) =>
     [...n].map((c) => (c >= '0' && c <= '9' ? String.fromCharCode(c.charCodeAt(0) + 1728) : c)).join('')
   return `${toPersian(year)}/${toPersian(month)}/${toPersian(day)} ${toPersian(hour)}:${toPersian(minute)}`
@@ -105,10 +109,11 @@ export function toUtcIso(tehranLocal: null | string | undefined): null | string 
   if (!tehranLocal) return null
   // Validate ISO datetime-local format: YYYY-MM-DDTHH:mm
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(tehranLocal)) return null
-  const d = new Date(tehranLocal + ':00') // assume seconds = 00
+  // Parse explicitly as UTC so result is independent of browser local timezone.
+  const d = new Date(`${tehranLocal}:00Z`)
   const time = d.getTime()
   if (Number.isNaN(time)) return null
-  // Subtract +3:30 offset
+  // Subtract Asia/Tehran +3:30 offset to get UTC timestamp.
   const utcMs = time - TEHRAN_OFFSET_MINUTES * 60 * 1000
   const utc = new Date(utcMs)
   if (Number.isNaN(utc.getTime())) return null
@@ -151,8 +156,8 @@ export function useAdminFeatured() {
       limit.value = response.limit
       offset.value = response.offset
       return response
-    } catch (err: any) {
-      error.value = translateMessage(err?.message ?? 'خطا در بارگذاری لیست')
+    } catch (err: unknown) {
+      error.value = getErrorMessage(err, 'خطا در بارگذاری لیست')
       throw err
     } finally {
       loading.value = false
@@ -164,11 +169,19 @@ export function useAdminFeatured() {
     error.value = null
     try {
       const created = await api.createFeatured(payload)
-      items.value.unshift(created as FeaturedListItem)
+      const normalized: FeaturedListItem = {
+        ...created,
+        description: created.description ?? payload.description ?? null,
+        is_expired: false,
+        is_live: false,
+        status: created.status ?? payload.status ?? 'draft',
+        track_id: created.track_id ?? payload.track_id,
+      }
+      items.value.unshift(normalized)
       total.value += 1
-      return created
-    } catch (err: any) {
-      error.value = translateMessage(err?.message ?? 'خطا در ساخت مورد ویژه')
+      return normalized
+    } catch (err: unknown) {
+      error.value = getErrorMessage(err, 'خطا در ساخت مورد ویژه')
       throw err
     } finally {
       saving.value = false
@@ -181,11 +194,18 @@ export function useAdminFeatured() {
     try {
       const updated = await api.updateFeatured(id, payload)
       items.value = items.value.map((item) =>
-        item.featured_id === id ? (updated as FeaturedListItem) : item,
+        item.featured_id === id
+          ? {
+              ...item,
+              ...updated,
+              description: updated.description ?? payload.description ?? item.description ?? null,
+              status: updated.status ?? payload.status ?? item.status,
+            }
+          : item,
       )
       return updated
-    } catch (err: any) {
-      error.value = translateMessage(err?.message ?? 'خطا در به‌روزرسانی مورد ویژه')
+    } catch (err: unknown) {
+      error.value = getErrorMessage(err, 'خطا در به‌روزرسانی مورد ویژه')
       throw err
     } finally {
       saving.value = false
@@ -199,8 +219,8 @@ export function useAdminFeatured() {
       await api.deleteFeatured(id)
       items.value = items.value.filter((item) => item.featured_id !== id)
       total.value = Math.max(0, total.value - 1)
-    } catch (err: any) {
-      error.value = translateMessage(err?.message ?? 'خطا در حذف مورد ویژه')
+    } catch (err: unknown) {
+      error.value = getErrorMessage(err, 'خطا در حذف مورد ویژه')
       throw err
     } finally {
       deleting.value = false
@@ -268,4 +288,14 @@ export function useAdminFeatured() {
     toUtcIso,
     updateFeatured,
   }
+}
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  const message =
+    err instanceof Error
+      ? err.message
+      : err && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
+        ? err.message
+        : null
+  return translateMessage(message ?? fallback) ?? fallback
 }

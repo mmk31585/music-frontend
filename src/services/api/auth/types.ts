@@ -123,16 +123,18 @@ export const CurrentUserResponseSchema = z
   })
 
 export const AdminUserSchema = z.object({
-  avatar_url: z.string().optional(),
+  avatar_url: z.string().nullable().optional(),
   created_at: z.string(),
-  display_name: z.string().optional(),
-  email: z.string().email(),
-  email_verified: z.boolean(),
+  display_name: z.string().nullable().optional(),
+  email: z.string().nullable().optional().default(''),
+  email_verified: z.boolean().optional().default(false),
   id: z.string(),
   is_active: z.boolean(),
+  phone: z.string().nullable().optional(),
   role: z.string(),
-  updated_at: z.string().optional(),
-  username: z.string().optional(),
+  status: z.string().optional(),
+  updated_at: z.string().nullable().optional(),
+  username: z.string().nullable().optional(),
 })
 
 export const AdminUserListResponseSchema = z.object({

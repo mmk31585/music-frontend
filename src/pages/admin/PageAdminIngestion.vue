@@ -1,312 +1,332 @@
-<!-- TODO LOW: Contains enrichment detail panel with heavy logic. Consider extracting to a DraftEnrichmentPanel.vue component. -->
+<!-- TODO LOW: Contains enrichment detail panel with heavy logic. Consider extracting to DraftEnrichmentPanel.vue component. -->
 <template>
-  <div class="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 lg:px-8">
+  <div class="mx-auto w-full max-w-6xl px-3 py-5 sm:px-4 md:px-6 lg:px-8 lg:py-6" dir="rtl">
     <AdminSectionHeader
-      eyebrow="Content"
-      title="Music Ingestion"
-      description="Upload audio files to extract metadata and create ingestion drafts."
+      description="فایل‌های صوتی را بارگذاری کنید تا متادیتا استخراج و پیش‌نویس ورود به کاتالوگ ساخته شود."
+      eyebrow="مدیریت محتوا"
+      title="ورود و بارگذاری موسیقی"
     />
 
     <!-- Upload Zone -->
-    <Card class="mb-8 overflow-hidden">
-      <template #content>
-        <div
-          class="relative flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-10 transition-transform"
-          :class="
-            isDragOver
-              ? 'scale-[1.02] border-emerald-500/50 bg-emerald-500/10'
-              : 'border-white/10 hover:border-emerald-500/30 hover:bg-white/3'
-          "
-          @dragover.prevent="isDragOver = true"
-          @dragleave.prevent="isDragOver = false"
-          @drop.prevent="handleDrop"
-          @click="triggerFileInput"
-          @keydown.enter="triggerFileInput"
-          @keydown.space.prevent="triggerFileInput"
-          tabindex="0"
-          role="button"
-          aria-label="Drag and drop an audio file or click to browse"
-        >
-          <div v-if="!uploading" class="flex flex-col items-center gap-3">
-            <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/6">
-              <CloudUpload aria-hidden="true" class="text-3xl text-slate-400"></CloudUpload>
-            </div>
-            <div class="text-center">
-              <p class="text-sm font-medium text-white/60">Drag and drop an audio file here</p>
-              <p class="mt-1 text-xs text-slate-500">
-                or click to browse &mdash; MP3, FLAC, OGG, M4A, AAC (max 200MB)
-              </p>
-            </div>
-            <Button
-              label="Select File"
-              icon="pi pi-folder-open"
-              severity="secondary"
-              outlined
-              size="small"
-            />
+    <section class="glass-panel border-border-subtle mb-6 overflow-hidden rounded-2xl border p-4 sm:mb-8 sm:p-5">
+      <div
+        :aria-label="uploading ? 'در حال بارگذاری و استخراج متادیتا' : 'فایل صوتی را بکشید و رها کنید یا برای انتخاب کلیک کنید'"
+        class="relative flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 transition-colors sm:p-10 motion-reduce:transition-none"
+        :class="
+          isDragOver
+            ? 'border-accent/60 bg-accent-subtle'
+            : 'border-border-default hover:border-accent/40 hover:bg-surface-hover/50'
+        "
+        role="button"
+        tabindex="0"
+        @click="triggerFileInput"
+        @dragleave.prevent="isDragOver = false"
+        @dragover.prevent="isDragOver = true"
+        @drop.prevent="handleDrop"
+        @keydown.enter="triggerFileInput"
+        @keydown.space.prevent="triggerFileInput"
+      >
+        <div v-if="!uploading" class="flex flex-col items-center gap-3 text-center">
+          <div class="bg-surface-2 flex h-16 w-16 items-center justify-center rounded-2xl">
+            <CloudUpload aria-hidden="true" class="text-tertiary h-8 w-8" />
           </div>
-
-          <div v-else class="flex flex-col items-center gap-3">
-            <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/10">
-              <Loader2 aria-hidden="true" class="animate-spin text-3xl text-emerald-400"></Loader2>
-            </div>
-            <div class="text-center">
-              <p class="text-sm font-medium text-white/60">
-                Uploading &amp; extracting metadata&hellip;
-              </p>
-              <p class="mt-1 text-xs text-slate-500">{{ uploadProgress }}</p>
-            </div>
-            <Button
-              label="Cancel"
-              icon="pi pi-times"
-              severity="danger"
-              size="small"
-              text
-              @click="cancelUpload"
-            />
+          <div>
+            <p class="text-primary text-sm font-semibold">فایل صوتی را اینجا بکشید و رها کنید</p>
+            <p class="text-tertiary mt-1.5 text-xs leading-relaxed">
+              یا برای انتخاب فایل کلیک کنید —
+              <span dir="ltr">MP3, FLAC, OGG, M4A, AAC</span>
+              (حداکثر {{ toPersianDigits(200) }} مگابایت)
+            </p>
           </div>
-
-          <input
-            ref="fileInputRef"
-            type="file"
-            accept=".mp3,.flac,.ogg,.m4a,.aac,audio/mpeg,audio/flac,audio/ogg,audio/mp4,audio/aac"
-            class="hidden"
-            @change="handleFileSelect"
-            aria-label="Select audio file"
+          <Button
+            class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
+            icon="pi pi-folder-open"
+            label="انتخاب فایل"
+            outlined
+            severity="secondary"
+            size="small"
+            type="button"
           />
         </div>
 
-        <Transition name="fade">
-          <div v-if="uploadError" class="mt-4">
-            <Message severity="error" :closable="true" @close="uploadError = null">
-              {{ uploadError }}
-            </Message>
+        <div v-else class="flex flex-col items-center gap-3 text-center">
+          <div class="bg-accent-subtle flex h-16 w-16 items-center justify-center rounded-2xl">
+            <Loader2
+              aria-hidden="true"
+              class="text-accent h-8 w-8 animate-spin motion-reduce:animate-none"
+            />
           </div>
-        </Transition>
-      </template>
-    </Card>
+          <div>
+            <p class="text-primary text-sm font-semibold">در حال بارگذاری و استخراج متادیتا…</p>
+            <p v-if="uploadProgress" class="text-tertiary mt-1 text-xs tabular-nums">
+              {{ uploadProgress }}
+            </p>
+          </div>
+          <Button
+            class="text-danger! hover:bg-danger-subtle! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
+            icon="pi pi-times"
+            label="لغو بارگذاری"
+            severity="danger"
+            size="small"
+            text
+            type="button"
+            @click.stop="cancelUpload"
+          />
+        </div>
+
+        <input
+          ref="fileInputRef"
+          accept=".mp3,.flac,.ogg,.m4a,.aac,audio/mpeg,audio/flac,audio/ogg,audio/mp4,audio/aac"
+          aria-label="انتخاب فایل صوتی"
+          class="hidden"
+          type="file"
+          @change="handleFileSelect"
+        />
+      </div>
+
+      <Transition name="fade">
+        <div v-if="uploadError" class="mt-4">
+          <Message :closable="true" severity="error" @close="uploadError = null">
+            {{ uploadError }}
+          </Message>
+        </div>
+      </Transition>
+    </section>
 
     <!-- Enrichment Progress -->
     <Transition name="fade">
-      <Card v-if="enrichPollActive" class="mb-8">
-        <template #content>
-          <div class="flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-              <Loader2 aria-hidden="true" class="text-info animate-spin"></Loader2>
-              <div>
-                <p class="text-sm font-medium text-white/60">Enriching metadata</p>
-                <p class="mt-0.5 text-xs text-slate-400">
-                  Querying MusicBrainz, Last.fm, and Spotify&hellip;
-                </p>
-              </div>
-            </div>
-            <div class="flex shrink-0 items-center gap-3">
-              <ProgressBar :value="enrichPercent" class="h-1.5 w-32 sm:w-48" :show-value="false" />
-              <span class="w-14 text-right text-xs text-slate-400 tabular-nums">
-                {{ enrichAttempt }}/{{ enrichMaxAttempts }}
-              </span>
+      <section
+        v-if="enrichPollActive"
+        class="glass-panel border-border-subtle mb-6 rounded-2xl border p-4 sm:mb-8 sm:p-5"
+      >
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex items-center gap-3">
+            <Loader2
+              aria-hidden="true"
+              class="text-info h-5 w-5 shrink-0 animate-spin motion-reduce:animate-none"
+            />
+            <div>
+              <p class="text-primary text-sm font-semibold">در حال غنی‌سازی متادیتا</p>
+              <p class="text-tertiary mt-0.5 text-xs">
+                در حال جستجو در <span dir="ltr">MusicBrainz</span>، <span dir="ltr">Last.fm</span> و
+                <span dir="ltr">Spotify</span>…
+              </p>
             </div>
           </div>
-        </template>
-      </Card>
+          <div class="flex shrink-0 items-center gap-3">
+            <ProgressBar :show-value="false" :value="enrichPercent" class="h-1.5 w-32 sm:w-48" />
+            <span class="text-tertiary w-14 text-end text-xs tabular-nums">
+              {{ toPersianDigits(enrichAttempt) }}/{{ toPersianDigits(enrichMaxAttempts) }}
+            </span>
+          </div>
+        </div>
+      </section>
     </Transition>
 
     <!-- Extraction Results -->
     <Transition name="fade">
-      <div v-if="uploadResult" class="mb-8 space-y-4">
-        <Card>
-          <template #title>
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-3">
-                <h3 class="text-lg font-semibold text-white">Extraction Results</h3>
-                <Badge
-                  :value="uploadResult.status"
-                  :severity="statusSeverity(uploadResult.status)"
-                />
-              </div>
-              <Button
-                v-if="uploadResult.status === 'pending'"
-                label="Enrich Now"
-                icon="pi pi-magic"
-                size="small"
-                severity="info"
-                @click="triggerEnrich(uploadResult.draftId)"
+      <section
+        v-if="uploadResult"
+        class="glass-panel border-border-subtle mb-6 rounded-2xl border p-4 sm:mb-8 sm:p-6"
+      >
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 class="text-primary text-lg font-semibold">نتایج استخراج متادیتا</h2>
+            <Badge
+              :severity="statusSeverity(uploadResult.status)"
+              :value="statusLabel(uploadResult.status)"
+            />
+          </div>
+          <Button
+            v-if="uploadResult.status === 'pending' || uploadResult.status === 'enrichment_failed'"
+            class="bg-info-subtle! text-info! border-info/25! hover:bg-info/20! min-h-11! rounded-xl! border! px-4! motion-reduce:transition-none"
+            icon="pi pi-sparkles"
+            label="غنی‌سازی الان"
+            severity="info"
+            size="small"
+            type="button"
+            @click="triggerEnrich(uploadResult.draftId)"
+          />
+        </div>
+
+        <!-- Enrichment Suggestions -->
+        <div
+          v-if="showSuggestions"
+          class="bg-accent-subtle border-accent/25 mb-6 rounded-xl border p-4 sm:p-5"
+        >
+          <h3 class="text-accent mb-4 flex items-center gap-2 text-sm font-semibold">
+            <Wand2 aria-hidden="true" class="h-4 w-4" />
+            پیشنهادهای غنی‌سازی
+          </h3>
+
+          <div
+            v-if="uploadResult.coverArtUrl || spotifyAlbumCover || spotifyArtistImage || hasEmbeddedCover"
+            class="mb-4 flex flex-wrap gap-4"
+          >
+            <div v-if="uploadResult.coverArtUrl">
+              <p class="text-tertiary mb-1.5 text-xs font-medium">کاور توکار</p>
+              <img
+                :src="uploadResult.coverArtUrl"
+                alt="کاور توکار فایل"
+                class="ring-border-subtle h-24 w-24 rounded-xl object-cover shadow-xs ring-1"
+                loading="lazy"
               />
             </div>
-          </template>
+            <div v-else-if="hasEmbeddedCover">
+              <p class="text-tertiary mb-1.5 text-xs font-medium">کاور توکار</p>
+              <div
+                class="border-border-default bg-surface-2 flex h-24 w-24 items-center justify-center rounded-xl border p-2 text-center"
+              >
+                <span class="text-tertiary text-[11px]">موجود در فایل</span>
+              </div>
+            </div>
+            <div v-if="spotifyAlbumCover">
+              <p class="text-tertiary mb-1.5 text-xs font-medium">
+                کاور <span dir="ltr">Spotify</span>
+              </p>
+              <img
+                :src="spotifyAlbumCover"
+                alt="کاور آلبوم از Spotify"
+                class="ring-success/50 h-24 w-24 rounded-xl object-cover shadow-xs ring-2"
+                loading="lazy"
+              />
+            </div>
+            <div v-if="spotifyArtistImage">
+              <p class="text-tertiary mb-1.5 text-xs font-medium">تصویر هنرمند</p>
+              <img
+                :src="spotifyArtistImage"
+                alt="تصویر هنرمند"
+                class="ring-info/50 h-24 w-24 rounded-xl object-cover shadow-xs ring-2"
+                loading="lazy"
+              />
+            </div>
+          </div>
 
-          <template #content>
-            <!-- Enrichment Suggestions -->
+          <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             <div
-              v-if="showSuggestions"
-              class="mb-6 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-5"
+              v-for="suggestion in suggestions"
+              :key="suggestion.field"
+              class="bg-surface-1/75 flex items-center gap-2 rounded-xl px-3 py-2.5"
             >
-              <h4 class="mb-4 flex items-center gap-2 text-sm font-semibold text-emerald-400">
-                <Wand2 aria-hidden="true" class=""></Wand2>Enrichment Suggestions
-              </h4>
+              <span class="text-tertiary w-20 shrink-0 text-xs font-medium">
+                {{ suggestionFieldLabel(suggestion.field) }}
+              </span>
+              <span class="text-primary min-w-0 flex-1 truncate text-xs font-semibold">
+                {{ suggestion.value }}
+              </span>
+              <div class="ms-auto flex shrink-0 items-center gap-1">
+                <Badge
+                  :severity="sourceSeverity(suggestion.source)"
+                  :value="sourceLabel(suggestion.source)"
+                  size="small"
+                />
+                <Badge
+                  :severity="confidenceSeverity(suggestion.confidence)"
+                  :value="confidenceLabel(suggestion.confidence)"
+                  size="small"
+                />
+              </div>
+            </div>
+          </div>
 
-              <div
-                v-if="uploadResult.coverArtUrl || spotifyAlbumCover || hasEmbeddedCover"
-                class="mb-4 flex flex-wrap gap-4"
+          <div
+            v-if="musicBrainzInfo || lastFmInfo"
+            class="border-accent/20 text-secondary mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t pt-4 text-xs"
+          >
+            <span v-if="musicBrainzInfo" class="inline-flex items-center gap-1.5">
+              <Book aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+              {{ musicBrainzInfo }}
+            </span>
+            <span v-if="lastFmInfo" class="inline-flex items-center gap-1.5">
+              <Star aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+              {{ lastFmInfo }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Extracted Metadata -->
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div v-for="(group, gIdx) in metadataGroups" :key="gIdx" class="space-y-2.5">
+            <div v-for="field in group" :key="field.label" class="flex items-center gap-2">
+              <span class="text-tertiary w-24 shrink-0 text-xs font-medium">
+                {{ field.label }}
+              </span>
+              <span
+                v-if="field.value"
+                class="text-success inline-flex min-w-0 items-center gap-1.5 truncate text-xs"
               >
-                <div v-if="uploadResult.coverArtUrl">
-                  <p class="mb-1.5 text-xs font-medium text-slate-500">Embedded</p>
-                  <img
-                    :src="uploadResult.coverArtUrl"
-                    alt="Embedded Cover"
-                    class="h-24 w-24 rounded-lg object-cover shadow-xs ring-1 ring-white/8"
-                    loading="lazy"
-                  />
-                </div>
-                <div v-else-if="hasEmbeddedCover">
-                  <p class="mb-1.5 text-xs font-medium text-slate-500">Embedded</p>
-                  <div
-                    class="flex h-24 w-24 items-center justify-center rounded-lg border border-white/10 bg-white/8"
-                  >
-                    <span class="text-[10px] text-slate-400">Cover in file</span>
-                  </div>
-                </div>
-                <div v-if="spotifyAlbumCover">
-                  <p class="mb-1.5 text-xs font-medium text-slate-500">Spotify Art</p>
-
-                  <img
-                    :src="spotifyAlbumCover"
-                    alt="Spotify Album Art"
-                    class="h-24 w-24 rounded-lg object-cover shadow-xs ring-2 ring-green-500/50"
-                    loading="lazy"
-                  />
-                </div>
-                <div v-if="spotifyArtistImage">
-                  <p class="mb-1.5 text-xs font-medium text-slate-500">Artist Image</p>
-                  <img
-                    :src="spotifyArtistImage"
-                    alt="Artist Image"
-                    class="h-24 w-24 rounded-lg object-cover shadow-xs ring-2 ring-purple-500/50"
-                    loading="lazy"
-                  />
-                </div>
-              </div>
-
-              <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                <div
-                  v-for="suggestion in suggestions"
-                  :key="suggestion.field"
-                  class="flex items-center gap-2 rounded-lg bg-white/4 px-3 py-2"
-                >
-                  <span class="w-24 shrink-0 text-xs font-medium text-slate-500">{{
-                    suggestion.field
-                  }}</span>
-                  <span class="truncate text-xs font-semibold text-white">
-                    {{ suggestion.value }}
-                  </span>
-                  <div class="ml-auto flex shrink-0 gap-1">
-                    <Badge
-                      :value="sourceLabel(suggestion.source)"
-                      :severity="sourceSeverity(suggestion.source)"
-                      size="small"
-                    />
-                    <Badge
-                      :value="confidenceLabel(suggestion.confidence)"
-                      :severity="confidenceSeverity(suggestion.confidence)"
-                      size="small"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div
-                v-if="musicBrainzInfo || lastFmInfo"
-                class="mt-4 flex flex-wrap gap-x-6 gap-y-1 border-t border-emerald-500/10 pt-4 text-xs text-slate-500"
-              >
-                <span v-if="musicBrainzInfo"
-                  ><Book aria-hidden="true" class="mr-1"></Book>{{ musicBrainzInfo }}</span
-                >
-                <span v-if="lastFmInfo"
-                  ><Star aria-hidden="true" class="mr-1"></Star>{{ lastFmInfo }}</span
-                >
-              </div>
+                <CheckCircle aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+                <span class="truncate">{{ field.value }}</span>
+              </span>
+              <span v-else class="text-warning inline-flex items-center gap-1.5 text-xs">
+                <AlertCircle aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+                یافت نشد
+              </span>
             </div>
+          </div>
+        </div>
 
-            <!-- Extracted Metadata -->
-            <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              <div v-for="(group, gIdx) in metadataGroups" :key="gIdx" class="space-y-2.5">
-                <div v-for="field in group" :key="field.label" class="flex items-center gap-2">
-                  <span class="w-20 shrink-0 text-xs font-medium text-slate-500">{{
-                    field.label
-                  }}</span>
-                  <span
-                    v-if="field.value"
-                    class="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400"
-                  >
-                    <CheckCircle class="text-[10px]" aria-hidden="true"></CheckCircle
-                    >{{ field.value }}
-                  </span>
-                  <span v-else class="flex items-center gap-1 text-xs text-orange-500">
-                    <AlertCircle aria-hidden="true" class="text-[10px]"></AlertCircle>Not found
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div v-if="lyricsSnippet" class="mt-5 border-t border-white/8 pt-5">
-              <h4 class="mb-2 text-sm font-medium text-white/60">Lyrics Snippet</h4>
-              <pre
-                class="max-h-32 overflow-y-auto rounded-lg bg-white/5 p-3 text-xs leading-relaxed wrap-break-word whitespace-pre-wrap text-slate-400"
-                >{{ lyricsSnippet }}</pre>
-            </div>
-          </template>
-        </Card>
-      </div>
+        <div v-if="lyricsSnippet" class="border-border-subtle mt-5 border-t pt-5">
+          <h3 class="text-secondary mb-2 text-sm font-medium">بخشی از متن ترانه</h3>
+          <pre
+            class="bg-surface-2 text-secondary max-h-36 overflow-y-auto rounded-xl p-3.5 text-xs leading-relaxed break-words whitespace-pre-wrap"
+            dir="auto"
+          >{{ lyricsSnippet }}</pre>
+        </div>
+      </section>
     </Transition>
 
     <!-- Drafts List -->
-    <div class="mt-8">
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 class="text-lg font-semibold text-white">
-          Drafts
-          <span v-if="totalItems > 0" class="ml-1.5 text-sm font-normal text-slate-400"
-            >({{ totalItems }})</span
-          >
-        </h3>
-        <div class="flex items-center gap-3">
+    <section class="mt-6 sm:mt-8">
+      <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <h2 class="text-primary text-lg font-semibold">
+          پیش‌نویس‌ها
+          <span v-if="totalItems > 0" class="text-tertiary ms-1.5 text-sm font-normal tabular-nums">
+            ({{ toPersianDigits(totalItems) }})
+          </span>
+        </h2>
+
+        <div class="flex flex-wrap items-center gap-2.5">
           <Button
             v-if="bulkReviewHint"
-            label="Review All Pending"
+            class="border-info/30! text-info! hover:bg-info-subtle! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
             icon="pi pi-list"
-            size="small"
-            severity="info"
+            label="بررسی همه موارد آماده"
             outlined
+            severity="info"
+            size="small"
+            type="button"
             @click="goBulkReview"
           />
-          <SelectButton
-            v-model="statusFilter"
-            :options="statusOptions"
-            option-label="label"
-            option-value="value"
-            allow-empty
-            class="text-sm"
-            @change="onFilterChange"
-          />
+          <div class="w-full overflow-x-auto sm:w-auto">
+            <SelectButton
+              v-model="statusFilter"
+              :allow-empty="true"
+              :options="statusOptions"
+              class="text-xs whitespace-nowrap"
+              option-label="label"
+              option-value="value"
+              @change="onFilterChange"
+            />
+          </div>
         </div>
       </div>
 
       <Transition name="fade">
-        <Message v-if="bulkReviewHint" severity="info" :closable="true" class="mb-4">
-          <div class="flex items-center gap-2">
-            <Info aria-hidden="true" class=""></Info>
+        <Message v-if="bulkReviewHint" :closable="true" class="mb-4" severity="info">
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+            <Info aria-hidden="true" class="h-4 w-4 shrink-0" />
             <span>
-              You have <strong>{{ draftsInReview }}</strong> draft{{
-                draftsInReview > 1 ? 's' : ''
-              }}
-              pending review.
+              <strong>{{ toPersianDigits(draftsInReview) }}</strong>
+              پیش‌نویس آماده بررسی دارید.
               <button
-                class="cursor-pointer underline"
+                aria-label="بررسی همه پیش‌نویس‌های آماده"
+                class="cursor-pointer font-semibold underline"
+                type="button"
                 @click="goBulkReview"
-                aria-label="Review all pending drafts"
               >
-                Review all pending
+                شروع بررسی متوالی
               </button>
-              to process them sequentially.
             </span>
           </div>
         </Message>
@@ -315,171 +335,258 @@
       <Transition name="fade">
         <Message
           v-if="draftsError"
-          severity="error"
           :closable="true"
           class="mb-4"
+          severity="error"
           @close="draftsError = null"
         >
-          <div class="flex items-center gap-3">
-            <span>Failed to load drafts.</span>
+          <div class="flex flex-wrap items-center gap-3 text-sm">
+            <span>{{ draftsError }}</span>
             <Button
-              label="Retry"
+              class="text-danger! hover:bg-danger-subtle! min-h-11! rounded-xl! px-3! motion-reduce:transition-none"
               icon="pi pi-refresh"
-              size="small"
+              label="تلاش مجدد"
               severity="danger"
+              size="small"
               text
+              type="button"
               @click="loadDrafts"
             />
           </div>
         </Message>
       </Transition>
 
-      <Card>
-        <template #content>
-          <DataTable
-            :value="drafts"
-            :loading="loadingDrafts"
-            striped-rows
-            size="small"
-            class="w-full"
-            :empty-message="
-              loadingDrafts ? ' ' : 'No drafts found. Upload an audio file to get started.'
-            "
+      <div class="glass-panel border-border-subtle overflow-hidden rounded-2xl border p-3 sm:p-4">
+        <!-- Mobile Card List (320px–767px) -->
+        <div class="space-y-3 md:hidden">
+          <template v-if="loadingDrafts">
+            <div
+              v-for="i in 3"
+              :key="i"
+              class="bg-surface-active h-28 w-full animate-pulse rounded-xl motion-reduce:animate-none"
+            />
+          </template>
+
+          <AdminEmptyState
+            v-else-if="drafts.length === 0"
+            description="برای شروع، یک فایل صوتی بارگذاری کنید."
+            icon="pi pi-cloud-upload"
+            title="پیش‌نویسی یافت نشد"
+          />
+
+          <article
+            v-for="draft in drafts"
+            v-else
+            :key="draft.id"
+            class="border-border-subtle bg-surface-1/70 rounded-xl border p-3.5"
           >
-            <Column field="originalFilename" header="Filename" sortable>
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <Circle
+                    aria-hidden="true"
+                    class="h-2.5 w-2.5 shrink-0"
+                    :class="draft.hasCoverArt ? 'fill-success text-success' : 'fill-warning text-warning'"
+                  />
+                  <p class="text-primary truncate text-sm font-semibold">
+                    {{ draft.title || draft.originalFilename }}
+                  </p>
+                </div>
+                <p class="text-tertiary mt-0.5 truncate text-xs" dir="ltr">
+                  {{ draft.originalFilename }}
+                </p>
+              </div>
+              <Badge
+                :severity="statusSeverity(draft.status)"
+                :value="statusLabel(draft.status)"
+                class="shrink-0"
+              />
+            </div>
+
+            <div class="text-secondary mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+              <p class="truncate">
+                <span class="text-tertiary">هنرمند:</span>
+                {{ draft.artist || 'یافت نشد' }}
+              </p>
+              <p class="tabular-nums">
+                <span class="text-tertiary">مدت:</span>
+                {{ formatTimePersian(draft.durationSeconds) }}
+              </p>
+              <p>
+                <span class="text-tertiary">فرمت:</span>
+                <span dir="ltr">{{ draft.format }}</span>
+              </p>
+              <p class="tabular-nums">
+                <span class="text-tertiary">تاریخ:</span>
+                {{ formatDateFa(draft.createdAt) }}
+              </p>
+            </div>
+
+            <div class="border-border-subtle mt-3 flex items-center gap-2 border-t pt-3">
+              <Button
+                v-if="draft.status === 'review' || draft.status === 'enrichment_failed' || draft.status === 'pending'"
+                class="bg-info-subtle! text-info! border-info/25! hover:bg-info/20! min-h-11! flex-1 rounded-xl! border! motion-reduce:transition-none"
+                icon="pi pi-eye"
+                label="بررسی"
+                severity="info"
+                size="small"
+                type="button"
+                @click="openReview(draft.id)"
+              />
+              <Button
+                aria-label="حذف پیش‌نویس"
+                class="text-danger! hover:bg-danger-subtle! min-h-11! min-w-11! rounded-xl! motion-reduce:transition-none"
+                icon="pi pi-trash"
+                severity="danger"
+                size="small"
+                text
+                type="button"
+                @click="confirmDelete(draft.id)"
+              />
+            </div>
+          </article>
+        </div>
+
+        <!-- Desktop DataTable -->
+        <div class="hidden overflow-x-auto md:block">
+          <DataTable
+            :empty-message="
+              loadingDrafts ? ' ' : 'پیش‌نویسی یافت نشد. برای شروع یک فایل صوتی بارگذاری کنید.'
+            "
+            :loading="loadingDrafts"
+            :value="drafts"
+            class="w-full min-w-[760px]"
+            size="small"
+            striped-rows
+          >
+            <Column field="originalFilename" header="نام فایل" sortable>
               <template #body="{ data }">
                 <div class="flex items-center gap-2">
                   <Circle
                     aria-hidden="true"
-                    :class="data.hasCoverArt ? 'pi text-emerald-500' : 'pi text-orange-400'"
-                    class="text-sm"
-                  ></Circle>
-                  <span class="max-w-48 truncate">{{ data.originalFilename }}</span>
+                    class="h-2.5 w-2.5 shrink-0"
+                    :class="data.hasCoverArt ? 'fill-success text-success' : 'fill-warning text-warning'"
+                  />
+                  <span class="max-w-48 truncate" dir="ltr">{{ data.originalFilename }}</span>
                 </div>
               </template>
             </Column>
-            <Column field="title" header="Title" sortable>
+
+            <Column field="title" header="عنوان" sortable>
               <template #body="{ data }">
-                <span v-if="data.title" class="text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle aria-hidden="true" class="mr-1 text-xs"></CheckCircle
-                  >{{ data.title }}
+                <span v-if="data.title" class="text-success inline-flex items-center gap-1.5">
+                  <CheckCircle aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+                  {{ data.title }}
                 </span>
-                <span v-else class="text-orange-500">
-                  <AlertCircle aria-hidden="true" class="mr-1 text-xs"></AlertCircle>Not found
+                <span v-else class="text-warning inline-flex items-center gap-1.5">
+                  <AlertCircle aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+                  یافت نشد
                 </span>
               </template>
             </Column>
-            <Column field="artist" header="Artist">
+
+            <Column field="artist" header="هنرمند">
               <template #body="{ data }">
-                <span v-if="data.artist" class="text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle aria-hidden="true" class="mr-1 text-xs"></CheckCircle>
-                  {{ data.artist }}
+                <span v-if="data.artist" class="text-success inline-flex items-center gap-1.5">
+                  <CheckCircle aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+                  <span>{{ data.artist }}</span>
                   <span
                     v-if="hasFeatArtists(data.artist)"
-                    class="ml-1.5 rounded-full bg-purple-500/15 px-1.5 py-0.5 text-[10px] font-medium text-purple-400"
-                    >feat.</span
+                    class="bg-info-subtle text-info ms-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium"
+                    dir="ltr"
                   >
+                    feat.
+                  </span>
                 </span>
-                <span v-else class="text-orange-500">
-                  <AlertCircle aria-hidden="true" class="mr-1 text-xs"></AlertCircle>Not found
+                <span v-else class="text-warning inline-flex items-center gap-1.5">
+                  <AlertCircle aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+                  یافت نشد
                 </span>
               </template>
             </Column>
-            <Column field="format" header="Format" class="w-20" />
-            <Column field="durationSeconds" header="Duration">
+
+            <Column class="w-20" field="format" header="فرمت">
               <template #body="{ data }">
-                {{ formatDuration(data.durationSeconds) }}
+                <span dir="ltr">{{ data.format }}</span>
               </template>
             </Column>
-            <Column field="status" header="Status" class="w-28">
+
+            <Column field="durationSeconds" header="مدت زمان">
               <template #body="{ data }">
-                <Badge :value="data.status" :severity="statusSeverity(data.status)" />
+                <span class="tabular-nums">{{ formatTimePersian(data.durationSeconds) }}</span>
               </template>
             </Column>
-            <Column field="createdAt" header="Uploaded" class="w-36">
+
+            <Column class="w-32" field="status" header="وضعیت">
               <template #body="{ data }">
-                {{ formatDate(data.createdAt) }}
+                <Badge
+                  :severity="statusSeverity(data.status)"
+                  :value="statusLabel(data.status)"
+                />
               </template>
             </Column>
-            <Column header="Actions" class="w-32">
+
+            <Column class="w-36" field="createdAt" header="زمان بارگذاری">
+              <template #body="{ data }">
+                <span class="tabular-nums">{{ formatDateFa(data.createdAt) }}</span>
+              </template>
+            </Column>
+
+            <Column class="w-36" header="عملیات">
               <template #body="{ data }">
                 <div class="flex items-center gap-1">
                   <Button
-                    v-if="data.status === 'review'"
-                    label="Review"
+                    v-if="data.status === 'review' || data.status === 'enrichment_failed' || data.status === 'pending'"
+                    class="bg-info-subtle! text-info! border-info/25! hover:bg-info/20! min-h-11! rounded-xl! border! px-3! motion-reduce:transition-none"
                     icon="pi pi-eye"
-                    size="small"
+                    label="بررسی"
                     severity="info"
+                    size="small"
+                    type="button"
                     @click="openReview(data.id)"
                   />
                   <Button
+                    aria-label="حذف پیش‌نویس"
+                    class="text-danger! hover:bg-danger-subtle! min-h-11! min-w-11! rounded-xl! motion-reduce:transition-none"
                     icon="pi pi-trash"
-                    size="small"
                     severity="danger"
+                    size="small"
                     text
-                    aria-label="Delete draft"
+                    type="button"
                     @click="confirmDelete(data.id)"
                   />
                 </div>
               </template>
             </Column>
           </DataTable>
+        </div>
 
-          <Paginator
-            v-if="totalItems > 0"
-            :rows="pageSize"
-            :total-records="totalItems"
-            :first="(currentPage - 1) * pageSize"
-            class="mt-4"
-            @page="handlePageChange"
-          />
-        </template>
-      </Card>
-    </div>
+        <Paginator
+          v-if="totalItems > 0"
+          :first="(currentPage - 1) * pageSize"
+          :rows="pageSize"
+          :total-records="totalItems"
+          class="mt-4"
+          @page="handlePageChange"
+        />
+      </div>
+    </section>
 
     <!-- Delete Confirmation Dialog -->
-    <Dialog
+    <AdminDeleteConfirm
       v-model:visible="deleteDialogVisible"
-      header="Delete Draft"
-      :modal="true"
-      class="w-full max-w-md"
-    >
-      <div class="flex items-start gap-4">
-        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/15">
-          <AlertTriangle aria-hidden="true" class="text-xl text-red-400"></AlertTriangle>
-        </div>
-        <div>
-          <p class="text-sm text-white">Are you sure you want to delete this draft?</p>
-          <p class="mt-1 text-xs text-slate-400">
-            This action cannot be undone. The audio file and all associated metadata will be
-            permanently removed.
-          </p>
-        </div>
-      </div>
-      <template #footer>
-        <Button
-          label="Cancel"
-          severity="secondary"
-          text
-          @click="deleteDialogVisible = false"
-          :disabled="deleting"
-        />
-        <Button
-          label="Delete"
-          severity="danger"
-          icon="pi pi-trash"
-          :loading="deleting"
-          @click="handleDelete"
-        />
-      </template>
-    </Dialog>
+      :deleting="deleting"
+      confirm-label="حذف پیش‌نویس"
+      description="آیا از حذف این پیش‌نویس مطمئن هستید؟ این عمل قابل بازگشت نیست و فایل صوتی و تمام متادیتای مرتبط به‌طور دائمی حذف می‌شوند."
+      title="حذف پیش‌نویس"
+      @confirm="handleDelete"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import {
   AlertCircle,
-  AlertTriangle,
   Book,
   CheckCircle,
   Circle,
@@ -499,10 +606,12 @@ import type {
   UploadResponse,
 } from '@/services/api/ingestion/types'
 
+import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
+import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
 import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
 import { useEnrichmentPolling } from '@/composables/admin'
 import { useIngestionApi } from '@/services/api/ingestion/routes'
-import { formatDuration } from '@/utils/format'
+import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
 const router = useRouter()
 const toast = useToast()
@@ -527,16 +636,16 @@ const {
 const enrichmentResult = ref<EnrichmentResult | null>(null)
 
 const statusOptions = [
-  { label: 'All', value: '' },
-  { label: 'Pending', value: 'pending' },
-  { label: 'Enriching', value: 'enriching' },
-  { label: 'Review', value: 'review' },
-  { label: 'Accepted', value: 'accepted' },
-  { label: 'Rejected', value: 'rejected' },
-  { label: 'Published', value: 'published' },
-  { label: 'Enrich. Failed', value: 'enrichment_failed' },
+  { label: 'همه', value: '' },
+  { label: 'در انتظار', value: 'pending' },
+  { label: 'در حال غنی‌سازی', value: 'enriching' },
+  { label: 'آماده بررسی', value: 'review' },
+  { label: 'تأیید‌شده', value: 'accepted' },
+  { label: 'رد‌شده', value: 'rejected' },
+  { label: 'منتشر‌شده', value: 'published' },
+  { label: 'خطای غنی‌سازی', value: 'enrichment_failed' },
 ]
-const statusFilter = ref('')
+const statusFilter = ref<null | string>('')
 const drafts = ref<DraftListItem[]>([])
 const loadingDrafts = ref(false)
 const draftsError = ref<null | string>(null)
@@ -546,8 +655,8 @@ const totalItems = ref(0)
 
 const enrichPercent = computed(() => (enrichAttempt.value / enrichMaxAttempts) * 100)
 
-const bulkReviewHint = computed(() => draftsInReview.value >= 10)
 const draftsInReview = computed(() => drafts.value.filter((d) => d.status === 'review').length)
+const bulkReviewHint = computed(() => draftsInReview.value >= 10)
 
 // ── Delete draft ──
 const deleteDialogVisible = ref(false)
@@ -562,28 +671,28 @@ const lyricsSnippet = computed(() => {
 
 const metadataGroups = computed(() => [
   [
-    { label: 'Title', value: uploadResult.value?.extractedMetadata?.title },
-    { label: 'Artist', value: uploadResult.value?.extractedMetadata?.artist },
-    { label: 'Album', value: uploadResult.value?.extractedMetadata?.album },
-    { label: 'Album Artist', value: uploadResult.value?.extractedMetadata?.albumArtist },
+    { label: 'عنوان', value: uploadResult.value?.extractedMetadata?.title },
+    { label: 'هنرمند', value: uploadResult.value?.extractedMetadata?.artist },
+    { label: 'آلبوم', value: uploadResult.value?.extractedMetadata?.album },
+    { label: 'هنرمند آلبوم', value: uploadResult.value?.extractedMetadata?.albumArtist },
   ],
   [
     {
-      label: 'Year',
+      label: 'سال',
       value: uploadResult.value?.extractedMetadata?.year
-        ? String(uploadResult.value.extractedMetadata.year)
+        ? toPersianDigits(uploadResult.value.extractedMetadata.year)
         : '',
     },
-    { label: 'Genre', value: uploadResult.value?.extractedMetadata?.genre },
+    { label: 'ژانر', value: uploadResult.value?.extractedMetadata?.genre },
     {
-      label: 'Track',
+      label: 'شماره قطعه',
       value: formatTrack(
         uploadResult.value?.extractedMetadata?.trackNumber,
         uploadResult.value?.extractedMetadata?.trackTotal,
       ),
     },
     {
-      label: 'Disc',
+      label: 'شماره دیسک',
       value: formatTrack(
         uploadResult.value?.extractedMetadata?.discNumber,
         uploadResult.value?.extractedMetadata?.discTotal,
@@ -591,13 +700,20 @@ const metadataGroups = computed(() => [
     },
   ],
   [
-    { label: 'Duration', value: formatDuration(uploadResult.value?.durationSeconds) },
     {
-      label: 'Bitrate',
-      value: uploadResult.value?.bitrate ? `${uploadResult.value.bitrate} kbps` : '',
+      label: 'مدت زمان',
+      value: uploadResult.value?.durationSeconds
+        ? formatTimePersian(uploadResult.value.durationSeconds)
+        : '',
     },
-    { label: 'Format', value: uploadResult.value?.format },
-    { label: 'Composer', value: uploadResult.value?.extractedMetadata?.composer },
+    {
+      label: 'بیت‌ریت',
+      value: uploadResult.value?.bitrate
+        ? `${toPersianDigits(uploadResult.value.bitrate)} کیلوبیت`
+        : '',
+    },
+    { label: 'فرمت', value: uploadResult.value?.format },
+    { label: 'آهنگساز', value: uploadResult.value?.extractedMetadata?.composer },
   ],
 ])
 
@@ -612,23 +728,25 @@ const hasEmbeddedCover = computed(() => uploadResult.value?.extractedMetadata?.h
 const musicBrainzInfo = computed(() => {
   const mb = enrichmentResult.value?.musicbrainz
   if (!mb) return null
-  if (mb.artistName! && mb.albumName! && mb.releaseYear!) return null
+  if (!mb.artistName && !mb.albumName && !mb.releaseYear) return null
   const parts: string[] = []
-  if (mb.artistName) parts.push(`Artist: ${mb.artistName}`)
-  if (mb.albumName) parts.push(`Album: ${mb.albumName}`)
-  if (mb.releaseYear) parts.push(`Year: ${mb.releaseYear}`)
-  if (mb.genres?.length) parts.push(`Genres: ${mb.genres.slice(0, 4).join(', ')}`)
+  if (mb.artistName) parts.push(`هنرمند: ${mb.artistName}`)
+  if (mb.albumName) parts.push(`آلبوم: ${mb.albumName}`)
+  if (mb.releaseYear) parts.push(`سال: ${toPersianDigits(mb.releaseYear)}`)
+  if (mb.genres?.length) parts.push(`ژانرها: ${mb.genres.slice(0, 4).join('، ')}`)
   return parts.join(' \u00B7 ')
 })
 
 const lastFmInfo = computed(() => {
   const lf = enrichmentResult.value?.lastfm
   if (!lf) return null
-  if (lf.playCount! && lf.listenerCount! && lf.tags?.length) return null
+  if (!lf.playCount && !lf.listenerCount && !lf.tags?.length) return null
   const parts: string[] = []
-  if (lf.playCount) parts.push(`${lf.playCount.toLocaleString()} plays`)
-  if (lf.listenerCount) parts.push(`${lf.listenerCount.toLocaleString()} listeners`)
-  if (lf.tags?.length) parts.push(`Tags: ${lf.tags.slice(0, 4).join(', ')}`)
+  if (lf.playCount) parts.push(`${toPersianDigits(lf.playCount.toLocaleString('en-US'))} پخش`)
+  if (lf.listenerCount) {
+    parts.push(`${toPersianDigits(lf.listenerCount.toLocaleString('en-US'))} شنونده`)
+  }
+  if (lf.tags?.length) parts.push(`برچسب‌ها: ${lf.tags.slice(0, 4).join('، ')}`)
   return parts.join(' \u00B7 ')
 })
 
@@ -636,17 +754,18 @@ function cancelUpload() {
   uploadAbort?.abort()
   uploadAbort = null
   uploading.value = false
+  uploadProgress.value = ''
   enrichPollingStop()
 }
 
 function confidenceLabel(confidence: string): string {
   switch (confidence) {
     case 'exact_match':
-      return 'Exact'
+      return 'دقیق'
     case 'fallback':
-      return 'Fallback'
+      return 'جایگزین'
     case 'fuzzy':
-      return 'Fuzzy'
+      return 'تقریبی'
     default:
       return confidence
   }
@@ -677,11 +796,13 @@ function enrichPollingStart(draftId: string) {
       if (detail.enrichedMetadata?.enrichment_attempted) {
         enrichmentResult.value = detail.enrichedMetadata
       }
-      uploadResult.value = { ...uploadResult.value!, status: detail.status }
+      if (uploadResult.value) {
+        uploadResult.value = { ...uploadResult.value, status: detail.status }
+      }
       loadDrafts()
     },
     onTimeout: () => {
-      uploadError.value = 'Enrichment timed out after 60s.'
+      uploadError.value = `زمان غنی‌سازی پس از ${toPersianDigits(60)} ثانیه به پایان رسید.`
     },
   })
 }
@@ -690,26 +811,27 @@ function enrichPollingStop() {
   stopPolling()
 }
 
-function formatDate(dateStr: string): string {
+function formatDateFa(dateStr: string): string {
   try {
     const d = new Date(dateStr)
-    if (isNaN(d.getTime())) return dateStr
-    return d.toLocaleDateString('en-US', {
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      month: 'short',
-    })
-  } catch (err) {
-    console.error('Date formatting failed:', err)
+    if (Number.isNaN(d.getTime())) return dateStr
+    return toPersianDigits(
+      new Intl.DateTimeFormat('fa-IR', {
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        month: 'short',
+      }).format(d),
+    )
+  } catch {
     return dateStr
   }
 }
 
 function formatTrack(num?: number, total?: number): string {
   if (!num && !total) return ''
-  if (num && total) return `${num} / ${total}`
-  if (num) return String(num)
+  if (num && total) return `${toPersianDigits(num)} از ${toPersianDigits(total)}`
+  if (num) return toPersianDigits(num)
   return ''
 }
 
@@ -728,42 +850,24 @@ async function handleDelete() {
     drafts.value = drafts.value.filter((d) => d.id !== deleteTargetId.value)
     totalItems.value = Math.max(0, totalItems.value - 1)
     toast.add({
-      detail: 'The draft has been permanently deleted.',
+      detail: 'پیش‌نویس با موفقیت و به‌طور دائمی حذف شد.',
       life: 3000,
       severity: 'success',
-      summary: 'Draft deleted',
+      summary: 'پیش‌نویس حذف شد',
     })
     deleteDialogVisible.value = false
     deleteTargetId.value = null
   } catch (err: unknown) {
-    const status = (err as { status?: number })?.status
-    if (status === 403) {
-      toast.add({
-        detail: "You don't have permission to delete this draft.",
-        life: 5000,
-        severity: 'error',
-        summary: 'Permission denied',
-      })
-    } else if (status === 404) {
-      toast.add({
-        detail: 'This draft may have already been deleted.',
-        life: 4000,
-        severity: 'warn',
-        summary: 'Not found',
-      })
-      // Remove from local list since it's gone
-      drafts.value = drafts.value.filter((d) => d.id !== deleteTargetId.value)
-      totalItems.value = Math.max(0, totalItems.value - 1)
-      deleteDialogVisible.value = false
-      deleteTargetId.value = null
-    } else {
-      toast.add({
-        detail: err instanceof Error ? err.message : 'Failed to delete draft.',
-        life: 5000,
-        severity: 'error',
-        summary: 'Delete failed',
-      })
-    }
+    const msg =
+      typeof err === 'object' && err !== null && 'message' in err
+        ? String((err as { message?: unknown }).message ?? '')
+        : ''
+    toast.add({
+      detail: msg || 'حذف پیش‌نویس با خطا مواجه شد.',
+      life: 5000,
+      severity: 'error',
+      summary: 'خطا در حذف',
+    })
   } finally {
     deleting.value = false
   }
@@ -799,6 +903,25 @@ function hasFeatArtists(artist: string): boolean {
   return /feat\.|ft\.|featuring/i.test(artist)
 }
 
+function inferAudioMimeType(file: File): string {
+  if (file.type) return file.type
+  const ext = file.name.split('.').pop()?.toLowerCase()
+  switch (ext) {
+    case 'aac':
+      return 'audio/aac'
+    case 'flac':
+      return 'audio/flac'
+    case 'm4a':
+      return 'audio/mp4'
+    case 'mp3':
+      return 'audio/mpeg'
+    case 'ogg':
+      return 'audio/ogg'
+    default:
+      return 'application/octet-stream'
+  }
+}
+
 async function loadDrafts() {
   loadingDrafts.value = true
   draftsError.value = null
@@ -814,7 +937,7 @@ async function loadDrafts() {
     console.error('Failed to load drafts:', err)
     drafts.value = []
     totalItems.value = 0
-    draftsError.value = 'Failed to load drafts.'
+    draftsError.value = 'بارگذاری فهرست پیش‌نویس‌ها با خطا مواجه شد.'
   } finally {
     loadingDrafts.value = false
   }
@@ -832,9 +955,13 @@ function openReview(id: string) {
 function sourceLabel(source: string): string {
   switch (source) {
     case 'file':
-      return 'Embedded'
+      return 'فایل'
     case 'lastfm':
       return 'Last.fm'
+    case 'lrclib':
+      return 'LRCLIB'
+    case 'ml':
+      return 'ML'
     case 'musicbrainz':
       return 'MusicBrainz'
     case 'spotify':
@@ -859,6 +986,29 @@ function sourceSeverity(source: string) {
   }
 }
 
+function statusLabel(status: string): string {
+  switch (status) {
+    case 'accepted':
+      return 'تأیید‌شده'
+    case 'enriching':
+      return 'در حال غنی‌سازی'
+    case 'enrichment_failed':
+      return 'خطای غنی‌سازی'
+    case 'pending':
+      return 'در انتظار'
+    case 'published':
+      return 'منتشر‌شده'
+    case 'refetching':
+      return 'در حال دریافت مجدد'
+    case 'rejected':
+      return 'رد‌شده'
+    case 'review':
+      return 'آماده بررسی'
+    default:
+      return status
+  }
+}
+
 function statusSeverity(status: string) {
   switch (status) {
     case 'accepted':
@@ -871,6 +1021,8 @@ function statusSeverity(status: string) {
       return 'warn'
     case 'published':
       return 'success'
+    case 'refetching':
+      return 'info'
     case 'rejected':
       return 'danger'
     case 'review':
@@ -880,13 +1032,30 @@ function statusSeverity(status: string) {
   }
 }
 
+function suggestionFieldLabel(field: string): string {
+  const map: Record<string, string> = {
+    album: 'آلبوم',
+    album_cover_url: 'کاور آلبوم',
+    album_cover_url_lastfm: 'کاور آلبوم',
+    artist: 'هنرمند',
+    artist_bio: 'زندگی‌نامه',
+    artist_image_url: 'تصویر هنرمند',
+    genre: 'ژانر',
+    lyrics: 'متن ترانه',
+    lyrics_type: 'نوع متن',
+    title: 'عنوان',
+    year: 'سال انتشار',
+  }
+  return map[field] || field
+}
+
 async function triggerEnrich(draftId: string) {
   try {
     await ingestionApi.enrichDraft(draftId)
     enrichPollingStart(draftId)
   } catch (err) {
     console.error('Failed to start enrichment:', err)
-    uploadError.value = 'Failed to start enrichment.'
+    uploadError.value = 'شروع غنی‌سازی متادیتا با خطا مواجه شد.'
   }
 }
 
@@ -902,70 +1071,67 @@ async function uploadFile(file: File) {
   uploadError.value = null
   uploadResult.value = null
   enrichmentResult.value = null
+  uploadProgress.value = ''
 
   uploadAbort = new AbortController()
+  const contentType = inferAudioMimeType(file)
 
   // Use presigned direct S3 upload for large files (>4MB) to avoid
-  // Vercel serverless body limits. Smaller files use the legacy multipart route.
-  const LARGE_FILE_THRESHOLD = 4 * 1024 * 1024 // 4 MB
+  // serverless body limits. Smaller files use the multipart route.
+  const LARGE_FILE_THRESHOLD = 4 * 1024 * 1024
+
+  const onUploadProgress = (progressEvent: { loaded: number; total?: number }) => {
+    if (progressEvent.total) {
+      const pct = Math.round((progressEvent.loaded / progressEvent.total) * 100)
+      const mbLoaded = (progressEvent.loaded / 1024 / 1024).toFixed(1)
+      const mbTotal = (progressEvent.total / 1024 / 1024).toFixed(1)
+      uploadProgress.value = `${toPersianDigits(pct)}٪ (${toPersianDigits(mbLoaded)} از ${toPersianDigits(mbTotal)} مگابایت)`
+    }
+  }
 
   try {
-    let result
+    let result: UploadResponse
     if (file.size > LARGE_FILE_THRESHOLD) {
-      // Phase 1: get presigned PUT URL
       const prepared = await ingestionApi.prepareUpload(
         file.name,
-        file.type,
+        contentType,
         file.size,
-        undefined, // config
-        { signal: uploadAbort.signal }, // requestConfig
+        undefined,
+        { signal: uploadAbort.signal },
       )
 
+      let directPutSucceeded = false
       try {
-        // Phase 2: PUT file directly to S3
         const putRes = await fetch(prepared.uploadUrl, {
           body: file,
-          headers: { 'Content-Type': file.type },
+          headers: { 'Content-Type': contentType },
           method: 'PUT',
           signal: uploadAbort.signal,
         })
         if (!putRes.ok) {
-          throw new Error(`S3 upload failed: ${putRes.statusText}`)
+          throw new Error(`Direct upload failed: ${putRes.statusText}`)
         }
+        directPutSucceeded = true
+      } catch (putErr) {
+        if (uploadAbort.signal.aborted) {
+          throw putErr
+        }
+        uploadProgress.value = 'بارگذاری مستقیم در دسترس نیست؛ در حال انتقال از طریق سرور…'
+      }
 
-        // Phase 3: tell backend to verify and create draft
-        result = await ingestionApi.completeUpload(
-          prepared.draftId,
-          prepared.key,
-          undefined, // config
-          { signal: uploadAbort.signal }, // requestConfig
-        )
-      } catch {
-        // Direct S3 PUT blocked (e.g. CORS from Vercel). Fall back to backend
-        // multipart upload which proxies to S3 server-side (no CORS issue).
-        uploadProgress.value = 'S3 direct upload blocked, falling back to backend upload...'
+      if (directPutSucceeded) {
+        result = await ingestionApi.completeUpload(prepared.draftId, prepared.key, undefined, {
+          signal: uploadAbort.signal,
+        })
+      } else {
         result = await ingestionApi.uploadAudio(file, undefined, {
-          onUploadProgress(progressEvent) {
-            if (progressEvent.total) {
-              const pct = Math.round((progressEvent.loaded / progressEvent.total) * 100)
-              const mbLoaded = (progressEvent.loaded / 1024 / 1024).toFixed(1)
-              const mbTotal = (progressEvent.total / 1024 / 1024).toFixed(1)
-              uploadProgress.value = `${pct}% (${mbLoaded} MB / ${mbTotal} MB)`
-            }
-          },
+          onUploadProgress,
           signal: uploadAbort.signal,
         })
       }
     } else {
       result = await ingestionApi.uploadAudio(file, undefined, {
-        onUploadProgress(progressEvent) {
-          if (progressEvent.total) {
-            const pct = Math.round((progressEvent.loaded / progressEvent.total) * 100)
-            const mbLoaded = (progressEvent.loaded / 1024 / 1024).toFixed(1)
-            const mbTotal = (progressEvent.total / 1024 / 1024).toFixed(1)
-            uploadProgress.value = `${pct}% (${mbLoaded} MB / ${mbTotal} MB)`
-          }
-        },
+        onUploadProgress,
         signal: uploadAbort.signal,
       })
     }
@@ -978,10 +1144,11 @@ async function uploadFile(file: File) {
   } catch (err) {
     const errObj = err as null | { code?: string; message?: string }
     if (errObj?.code !== 'ERR_CANCELED' && errObj?.message !== 'canceled') {
-      uploadError.value = errObj?.message || 'Upload failed. Please try again.'
+      uploadError.value = errObj?.message || 'بارگذاری فایل ناموفق بود. لطفاً دوباره تلاش کنید.'
     }
   } finally {
     uploading.value = false
+    uploadProgress.value = ''
     uploadAbort = null
   }
 }
@@ -1004,5 +1171,12 @@ onUnmounted(() => {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-enter-active,
+  .fade-leave-active {
+    transition: none;
+  }
 }
 </style>

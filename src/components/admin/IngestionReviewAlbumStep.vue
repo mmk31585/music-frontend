@@ -1,105 +1,125 @@
 <template>
-  <div>
+  <div dir="rtl">
     <div class="mb-6">
-      <h2 class="text-lg font-semibold text-white">Album</h2>
-      <p class="mt-1 text-sm text-slate-400">Confirm or edit the album information.</p>
+      <h2 class="text-primary text-lg font-semibold">آلبوم</h2>
+      <p class="text-secondary mt-1 text-sm leading-relaxed">
+        اطلاعات آلبوم را بررسی، تأیید یا ویرایش کنید.
+      </p>
     </div>
 
-    <div class="mb-6 flex flex-wrap gap-6">
-      <div v-if="ctx.embeddedCover.value">
-        <p class="mb-2 text-xs font-medium text-slate-500">Embedded Cover</p>
+    <div class="mb-6 flex flex-wrap gap-4 sm:gap-5">
+      <button
+        v-if="ctx.embeddedCover.value"
+        aria-label="انتخاب کاور توکار فایل"
+        class="focus-visible:ring-accent/50 flex flex-col items-start gap-2 rounded-xl p-1 text-start focus-visible:ring-2 focus-visible:outline-none"
+        type="button"
+        @click="selectCover(ctx.embeddedCover.value)"
+      >
+        <span class="text-tertiary text-xs font-medium">کاور توکار</span>
         <img
           :src="ctx.embeddedCover.value"
-          alt="Embedded"
-          class="h-32 w-32 cursor-pointer rounded-lg object-cover shadow-md ring-2 transition-transform"
+          alt="کاور توکار فایل"
+          class="h-28 w-28 rounded-xl object-cover shadow-md ring-2 sm:h-32 sm:w-32"
           :class="
             ctx.finalMetadata.album.coverUrl === ctx.embeddedCover.value
-              ? 'ring-green-500'
-              : 'ring-transparent hover:ring-white/20'
+              ? 'ring-accent'
+              : 'ring-transparent hover:ring-border-strong'
           "
-          @click="ctx.finalMetadata.album.coverUrl = ctx.embeddedCover.value"
         />
-      </div>
-      <div v-if="ctx.suggestedAlbumCover.value">
-        <p class="mb-2 flex items-center gap-1 text-xs font-medium text-slate-500">
-          <Music2 aria-hidden="true" class="text-green-400"></Music2>Spotify
-        </p>
+      </button>
+
+      <button
+        v-if="ctx.suggestedAlbumCover.value"
+        aria-label="انتخاب کاور از Spotify"
+        class="focus-visible:ring-accent/50 flex flex-col items-start gap-2 rounded-xl p-1 text-start focus-visible:ring-2 focus-visible:outline-none"
+        type="button"
+        @click="selectCover(ctx.suggestedAlbumCover.value)"
+      >
+        <span class="text-tertiary flex items-center gap-1 text-xs font-medium">
+          <Music2 aria-hidden="true" class="text-success h-3.5 w-3.5" />
+          <span dir="ltr">Spotify</span>
+        </span>
         <img
           :src="ctx.suggestedAlbumCover.value"
-          alt="Spotify"
-          class="h-32 w-32 cursor-pointer rounded-lg object-cover shadow-md ring-2 transition-transform"
+          alt="کاور آلبوم از Spotify"
+          class="h-28 w-28 rounded-xl object-cover shadow-md ring-2 sm:h-32 sm:w-32"
           :class="
             ctx.finalMetadata.album.coverUrl === ctx.suggestedAlbumCover.value
-              ? 'ring-green-500'
-              : 'ring-transparent hover:ring-white/20'
+              ? 'ring-accent'
+              : 'ring-transparent hover:ring-border-strong'
           "
-          @click="ctx.finalMetadata.album.coverUrl = ctx.suggestedAlbumCover.value"
         />
-      </div>
-      <div v-if="ctx.suggestedLastfmAlbumCover.value" class="shrink-0">
-        <p class="mb-2 flex items-center gap-1 text-xs font-medium text-slate-500">
-          <Star aria-hidden="true" class="text-yellow-400"></Star>Last.fm
-        </p>
+      </button>
+
+      <button
+        v-if="ctx.suggestedLastfmAlbumCover.value"
+        aria-label="انتخاب کاور از Last.fm"
+        class="focus-visible:ring-accent/50 flex shrink-0 flex-col items-start gap-2 rounded-xl p-1 text-start focus-visible:ring-2 focus-visible:outline-none"
+        type="button"
+        @click="selectCover(ctx.suggestedLastfmAlbumCover.value)"
+      >
+        <span class="text-tertiary flex items-center gap-1 text-xs font-medium">
+          <Star aria-hidden="true" class="text-warning h-3.5 w-3.5" />
+          <span dir="ltr">Last.fm</span>
+        </span>
         <img
           :src="ctx.suggestedLastfmAlbumCover.value"
-          alt="Last.fm"
-          class="h-32 w-32 cursor-pointer rounded-lg object-cover shadow-md ring-2 transition-transform"
+          alt="کاور آلبوم از Last.fm"
+          class="h-28 w-28 rounded-xl object-cover shadow-md ring-2 sm:h-32 sm:w-32"
           :class="
             ctx.finalMetadata.album.coverUrl === ctx.suggestedLastfmAlbumCover.value
-              ? 'ring-green-500'
-              : 'ring-transparent hover:ring-white/20'
+              ? 'ring-accent'
+              : 'ring-transparent hover:ring-border-strong'
           "
-          @click="ctx.finalMetadata.album.coverUrl = ctx.suggestedLastfmAlbumCover.value"
         />
-      </div>
-      <div v-if="ctx.enrichment.value?.ml?.albumCoverUrl" class="shrink-0">
-        <p class="mb-2 flex items-center gap-1 text-xs font-medium text-slate-500">
-          <Bot aria-hidden="true" class="text-purple-400"></Bot>ML Server
-        </p>
-        <img
-          :src="ctx.enrichment.value.ml.albumCoverUrl"
-          alt="ML"
-          class="h-32 w-32 cursor-pointer rounded-lg object-cover shadow-md ring-2 transition-transform"
-          :class="
-            ctx.finalMetadata.album.coverUrl === ctx.enrichment.value.ml.albumCoverUrl
-              ? 'ring-green-500'
-              : 'ring-transparent hover:ring-white/20'
-          "
-          @click="ctx.finalMetadata.album.coverUrl = ctx.enrichment.value.ml.albumCoverUrl"
-        />
-      </div>
-      <div
-        v-if="
-          ctx.finalMetadata.album.coverUrl &&
-          ctx.finalMetadata.album.coverUrl !== ctx.embeddedCover.value &&
-          ctx.finalMetadata.album.coverUrl !== ctx.suggestedAlbumCover.value &&
-          ctx.finalMetadata.album.coverUrl !== ctx.suggestedLastfmAlbumCover.value &&
-          ctx.finalMetadata.album.coverUrl !== ctx.enrichment.value?.ml?.albumCoverUrl
-        "
-        class="shrink-0"
+      </button>
+
+      <button
+        v-if="mlAlbumCoverUrl"
+        aria-label="انتخاب کاور از سرور ML"
+        class="focus-visible:ring-accent/50 flex shrink-0 flex-col items-start gap-2 rounded-xl p-1 text-start focus-visible:ring-2 focus-visible:outline-none"
+        type="button"
+        @click="selectCover(mlAlbumCoverUrl)"
       >
-        <p class="mb-2 text-xs font-medium text-slate-500">Selected</p>
+        <span class="text-tertiary flex items-center gap-1 text-xs font-medium">
+          <Bot aria-hidden="true" class="text-info h-3.5 w-3.5" />
+          <span>سرور <span dir="ltr">ML</span></span>
+        </span>
+        <img
+          :src="mlAlbumCoverUrl"
+          alt="کاور آلبوم از سرور ML"
+          class="h-28 w-28 rounded-xl object-cover shadow-md ring-2 sm:h-32 sm:w-32"
+          :class="
+            ctx.finalMetadata.album.coverUrl === mlAlbumCoverUrl
+              ? 'ring-accent'
+              : 'ring-transparent hover:ring-border-strong'
+          "
+        />
+      </button>
+
+      <div v-if="isCustomCover" class="shrink-0 p-1">
+        <p class="text-tertiary mb-2 text-xs font-medium">انتخاب‌شده</p>
         <img
           :src="ctx.finalMetadata.album.coverUrl"
-          alt="Selected"
-          class="h-32 w-32 rounded-lg object-cover shadow-md ring-2 ring-green-500"
-          @error="($event.target as HTMLImageElement).style.display = 'none'"
+          alt="کاور انتخاب‌شده آلبوم"
+          class="ring-accent h-28 w-28 rounded-xl object-cover shadow-md ring-2 sm:h-32 sm:w-32"
+          @error="hideBrokenImage"
         />
       </div>
-      <div
-        v-if="!ctx.finalMetadata.album.coverUrl"
-        class="flex shrink-0 flex-col items-center justify-center gap-2"
-      >
-        <p class="mb-1 text-xs font-medium text-slate-500">Upload Cover</p>
+
+      <div class="flex shrink-0 flex-col items-start gap-2 p-1">
+        <p class="text-tertiary text-xs font-medium">بارگذاری کاور</p>
         <label
-          class="flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-white/6 bg-white/3 text-slate-400 transition-colors hover:border-emerald-500/50 hover:text-emerald-400"
+          class="border-border-default bg-surface-2/60 text-tertiary hover:border-accent/50 hover:text-accent flex h-28 w-28 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed transition-colors sm:h-32 sm:w-32 motion-reduce:transition-none"
+          for="upload-album-cover"
         >
-          <Upload aria-hidden="true" class="text-xl"></Upload>
-          <span class="mt-1 text-[10px]">Upload</span>
+          <Upload aria-hidden="true" class="h-5 w-5" />
+          <span class="mt-1.5 text-xs">انتخاب تصویر</span>
           <input
-            type="file"
+            id="upload-album-cover"
             accept="image/jpeg,image/png,image/webp"
             class="hidden"
+            type="file"
             @change="ctx.uploadAlbumCover"
           />
         </label>
@@ -109,129 +129,152 @@
     <!-- Fetch album data -->
     <div class="mb-6">
       <Button
-        :loading="ctx.enrichingAlbum.value"
         :disabled="ctx.enriching.value"
-        label="Fetch Album Data"
+        :loading="ctx.enrichingAlbum.value"
+        aria-label="دریافت اطلاعات آلبوم از تگ‌های فایل"
+        class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
         icon="pi pi-cloud-download"
-        severity="help"
-        size="small"
+        label="دریافت اطلاعات آلبوم"
         outlined
+        severity="secondary"
+        size="small"
         @click="ctx.fetchSection('album')"
-        aria-label="Fetch Album Data"
       />
-      <p class="mt-1.5 text-[11px] text-slate-500">
-        Load album data from the track's embedded metadata (ID3 tags).
+      <p class="text-tertiary mt-1.5 text-xs">
+        بارگذاری اطلاعات آلبوم از متادیتای توکار فایل صوتی (تگ‌های <span dir="ltr">ID3</span>).
       </p>
     </div>
 
     <div class="mb-6">
-      <p class="mb-3 text-sm font-medium text-slate-400">Album Action</p>
-      <div class="flex flex-wrap gap-3">
+      <p class="text-tertiary mb-2.5 text-sm font-medium">عملیات آلبوم</p>
+      <div class="flex flex-wrap gap-2.5">
         <Button
-          :severity="ctx.finalMetadata.album.action === 'create' ? 'primary' : 'secondary'"
           :outlined="ctx.finalMetadata.album.action !== 'create'"
+          :severity="ctx.finalMetadata.album.action === 'create' ? 'primary' : 'secondary'"
+          class="min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
           size="small"
-          @click="ctx.finalMetadata.album.action = 'create'; ctx.finalMetadata.album.existingId = undefined"
+          @click="setAlbumAction('create')"
         >
-          <Plus aria-hidden="true" class="mr-1"></Plus>Create New
+          <Plus aria-hidden="true" class="me-1.5 h-4 w-4" />
+          <span>ایجاد جدید</span>
         </Button>
         <Button
-          :severity="ctx.finalMetadata.album.action === 'link' ? 'primary' : 'secondary'"
           :outlined="ctx.finalMetadata.album.action !== 'link'"
+          :severity="ctx.finalMetadata.album.action === 'link' ? 'primary' : 'secondary'"
+          class="min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
           size="small"
-          @click="ctx.finalMetadata.album.action = 'link'"
+          @click="setAlbumAction('link')"
         >
-          <Link aria-hidden="true" class="mr-1"></Link>Use Existing
+          <LinkIcon aria-hidden="true" class="me-1.5 h-4 w-4" />
+          <span>استفاده از موجود</span>
         </Button>
       </div>
     </div>
 
     <div v-if="ctx.finalMetadata.album.action === 'link'" class="mb-6">
-      <label class="mb-2 block text-xs font-medium text-slate-400">Search Existing Albums</label>
-      <div class="relative">
-        <IconField>
-          <InputIcon><Search aria-hidden="true" class=""></Search></InputIcon>
-          <InputText
-            :model-value="ctx.albumSearchQuery.value"
-            @update:model-value="
-              (v: string | undefined) => {
-                if (v !== undefined) {
-                  ctx.albumSearchQuery.value = v
-                  ctx.debouncedAlbumSearch()
-                }
-              }
-            "
-            placeholder="Type album title…"
-            class="w-full"
-          />
-        </IconField>
-      </div>
+      <label class="text-tertiary mb-2 block text-xs font-medium" for="album-search-input">
+        جستجوی آلبوم‌های موجود
+      </label>
+      <IconField>
+        <InputIcon>
+          <Search aria-hidden="true" class="h-4 w-4" />
+        </InputIcon>
+        <InputText
+          id="album-search-input"
+          :model-value="ctx.albumSearchQuery.value"
+          class="min-h-11 w-full"
+          dir="auto"
+          placeholder="عنوان آلبوم را وارد کنید…"
+          @update:model-value="onAlbumSearchUpdate"
+        />
+      </IconField>
+
       <div
         v-if="ctx.albumSearchResults.value.length > 0"
-        class="mt-2 max-h-48 overflow-y-auto rounded border border-white/6 bg-white/3"
+        class="border-border-subtle bg-surface-1 mt-2 max-h-52 overflow-y-auto rounded-xl border"
       >
-        <div
+        <button
           v-for="a in ctx.albumSearchResults.value"
           :key="a.id"
-          class="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-white/6"
-          :class="{ 'bg-emerald-500/20': ctx.selectedAlbumId.value === a.id }"
+          :aria-label="`انتخاب آلبوم ${a.title}`"
+          class="hover:bg-surface-hover flex min-h-12 w-full items-center gap-3 px-3 py-2 text-start text-sm transition-colors motion-reduce:transition-none"
+          :class="{ 'bg-accent-subtle': ctx.selectedAlbumId.value === a.id }"
+          type="button"
           @click="ctx.selectExistingAlbum(a)"
         >
-          <img v-if="a.coverUrl" :src="a.coverUrl" class="h-8 w-8 rounded object-cover" />
-          <div v-else class="flex h-8 w-8 items-center justify-center rounded bg-white/6 text-xs">
-            <Image aria-hidden="true" class=""></Image>
+          <img
+            v-if="a.coverUrl"
+            :src="a.coverUrl"
+            :alt="`کاور ${a.title}`"
+            class="h-9 w-9 shrink-0 rounded-lg object-cover"
+          />
+          <div
+            v-else
+            class="bg-surface-active text-tertiary flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+          >
+            <Image aria-hidden="true" class="h-4 w-4" />
           </div>
-          <div>
-            <p class="font-medium text-white">{{ a.title }}</p>
-            <p v-if="a.artistName" class="text-[11px] text-slate-500">{{ a.artistName }}</p>
+          <div class="min-w-0 flex-1">
+            <p class="text-primary truncate font-medium">{{ a.title }}</p>
+            <p v-if="a.artistName" class="text-tertiary truncate text-[11px]">
+              {{ a.artistName }}
+            </p>
           </div>
-        </div>
+        </button>
       </div>
       <p
         v-else-if="ctx.albumSearchQuery.value && !ctx.albumSearching.value"
-        class="mt-2 text-xs text-slate-500"
+        class="text-tertiary mt-2 text-xs"
       >
-        No existing albums found.
+        آلبوم مشابهی یافت نشد.
       </p>
     </div>
 
-    <div class="space-y-4 rounded-lg border border-white/6 bg-white/3 p-5">
+    <div class="glass-panel border-border-subtle space-y-4 rounded-2xl border p-4 sm:p-5">
       <div class="grid gap-4 md:grid-cols-2">
         <div>
-          <label class="mb-1 block text-xs font-medium text-slate-400">
-            Title
-            <template v-if="ctx.findSuggestion('album')">
+          <label
+            class="text-tertiary mb-1.5 flex flex-wrap items-center gap-1.5 text-xs font-medium"
+            for="album-title-input"
+          >
+            <span>عنوان آلبوم</span>
+            <template v-if="albumSuggestion">
               <Badge
-                :value="ctx.sourceLabel(ctx.findSuggestion('album')!.source)"
-                :severity="ctx.sourceSeverity(ctx.findSuggestion('album')!.source)"
+                :severity="ctx.sourceSeverity(albumSuggestion.source)"
+                :value="ctx.sourceLabel(albumSuggestion.source)"
                 size="small"
               />
               <Badge
-                :value="ctx.findSuggestion('album')!.confidence"
-                :severity="ctx.confidenceSeverity(ctx.findSuggestion('album')!.confidence)"
+                :severity="ctx.confidenceSeverity(albumSuggestion.confidence)"
+                :value="ctx.confidenceLabel(albumSuggestion.confidence)"
                 size="small"
               />
             </template>
           </label>
           <InputText
+            id="album-title-input"
             v-model="ctx.finalMetadata.album.title"
+            class="min-h-11 w-full"
             dir="auto"
-            class="w-full"
-            placeholder="Album title"
+            placeholder="عنوان آلبوم"
           />
         </div>
+
         <div>
-          <label class="mb-1 block text-xs font-medium text-slate-400">
-            Release Year
-            <template v-if="ctx.findSuggestion('year')">
+          <label
+            class="text-tertiary mb-1.5 flex flex-wrap items-center gap-1.5 text-xs font-medium"
+            for="album-year-input"
+          >
+            <span>سال انتشار</span>
+            <template v-if="yearSuggestion">
               <Badge
-                :value="ctx.sourceLabel(ctx.findSuggestion('year')!.source)"
-                :severity="ctx.sourceSeverity(ctx.findSuggestion('year')!.source)"
+                :severity="ctx.sourceSeverity(yearSuggestion.source)"
+                :value="ctx.sourceLabel(yearSuggestion.source)"
                 size="small"
               />
               <Badge
-                :value="ctx.findSuggestion('year')!.confidence"
-                :severity="ctx.confidenceSeverity(ctx.findSuggestion('year')!.confidence)"
+                :severity="ctx.confidenceSeverity(yearSuggestion.confidence)"
+                :value="ctx.confidenceLabel(yearSuggestion.confidence)"
                 size="small"
               />
             </template>
@@ -240,50 +283,64 @@
             v-model="ctx.finalMetadata.album.releaseYear"
             :use-grouping="false"
             class="w-full"
-            placeholder="2024"
+            input-class="min-h-11 w-full"
+            input-id="album-year-input"
+            placeholder="۲۰۲۴"
           />
         </div>
       </div>
+
       <div class="grid gap-4 md:grid-cols-2">
         <div>
-          <label class="mb-1 block text-xs font-medium text-slate-400">Genre</label>
+          <label class="text-tertiary mb-1.5 block text-xs font-medium" for="album-genre-input">
+            ژانر
+          </label>
           <InputText
+            id="album-genre-input"
             v-model="ctx.finalMetadata.album.genre"
+            class="min-h-11 w-full"
             dir="auto"
-            class="w-full"
-            placeholder="Genre"
+            placeholder="ژانر آلبوم"
           />
         </div>
+
         <div>
-          <label class="mb-1 block text-xs font-medium text-slate-400">Cover URL</label>
+          <label class="text-tertiary mb-1.5 block text-xs font-medium" for="album-cover-url">
+            نشانی کاور
+          </label>
           <InputText
+            id="album-cover-url"
             v-model="ctx.finalMetadata.album.coverUrl"
-            class="w-full font-mono text-xs"
+            class="min-h-11 w-full font-mono text-xs"
+            dir="ltr"
             placeholder="https://…"
           />
         </div>
       </div>
-      <div v-if="ctx.enrichment.value?.musicbrainz?.albumMbid">
-        <label class="mb-1 block text-xs font-medium text-slate-400">MusicBrainz Release ID</label>
-        <div class="flex items-center gap-2">
+
+      <div v-if="albumMbid">
+        <label class="text-tertiary mb-1.5 block text-xs font-medium" for="album-mbid-input">
+          شناسه <span dir="ltr">MusicBrainz Release ID</span>
+        </label>
+        <div class="flex flex-wrap items-center gap-2">
           <InputText
-            :model-value="ctx.enrichment.value.musicbrainz.albumMbid"
-            class="flex-1 font-mono text-xs text-slate-400"
+            id="album-mbid-input"
+            :model-value="albumMbid"
+            class="text-secondary min-h-11 min-w-0 flex-1 font-mono text-xs"
+            dir="ltr"
             disabled
           />
           <Button
-            v-if="
-              ctx.finalMetadata.album.musicbrainzReleaseId !==
-              ctx.enrichment.value.musicbrainz.albumMbid
-            "
-            label="Apply"
+            v-if="ctx.finalMetadata.album.musicbrainzReleaseId !== albumMbid"
+            aria-label="اعمال شناسه MusicBrainz Release"
+            class="min-h-11! rounded-xl! px-3.5! motion-reduce:transition-none"
             icon="pi pi-check"
-            size="small"
+            label="اعمال"
             severity="success"
-            @click="ctx.finalMetadata.album.musicbrainzReleaseId = ctx.enrichment.value.musicbrainz.albumMbid; ctx.hasUnsavedChanges.value = true"
-            aria-label="Apply"
+            size="small"
+            @click="applyAlbumMbid(albumMbid)"
           />
-          <CheckCircle aria-hidden="true" v-else class="text-green-400" />
+          <CheckCircle v-else aria-hidden="true" class="text-success h-5 w-5 shrink-0" />
         </div>
       </div>
     </div>
@@ -291,9 +348,56 @@
 </template>
 
 <script setup lang="ts">
-import { Bot, CheckCircle, Image, Link, Music2, Plus, Search, Star, Upload } from 'lucide-vue-next'
+import { Bot, CheckCircle, Image, Link as LinkIcon, Music2, Plus, Search, Star, Upload } from 'lucide-vue-next'
+import { computed } from 'vue'
 
 import { useIngestionReviewContext } from '@/composables/useIngestionReviewContext'
 
 const ctx = useIngestionReviewContext()
+
+const albumMbid = computed(() => ctx.enrichment.value?.musicbrainz?.albumMbid || '')
+const albumSuggestion = computed(() => ctx.findSuggestion('album'))
+const mlAlbumCoverUrl = computed(() => ctx.enrichment.value?.ml?.albumCoverUrl || '')
+const yearSuggestion = computed(() => ctx.findSuggestion('year'))
+
+const isCustomCover = computed(() => {
+  const url = ctx.finalMetadata.album.coverUrl
+  if (!url) return false
+  return (
+    url !== ctx.embeddedCover.value &&
+    url !== ctx.suggestedAlbumCover.value &&
+    url !== ctx.suggestedLastfmAlbumCover.value &&
+    url !== mlAlbumCoverUrl.value
+  )
+})
+
+function applyAlbumMbid(mbid: string) {
+  ctx.finalMetadata.album.musicbrainzReleaseId = mbid
+  ctx.hasUnsavedChanges.value = true
+}
+
+function hideBrokenImage(event: Event) {
+  const target = event.target as HTMLImageElement | null
+  if (target) target.style.display = 'none'
+}
+
+function onAlbumSearchUpdate(value: string | undefined) {
+  if (value === undefined) return
+  ctx.albumSearchQuery.value = value
+  ctx.debouncedAlbumSearch()
+}
+
+function selectCover(url: null | string) {
+  if (!url) return
+  ctx.finalMetadata.album.coverUrl = url
+  ctx.hasUnsavedChanges.value = true
+}
+
+function setAlbumAction(action: 'create' | 'link') {
+  ctx.finalMetadata.album.action = action
+  if (action === 'create') {
+    ctx.finalMetadata.album.existingId = undefined
+  }
+  ctx.hasUnsavedChanges.value = true
+}
 </script>

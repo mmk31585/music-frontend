@@ -9,7 +9,13 @@ import { MediaApiRoutes } from './enums'
 import { type Media, type UploadResponse, UploadResponseSchema } from './types'
 
 export type UploadFieldName =
-  'albumCover' | 'artistImage' | 'playlistCover' | 'trackAudio' | 'trackCover'
+  | 'albumCover'
+  | 'artistImage'
+  | 'playlistCover'
+  | 'trackAudio'
+  | 'trackCover'
+  | 'video'
+  | 'videoAudio'
 
 export const useMediaApi = () => {
   const uploadAdminMedia = async (

@@ -191,7 +191,7 @@ export const useAuthApi = () => {
         silent: true,
         ...config,
       },
-    ).then((r) => r.data ?? [])
+    )
   }
 
   const deleteSession = async (sessionId: string): Promise<void> => {
@@ -241,7 +241,7 @@ export const useAuthApi = () => {
         silent: true,
         ...config,
       },
-    ).then((r) => r.data ?? [])
+    ).then((r) => r.devices ?? [])
   }
 
   const revokeDevice = async (deviceId: string): Promise<void> => {

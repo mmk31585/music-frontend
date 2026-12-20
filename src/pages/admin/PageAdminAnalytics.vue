@@ -1,329 +1,596 @@
 <template>
-  <div class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
+  <div dir="rtl" class="mx-auto w-full max-w-7xl px-3 py-5 sm:px-4 md:px-6 lg:px-8 lg:py-6">
     <AdminSectionHeader
-      eyebrow="Insights"
-      title="Analytics"
-      description="Platform metrics, trends, and performance data."
+      eyebrow="بینش و آمار"
+      title="آمار و تحلیل"
+      description="نمای کلی از عملکرد پلتفرم، وضعیت کاتالوگ، فضای ذخیره‌سازی و پرشنیده‌ترین آهنگ‌ها."
     >
       <template #actions>
-        <div class="flex items-center gap-2">
-          <Select
-            v-model="period"
-            :options="periodOptions"
-            option-label="label"
-            option-value="value"
-            class="w-40"
-            size="small"
+        <Button
+          type="button"
+          severity="secondary"
+          outlined
+          :loading="loading"
+          aria-label="بروزرسانی آمار و تحلیل"
+          class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! min-w-11! rounded-xl! px-3.5! motion-reduce:transition-none"
+          @click="fetchAnalytics"
+        >
+          <RefreshCw
+            aria-hidden="true"
+            class="h-4 w-4 shrink-0"
+            :class="{ 'animate-spin motion-reduce:animate-none': loading }"
           />
-          <Button
-            icon="pi pi-refresh"
-            severity="secondary"
-            size="small"
-            :loading="loading"
-            @click="fetchAnalytics"
-            aria-label="RefreshCw analytics"
-          />
-        </div>
+          <span class="hidden sm:inline">بروزرسانی</span>
+        </Button>
       </template>
     </AdminSectionHeader>
 
-    <!-- KPI Cards -->
-    <section class="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div
+      v-if="failedSections.length > 0"
+      role="alert"
+      class="border-danger/25 bg-danger-subtle text-danger mb-6 rounded-2xl border px-4 py-3.5 text-sm sm:px-5 sm:py-4"
+    >
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-start gap-3">
+          <AlertTriangle aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" />
+          <div class="min-w-0">
+            <p class="font-semibold">دریافت بخشی از داده‌های تحلیلی ناموفق بود.</p>
+            <p class="text-danger/85 mt-1 text-xs leading-relaxed">
+              بخش‌های ناموفق: {{ failedSections.join('، ') }}
+            </p>
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          severity="danger"
+          text
+          :loading="loading"
+          class="text-danger! hover:bg-danger/15! min-h-11! shrink-0! self-start! rounded-xl! px-3.5! sm:self-center!"
+          @click="fetchAnalytics"
+        >
+          تلاش مجدد
+        </Button>
+      </div>
+    </div>
+
+    <!-- Real Overview KPIs (6 balanced cards from GET /admin/analytics/overview) -->
+    <section
+      aria-label="شاخص‌های کلیدی پلتفرم"
+      class="mb-6 grid gap-3.5 sm:mb-8 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+    >
       <AdminStatCard
-        label="Total Plays"
-        :value="stats.totalPlays"
-        hint="All-time track plays"
+        label="کل پخش‌ها"
+        :value="overview.total_plays"
+        hint="مجموع دفعات پخش ثبت‌شده"
         icon="pi pi-play"
         color="emerald"
         :loading="loading"
       />
       <AdminStatCard
-        label="Active Users"
-        :value="stats.activeUsers"
-        hint="Unique users this period"
-        icon="pi pi-users"
+        label="کاربران فعال ۲۴ ساعت گذشته"
+        :value="overview.active_users_last_24h"
+        hint="کاربران یکتا با سابقه پخش اخیر"
+        icon="pi pi-bolt"
         color="blue"
         :loading="loading"
       />
       <AdminStatCard
-        label="New Tracks"
-        :value="stats.newTracks"
-        hint="Tracks added this period"
-        icon="pi pi-music"
+        label="کل کاربران"
+        :value="overview.total_users"
+        hint="تعداد حساب‌های کاربری ثبت‌شده"
+        icon="pi pi-users"
         color="purple"
         :loading="loading"
       />
       <AdminStatCard
-        label="Revenue"
-        :value="stats.revenue"
-        hint="Estimated revenue (USD)"
-        icon="pi pi-dollar"
+        label="کل آهنگ‌ها"
+        :value="overview.total_tracks"
+        hint="آهنگ‌های موجود در کاتالوگ"
+        icon="pi pi-headphones"
+        color="emerald"
+        :loading="loading"
+      />
+      <AdminStatCard
+        label="کل آلبوم‌ها"
+        :value="overview.total_albums"
+        hint="آلبوم‌های ثبت‌شده در کاتالوگ"
+        icon="pi pi-book"
+        color="blue"
+        :loading="loading"
+      />
+      <AdminStatCard
+        label="فضای ذخیره‌سازی"
+        :value="storageStat.value"
+        :hint="storageStat.hint"
+        icon="pi pi-database"
         color="amber"
         :loading="loading"
       />
     </section>
 
-    <!-- Charts Row -->
-    <section class="mb-8 grid gap-6 xl:grid-cols-2">
-      <!-- Plays Over Time -->
-      <div class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
-        <div class="flex items-center justify-between border-b border-white/6 px-5 py-4">
-          <div class="flex items-center gap-3">
-            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10">
-              <TrendingUp aria-hidden="true" class="text-xs text-emerald-400" />
+    <!-- Insights Row -->
+    <section class="mb-6 grid gap-5 sm:mb-8 sm:gap-6 xl:grid-cols-2">
+      <!-- Top Tracks Distribution Chart -->
+      <div class="glass-panel border-border-subtle overflow-hidden rounded-2xl border">
+        <div class="border-border-subtle flex items-center justify-between gap-3 border-b px-4 py-3.5 sm:px-5 sm:py-4">
+          <div class="flex min-w-0 items-center gap-3">
+            <div class="bg-accent-subtle flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
+              <TrendingUp aria-hidden="true" class="text-accent h-4 w-4" />
             </div>
-            <h2 class="text-base font-semibold text-white">Plays Over Time</h2>
+            <div class="min-w-0">
+              <h2 class="text-primary truncate text-base font-semibold">نمودار پخش آهنگ‌های برتر</h2>
+              <p class="text-tertiary truncate text-xs">مقایسه تعداد پخش نسبت به پربازدیدترین اثر</p>
+            </div>
           </div>
         </div>
-        <div class="p-5">
-          <div v-if="loading" class="flex items-end gap-2" style="height: 160px">
-            <div
-              v-for="i in 12"
-              :key="i"
-              class="flex-1 animate-pulse rounded-t bg-white/6"
-              :style="{ height: `${20 + Math.random() * 80}%` }"
-            />
-          </div>
-          <div
-            v-else-if="chartData.dailyPlays.length === 0"
-            class="flex flex-col items-center py-8 text-center"
-          >
-            <BarChart3 aria-hidden="true" class="text-2xl text-slate-700" />
-            <p class="mt-2 text-sm text-slate-500">No play data for this period</p>
-          </div>
-          <div v-else class="flex items-end gap-2" style="height: 160px">
-            <div v-for="(day, i) in chartData.dailyPlays" :key="i" class="group relative flex-1">
-              <div
-                class="w-full rounded-t bg-emerald-500/60 transition-transform hover:bg-emerald-400/80"
-                :style="{ height: `${Math.max(4, (day.count / maxPlayCount) * 100)}%` }"
-              >
-                <div
-                  class="absolute -top-8 left-1/2 -translate-x-1/2 rounded-md bg-slate-800 px-2 py-1 text-[10px] whitespace-nowrap text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100"
-                >
-                  {{ day.count.toLocaleString() }} plays
-                </div>
+
+        <div class="p-4 sm:p-5">
+          <div v-if="loading" class="space-y-4">
+            <div v-for="i in 5" :key="i" class="space-y-2">
+              <div class="flex items-center justify-between gap-3">
+                <div class="bg-surface-active h-3 w-32 animate-pulse rounded motion-reduce:animate-none" />
+                <div class="bg-surface-hover h-3 w-12 animate-pulse rounded motion-reduce:animate-none" />
               </div>
-              <p class="mt-1.5 text-center text-[10px] text-slate-600">
-                {{ day.label }}
-              </p>
+              <div class="bg-surface-hover h-2.5 w-full animate-pulse rounded-full motion-reduce:animate-none" />
+            </div>
+          </div>
+
+          <AdminEmptyState
+            v-else-if="topChartTracks.length === 0"
+            icon="pi pi-chart-bar"
+            title="داده پخشی ثبت نشده است"
+            description="پس از پخش آهنگ‌ها توسط کاربران، نمودار مقایسه‌ای در اینجا نمایش داده می‌شود."
+          />
+
+          <div v-else class="space-y-3.5">
+            <div v-for="(track, index) in topChartTracks" :key="track.id" class="space-y-1.5">
+              <div class="flex items-center justify-between gap-3 text-xs">
+                <span class="text-primary flex min-w-0 items-center gap-2 font-medium">
+                  <span
+                    class="w-4 shrink-0 text-center tabular-nums"
+                    :class="index < 3 ? 'text-accent font-bold' : 'text-tertiary'"
+                  >
+                    {{ toPersianDigits(index + 1) }}
+                  </span>
+                  <span class="truncate">{{ track.title || 'آهنگ بدون عنوان' }}</span>
+                </span>
+                <span class="text-secondary shrink-0 tabular-nums">
+                  {{ formatNumberFa(track.play_count ?? 0) }} پخش
+                </span>
+              </div>
+
+              <div class="bg-surface-active h-2.5 w-full overflow-hidden rounded-full">
+                <div
+                  class="h-full rounded-full transition-all duration-500 motion-reduce:transition-none"
+                  :class="index === 0 ? 'bg-accent' : index < 3 ? 'bg-accent/70' : 'bg-info/70'"
+                  :style="{ width: `${Math.max(4, ((track.play_count ?? 0) / maxPlayCount) * 100)}%` }"
+                />
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- User Growth -->
-      <div class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
-        <div class="flex items-center justify-between border-b border-white/6 px-5 py-4">
-          <div class="flex items-center gap-3">
-            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10">
-              <Users aria-hidden="true" class="text-xs text-blue-400" />
+      <!-- Platform Ratios & Coverage Notice -->
+      <div class="glass-panel border-border-subtle flex flex-col overflow-hidden rounded-2xl border">
+        <div class="border-border-subtle flex items-center justify-between gap-3 border-b px-4 py-3.5 sm:px-5 sm:py-4">
+          <div class="flex min-w-0 items-center gap-3">
+            <div class="bg-info-subtle flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
+              <BarChart3 aria-hidden="true" class="text-info h-4 w-4" />
             </div>
-            <h2 class="text-base font-semibold text-white">User Growth</h2>
+            <div class="min-w-0">
+              <h2 class="text-primary truncate text-base font-semibold">خلاصه نسبت‌های پلتفرم</h2>
+              <p class="text-tertiary truncate text-xs">محاسبه‌شده از آمار زنده کاتالوگ و کاربران</p>
+            </div>
           </div>
         </div>
-        <div class="p-5">
-          <div v-if="loading" class="flex items-end gap-2" style="height: 160px">
+
+        <div class="flex flex-1 flex-col justify-between gap-5 p-4 sm:p-5">
+          <div v-if="loading" class="space-y-4">
+            <div v-for="i in 3" :key="i" class="space-y-2">
+              <div class="bg-surface-active h-3.5 w-40 animate-pulse rounded motion-reduce:animate-none" />
+              <div class="bg-surface-hover h-2.5 w-full animate-pulse rounded-full motion-reduce:animate-none" />
+            </div>
+          </div>
+
+          <div v-else class="space-y-4">
             <div
-              v-for="i in 12"
-              :key="i"
-              class="flex-1 animate-pulse rounded-t bg-white/6"
-              :style="{ height: `${20 + Math.random() * 60}%` }"
-            />
-          </div>
-          <div
-            v-else-if="chartData.userGrowth.length === 0"
-            class="flex flex-col items-center justify-center py-8 text-center"
-          >
-            <BarChart3 aria-hidden="true" class="text-2xl text-slate-700" />
-            <p class="mt-2 text-sm text-slate-500">No user data for this period</p>
-          </div>
-          <div v-else class="flex items-end gap-2" style="height: 160px">
-            <div v-for="(month, i) in chartData.userGrowth" :key="i" class="group relative flex-1">
+              v-for="ratio in platformRatios"
+              :key="ratio.label"
+              class="border-border-subtle bg-surface-1/50 rounded-xl border p-3.5"
+            >
+              <div class="mb-2 flex items-center justify-between gap-3">
+                <span class="text-secondary text-xs font-medium">{{ ratio.label }}</span>
+                <span class="text-primary text-sm font-bold tabular-nums">{{ ratio.valueText }}</span>
+              </div>
               <div
-                class="w-full rounded-t bg-blue-500/60 transition-transform hover:bg-blue-400/80"
-                :style="{ height: `${Math.max(4, (month.count / maxUserGrowth) * 100)}%` }"
+                v-if="ratio.percent !== null"
+                class="bg-surface-active h-2 w-full overflow-hidden rounded-full"
               >
                 <div
-                  class="absolute -top-8 left-1/2 -translate-x-1/2 rounded bg-slate-800 px-2 py-1 text-[10px] whitespace-nowrap text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100"
-                >
-                  +{{ month.count.toLocaleString() }}
-                </div>
+                  class="h-full rounded-full transition-all duration-500 motion-reduce:transition-none"
+                  :class="ratio.barClass"
+                  :style="{ width: `${Math.min(100, Math.max(0, ratio.percent))}%` }"
+                />
               </div>
-              <p class="mt-1.5 text-center text-[10px] text-slate-600">
-                {{ month.label }}
-              </p>
+              <p v-if="ratio.hint" class="text-tertiary mt-2 text-xs">{{ ratio.hint }}</p>
             </div>
+          </div>
+
+          <div class="border-border-subtle bg-surface-hover/50 flex items-start gap-2.5 rounded-xl border p-3.5">
+            <Info aria-hidden="true" class="text-info mt-0.5 h-4 w-4 shrink-0" />
+            <p class="text-secondary text-xs leading-relaxed">
+              نمودارهای سری زمانی (پخش روزانه، رشد ماهانه کاربران و درآمد) هنوز در سرویس آمار بک‌اند ارائه نشده‌اند. تمام اعداد نمایش‌داده‌شده در این صفحه مستقیماً از داده‌های واقعی سرور خوانده می‌شوند.
+            </p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Top Content Table -->
-    <section class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
-      <div class="flex items-center justify-between border-b border-white/6 px-5 py-4">
-        <div class="flex items-center gap-3">
-          <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/10">
-            <Star aria-hidden="true" class="text-xs text-purple-400" />
+    <!-- Top Played Tracks Table (Responsive: cards on mobile, table on md+) -->
+    <section class="glass-panel border-border-subtle overflow-hidden rounded-2xl border">
+      <div class="border-border-subtle flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 sm:px-5 sm:py-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-500/12">
+            <Star aria-hidden="true" class="h-4 w-4 text-purple-400" />
           </div>
-          <h2 class="text-base font-semibold text-white">Top Played Tracks</h2>
-        </div>
-      </div>
-
-      <div v-if="loading" class="divide-y divide-white/4">
-        <div v-for="i in 5" :key="i" class="flex items-center gap-3 px-5 py-4">
-          <div class="h-3 w-6 animate-pulse rounded bg-white/6" />
-          <div class="h-10 w-10 animate-pulse rounded-lg bg-white/6" />
-          <div class="flex-1 space-y-1.5">
-            <div class="h-3.5 w-32 animate-pulse rounded bg-white/6" />
-            <div class="h-3 w-48 animate-pulse rounded bg-white/4" />
+          <div class="min-w-0">
+            <h2 class="text-primary truncate text-base font-semibold">پرشنیده‌ترین آهنگ‌ها</h2>
+            <p class="text-tertiary truncate text-xs">رتبه‌بندی بر اساس تعداد پخش ثبت‌شده در کاتالوگ</p>
           </div>
-          <div class="h-3.5 w-12 animate-pulse rounded bg-white/4" />
         </div>
-      </div>
 
-      <div v-else-if="topTracks.length === 0" class="py-12 text-center">
-        <Star aria-hidden="true" class="text-2xl text-slate-700" />
-        <p class="mt-2 text-sm text-slate-500">No track data available yet</p>
-      </div>
-
-      <div v-else class="divide-y divide-white/4">
-        <div
-          v-for="(track, i) in topTracks"
-          :key="track.id ?? i"
-          class="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-white/2"
+        <span
+          v-if="!loading && topTracks.length > 0"
+          class="border-border-subtle bg-surface-hover text-secondary rounded-full border px-3 py-1 text-xs tabular-nums"
         >
-          <span
-            class="w-5 text-center text-xs font-medium tabular-nums"
-            :class="i < 3 ? 'text-emerald-400' : 'text-slate-500'"
-          >
-            {{ i + 1 }}
-          </span>
-          <div class="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/4">
-            <img
-              v-if="track.cover_url"
-              :src="track.cover_url"
-              :alt="track.title || 'Cover'"
-              class="h-full w-full object-cover"
-              @error="hideBrokenImage"
-            />
-            <div v-else class="flex h-full w-full items-center justify-center">
-              <Music aria-hidden="true" class="text-xs text-slate-700" />
-            </div>
+          {{ toPersianDigits(topTracks.length) }} آهنگ برتر
+        </span>
+      </div>
+
+      <div v-if="loading" class="divide-border-subtle divide-y">
+        <div v-for="i in 5" :key="i" class="flex items-center gap-3 px-4 py-3.5 sm:px-5 sm:py-4">
+          <div class="bg-surface-active h-3 w-5 animate-pulse rounded motion-reduce:animate-none" />
+          <div class="bg-surface-active h-10 w-10 animate-pulse rounded-lg motion-reduce:animate-none" />
+          <div class="flex-1 space-y-2">
+            <div class="bg-surface-active h-3.5 w-32 animate-pulse rounded motion-reduce:animate-none" />
+            <div class="bg-surface-hover h-3 w-48 max-w-full animate-pulse rounded motion-reduce:animate-none" />
           </div>
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-medium text-white">{{ track.title || 'Untitled' }}</p>
-            <p class="truncate text-xs text-slate-500">{{ track.artist_name || 'Unknown' }}</p>
-          </div>
-          <span class="text-xs text-slate-500 tabular-nums">
-            {{ (track.play_count ?? 0).toLocaleString() }} plays
-          </span>
+          <div class="bg-surface-hover h-3.5 w-14 animate-pulse rounded motion-reduce:animate-none" />
         </div>
       </div>
+
+      <AdminEmptyState
+        v-else-if="topTracks.length === 0"
+        icon="pi pi-star"
+        title="هنوز داده‌ای برای رتبه‌بندی وجود ندارد"
+        description="با افزودن و پخش آهنگ‌ها در پلتفرم، فهرست پرشنیده‌ترین آثار اینجا تکمیل می‌شود."
+      />
+
+      <template v-else>
+        <!-- Mobile card fallback (< md) -->
+        <div class="divide-border-subtle divide-y md:hidden">
+          <article
+            v-for="(track, i) in topTracks"
+            :key="`mobile-${track.id}`"
+            class="flex items-center gap-3 px-4 py-3"
+          >
+            <span
+              class="w-5 shrink-0 text-center text-xs font-semibold tabular-nums"
+              :class="i < 3 ? 'text-accent' : 'text-tertiary'"
+            >
+              {{ toPersianDigits(i + 1) }}
+            </span>
+
+            <div class="border-border-subtle bg-surface-hover h-11 w-11 shrink-0 overflow-hidden rounded-lg border">
+              <img
+                v-if="track.cover_url && !failedCoverIds.has(String(track.id))"
+                :src="track.cover_url"
+                :alt="track.title || 'کاور آهنگ'"
+                class="h-full w-full object-cover"
+                loading="lazy"
+                @error="markCoverFailed(String(track.id))"
+              />
+              <div v-else class="flex h-full w-full items-center justify-center">
+                <Music aria-hidden="true" class="text-tertiary h-4 w-4" />
+              </div>
+            </div>
+
+            <div class="min-w-0 flex-1 text-start">
+              <p class="text-primary truncate text-sm font-medium">
+                {{ track.title || 'آهنگ بدون عنوان' }}
+              </p>
+              <p class="text-tertiary truncate text-xs">
+                {{ track.artist_name || 'هنرمند ناشناس' }}
+              </p>
+              <div class="text-secondary mt-1 flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                <span>{{ formatNumberFa(track.play_count ?? 0) }} پخش</span>
+                <span class="text-tertiary">•</span>
+                <span class="text-tertiary">{{ formatTimePersian(track.duration_seconds) }}</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Desktop / Tablet horizontal-scroll table (md+) -->
+        <div class="hidden overflow-x-auto md:block">
+          <table class="admin-table min-w-[600px]">
+            <thead>
+              <tr>
+                <th class="w-16 text-center!">رتبه</th>
+                <th>آهنگ و هنرمند</th>
+                <th>مدت‌زمان</th>
+                <th>تعداد پخش</th>
+                <th class="w-40">سهم از پخش</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(track, i) in topTracks" :key="`table-${track.id}`">
+                <td class="text-center! tabular-nums">
+                  <span
+                    class="text-xs font-semibold"
+                    :class="i < 3 ? 'text-accent' : 'text-tertiary'"
+                  >
+                    {{ toPersianDigits(i + 1) }}
+                  </span>
+                </td>
+                <td>
+                  <div class="flex items-center gap-3">
+                    <div class="border-border-subtle bg-surface-hover h-10 w-10 shrink-0 overflow-hidden rounded-lg border">
+                      <img
+                        v-if="track.cover_url && !failedCoverIds.has(String(track.id))"
+                        :src="track.cover_url"
+                        :alt="track.title || 'کاور آهنگ'"
+                        class="h-full w-full object-cover"
+                        loading="lazy"
+                        @error="markCoverFailed(String(track.id))"
+                      />
+                      <div v-else class="flex h-full w-full items-center justify-center">
+                        <Music aria-hidden="true" class="text-tertiary h-4 w-4" />
+                      </div>
+                    </div>
+                    <div class="min-w-0 text-start">
+                      <p class="text-primary truncate text-sm font-medium">
+                        {{ track.title || 'آهنگ بدون عنوان' }}
+                      </p>
+                      <p class="text-tertiary truncate text-xs">
+                        {{ track.artist_name || 'هنرمند ناشناس' }}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <td class="text-tertiary tabular-nums">
+                  {{ formatTimePersian(track.duration_seconds) }}
+                </td>
+                <td class="text-primary font-medium tabular-nums">
+                  {{ formatNumberFa(track.play_count ?? 0) }}
+                </td>
+                <td>
+                  <div class="flex items-center gap-2.5">
+                    <div class="bg-surface-active h-1.5 flex-1 overflow-hidden rounded-full">
+                      <div
+                        class="bg-accent h-full rounded-full transition-all duration-300 motion-reduce:transition-none"
+                        :style="{ width: `${shareOfPlaysPercent(track.play_count ?? 0)}%` }"
+                      />
+                    </div>
+                    <span class="text-tertiary w-10 shrink-0 text-end text-xs tabular-nums">
+                      {{ toPersianDigits(shareOfPlaysPercent(track.play_count ?? 0)) }}٪
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { BarChart3, Music, Star, TrendingUp, Users } from 'lucide-vue-next'
+import { AlertTriangle, BarChart3, Info, Music, RefreshCw, Star, TrendingUp } from 'lucide-vue-next'
 import Button from 'primevue/button'
-import Select from 'primevue/select'
+import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, ref } from 'vue'
 
+import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
 import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
 import AdminStatCard from '@/components/admin/AdminStatCard.vue'
 import { client } from '@/composables/useRequest'
+import { type Track, useTracksApi } from '@/services/api/catalog/tracks'
+import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
-interface AnalyticsStats {
-  activeUsers: number
-  newTracks: number
-  revenue: number
-  totalPlays: number
+interface AnalyticsOverviewResponse {
+  active_users_last_24h: number
+  storage_used_mb: number
+  total_albums: number
+  total_plays: number
+  total_tracks: number
+  total_users: number
 }
 
-interface ChartData {
-  dailyPlays: DailyPlay[]
-  userGrowth: MonthlyGrowth[]
-}
-
-interface DailyPlay {
-  count: number
-  label: string
-}
-
-interface MonthlyGrowth {
-  count: number
-  label: string
-}
-
-interface TopTrack {
-  artist_name: string
-  cover_url: null | string
-  id: number
-  play_count: number
-  title: string
-}
+const { adminGetTracks } = useTracksApi()
+const toast = useToast()
 
 const loading = ref(false)
-const period = ref<'1y' | '7d' | '30d' | '90d'>('30d')
+const failedSections = ref<string[]>([])
+const failedCoverIds = ref<Set<string>>(new Set())
 
-const periodOptions = [
-  { label: 'Last 7 days', value: '7d' },
-  { label: 'Last 30 days', value: '30d' },
-  { label: 'Last 90 days', value: '90d' },
-  { label: 'Last year', value: '1y' },
-]
-
-const stats = ref<AnalyticsStats>({
-  activeUsers: 0,
-  newTracks: 0,
-  revenue: 0,
-  totalPlays: 0,
+const overview = ref<AnalyticsOverviewResponse>({
+  active_users_last_24h: 0,
+  storage_used_mb: 0,
+  total_albums: 0,
+  total_plays: 0,
+  total_tracks: 0,
+  total_users: 0,
 })
 
-const chartData = ref<ChartData>({
-  dailyPlays: [],
-  userGrowth: [],
+const catalogTracks = ref<Track[]>([])
+
+const topTracks = computed(() => {
+  return [...catalogTracks.value]
+    .sort((a, b) => (b.play_count ?? 0) - (a.play_count ?? 0))
+    .slice(0, 10)
 })
 
-const topTracks = ref<TopTrack[]>([])
+const topChartTracks = computed(() => {
+  return topTracks.value.filter((t) => (t.play_count ?? 0) > 0).slice(0, 6)
+})
 
-const maxPlayCount = computed(() => Math.max(...chartData.value.dailyPlays.map((d) => d.count), 1))
-const maxUserGrowth = computed(() => Math.max(...chartData.value.userGrowth.map((m) => m.count), 1))
+const maxPlayCount = computed(() => {
+  return Math.max(...topChartTracks.value.map((t) => t.play_count ?? 0), 1)
+})
 
-async function fetchAnalytics() {
+const totalCatalogPlays = computed(() => {
+  const sum = catalogTracks.value.reduce((acc, t) => acc + (t.play_count ?? 0), 0)
+  return Math.max(sum, overview.value.total_plays, 0)
+})
+
+const storageStat = computed(() => {
+  const mb = overview.value.storage_used_mb
+  if (mb >= 1024) {
+    return {
+      hint: 'گیگابایت فضای مصرفی رسانه‌ها',
+      value: Number((mb / 1024).toFixed(1)),
+    }
+  }
+  if (mb >= 1) {
+    return {
+      hint: 'مگابایت فضای مصرفی رسانه‌ها',
+      value: Number(mb.toFixed(1)),
+    }
+  }
+  if (mb > 0) {
+    return {
+      hint: 'کیلوبایت فضای مصرفی رسانه‌ها',
+      value: Math.round(mb * 1024),
+    }
+  }
+  return {
+    hint: 'مگابایت فضای مصرفی رسانه‌ها',
+    value: 0,
+  }
+})
+
+const exactStorageLabel = computed(() => {
+  const mb = overview.value.storage_used_mb
+  if (mb >= 1024) return `${toPersianDigits((mb / 1024).toFixed(2))} گیگابایت`
+  if (mb >= 1) return `${toPersianDigits(mb.toFixed(1))} مگابایت`
+  if (mb > 0) return `${formatNumberFa(Math.round(mb * 1024))} کیلوبایت`
+  return `${toPersianDigits(0)} مگابایت`
+})
+
+const platformRatios = computed(() => {
+  const activeRatio =
+    overview.value.total_users > 0
+      ? Math.round((overview.value.active_users_last_24h / overview.value.total_users) * 100)
+      : 0
+
+  const tracksPerAlbum =
+    overview.value.total_albums > 0
+      ? (overview.value.total_tracks / overview.value.total_albums).toFixed(1)
+      : '0'
+
+  const playsPerTrack =
+    overview.value.total_tracks > 0
+      ? (overview.value.total_plays / overview.value.total_tracks).toFixed(1)
+      : '0'
+
+  return [
+    {
+      barClass: 'bg-info',
+      hint: `${formatNumberFa(overview.value.active_users_last_24h)} کاربر فعال از ${formatNumberFa(overview.value.total_users)} کاربر`,
+      label: 'نرخ فعالیت ۲۴ ساعت گذشته',
+      percent: activeRatio,
+      valueText: `${toPersianDigits(activeRatio)}٪`,
+    },
+    {
+      barClass: 'bg-accent',
+      hint: `مجموع فضای ذخیره‌سازی مصرفی: ${exactStorageLabel.value}`,
+      label: 'میانگین آهنگ در هر آلبوم',
+      percent: null,
+      valueText: `${toPersianDigits(tracksPerAlbum)} آهنگ`,
+    },
+    {
+      barClass: 'bg-warning',
+      hint: `بر اساس ${formatNumberFa(overview.value.total_plays)} پخش ثبت‌شده`,
+      label: 'میانگین پخش به ازای هر آهنگ',
+      percent: null,
+      valueText: `${toPersianDigits(playsPerTrack)} پخش`,
+    },
+  ]
+})
+
+async function fetchAnalytics(): Promise<void> {
   loading.value = true
+  const failures: string[] = []
+
   try {
-    const [statsRes, chartRes, topRes] = await Promise.allSettled([
+    const [overviewRes, tracksRes] = await Promise.allSettled([
       client
-        .get('/admin/analytics/stats', { params: { period: period.value } })
-        .then((r) => r.data.data),
-      client
-        .get('/admin/analytics/charts', { params: { period: period.value } })
-        .then((r) => r.data.data),
-      client
-        .get('/admin/analytics/top-tracks', { params: { period: period.value } })
-        .then((r) => r.data.data),
+        .get<AnalyticsOverviewResponse | { data?: AnalyticsOverviewResponse }>(
+          '/admin/analytics/overview',
+        )
+        .then((r) => {
+          const body = r.data
+          if (body && typeof body === 'object' && 'data' in body && body.data) {
+            return body.data
+          }
+          return body as AnalyticsOverviewResponse
+        }),
+      adminGetTracks(),
     ])
 
-    if (statsRes.status === 'fulfilled' && statsRes.value) {
-      stats.value = statsRes.value
+    if (overviewRes.status === 'fulfilled' && overviewRes.value) {
+      overview.value = {
+        active_users_last_24h: Number(overviewRes.value.active_users_last_24h ?? 0),
+        storage_used_mb: Number(overviewRes.value.storage_used_mb ?? 0),
+        total_albums: Number(overviewRes.value.total_albums ?? 0),
+        total_plays: Number(overviewRes.value.total_plays ?? 0),
+        total_tracks: Number(overviewRes.value.total_tracks ?? 0),
+        total_users: Number(overviewRes.value.total_users ?? 0),
+      }
+    } else {
+      failures.push('نمای کلی آمار')
     }
-    if (chartRes.status === 'fulfilled' && chartRes.value) {
-      chartData.value = chartRes.value
+
+    if (tracksRes.status === 'fulfilled') {
+      catalogTracks.value = Array.isArray(tracksRes.value) ? tracksRes.value : []
+      failedCoverIds.value = new Set()
+    } else {
+      catalogTracks.value = []
+      failures.push('رتبه‌بندی آهنگ‌ها')
     }
-    if (topRes.status === 'fulfilled' && topRes.value) {
-      topTracks.value = Array.isArray(topRes.value) ? topRes.value : []
+
+    failedSections.value = failures
+
+    if (failures.length === 2) {
+      toast.add({
+        detail: 'ارتباط با سرویس آمار و تحلیل برقرار نشد.',
+        life: 4000,
+        severity: 'error',
+        summary: 'خطا در بارگذاری آمار',
+      })
     }
-  } catch {
-    // Silent — charts will show empty state
   } finally {
     loading.value = false
   }
 }
 
-function hideBrokenImage(event: Event) {
-  const image = event.target as HTMLImageElement | null
-  if (image) image.style.display = 'none'
+function formatNumberFa(value: number): string {
+  return toPersianDigits(value.toLocaleString('en-US').replace(/,/g, '٬'))
+}
+
+function markCoverFailed(trackId: string) {
+  const next = new Set(failedCoverIds.value)
+  next.add(trackId)
+  failedCoverIds.value = next
+}
+
+function shareOfPlaysPercent(playCount: number): number {
+  if (totalCatalogPlays.value <= 0 || playCount <= 0) return 0
+  return Math.round((playCount / totalCatalogPlays.value) * 100)
 }
 
 onMounted(() => {

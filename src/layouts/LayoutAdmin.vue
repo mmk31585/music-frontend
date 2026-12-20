@@ -1,20 +1,21 @@
 <template>
-  <div class="h-screen overflow-hidden bg-(--bg-base) text-(--text-primary)" :dir="dir">
+  <div class="admin-shell relative h-dvh overflow-hidden" dir="rtl">
     <!-- Skip link for keyboard users -->
-    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <a href="#main-content" class="skip-link">پرش به محتوای اصلی</a>
 
     <!-- Offline banner -->
     <div
       v-if="!isOnline"
       role="alert"
-      class="fixed top-0 right-0 left-0 z-9999 flex items-center justify-center gap-2 bg-red-600/90 px-4 py-2 text-sm font-medium text-white"
+      class="fixed inset-s-0 inset-e-0 top-0 z-9999 flex items-center justify-center gap-2 bg-red-600/90 px-3 py-2 text-center text-xs font-medium text-white backdrop-blur-md sm:px-4 sm:text-sm"
       style="padding-top: max(0.5rem, env(safe-area-inset-top, 0.5rem))"
     >
-      <Wifi class="text-xs" aria-hidden="true" />
-      <span>You are offline. Some features may be unavailable.</span>
+      <Wifi class="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>ارتباط شما با اینترنت قطع شده است. برخی امکانات ممکن است در دسترس نباشند.</span>
     </div>
 
-    <div class="flex h-full">
+    <!-- Floating bento-box layout -->
+    <div class="flex h-full overflow-hidden lg:gap-2.5 lg:p-2.5">
       <!-- Desktop sidebar -->
       <AdminSidebar
         :collapsed="sidebarCollapsed"
@@ -25,12 +26,12 @@
       <!-- Mobile overlay backdrop -->
       <Transition name="fade">
         <button
-          type="button"
           v-if="mobileOpen"
-          class="fixed inset-0 z-40 bg-(--bg-overlay) lg:hidden"
-          aria-label="Close sidebar"
+          type="button"
+          class="bg-bg-overlay/80 fixed inset-0 z-40 backdrop-blur-sm lg:hidden"
+          aria-label="بستن منوی مدیریت"
           @click="mobileOpen = false"
-        ></button>
+        />
       </Transition>
 
       <!-- Mobile sidebar drawer -->
@@ -38,21 +39,25 @@
         <AdminSidebar
           v-if="mobileOpen"
           :collapsed="false"
+          mobile
           class="lg:hidden!"
           @close="mobileOpen = false"
         />
       </Transition>
 
-      <!-- Main content area (scrolls independently) -->
-      <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <!-- Main bento center panel -->
+      <div
+        class="admin-bento-center glass-panel flex min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 lg:rounded-2xl lg:border"
+      >
         <AdminTopbar
           :collapsed="sidebarCollapsed"
-          @toggle-mobile="mobileOpen = !mobileOpen"
           @toggle-collapse="sidebarCollapsed = !sidebarCollapsed"
+          @toggle-mobile="mobileOpen = !mobileOpen"
         />
+
         <main
           id="main-content"
-          class="flex-1 overflow-y-auto bg-linear-to-b from-(--surface-1) to-(--surface-0)"
+          class="scroll-bar flex-1 overflow-y-auto motion-safe:scroll-smooth"
           :class="mainPadding"
         >
           <ErrorBoundary>
@@ -63,98 +68,93 @@
     </div>
 
     <!-- ── Player Components ── -->
-    <NowPlayingBar
-      @toggle-fullscreen="onToggleFullscreen"
-      @toggle-queue="showQueue = !showQueue"
-      @toggle-lyrics="onToggleLyrics"
-      @toggle-mobile-sheet="mobileSheetOpen = !mobileSheetOpen"
-      @navigate-artist="onNavigateArtist"
+    <PlayerRegion
+      v-model:fullscreen-open="fullscreenOpen"
+      v-model:show-queue="showQueue"
     />
-    <FullscreenPlayer
-      v-model:visible="fullscreenOpen"
-      :initial-tab="playerInitialTab"
-    />
-    <QueuePanel v-model:visible="showQueue" />
-    <MobileBottomSheet v-model:visible="mobileSheetOpen" @open-fullscreen="fullscreenOpen = true" />
-    <KeyboardShortcuts v-model:visible="showShortcuts" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { Wifi } from 'lucide-vue-next'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 import { AdminSidebar, AdminTopbar } from '@/components/admin'
 import ErrorBoundary from '@/components/common/ErrorBoundary.vue'
-import {
-  FullscreenPlayer,
-  KeyboardShortcuts,
-  MobileBottomSheet,
-  NowPlayingBar,
-  QueuePanel,
-} from '@/components/music'
-import { useOnlineStatus, useRTL } from '@/composables'
+import { PlayerRegion } from '@/components/music'
+import { useOnlineStatus } from '@/composables'
 import { usePlayerStore } from '@/stores'
 
-const { dir } = useRTL()
-const router = useRouter()
-  const { isOnline } = useOnlineStatus()
-  const sidebarCollapsed = ref(false)
-  const mobileOpen = ref(false)
-  const fullscreenOpen = ref(false)
-  const showQueue = ref(false)
-  const mobileSheetOpen = ref(false)
-  const showShortcuts = ref(false)
-  const playerInitialTab = ref<'lyrics' | 'now-playing' | 'queue'>('now-playing')
+const route = useRoute()
+const { isOnline } = useOnlineStatus()
+const playerStore = usePlayerStore()
 
-  const playerStore = usePlayerStore()
+const sidebarCollapsed = ref(false)
+const mobileOpen = ref(false)
+const fullscreenOpen = ref(false)
+const showQueue = ref(false)
+const barCollapsed = ref(localStorage.getItem('player-bar-collapsed') === 'true')
 
-  onMounted(() => {
-    // Keyboard shortcuts
-    document.addEventListener('keydown', (e) => {
-      const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
-      if (e.key === '?' && e.ctrlKey! && e.metaKey! && e.altKey!) {
-        showShortcuts.value = !showShortcuts.value
-      }
-    })
-  })
-
-  onUnmounted(() => {
-    // No listeners to clean up — the keydown handler above is the only one.
-  })
-
-  const mainPadding = computed(() => {
-    if (playerStore.currentTrack) {
-      return 'pb-20 lg:pb-16'
-    }
-    return 'pb-0'
-  })
-
-  function onNavigateArtist(artistId: string) {
-    if (!artistId) return
-    void router.push(`/artist/${artistId}`)
+const mainPadding = computed(() => {
+  if (playerStore.currentTrack) {
+    return barCollapsed.value
+      ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] lg:pb-16'
+      : 'pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-28'
   }
+  return 'pb-[env(safe-area-inset-bottom,0px)] lg:pb-4'
+})
 
-  function onToggleFullscreen() {
-    if (!fullscreenOpen.value) {
-      playerInitialTab.value = 'now-playing'
-    }
-    fullscreenOpen.value = !fullscreenOpen.value
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && mobileOpen.value) {
+    mobileOpen.value = false
   }
+}
 
-  function onToggleLyrics() {
-    playerInitialTab.value = 'lyrics'
-    fullscreenOpen.value = true
-  }
+function onPlayerbarCollapse(event: Event) {
+  barCollapsed.value = Boolean((event as CustomEvent).detail)
+}
+
+watch(
+  () => route.fullPath,
+  () => {
+    mobileOpen.value = false
+  },
+)
+
+onMounted(() => {
+  document.addEventListener('keydown', onKeydown)
+  window.addEventListener('playerbar-collapse', onPlayerbarCollapse)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('playerbar-collapse', onPlayerbarCollapse)
+})
 </script>
 
 <style scoped>
+.admin-shell {
+  background: var(--bg-base, var(--surface-0, #07080b));
+  color: var(--text-primary, rgba(255, 255, 255, 0.94));
+}
+
+.admin-bento-center {
+  background: color-mix(in srgb, var(--surface-1, #0d0f14) 82%, transparent);
+}
+
+@media (min-width: 1024px) {
+  .admin-bento-center {
+    border-color: var(--border-subtle, rgba(255, 255, 255, 0.06));
+    box-shadow: var(--inner-highlight), var(--shadow-card, 0 8px 32px rgba(0, 0, 0, 0.36));
+  }
+}
+
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.2s ease;
 }
+
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
@@ -162,15 +162,25 @@ const router = useRouter()
 
 .slide-enter-active,
 .slide-leave-active {
-  transition: transform 0.25s ease;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
-/* LTR: slide in from left. RTL: slide in from right */
-html:not([dir='rtl']) .slide-enter-from,
-html:not([dir='rtl']) .slide-leave-to {
+
+.slide-enter-from,
+.slide-leave-to {
+  transform: translateX(100%);
+}
+
+[dir='ltr'] .slide-enter-from,
+[dir='ltr'] .slide-leave-to {
   transform: translateX(-100%);
 }
-html[dir='rtl'] .slide-enter-from,
-html[dir='rtl'] .slide-leave-to {
-  transform: translateX(100%);
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-enter-active,
+  .fade-leave-active,
+  .slide-enter-active,
+  .slide-leave-active {
+    transition: none !important;
+  }
 }
 </style>

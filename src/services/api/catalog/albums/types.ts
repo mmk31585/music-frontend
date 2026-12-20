@@ -30,6 +30,13 @@ export type Album = {
   album_type: null | string
   artist_id: null | number | string
   artist_name: null | string
+  artists?: Array<{
+    artist_id: null | number | string
+    name: string
+    position?: number
+    role?: string
+    slug?: string
+  }>
   cover_media_id: null | string
   cover_url: null | string
   created_at: null | string

@@ -69,6 +69,7 @@ export interface ImportResponse {
   jobId?: string
   message: string
   title?: string
+  warning?: string
 }
 
 export interface ProgressResponse {

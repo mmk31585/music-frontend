@@ -2,72 +2,97 @@
   <Dialog
     v-model:visible="visible"
     modal
-    :closable="true"
+    :closable="!saving"
     :draggable="false"
-    :style="{ width: '560px' }"
+    :style="{ width: 'min(560px, calc(100vw - 2rem))' }"
     :pt="{
-      root: { class: 'border-white/6! bg-surface-raised! rounded-2xl! shadow-2xl!' },
-      header: { class: 'bg-transparent! border-0! pb-2!' },
-      content: { class: 'bg-transparent! px-6! pt-0! pb-2!' },
-      footer: { class: 'bg-transparent! border-0!' },
-      mask: { class: 'surface-card!' },
+      root: {
+        class:
+          'glass-elevated! rounded-2xl! border! border-border-strong! bg-surface-dialog/95! shadow-2xl! backdrop-blur-2xl!',
+      },
+      header: { class: 'bg-transparent! border-0! px-5! pt-5! pb-3!' },
+      content: { class: 'bg-transparent! px-5! pt-0! pb-3!' },
+      footer: { class: 'bg-transparent! border-0! px-5! pt-2! pb-5!' },
+      mask: { class: 'bg-bg-overlay/75! backdrop-blur-md!' },
     }"
   >
     <template #header>
-      <div class="flex items-center gap-3">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10">
-          <Search aria-hidden="true" class="text-blue-400" />
+      <div class="flex items-center gap-3" dir="rtl">
+        <div
+          class="bg-info-subtle flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+        >
+          <Search aria-hidden="true" class="text-info h-4.5 w-4.5" />
         </div>
-        <div>
-          <h3 class="text-base font-semibold text-white">{{ title }}</h3>
-          <p class="text-xs text-slate-500">{{ $t('featured.pick_track_description') }}</p>
+        <div class="min-w-0">
+          <h3 class="text-primary truncate text-base font-semibold">
+            {{ title || 'انتخاب آهنگ' }}
+          </h3>
+          <p class="text-tertiary text-xs">
+            یک آهنگ از کاتالوگ را برای نمایش در بخش ویژه انتخاب کنید.
+          </p>
         </div>
       </div>
     </template>
 
-    <div class="mt-4 space-y-4">
-      <!-- Search -->
+    <div class="mt-2 space-y-4" dir="rtl">
       <div>
-        <label class="mb-1.5 block text-xs font-medium text-slate-400">
-          {{ $t('featured.search_tracks') }}
+        <label for="featured-track-search" class="text-secondary mb-1.5 block text-xs font-medium">
+          جستجوی آهنگ‌ها
         </label>
         <div class="relative">
           <Search
             aria-hidden="true"
-            class="absolute left-3 top-3 text-xs text-slate-500"
+            class="text-tertiary pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2"
           />
           <InputText
+            id="featured-track-search"
             v-model="query"
-            placeholder="{{ $t('featured.search_placeholder') }}"
-            class="w-full pl-9 rounded-xl! border-white/8! bg-white/3! text-white! placeholder:text-slate-600! focus:border-emerald-500/40!"
+            placeholder="نام آهنگ یا هنرمند را بنویسید…"
+            class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! focus:border-accent! min-h-11! w-full! rounded-xl! ps-10!"
             @input="onSearchInput"
           />
         </div>
       </div>
 
-      <!-- Results -->
-      <div class="max-h-96 overflow-y-auto">
-        <div v-if="searching" class="flex items-center justify-center py-8 text-xs text-slate-500">
-          {{ $t('featured.searching') }}
+      <div class="max-h-80 overflow-y-auto rounded-xl border border-border-subtle">
+        <div
+          v-if="searching"
+          class="text-tertiary flex items-center justify-center gap-2 py-10 text-sm"
+        >
+          <Loader2 aria-hidden="true" class="h-4 w-4 animate-spin motion-reduce:animate-none" />
+          <span>در حال جستجو…</span>
         </div>
 
-        <div v-else-if="!query" class="flex items-center justify-center py-12 text-xs text-slate-500">
-          {{ $t('featured.type_to_search') }}
+        <div
+          v-else-if="!query.trim()"
+          class="text-tertiary flex items-center justify-center px-4 py-12 text-center text-sm"
+        >
+          برای جستجو نام آهنگ یا هنرمند را وارد کنید.
         </div>
 
-        <div v-else-if="results.length === 0" class="flex items-center justify-center py-12 text-xs text-slate-500">
-          {{ $t('featured.no_tracks_found') }}
+        <div
+          v-else-if="results.length === 0"
+          class="text-tertiary flex items-center justify-center px-4 py-12 text-center text-sm"
+        >
+          آهنگی مطابق با جستجو یافت نشد.
         </div>
 
-        <div v-else class="divide-y divide-white/6">
-          <div
+        <div v-else class="divide-border-subtle divide-y">
+          <button
             v-for="track in results"
             :key="track.id"
-            class="flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-white/5 rounded-xl"
-            @click="selectTrack(track)"
+            type="button"
+            class="flex min-h-11 w-full cursor-pointer items-center gap-3 px-4 py-3 text-start transition-colors motion-reduce:transition-none"
+            :class="
+              selectedTrack && String(selectedTrack.id) === String(track.id)
+                ? 'bg-accent-subtle text-primary'
+                : 'hover:bg-surface-hover'
+            "
+            @click="selectedTrack = track"
+            @dblclick="confirmTrack(track)"
           >
             <div
-              class="h-12 w-12 shrink-0 overflow-hidden rounded-md bg-white/6"
+              class="bg-surface-2 border-border-subtle h-11 w-11 shrink-0 overflow-hidden rounded-lg border"
             >
               <img
                 v-if="track.cover_url"
@@ -77,39 +102,48 @@
                 @error="($event.target as HTMLImageElement).style.display = 'none'"
               />
               <div v-else class="flex h-full w-full items-center justify-center">
-                <Music aria-hidden="true" class="text-xs text-slate-700" />
+                <Music aria-hidden="true" class="text-tertiary h-4 w-4" />
               </div>
             </div>
             <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-medium text-white" :title="track.title">
+              <p class="text-primary truncate text-sm font-medium" :title="track.title">
                 {{ track.title }}
               </p>
-              <p class="truncate text-xs text-slate-500" :title="track.artist_name">
-                {{ track.artist_name || $t('common.unknown_artist') }}
+              <p
+                class="text-tertiary truncate text-xs"
+                :title="track.artist_name ?? undefined"
+              >
+                {{ track.artist_name || 'هنرمند ناشناس' }}
               </p>
             </div>
-            <span class="text-xs text-slate-600 tabular-nums shrink-0">
-              {{ track.duration_seconds ? Math.floor(track.duration_seconds / 60) + ':' + String(track.duration_seconds % 60).padStart(2, '0') : '—' }}
+            <span class="text-tertiary shrink-0 text-xs tabular-nums">
+              {{ track.duration_seconds ? formatTimePersian(track.duration_seconds) : '—' }}
             </span>
-          </div>
+            <Check
+              v-if="selectedTrack && String(selectedTrack.id) === String(track.id)"
+              aria-hidden="true"
+              class="text-accent h-4 w-4 shrink-0"
+            />
+          </button>
         </div>
       </div>
     </div>
 
     <template #footer>
-      <div class="flex justify-end gap-2">
+      <div class="flex items-center justify-end gap-2.5" dir="rtl">
         <Button
-          label="{{ $t('common.cancel') }}"
+          label="انصراف"
           text
           :disabled="saving"
-          class="text-slate-400! hover:text-white!"
+          class="text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4!"
           @click="visible = false"
         />
         <Button
-          :label="selectedTrack ? $t('featured.select') : $t('common.no_selection')"
+          :label="selectedTrack ? 'انتخاب آهنگ' : 'موردی انتخاب نشده'"
+          icon="pi pi-check"
           :disabled="!selectedTrack || saving"
           :loading="saving"
-          class="rounded-xl! bg-emerald-500! text-black! hover:bg-emerald-400!"
+          class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4! disabled:opacity-50!"
           @click="confirmSelect"
         />
       </div>
@@ -118,15 +152,16 @@
 </template>
 
 <script setup lang="ts">
-import { Music, Search } from 'lucide-vue-next'
+import { Check, Loader2, Music, Search } from 'lucide-vue-next'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
-import { computed, ref, watch } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 
 import type { Track } from '@/services/api/catalog/tracks'
 
 import { useSearchApi } from '@/services/api/catalog/search'
+import { formatTimePersian } from '@/utils/persian'
 
 const visible = defineModel<boolean>({ default: false })
 
@@ -136,62 +171,101 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
-  select: [trackId: string]
+  select: [track: { id: string; title: string }]
 }>()
 
 const searchApi = useSearchApi()
 
 const query = ref('')
 const results = ref<Track[]>([])
+const selectedTrack = ref<null | Track>(null)
 const searching = ref(false)
 let debounceTimer: null | ReturnType<typeof setTimeout> = null
 let lastSearchTerm = ''
 
-const selectedTrack = computed(() => results.value.find((t) => t.id === query.value.trim()) || null)
-
 watch(
   () => visible.value,
-  (v) => {
-    if (v) {
+  (isOpen) => {
+    if (isOpen) {
       query.value = ''
       results.value = []
+      selectedTrack.value = null
+      searching.value = false
     }
   },
 )
 
+onUnmounted(() => {
+  if (debounceTimer) clearTimeout(debounceTimer)
+})
+
 function confirmSelect() {
   if (!selectedTrack.value) return
-  emit('select', selectedTrack.value.id)
+  confirmTrack(selectedTrack.value)
+}
+
+function confirmTrack(track: Track) {
+  emit('select', { id: String(track.id), title: track.title })
   visible.value = false
 }
 
 function onSearchInput() {
   const term = query.value.trim()
+  if (debounceTimer) clearTimeout(debounceTimer)
+
   if (!term) {
+    lastSearchTerm = ''
     results.value = []
+    selectedTrack.value = null
     searching.value = false
     return
   }
 
-  if (debounceTimer) clearTimeout(debounceTimer)
   lastSearchTerm = term
   debounceTimer = setTimeout(async () => {
     searching.value = true
     try {
-      const searchResults = await searchApi.searchTracks({ limit: 20, q: term })
-      // Discard stale responses
+      const searchResults = await searchApi.searchCatalog({
+        limit: 20,
+        query: term,
+        type: 'tracks',
+      })
       if (lastSearchTerm !== term) return
-      results.value = Array.isArray(searchResults) ? searchResults : []
+      results.value = (searchResults.tracks ?? []).map(
+        (t): Track => ({
+          album_id: t.albumId ?? null,
+          artist_id: t.artistId ?? null,
+          artist_name: t.artists?.[0]?.name ?? null,
+          artists: t.artists?.map((a) => ({
+            artist_id: a.artistId ?? null,
+            name: a.name,
+            position: a.position,
+            role: a.role,
+            slug: a.slug,
+          })),
+          audio_media_id: null,
+          audio_url: t.audioUrl ?? null,
+          cover_media_id: null,
+          cover_url: t.coverUrl ?? null,
+          created_at: t.createdAt ?? null,
+          duration_seconds: t.durationSeconds,
+          explicit: t.explicit,
+          genres: t.genres ?? [],
+          id: t.id,
+          is_public: t.isPublic,
+          play_count: t.playCount,
+          slug: t.slug,
+          title: t.title,
+          track_number: t.trackNumber ?? null,
+          updated_at: null,
+        }),
+      )
+      selectedTrack.value = null
     } catch {
-      results.value = []
+      if (lastSearchTerm === term) results.value = []
     } finally {
       if (lastSearchTerm === term) searching.value = false
     }
   }, 300)
-}
-
-function selectTrack(track: Track) {
-  emit('select', track.id)
-  visible.value = false
 }
 </script>

@@ -1,29 +1,32 @@
 <template>
-  <header class="mb-8">
+  <header class="mb-8" dir="rtl">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div class="min-w-0">
         <p
           v-if="eyebrow"
-          class="mb-1.5 text-xs font-bold tracking-[0.15em] text-emerald-400 uppercase"
+          class="text-accent mb-1.5 text-xs font-bold"
         >
           {{ eyebrow }}
         </p>
 
-        <h1 class="text-2xl font-bold tracking-tight text-white md:text-3xl">
+        <h1 class="text-primary text-2xl font-bold md:text-3xl">
           {{ title }}
         </h1>
 
-        <p v-if="description" class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+        <p v-if="description" class="text-secondary mt-2 max-w-2xl text-sm leading-relaxed">
           {{ description }}
         </p>
       </div>
 
-      <div v-if="$slots.actions" class="flex shrink-0 items-center gap-3">
+      <div v-if="$slots.actions" class="flex shrink-0 flex-wrap items-center gap-2.5">
         <slot name="actions" />
       </div>
     </div>
 
-    <div class="mt-6 h-px bg-linear-to-r from-white/10 via-white/5 to-transparent" />
+    <div
+      class="mt-6 h-px"
+      style="background: linear-gradient(to left, var(--border-strong), var(--border-subtle), transparent)"
+    />
   </header>
 </template>
 

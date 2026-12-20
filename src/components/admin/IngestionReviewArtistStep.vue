@@ -1,223 +1,208 @@
 <template>
-  <div>
+  <div dir="rtl">
     <div class="mb-6">
-      <h2 class="text-lg font-semibold text-white">Artists</h2>
-      <p class="mt-1 text-sm text-slate-400">
-        Add all artists credited on this track.
-        <span class="text-slate-500"
-          >The first artist is the primary; additional artists are featured.</span
-        >
+      <h2 class="text-primary text-lg font-semibold">هنرمندان</h2>
+      <p class="text-secondary mt-1 text-sm leading-relaxed">
+        تمام هنرمندان مرتبط با این قطعه را وارد کنید.
+        <span class="text-tertiary">
+          هنرمند اول، هنرمند اصلی است و هنرمندان بعدی به‌عنوان مهمان ثبت می‌شوند.
+        </span>
       </p>
     </div>
 
     <!-- Fetch artist data -->
     <div class="mb-6">
       <Button
-        :loading="ctx.enrichingArtist.value"
         :disabled="ctx.enriching.value"
-        label="Fetch Artist Data"
+        :loading="ctx.enrichingArtist.value"
+        aria-label="دریافت اطلاعات هنرمند از تگ‌های فایل"
+        class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
         icon="pi pi-cloud-download"
-        severity="help"
-        size="small"
+        label="دریافت اطلاعات هنرمند"
         outlined
+        severity="secondary"
+        size="small"
         @click="ctx.fetchSection('artist')"
-        aria-label="Fetch Artist Data"
       />
-      <p class="mt-1.5 text-[11px] text-slate-500">
-        Load artist data from the track's embedded metadata (ID3 tags).
+      <p class="text-tertiary mt-1.5 text-xs">
+        بارگذاری نام هنرمندان از متادیتای توکار فایل صوتی (تگ‌های <span dir="ltr">ID3</span>).
       </p>
     </div>
 
     <!-- Artist cards loop -->
     <div class="space-y-4">
-      <div
+      <section
         v-for="(artist, aIdx) in ctx.finalMetadata.artists"
         :key="aIdx"
-        class="overflow-hidden rounded-xl border transition-transform duration-200"
-        :class="aIdx === 0 ? 'border-emerald-500/30 bg-emerald-500/4' : 'border-white/6 bg-white/3'"
+        class="glass-panel overflow-hidden rounded-2xl border transition-colors duration-200 motion-reduce:transition-none"
+        :class="aIdx === 0 ? 'border-accent/35' : 'border-border-subtle'"
       >
         <!-- Card header -->
-        <div class="flex items-center justify-between px-5 py-3">
-          <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+          <div class="flex min-w-0 items-center gap-3">
             <span
-              class="flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold"
+              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums"
               :class="
-                aIdx === 0 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/6 text-slate-400'
+                aIdx === 0
+                  ? 'bg-accent-subtle text-accent'
+                  : 'bg-surface-active text-secondary'
               "
-              >{{ aIdx + 1 }}</span
             >
-            <div>
-              <span class="text-sm font-semibold text-white">{{
-                artist.name || 'Unnamed artist'
-              }}</span>
-              <div class="mt-0.5 flex items-center gap-2">
+              {{ toPersianDigits(aIdx + 1) }}
+            </span>
+            <div class="min-w-0">
+              <p class="text-primary truncate text-sm font-semibold">
+                {{ artist.name || 'هنرمند بدون نام' }}
+              </p>
+              <div class="mt-1 flex flex-wrap items-center gap-1.5">
                 <span
-                  class="rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase"
-                  :class="
-                    aIdx === 0
-                      ? 'bg-emerald-500/15 text-emerald-400'
-                      : 'bg-purple-500/15 text-purple-400'
-                  "
+                  class="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                  :class="aIdx === 0 ? 'bg-accent-subtle text-accent' : 'bg-info-subtle text-info'"
                 >
-                  {{ aIdx === 0 ? 'Primary' : 'Featured' }}
+                  {{ aIdx === 0 ? 'اصلی' : 'مهمان' }}
                 </span>
                 <span
-                  v-if="artist.action === 'link'"
-                  class="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-medium text-sky-400"
-                  >Existing</span
+                  class="rounded-full px-2 py-0.5 text-[10px] font-medium"
+                  :class="
+                    artist.action === 'link'
+                      ? 'bg-info-subtle text-info'
+                      : 'bg-warning-subtle text-warning'
+                  "
                 >
-                <span
-                  v-else
-                  class="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-400"
-                  >New</span
-                >
+                  {{ artist.action === 'link' ? 'موجود' : 'جدید' }}
+                </span>
               </div>
             </div>
           </div>
-          <div class="flex items-center gap-1">
+
+          <div v-if="aIdx > 0" class="flex items-center gap-1">
             <button
-              v-if="aIdx > 0"
-              type="button"
+              :aria-label="`انتقال ${artist.name || 'هنرمند'} به بالا`"
               :disabled="aIdx <= 1"
-              class="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white/6 hover:text-white disabled:opacity-30"
+              class="text-tertiary hover:bg-surface-hover hover:text-primary flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors disabled:opacity-30 motion-reduce:transition-none"
+              title="انتقال به بالا"
+              type="button"
               @click="ctx.moveFeaturedArtist(aIdx, -1)"
-              title="Move up"
             >
-              <ChevronUp aria-hidden="true" class="text-xs"></ChevronUp>
+              <ChevronUp aria-hidden="true" class="h-4 w-4" />
             </button>
             <button
-              v-if="aIdx > 0 && aIdx < ctx.finalMetadata.artists.length - 1"
+              v-if="aIdx < ctx.finalMetadata.artists.length - 1"
+              :aria-label="`انتقال ${artist.name || 'هنرمند'} به پایین`"
+              class="text-tertiary hover:bg-surface-hover hover:text-primary flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors motion-reduce:transition-none"
+              title="انتقال به پایین"
               type="button"
-              class="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-white/6 hover:text-white"
               @click="ctx.moveFeaturedArtist(aIdx, 1)"
-              title="Move down"
             >
-              <ChevronDown aria-hidden="true" class="text-xs"></ChevronDown>
+              <ChevronDown aria-hidden="true" class="h-4 w-4" />
             </button>
             <button
-              v-if="aIdx > 0"
+              :aria-label="`حذف ${artist.name || 'هنرمند'}`"
+              class="text-danger/80 hover:bg-danger-subtle hover:text-danger flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors motion-reduce:transition-none"
+              title="حذف هنرمند"
               type="button"
-              class="flex h-7 w-7 items-center justify-center rounded-lg text-red-400/50 transition hover:bg-red-500/10 hover:text-red-400"
               @click="ctx.removeFeaturedArtist(aIdx)"
-              title="Remove artist"
             >
-              <Trash2 aria-hidden="true" class="text-xs"></Trash2>
+              <Trash2 aria-hidden="true" class="h-4 w-4" />
             </button>
           </div>
         </div>
 
         <!-- Card body -->
-        <div class="border-t border-white/4 px-5 py-4">
+        <div class="border-border-subtle border-t px-4 py-4 sm:px-5">
           <!-- Artist image picker -->
-          <div class="mb-4">
-            <p class="mb-2 text-xs font-medium text-slate-500">
-              {{ aIdx === 0 ? 'Primary Artist Image' : 'Artist Image' }}
+          <div class="mb-5">
+            <p class="text-tertiary mb-2.5 text-xs font-medium">
+              {{ aIdx === 0 ? 'تصویر هنرمند اصلی' : 'تصویر هنرمند' }}
             </p>
             <div class="flex flex-wrap gap-3">
-              <div
-                v-if="ctx.enrichment.value?.spotify?.artistImageUrl"
-                class="flex flex-col items-center gap-1"
+              <button
+                v-if="spotifyArtistImageUrl"
+                :aria-label="'انتخاب تصویر از Spotify'"
+                class="focus-visible:ring-accent/50 flex flex-col items-center gap-1 rounded-xl p-1 transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
+                type="button"
+                @click="setArtistImage(aIdx, spotifyArtistImageUrl)"
               >
-                <p class="flex items-center gap-1 text-[10px] font-medium text-slate-500">
-                  <Music2 aria-hidden="true" class="text-green-400"></Music2>
-                </p>
+                <span class="text-tertiary flex items-center gap-1 text-[10px] font-medium">
+                  <Music2 aria-hidden="true" class="text-success h-3 w-3" />
+                  <span dir="ltr">Spotify</span>
+                </span>
                 <img
-                  :src="ctx.enrichment.value.spotify.artistImageUrl"
-                  alt="Spotify"
-                  class="h-16 w-16 cursor-pointer rounded-lg object-cover shadow-xs ring-2 transition-transform hover:opacity-80"
-                  :class="
-                    artist.imageUrl === ctx.enrichment.value.spotify.artistImageUrl
-                      ? 'ring-green-500'
-                      : 'ring-transparent'
-                  "
-                  @click="artist.imageUrl = ctx.enrichment.value.spotify.artistImageUrl"
-                  @keydown.enter="artist.imageUrl = ctx.enrichment.value.spotify.artistImageUrl"
-                  @keydown.space.prevent="artist.imageUrl = ctx.enrichment.value.spotify.artistImageUrl"
-                  tabindex="0"
-                  role="button"
-                  @error="($event.target as HTMLImageElement).style.display = 'none'"
+                  :src="spotifyArtistImageUrl"
+                  alt="تصویر هنرمند از Spotify"
+                  class="h-16 w-16 rounded-lg object-cover ring-2"
+                  :class="artist.imageUrl === spotifyArtistImageUrl ? 'ring-accent' : 'ring-transparent'"
+                  @error="hideBrokenImage"
                 />
-              </div>
-              <div
-                v-if="ctx.enrichment.value?.lastfm?.artistImageUrl"
-                class="flex flex-col items-center gap-1"
+              </button>
+
+              <button
+                v-if="lastfmArtistImageUrl"
+                :aria-label="'انتخاب تصویر از Last.fm'"
+                class="focus-visible:ring-accent/50 flex flex-col items-center gap-1 rounded-xl p-1 transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
+                type="button"
+                @click="setArtistImage(aIdx, lastfmArtistImageUrl)"
               >
-                <p class="flex items-center gap-1 text-[10px] font-medium text-slate-500">
-                  <Star aria-hidden="true" class="text-yellow-400"></Star>
-                </p>
+                <span class="text-tertiary flex items-center gap-1 text-[10px] font-medium">
+                  <Star aria-hidden="true" class="text-warning h-3 w-3" />
+                  <span dir="ltr">Last.fm</span>
+                </span>
                 <img
-                  :src="ctx.enrichment.value.lastfm.artistImageUrl"
-                  alt="Last.fm"
-                  class="h-16 w-16 cursor-pointer rounded-lg object-cover shadow-xs ring-2 transition-transform hover:opacity-80"
-                  :class="
-                    artist.imageUrl === ctx.enrichment.value.lastfm.artistImageUrl
-                      ? 'ring-green-500'
-                      : 'ring-transparent'
-                  "
-                  @click="artist.imageUrl = ctx.enrichment.value.lastfm.artistImageUrl"
-                  @keydown.enter="artist.imageUrl = ctx.enrichment.value.lastfm.artistImageUrl"
-                  @keydown.space.prevent="artist.imageUrl = ctx.enrichment.value.lastfm.artistImageUrl"
-                  tabindex="0"
-                  role="button"
-                  @error="($event.target as HTMLImageElement).style.display = 'none'"
+                  :src="lastfmArtistImageUrl"
+                  alt="تصویر هنرمند از Last.fm"
+                  class="h-16 w-16 rounded-lg object-cover ring-2"
+                  :class="artist.imageUrl === lastfmArtistImageUrl ? 'ring-accent' : 'ring-transparent'"
+                  @error="hideBrokenImage"
                 />
-              </div>
-              <div
-                v-if="ctx.enrichment.value?.ml?.artistImageUrl"
-                class="flex flex-col items-center gap-1"
+              </button>
+
+              <button
+                v-if="mlArtistImageUrl"
+                :aria-label="'انتخاب تصویر از سرور ML'"
+                class="focus-visible:ring-accent/50 flex flex-col items-center gap-1 rounded-xl p-1 transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
+                type="button"
+                @click="setArtistImage(aIdx, mlArtistImageUrl)"
               >
-                <p class="flex items-center gap-1 text-[10px] font-medium text-slate-500">
-                  <Bot aria-hidden="true" class="text-purple-400"></Bot>
-                </p>
+                <span class="text-tertiary flex items-center gap-1 text-[10px] font-medium">
+                  <Bot aria-hidden="true" class="text-info h-3 w-3" />
+                  <span dir="ltr">ML</span>
+                </span>
                 <img
-                  :src="ctx.enrichment.value.ml.artistImageUrl"
-                  alt="ML"
-                  class="h-16 w-16 cursor-pointer rounded-lg object-cover shadow-xs ring-2 transition-transform hover:opacity-80"
-                  :class="
-                    artist.imageUrl === ctx.enrichment.value.ml.artistImageUrl
-                      ? 'ring-green-500'
-                      : 'ring-transparent'
-                  "
-                  @click="artist.imageUrl = ctx.enrichment.value.ml.artistImageUrl"
-                  @keydown.enter="artist.imageUrl = ctx.enrichment.value.ml.artistImageUrl"
-                  @keydown.space.prevent="artist.imageUrl = ctx.enrichment.value.ml.artistImageUrl"
-                  tabindex="0"
-                  role="button"
-                  @error="($event.target as HTMLImageElement).style.display = 'none'"
+                  :src="mlArtistImageUrl"
+                  alt="تصویر هنرمند از سرور ML"
+                  class="h-16 w-16 rounded-lg object-cover ring-2"
+                  :class="artist.imageUrl === mlArtistImageUrl ? 'ring-accent' : 'ring-transparent'"
+                  @error="hideBrokenImage"
                 />
-              </div>
+              </button>
+
               <div
-                v-if="
-                  artist.imageUrl &&
-                  ![
-                    ctx.enrichment.value?.spotify?.artistImageUrl,
-                    ctx.enrichment.value?.lastfm?.artistImageUrl,
-                    ctx.enrichment.value?.ml?.artistImageUrl,
-                  ].includes(artist.imageUrl)
-                "
-                class="flex flex-col items-center gap-1"
+                v-if="isCustomImage(artist.imageUrl)"
+                class="flex flex-col items-center gap-1 p-1"
               >
-                <p class="flex items-center gap-1 text-[10px] font-medium text-green-400">
-                  <CheckCircle class=""></CheckCircle>
-                </p>
+                <span class="text-success flex items-center gap-1 text-[10px] font-medium">
+                  <CheckCircle aria-hidden="true" class="h-3 w-3" />
+                  انتخاب‌شده
+                </span>
                 <img
                   :src="artist.imageUrl"
-                  alt="Selected"
-                  class="h-16 w-16 rounded-lg object-cover shadow-xs ring-2 ring-green-500"
-                  @error="($event.target as HTMLImageElement).style.display = 'none'"
+                  alt="تصویر انتخاب‌شده هنرمند"
+                  class="ring-accent h-16 w-16 rounded-lg object-cover ring-2"
+                  @error="hideBrokenImage"
                 />
               </div>
+
               <label
-                class="flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-white/6 bg-white/3 text-slate-500 transition-colors hover:border-emerald-500/50 hover:text-emerald-400"
                 :for="`upload-artist-${aIdx}`"
+                class="border-border-default bg-surface-2/60 text-tertiary hover:border-accent/50 hover:text-accent mt-5 flex h-16 w-16 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed transition-colors motion-reduce:transition-none"
               >
-                <Upload aria-hidden="true" class="text-sm"></Upload>
-                <span class="mt-0.5 text-[9px]">Upload</span>
+                <Upload aria-hidden="true" class="h-4 w-4" />
+                <span class="mt-0.5 text-[10px]">بارگذاری</span>
                 <input
-                  type="file"
+                  :id="`upload-artist-${aIdx}`"
                   accept="image/jpeg,image/png,image/webp"
                   class="hidden"
-                  :id="`upload-artist-${aIdx}`"
+                  type="file"
                   @change="ctx.uploadArtistImage($event, aIdx)"
                 />
               </label>
@@ -226,234 +211,225 @@
 
           <!-- Action (create vs link) -->
           <div class="mb-4">
-            <p class="mb-2 text-xs font-medium text-slate-500">Action</p>
+            <p class="text-tertiary mb-2 text-xs font-medium">عملیات</p>
             <div class="flex flex-wrap gap-2">
               <Button
-                :severity="artist.action === 'create' ? 'primary' : 'secondary'"
                 :outlined="artist.action !== 'create'"
+                :severity="artist.action === 'create' ? 'primary' : 'secondary'"
+                class="min-h-11! rounded-xl! px-3.5! motion-reduce:transition-none"
                 size="small"
-                  @click="artist.action = 'create'; artist.existingId = undefined"
+                @click="setArtistAction(aIdx, 'create')"
               >
-                <Plus aria-hidden="true" class="mr-1"></Plus>Create New
+                <Plus aria-hidden="true" class="me-1.5 h-4 w-4" />
+                <span>ایجاد جدید</span>
               </Button>
               <Button
-                :severity="artist.action === 'link' ? 'primary' : 'secondary'"
                 :outlined="artist.action !== 'link'"
+                :severity="artist.action === 'link' ? 'primary' : 'secondary'"
+                class="min-h-11! rounded-xl! px-3.5! motion-reduce:transition-none"
                 size="small"
-                @click="artist.action = 'link'"
+                @click="setArtistAction(aIdx, 'link')"
               >
-                <Link class="mr-1"></Link>Use Existing
+                <LinkIcon aria-hidden="true" class="me-1.5 h-4 w-4" />
+                <span>استفاده از موجود</span>
               </Button>
             </div>
           </div>
 
           <!-- Search existing (when linking) -->
           <div v-if="artist.action === 'link'" class="mb-4">
-            <!-- eslint-disable-next-line vuejs-accessibility/label-has-for -->
-            <label class="mb-1.5 block text-xs font-medium text-slate-500"
+            <label
               :for="`artist-search-${aIdx}`"
-            >Search Existing Artists</label
+              class="text-tertiary mb-1.5 block text-xs font-medium"
             >
-            <div class="relative">
-              <IconField>
-                <InputIcon><Search aria-hidden="true" class=""></Search></InputIcon>
-                <InputText
-                  :id="`artist-search-${aIdx}`"
-                  :model-value="ctx.artistSearchQuery.value"
-                  @update:model-value="
-                    (v: string | undefined) => {
-                      if (v !== undefined) {
-                        ctx.artistSearchQuery.value = v
-                        ctx.debouncedArtistSearch()
-                      }
-                    }
-                  "
-                  placeholder="Type artist name…"
-                  class="w-full"
-                />
-              </IconField>
-            </div>
+              جستجوی هنرمندان موجود
+            </label>
+            <IconField>
+              <InputIcon>
+                <Search aria-hidden="true" class="h-4 w-4" />
+              </InputIcon>
+              <InputText
+                :id="`artist-search-${aIdx}`"
+                :model-value="ctx.artistSearchQuery.value"
+                class="min-h-11 w-full"
+                dir="auto"
+                placeholder="نام هنرمند را وارد کنید…"
+                @update:model-value="onArtistSearchUpdate"
+              />
+            </IconField>
+
             <div
               v-if="ctx.artistSearchResults.value.length > 0"
-              class="mt-1 max-h-36 overflow-y-auto rounded border border-white/6 bg-white/3"
+              class="border-border-subtle bg-surface-1 mt-2 max-h-44 overflow-y-auto rounded-xl border"
             >
-              <div
+              <button
                 v-for="a in ctx.artistSearchResults.value"
                 :key="a.id"
-                class="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-white/6"
-                :class="{ 'bg-emerald-500/20': ctx.selectedArtistId.value === a.id }"
+                :aria-label="`انتخاب ${a.name}`"
+                class="hover:bg-surface-hover flex min-h-11 w-full items-center gap-3 px-3 py-2 text-start text-sm transition-colors motion-reduce:transition-none"
+                :class="{ 'bg-accent-subtle': ctx.selectedArtistId.value === a.id }"
+                type="button"
                 @click="ctx.selectExistingArtist(a, aIdx)"
-                @keydown.enter="ctx.selectExistingArtist(a, aIdx)"
-                @keydown.space.prevent="ctx.selectExistingArtist(a, aIdx)"
-                tabindex="0"
-                role="button"
-                :aria-label="`Select ${a.name}`"
               >
                 <img
                   v-if="a.imageUrl"
                   :src="a.imageUrl"
-                  :alt="`${a.name} artist image`"
-                  class="h-7 w-7 rounded-full object-cover"
+                  :alt="`تصویر ${a.name}`"
+                  class="h-8 w-8 shrink-0 rounded-full object-cover"
                 />
                 <div
                   v-else
-                  class="flex h-7 w-7 items-center justify-center rounded-full bg-white/6 text-xs"
+                  class="bg-surface-active text-tertiary flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
                 >
-                  <User aria-hidden="true" class=""></User>
+                  <User aria-hidden="true" class="h-4 w-4" />
                 </div>
-                <div>
-                  <p class="font-medium text-white">{{ a.name }}</p>
-                  <p v-if="a.country" class="text-[11px] text-slate-500">{{ a.country }}</p>
+                <div class="min-w-0 flex-1">
+                  <p class="text-primary truncate font-medium">{{ a.name }}</p>
+                  <p v-if="a.country" class="text-tertiary text-[11px]" dir="ltr">
+                    {{ a.country }}
+                  </p>
                 </div>
-              </div>
+              </button>
             </div>
             <p
               v-else-if="ctx.artistSearchQuery.value && !ctx.artistSearching.value"
-              class="mt-1 text-xs text-slate-500"
+              class="text-tertiary mt-1.5 text-xs"
             >
-              No existing artists found.
+              هنرمند مشابهی یافت نشد.
             </p>
           </div>
 
           <!-- Fields grid -->
-          <div class="grid gap-3 md:grid-cols-2">
+          <div class="grid gap-3.5 md:grid-cols-2">
             <div>
-              <!-- eslint-disable-next-line vuejs-accessibility/label-has-for -->
-              <label class="mb-1 block text-xs font-medium text-slate-500"
+              <label
                 :for="`artist-name-${aIdx}`"
+                class="text-tertiary mb-1.5 flex flex-wrap items-center gap-1.5 text-xs font-medium"
               >
-                Name
-                <template v-if="aIdx === 0 && ctx.findSuggestion('artist')">
-                  <Badge
-                    :value="ctx.sourceLabel(ctx.findSuggestion('artist')!.source)"
-                    :severity="ctx.sourceSeverity(ctx.findSuggestion('artist')!.source)"
-                    size="small"
-                  />
-                </template>
+                <span>نام هنرمند</span>
+                <Badge
+                  v-if="aIdx === 0 && ctx.findSuggestion('artist')"
+                  :severity="ctx.sourceSeverity(ctx.findSuggestion('artist')!.source)"
+                  :value="ctx.sourceLabel(ctx.findSuggestion('artist')!.source)"
+                  size="small"
+                />
               </label>
               <InputText
                 :id="`artist-name-${aIdx}`"
                 :model-value="artist.name"
-                @update:model-value="
-                  (v: string | undefined) => {
-                    if (v !== undefined) {
-                      artist.name = v
-                      ctx.hasUnsavedChanges.value = true
-                    }
-                  }
-                "
+                :placeholder="aIdx === 0 ? 'نام هنرمند اصلی' : 'نام هنرمند مهمان'"
+                class="min-h-11 w-full"
                 dir="auto"
-                class="w-full"
-                :placeholder="aIdx === 0 ? 'Primary artist name' : 'Featured artist name'"
+                @update:model-value="(v) => updateArtistField(aIdx, 'name', v)"
               />
             </div>
+
             <div>
-              <!-- eslint-disable-next-line vuejs-accessibility/label-has-for -->
-              <label class="mb-1 block text-xs font-medium text-slate-500"
+              <label
                 :for="`artist-country-${aIdx}`"
-              >Country</label>
+                class="text-tertiary mb-1.5 block text-xs font-medium"
+              >
+                کد کشور (۲ حرفی)
+              </label>
               <InputText
                 :id="`artist-country-${aIdx}`"
                 :model-value="artist.country"
-                @update:model-value="
-                  (v: string | undefined) => {
-                    if (v !== undefined) {
-                      artist.country = v
-                      ctx.hasUnsavedChanges.value = true
-                    }
-                  }
-                "
+                class="min-h-11 w-24 uppercase"
+                dir="ltr"
                 maxlength="2"
-                class="w-20 uppercase"
                 placeholder="IR"
+                @update:model-value="(v) => updateArtistField(aIdx, 'country', v)"
               />
             </div>
           </div>
-          <div class="mt-3">
-            <!-- eslint-disable-next-line vuejs-accessibility/label-has-for -->
-            <label class="mb-1 block text-xs font-medium text-slate-500"
+
+          <div class="mt-3.5">
+            <label
               :for="`artist-bio-${aIdx}`"
-            >Bio</label>
+              class="text-tertiary mb-1.5 block text-xs font-medium"
+            >
+              زندگی‌نامه
+            </label>
             <Textarea
               :id="`artist-bio-${aIdx}`"
-              :model-value="artist.bio"
-              @update:model-value="
-                (v: string | undefined) => {
-                  if (v !== undefined) {
-                    artist.bio = v
-                    ctx.hasUnsavedChanges.value = true
-                  }
-                }
-              "
-              dir="auto"
               :auto-resize="true"
+              :model-value="artist.bio"
               class="w-full"
+              dir="auto"
+              placeholder="زندگی‌نامه کوتاه هنرمند…"
               rows="2"
-              placeholder="Artist biography"
+              @update:model-value="(v) => updateArtistField(aIdx, 'bio', v)"
             />
           </div>
-          <div class="mt-3">
-            <!-- eslint-disable-next-line vuejs-accessibility/label-has-for -->
-            <label class="mb-1 block text-xs font-medium text-slate-500"
+
+          <div class="mt-3.5">
+            <label
               :for="`artist-image-url-${aIdx}`"
-            >Image URL</label>
+              class="text-tertiary mb-1.5 block text-xs font-medium"
+            >
+              نشانی تصویر
+            </label>
             <InputText
               :id="`artist-image-url-${aIdx}`"
               :model-value="artist.imageUrl"
-              @update:model-value="
-                (v: string | undefined) => {
-                  if (v !== undefined) {
-                    artist.imageUrl = v
-                    ctx.hasUnsavedChanges.value = true
-                  }
-                }
-              "
-              class="w-full font-mono text-xs"
+              class="min-h-11 w-full font-mono text-xs"
+              dir="ltr"
               placeholder="https://…"
+              @update:model-value="(v) => updateArtistField(aIdx, 'imageUrl', v)"
             />
           </div>
-          <div v-if="aIdx === 0 && ctx.enrichment.value?.musicbrainz?.artistMbid" class="mt-3">
-            <!-- eslint-disable-next-line vuejs-accessibility/label-has-for -->
-            <label class="mb-1 block text-xs font-medium text-slate-500"
+
+          <div v-if="aIdx === 0 && artistMbid" class="mt-3.5">
+            <label
               :for="`artist-mbid-${aIdx}`"
-            >MusicBrainz MBID</label>
-            <div class="flex items-center gap-2">
+              class="text-tertiary mb-1.5 block text-xs font-medium"
+            >
+              شناسه <span dir="ltr">MusicBrainz MBID</span>
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
               <InputText
                 :id="`artist-mbid-${aIdx}`"
-                :model-value="ctx.enrichment.value.musicbrainz.artistMbid"
-                class="flex-1 font-mono text-xs text-slate-400"
+                :model-value="artistMbid"
+                class="text-secondary min-h-11 min-w-0 flex-1 font-mono text-xs"
+                dir="ltr"
                 disabled
               />
               <Button
-                v-if="artist.musicbrainzMbid !== ctx.enrichment.value.musicbrainz.artistMbid"
-                label="Apply"
+                v-if="artist.musicbrainzMbid !== artistMbid"
+                aria-label="اعمال شناسه MusicBrainz"
+                class="min-h-11! rounded-xl! px-3.5! motion-reduce:transition-none"
                 icon="pi pi-check"
-                size="small"
-                severity="success"
+                label="اعمال"
                 outlined
-                @click="artist.musicbrainzMbid = ctx.enrichment.value.musicbrainz.artistMbid; ctx.hasUnsavedChanges.value = true"
-                aria-label="Apply"
+                severity="success"
+                size="small"
+                @click="applyArtistMbid(aIdx, artistMbid)"
               />
-              <CheckCircle aria-hidden="true" v-else class="text-green-400" />
+              <CheckCircle
+                v-else
+                aria-hidden="true"
+                class="text-success h-5 w-5 shrink-0"
+              />
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
 
     <!-- Add Featured Artist button -->
-    <div class="mt-4">
+    <div class="mt-5">
       <Button
-        label="Add Featured Artist"
+        aria-label="افزودن هنرمند مهمان"
+        class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
         icon="pi pi-plus"
+        label="افزودن هنرمند مهمان"
+        outlined
         severity="secondary"
         size="small"
-        outlined
         @click="ctx.addFeaturedArtist"
-        aria-label="Add Featured Artist"
       />
-      <p class="mt-1.5 text-[11px] text-slate-500">
-        Add featured artists for collaborations (feat., ft., &amp;).
+      <p class="text-tertiary mt-1.5 text-xs">
+        برای آثار مشترک (همخوانی و همکاری)، هنرمندان مهمان را اضافه کنید.
       </p>
     </div>
   </div>
@@ -465,7 +441,7 @@ import {
   CheckCircle,
   ChevronDown,
   ChevronUp,
-  Link,
+  Link as LinkIcon,
   Music2,
   Plus,
   Search,
@@ -474,8 +450,64 @@ import {
   Upload,
   User,
 } from 'lucide-vue-next'
+import { computed } from 'vue'
 
 import { useIngestionReviewContext } from '@/composables/useIngestionReviewContext'
+import { toPersianDigits } from '@/utils/persian'
 
 const ctx = useIngestionReviewContext()
+
+const artistMbid = computed(() => ctx.enrichment.value?.musicbrainz?.artistMbid || '')
+const lastfmArtistImageUrl = computed(() => ctx.enrichment.value?.lastfm?.artistImageUrl || '')
+const mlArtistImageUrl = computed(() => ctx.enrichment.value?.ml?.artistImageUrl || '')
+const spotifyArtistImageUrl = computed(() => ctx.enrichment.value?.spotify?.artistImageUrl || '')
+
+function applyArtistMbid(index: number, mbid: string) {
+  const artist = ctx.finalMetadata.artists[index]
+  if (!artist) return
+  artist.musicbrainzMbid = mbid
+  ctx.hasUnsavedChanges.value = true
+}
+
+function hideBrokenImage(event: Event) {
+  const target = event.target as HTMLImageElement | null
+  if (target) target.style.display = 'none'
+}
+
+function isCustomImage(url?: string): boolean {
+  if (!url) return false
+  return ![lastfmArtistImageUrl.value, mlArtistImageUrl.value, spotifyArtistImageUrl.value].includes(
+    url,
+  )
+}
+
+function onArtistSearchUpdate(value: string | undefined) {
+  if (value === undefined) return
+  ctx.artistSearchQuery.value = value
+  ctx.debouncedArtistSearch()
+}
+
+function setArtistAction(index: number, action: 'create' | 'link') {
+  const artist = ctx.finalMetadata.artists[index]
+  if (!artist) return
+  artist.action = action
+  if (action === 'create') {
+    artist.existingId = undefined
+  }
+  ctx.hasUnsavedChanges.value = true
+}
+
+function setArtistImage(index: number, url: string) {
+  const artist = ctx.finalMetadata.artists[index]
+  if (!artist || !url) return
+  artist.imageUrl = url
+  ctx.hasUnsavedChanges.value = true
+}
+
+function updateArtistField(index: number, field: 'bio' | 'country' | 'imageUrl' | 'name', value: string | undefined) {
+  const artist = ctx.finalMetadata.artists[index]
+  if (!artist || value === undefined) return
+  artist[field] = value
+  ctx.hasUnsavedChanges.value = true
+}
 </script>

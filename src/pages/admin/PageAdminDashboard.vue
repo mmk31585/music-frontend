@@ -1,69 +1,103 @@
 <template>
-  <div class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6 lg:px-8">
+  <div dir="rtl" class="mx-auto w-full max-w-7xl px-3 py-5 sm:px-4 md:px-6 lg:px-8 lg:py-6">
     <AdminSectionHeader
-      eyebrow="Overview"
-      title="Admin dashboard"
-      description="A central place to manage uploaded media and catalog content."
+      eyebrow="نمای کلی"
+      title="داشبورد مدیریت"
+      description="مرکز مدیریت محتوای کاتالوگ، رسانه‌های بارگذاری‌شده و صف دریافت موسیقی."
     >
       <template #actions>
+        <Button
+          type="button"
+          severity="secondary"
+          outlined
+          :loading="loading"
+          aria-label="بروزرسانی داشبورد"
+          class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! min-w-11! rounded-xl! px-3.5! motion-reduce:transition-none"
+          @click="fetchDashboard"
+        >
+          <RefreshCw
+            aria-hidden="true"
+            class="h-4 w-4 shrink-0"
+            :class="{ 'animate-spin motion-reduce:animate-none': loading }"
+          />
+          <span class="hidden sm:inline">بروزرسانی</span>
+        </Button>
+
         <RouterLink
           to="/admin/media"
-          class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-emerald-400"
+          class="bg-accent text-accent-text hover:bg-accent-hover focus-visible:ring-accent/60 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
         >
-          <Upload aria-hidden="true" class="text-xs" />
-          Upload media
+          <Upload aria-hidden="true" class="h-4 w-4 shrink-0" />
+          <span>بارگذاری رسانه</span>
         </RouterLink>
       </template>
     </AdminSectionHeader>
 
     <div
-      v-if="error"
-      class="mb-6 rounded-2xl border border-red-500/20 bg-red-500/10 px-5 py-4 text-sm text-red-300"
+      v-if="failedSections.length > 0"
+      role="alert"
+      class="border-danger/25 bg-danger-subtle text-danger mb-6 rounded-2xl border px-4 py-3.5 text-sm sm:px-5 sm:py-4"
     >
-      <div class="flex items-start gap-3">
-        <AlertTriangle aria-hidden="true" class="mt-0.5 text-xs" />
-        <div>
-          <p class="font-semibold">Dashboard data could not be fully loaded.</p>
-          <p class="mt-1 text-xs text-red-300/80">
-            Some API responses may not match the expected frontend schema.
-          </p>
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-start gap-3">
+          <AlertTriangle aria-hidden="true" class="mt-0.5 h-4 w-4 shrink-0" />
+          <div class="min-w-0">
+            <p class="font-semibold">بارگذاری بخشی از اطلاعات داشبورد با خطا مواجه شد.</p>
+            <p class="text-danger/85 mt-1 text-xs leading-relaxed">
+              بخش‌های ناموفق: {{ failedSections.join('، ') }}
+            </p>
+          </div>
         </div>
+
+        <Button
+          type="button"
+          severity="danger"
+          text
+          :loading="loading"
+          class="text-danger! hover:bg-danger/15! min-h-11! shrink-0! self-start! rounded-xl! px-3.5! sm:self-center!"
+          @click="fetchDashboard"
+        >
+          تلاش مجدد
+        </Button>
       </div>
     </div>
 
-    <!-- Stats -->
-    <section class="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <!-- Catalog Stats -->
+    <section
+      aria-label="آمار کاتالوگ"
+      class="mb-6 grid gap-3.5 sm:mb-8 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
+    >
       <AdminStatCard
-        label="Tracks"
+        label="آهنگ‌ها"
         :value="trackCount"
-        hint="Total in catalog"
+        hint="مجموع در کاتالوگ"
         icon="pi pi-play-circle"
         color="emerald"
         :loading="loading"
       />
 
       <AdminStatCard
-        label="Artists"
+        label="هنرمندان"
         :value="artistCount"
-        hint="Total in catalog"
+        hint="مجموع در کاتالوگ"
         icon="pi pi-users"
         color="blue"
         :loading="loading"
       />
 
       <AdminStatCard
-        label="Albums"
+        label="آلبوم‌ها"
         :value="albumCount"
-        hint="Total in catalog"
+        hint="مجموع در کاتالوگ"
         icon="pi pi-book"
         color="purple"
         :loading="loading"
       />
 
       <AdminStatCard
-        label="Genres"
+        label="ژانرها"
         :value="genreCount"
-        hint="Total in catalog"
+        hint="مجموع در کاتالوگ"
         icon="pi pi-tags"
         color="amber"
         :loading="loading"
@@ -71,29 +105,32 @@
     </section>
 
     <!-- Ingestion Stats -->
-    <section class="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section
+      aria-label="آمار صف دریافت موسیقی"
+      class="mb-6 grid gap-3.5 sm:mb-8 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
+    >
       <AdminStatCard
-        label="Published This Month"
+        label="منتشرشده این ماه"
         :value="ingestionStats?.publishedThisMonth ?? 0"
-        hint="Tracks published via ingestion"
+        hint="آهنگ‌های منتشرشده از صف دریافت"
         icon="pi pi-check-circle"
         color="emerald"
         :loading="loading"
       />
 
       <AdminStatCard
-        label="Pending Review"
+        label="در انتظار بررسی"
         :value="ingestionStats?.pendingReview ?? 0"
-        hint="Drafts awaiting review"
+        hint="پیش‌نویس‌های منتظر تأیید"
         icon="pi pi-eye"
         color="blue"
         :loading="loading"
       />
 
       <AdminStatCard
-        label="Total Drafts"
+        label="کل پیش‌نویس‌ها"
         :value="ingestionStats?.totalDrafts ?? 0"
-        hint="All ingestion drafts"
+        hint="تمام موارد در صف دریافت"
         icon="pi pi-file"
         color="purple"
         :loading="loading"
@@ -101,148 +138,201 @@
 
       <RouterLink
         to="/admin/ingestion"
-        class="flex items-center justify-center gap-2 rounded-2xl border border-white/6 bg-white/2 px-5 py-8 transition-colors hover:bg-white/4"
+        class="glass-panel hover-lift border-border-subtle hover:border-accent/30 hover:bg-accent-subtle/40 focus-visible:ring-accent/50 flex min-h-24 items-center justify-center gap-2.5 rounded-2xl border px-5 py-6 text-center transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
       >
-        <ArrowRight aria-hidden="true" class="text-sm text-emerald-400" />
-        <span class="text-sm font-medium text-white">Go to Ingestion</span>
+        <span class="text-primary text-sm font-semibold">ورود به صف دریافت موسیقی</span>
+        <ArrowLeft aria-hidden="true" class="text-accent h-4 w-4 shrink-0" />
       </RouterLink>
     </section>
 
     <!-- Quick Actions -->
-    <section class="mb-8">
+    <section class="mb-6 sm:mb-8">
       <CatalogQuickActions />
     </section>
 
     <!-- Content Panels -->
-    <section class="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+    <section class="grid gap-5 sm:gap-6 xl:grid-cols-[1.25fr_0.75fr]">
       <!-- Recent Tracks -->
-      <div class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
-        <div class="flex items-center justify-between border-b border-white/6 px-5 py-4">
-          <div class="flex items-center gap-3">
-            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10">
-              <PlayCircle aria-hidden="true" class="text-xs text-emerald-400" />
+      <div class="glass-panel border-border-subtle overflow-hidden rounded-2xl border">
+        <div
+          class="border-border-subtle flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 sm:px-5 sm:py-4"
+        >
+          <div class="flex min-w-0 items-center gap-3">
+            <div
+              class="bg-accent-subtle flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+            >
+              <PlayCircle aria-hidden="true" class="text-accent h-4 w-4" />
             </div>
 
-            <div>
-              <h2 class="text-base font-semibold text-white">Recent tracks</h2>
-              <p class="text-xs text-slate-500">Latest additions to the catalog</p>
+            <div class="min-w-0">
+              <h2 class="text-primary truncate text-base font-semibold">آهنگ‌های اخیر</h2>
+              <p class="text-tertiary truncate text-xs">جدیدترین موارد افزوده‌شده به کاتالوگ</p>
             </div>
           </div>
 
           <RouterLink
             to="/admin/tracks"
-            class="text-xs font-medium text-emerald-400 transition-colors hover:text-emerald-300"
+            class="text-accent hover:text-accent-hover focus-visible:ring-accent/50 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
           >
-            View all →
+            <span>مشاهده همه</span>
+            <ArrowLeft aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
           </RouterLink>
         </div>
 
-        <div v-if="loading" class="divide-y divide-white/4">
-          <div v-for="i in 5" :key="i" class="flex items-center gap-3 px-5 py-4">
-            <div class="h-10 w-10 animate-pulse rounded-lg bg-white/6" />
-            <div class="flex-1 space-y-1.5">
-              <div class="h-3.5 w-32 animate-pulse rounded bg-white/6" />
-              <div class="h-3 w-48 animate-pulse rounded bg-white/4" />
+        <div v-if="loading" class="divide-border-subtle divide-y">
+          <div
+            v-for="i in 5"
+            :key="i"
+            class="flex items-center gap-3 px-4 py-3.5 sm:px-5 sm:py-4"
+          >
+            <div
+              class="bg-surface-active h-11 w-11 shrink-0 animate-pulse rounded-xl motion-reduce:animate-none"
+            />
+            <div
+              class="bg-surface-active h-10 w-10 shrink-0 animate-pulse rounded-lg motion-reduce:animate-none"
+            />
+            <div class="min-w-0 flex-1 space-y-2">
+              <div
+                class="bg-surface-active h-3.5 w-32 animate-pulse rounded motion-reduce:animate-none"
+              />
+              <div
+                class="bg-surface-hover h-3 w-48 max-w-full animate-pulse rounded motion-reduce:animate-none"
+              />
             </div>
-            <div class="h-3.5 w-10 animate-pulse rounded bg-white/4" />
+            <div
+              class="bg-surface-hover h-3.5 w-10 shrink-0 animate-pulse rounded motion-reduce:animate-none"
+            />
           </div>
         </div>
 
-        <div v-else-if="recentTracks.length === 0" class="py-12 text-center">
-          <PlayCircle aria-hidden="true" class="text-2xl text-slate-700" />
-          <p class="mt-2 text-sm text-slate-500">No tracks yet</p>
-        </div>
+        <AdminEmptyState
+          v-else-if="recentTracks.length === 0"
+          icon="pi pi-play-circle"
+          title="هنوز آهنگی ثبت نشده است"
+          description="با بارگذاری فایل صوتی از بخش رسانه یا صف دریافت، نخستین آهنگ خود را اضافه کنید."
+        >
+          <template #action>
+            <RouterLink
+              to="/admin/media"
+              class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors motion-reduce:transition-none"
+            >
+              <Upload aria-hidden="true" class="h-4 w-4" />
+              <span>بارگذاری رسانه</span>
+            </RouterLink>
+          </template>
+        </AdminEmptyState>
 
-        <div v-else class="divide-y divide-white/4">
+        <div v-else class="divide-border-subtle divide-y">
           <div
             v-for="(track, i) in recentTracks"
             :key="track.id ?? i"
-            class="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-white/2"
+            class="hover:bg-surface-hover group flex items-center gap-2.5 px-3 py-2.5 transition-colors sm:gap-3 sm:px-5 sm:py-3 motion-reduce:transition-none"
           >
             <button
               type="button"
-              class="hover:bg-spotify/20 hover:text-spotify flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-transform disabled:opacity-30"
+              class="text-tertiary hover:bg-accent-subtle hover:text-accent focus-visible:ring-accent/50 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-40 motion-reduce:transition-none"
               :disabled="loadingTrackId === String(track.id)"
-              :aria-label="'Play ' + track.title"
-              :title="isTrackPlaying(track) ? 'Now playing' : 'Play track'"
+              :aria-label="
+                isTrackPlaying(track) && player.isPlaying.value
+                  ? `توقف ${track.title || 'آهنگ بدون عنوان'}`
+                  : `پخش ${track.title || 'آهنگ بدون عنوان'}`
+              "
+              :title="isTrackPlaying(track) && player.isPlaying.value ? 'در حال پخش' : 'پخش آهنگ'"
               @click.stop="handlePlayTrack(track)"
             >
               <Loader2
                 v-if="loadingTrackId === String(track.id)"
                 aria-hidden="true"
-                class="animate-spin text-sm"
+                class="h-4 w-4 animate-spin motion-reduce:animate-none"
               />
-              <i v-else aria-hidden="true" :class="getTrackPlayButtonIcon(track)" class="text-sm" />
+              <Pause
+                v-else-if="isTrackPlaying(track) && player.isPlaying.value"
+                aria-hidden="true"
+                class="text-accent h-4 w-4"
+              />
+              <Play v-else aria-hidden="true" class="h-4 w-4" />
             </button>
 
-            <span class="w-5 text-center text-xs text-slate-600 tabular-nums">
-              {{ i + 1 }}
+            <span
+              class="text-tertiary hidden w-5 shrink-0 text-center text-xs tabular-nums sm:inline-block"
+            >
+              {{ toPersianDigits(i + 1) }}
             </span>
 
-            <div class="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/4">
+            <div
+              class="border-border-subtle bg-surface-hover h-10 w-10 shrink-0 overflow-hidden rounded-lg border"
+            >
               <img
-                v-if="track.cover_url"
+                v-if="track.cover_url && !failedCoverIds.has(String(track.id))"
                 :src="track.cover_url"
-                :alt="track.title || 'Track cover'"
+                :alt="track.title || 'کاور آهنگ'"
                 class="h-full w-full object-cover"
-                @error="hideBrokenImage"
+                loading="lazy"
+                @error="markCoverFailed(String(track.id))"
               />
 
               <div v-else class="flex h-full w-full items-center justify-center">
-                <Music aria-hidden="true" class="text-xs text-slate-700" />
+                <Music aria-hidden="true" class="text-tertiary h-4 w-4" />
               </div>
             </div>
 
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-medium text-white">
-                {{ track.title || 'Untitled track' }}
+            <div class="min-w-0 flex-1 text-start">
+              <p class="text-primary truncate text-sm font-medium">
+                {{ track.title || 'آهنگ بدون عنوان' }}
               </p>
 
-              <p class="truncate text-xs text-slate-500">
-                {{ track.artist_name || 'Unknown artist' }}
+              <p class="text-tertiary truncate text-xs">
+                {{ track.artist_name || 'هنرمند ناشناس' }}
               </p>
             </div>
 
-            <span class="text-xs text-slate-600 tabular-nums">
-              {{ formatDuration(track.duration_seconds) }}
+            <span class="text-tertiary shrink-0 text-xs tabular-nums">
+              {{ formatTimePersian(track.duration_seconds) }}
             </span>
           </div>
         </div>
       </div>
 
-      <!-- Right column -->
-      <div class="space-y-6">
-        <!-- Activity / Tips -->
-        <div class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
-          <div class="border-b border-white/6 px-5 py-4">
+      <!-- Secondary column -->
+      <div class="space-y-5 sm:space-y-6">
+        <!-- Getting Started -->
+        <div class="glass-panel border-border-subtle overflow-hidden rounded-2xl border">
+          <div class="border-border-subtle border-b px-4 py-3.5 sm:px-5 sm:py-4">
             <div class="flex items-center gap-3">
-              <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10">
-                <Info aria-hidden="true" class="text-xs text-blue-400" />
+              <div
+                class="bg-info-subtle flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+              >
+                <Info aria-hidden="true" class="text-info h-4 w-4" />
               </div>
 
-              <h2 class="text-base font-semibold text-white">Getting started</h2>
+              <h2 class="text-primary text-base font-semibold">راهنمای راه‌اندازی</h2>
             </div>
           </div>
 
-          <div class="p-5">
-            <ul class="space-y-3">
-              <li v-for="(tip, i) in tips" :key="i" class="flex items-start gap-3">
+          <div class="p-4 sm:p-5">
+            <ul class="space-y-3.5">
+              <li v-for="(tip, i) in tips" :key="tip.label" class="flex items-start gap-3">
                 <div
-                  class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+                  class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums"
                   :class="
-                    tip.done ? 'bg-emerald-500/10 text-emerald-400' : 'bg-white/6 text-slate-500'
+                    tip.done
+                      ? 'bg-accent-subtle text-accent'
+                      : 'bg-surface-active text-tertiary'
                   "
                 >
-                  <Check aria-hidden="true" v-if="tip.done" class="text-[10px]" />
-                  <span v-else>{{ i + 1 }}</span>
+                  <Check v-if="tip.done" aria-hidden="true" class="h-3.5 w-3.5" />
+                  <span v-else>{{ toPersianDigits(i + 1) }}</span>
                 </div>
 
-                <div>
-                  <p class="text-sm text-white" :class="{ 'line-through opacity-50': tip.done }">
+                <div class="min-w-0 text-start">
+                  <p
+                    class="text-primary text-sm font-medium"
+                    :class="{ 'line-through opacity-55': tip.done }"
+                  >
                     {{ tip.label }}
                   </p>
 
-                  <p class="mt-0.5 text-xs text-slate-500">
+                  <p class="text-tertiary mt-0.5 text-xs leading-relaxed">
                     {{ tip.description }}
                   </p>
                 </div>
@@ -252,43 +342,55 @@
         </div>
 
         <!-- System Health -->
-        <div class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
-          <div class="border-b border-white/6 px-5 py-4">
+        <div class="glass-panel border-border-subtle overflow-hidden rounded-2xl border">
+          <div class="border-border-subtle border-b px-4 py-3.5 sm:px-5 sm:py-4">
             <div class="flex items-center gap-3">
               <div
-                class="flex h-8 w-8 items-center justify-center rounded-lg"
-                :class="error ? 'bg-red-500/10' : 'bg-emerald-500/10'"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                :class="failedSections.length > 0 ? 'bg-danger-subtle' : 'bg-success-subtle'"
               >
                 <Server
                   aria-hidden="true"
-                  class="text-xs"
-                  :class="error ? 'text-red-400' : 'text-emerald-400'"
+                  class="h-4 w-4"
+                  :class="failedSections.length > 0 ? 'text-danger' : 'text-success'"
                 />
               </div>
 
-              <h2 class="text-base font-semibold text-white">System</h2>
+              <h2 class="text-primary text-base font-semibold">وضعیت سامانه</h2>
             </div>
           </div>
 
-          <div class="divide-y divide-white/4">
-            <div class="flex items-center justify-between px-5 py-3">
-              <span class="text-sm text-slate-400">API Status</span>
+          <div class="divide-border-subtle divide-y">
+            <div class="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+              <span class="text-secondary text-sm">
+                وضعیت <span dir="ltr">API</span>
+              </span>
 
-              <div v-if="error" class="flex items-center gap-1.5">
-                <div class="h-2 w-2 rounded-full bg-red-400" />
-                <span class="text-xs text-red-400">Partial error</span>
+              <div v-if="failedSections.length > 0" class="flex items-center gap-1.5">
+                <span class="bg-danger h-2 w-2 rounded-full" aria-hidden="true" />
+                <span class="text-danger text-xs font-medium">خطای جزئی</span>
               </div>
 
               <div v-else class="flex items-center gap-1.5">
-                <div class="h-2 w-2 rounded-full bg-emerald-400" />
-                <span class="text-xs text-emerald-400">Online</span>
+                <span class="bg-success h-2 w-2 rounded-full" aria-hidden="true" />
+                <span class="text-success text-xs font-medium">آنلاین</span>
               </div>
             </div>
 
-            <div class="flex items-center justify-between px-5 py-3">
-              <span class="text-sm text-slate-400">Catalog data</span>
+            <div class="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+              <span class="text-secondary text-sm">مجموع داده‌های کاتالوگ</span>
 
-              <span class="text-xs text-slate-500"> {{ totalEntityCount }} total entities </span>
+              <span class="text-primary text-xs font-medium tabular-nums">
+                {{ formatNumberFa(totalEntityCount) }} موجودیت
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+              <span class="text-secondary text-sm">صف دریافت فعال</span>
+
+              <span class="text-primary text-xs font-medium tabular-nums">
+                {{ formatNumberFa(ingestionStats?.pendingReview ?? 0) }} در انتظار
+              </span>
             </div>
           </div>
         </div>
@@ -300,19 +402,25 @@
 <script setup lang="ts">
 import {
   AlertTriangle,
-  ArrowRight,
+  ArrowLeft,
   Check,
   Info,
   Loader2,
   Music,
+  Pause,
+  Play,
   PlayCircle,
+  RefreshCw,
   Server,
   Upload,
 } from 'lucide-vue-next'
+import Button from 'primevue/button'
+import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, ref } from 'vue'
 
 import type { IngestionStats } from '@/services/api/ingestion/types'
 
+import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
 import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
 import AdminStatCard from '@/components/admin/AdminStatCard.vue'
 import CatalogQuickActions from '@/components/admin/CatalogQuickActions.vue'
@@ -321,42 +429,28 @@ import { client } from '@/composables/useRequest'
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
 import { type Track, useTracksApi } from '@/services/api/catalog/tracks'
 import { useIngestionApi } from '@/services/api/ingestion/routes'
-import { formatDuration } from '@/utils/format'
+import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
-const { adminGetTracks } = useTracksApi()
-const ingestionApi = useIngestionApi()
-
-const loading = ref(false)
-const error = ref<unknown>(null)
-const loadingTrackId = ref<null | string>(null)
-const player = usePlayer()
-
-function getTrackPlayButtonIcon(track: Track): string {
-  if (isTrackPlaying(track) && player.isPlaying.value) return 'pi pi-pause-fill'
-  return 'pi pi-play-fill'
-}
-
-async function handlePlayTrack(track: Track) {
-  loadingTrackId.value = String(track.id)
-  try {
-    await player.toggleTrack(buildPlaybackTrack(track))
-  } finally {
-    loadingTrackId.value = null
-  }
-}
-
-function isTrackPlaying(track: Track): boolean {
-  return player.currentTrack.value?.id === String(track.id)
-}
-
-const tracks = ref<Track[]>([])
-const ingestionStats = ref<IngestionStats | null>(null)
-const stats = ref<null | {
+interface DashboardStatsResponse {
   album_count: number
   artist_count: number
   genre_count: number
   track_count: number
-}>(null)
+}
+
+const { adminGetTracks } = useTracksApi()
+const ingestionApi = useIngestionApi()
+const player = usePlayer()
+const toast = useToast()
+
+const loading = ref(false)
+const loadingTrackId = ref<null | string>(null)
+const failedSections = ref<string[]>([])
+const failedCoverIds = ref<Set<string>>(new Set())
+
+const tracks = ref<Track[]>([])
+const ingestionStats = ref<IngestionStats | null>(null)
+const stats = ref<DashboardStatsResponse | null>(null)
 
 const trackCount = computed(() => stats.value?.track_count ?? tracks.value.length)
 const artistCount = computed(() => stats.value?.artist_count ?? 0)
@@ -371,34 +465,40 @@ const recentTracks = computed(() => tracks.value.slice(0, 8))
 
 const tips = computed(() => [
   {
-    description: 'Use the media upload page to add audio.',
+    description: 'از بخش بارگذاری رسانه یا صف دریافت برای افزودن فایل صوتی استفاده کنید.',
     done: trackCount.value > 0,
-    label: 'Upload audio files',
+    label: 'بارگذاری فایل‌های صوتی',
   },
   {
-    description: 'Create artist profiles for your catalog.',
+    description: 'پروفایل هنرمندان را برای دسته‌بندی بهتر آثار ایجاد کنید.',
     done: artistCount.value > 0,
-    label: 'Add artists',
+    label: 'افزودن هنرمندان',
   },
   {
-    description: 'Group tracks into album collections.',
+    description: 'آهنگ‌ها را در مجموعه آلبوم‌ها گروه‌بندی کنید.',
     done: albumCount.value > 0,
-    label: 'Organize into albums',
+    label: 'سازمان‌دهی آلبوم‌ها',
   },
   {
-    description: 'Add genre tags for better discovery.',
+    description: 'برچسب ژانر اضافه کنید تا کشف موسیقی دقیق‌تر شود.',
     done: genreCount.value > 0,
-    label: 'Categorize with genres',
+    label: 'دسته‌بندی با ژانرها',
   },
 ])
 
 async function fetchDashboard(): Promise<void> {
   loading.value = true
-  error.value = null
+  const failures: string[] = []
 
   try {
     const [statsResult, tracksResult, ingestionResult] = await Promise.allSettled([
-      client.get('/admin/dashboard/stats').then((r) => r.data.data),
+      client.get<DashboardStatsResponse | { data?: DashboardStatsResponse }>('/admin/dashboard/stats').then((r) => {
+        const body = r.data
+        if (body && typeof body === 'object' && 'data' in body && body.data) {
+          return body.data
+        }
+        return body as DashboardStatsResponse
+      }),
       adminGetTracks(),
       ingestionApi.getIngestionStats(),
     ])
@@ -406,42 +506,67 @@ async function fetchDashboard(): Promise<void> {
     if (statsResult.status === 'fulfilled' && statsResult.value) {
       stats.value = statsResult.value
     } else {
-      console.error(
-        'Failed to fetch dashboard stats:',
-        statsResult.status === 'rejected' ? statsResult.reason : 'no data',
-      )
+      failures.push('آمار کاتالوگ')
     }
 
     if (tracksResult.status === 'fulfilled') {
       tracks.value = toArray<Track>(tracksResult.value)
+      failedCoverIds.value = new Set()
     } else {
-      console.error('Failed to fetch dashboard tracks:', tracksResult.reason)
       tracks.value = []
-      error.value = tracksResult.reason
+      failures.push('فهرست آهنگ‌های اخیر')
     }
 
     if (ingestionResult.status === 'fulfilled') {
       ingestionStats.value = ingestionResult.value
     } else {
-      console.error('Failed to fetch ingestion stats:', ingestionResult.reason)
       ingestionStats.value = null
+      failures.push('آمار صف دریافت')
     }
-  } catch (err) {
-    console.error('Failed to fetch dashboard:', err)
-    error.value = err
-    tracks.value = []
-    ingestionStats.value = null
+
+    failedSections.value = failures
+
+    if (failures.length === 3) {
+      toast.add({
+        detail: 'دریافت اطلاعات داشبورد از سرور انجام نشد.',
+        life: 4000,
+        severity: 'error',
+        summary: 'خطا در بارگذاری داشبورد',
+      })
+    }
   } finally {
     loading.value = false
   }
 }
 
-function hideBrokenImage(event: Event) {
-  const image = event.target as HTMLImageElement | null
+function formatNumberFa(value: number): string {
+  return toPersianDigits(value.toLocaleString('en-US').replace(/,/g, '٬'))
+}
 
-  if (image) {
-    image.style.display = 'none'
+async function handlePlayTrack(track: Track) {
+  loadingTrackId.value = String(track.id)
+  try {
+    await player.toggleTrack(buildPlaybackTrack(track))
+  } catch {
+    toast.add({
+      detail: 'پخش این آهنگ در حال حاضر امکان‌پذیر نیست.',
+      life: 3500,
+      severity: 'error',
+      summary: 'خطا در پخش آهنگ',
+    })
+  } finally {
+    loadingTrackId.value = null
   }
+}
+
+function isTrackPlaying(track: Track): boolean {
+  return player.currentTrack.value?.id === String(track.id)
+}
+
+function markCoverFailed(trackId: string) {
+  const next = new Set(failedCoverIds.value)
+  next.add(trackId)
+  failedCoverIds.value = next
 }
 
 function toArray<T>(value: unknown): T[] {

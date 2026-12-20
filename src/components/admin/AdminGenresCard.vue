@@ -1,33 +1,33 @@
 <template>
-  <div>
+  <div dir="rtl">
     <!-- Toolbar -->
     <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div class="flex items-center gap-3">
-        <span class="text-sm text-slate-500 tabular-nums">
-          {{ genres.length }} genre{{ genres.length !== 1 ? 's' : '' }}
+        <span class="text-tertiary text-sm tabular-nums">
+          {{ toPersianDigits(genres.length) }} ژانر
         </span>
       </div>
 
       <Button
-        label="Add genre"
+        label="افزودن ژانر"
         icon="pi pi-plus"
         size="small"
-        class="rounded-xl! bg-emerald-500! px-4! text-black! hover:bg-emerald-400!"
+        aria-label="افزودن ژانر"
+        class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! shrink-0! rounded-xl! px-4!"
         @click="openCreate"
-        aria-label="Add genre"
       />
     </div>
 
     <!-- Content -->
-    <div class="overflow-hidden rounded-2xl border border-white/6 bg-white/2">
+    <div class="glass-panel border-border-subtle overflow-hidden rounded-2xl border">
       <!-- Loading State -->
-      <div v-if="loading" class="p-6">
-        <div class="flex flex-wrap gap-3">
+      <div v-if="loading" class="p-5">
+        <div class="flex flex-wrap gap-2.5">
           <div
-            v-for="i in 8"
-            :key="i"
-            class="h-9 animate-pulse rounded-full bg-white/6"
-            :style="{ width: `${60 + Math.random() * 60}px` }"
+            v-for="(width, idx) in skeletonWidths"
+            :key="idx"
+            class="bg-surface-active h-11 animate-pulse rounded-full motion-reduce:animate-none"
+            :style="{ width: `${width}px` }"
           />
         </div>
       </div>
@@ -36,41 +36,40 @@
       <AdminEmptyState
         v-else-if="genres.length === 0"
         icon="pi pi-tags"
-        title="No genres yet"
-        description="Create your first music genre to categorize tracks."
+        title="هنوز ژانری ثبت نشده است"
+        description="برای دسته‌بندی آهنگ‌ها، نخستین ژانر موسیقی را ایجاد کنید."
       >
         <template #action>
           <Button
-            label="Add genre"
+            label="افزودن ژانر"
             icon="pi pi-plus"
             size="small"
-            class="rounded-xl! bg-emerald-500! px-4! text-black! hover:bg-emerald-400!"
+            aria-label="افزودن ژانر"
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
             @click="openCreate"
-            aria-label="Add genre"
           />
         </template>
       </AdminEmptyState>
 
       <!-- Genre Grid -->
-      <div v-else class="p-5">
-        <div class="flex flex-wrap gap-2">
+      <div v-else class="p-4 sm:p-5">
+        <div class="flex flex-wrap gap-2.5">
           <div
             v-for="genre in genres"
             :key="genre.id"
-            class="group flex items-center gap-2 rounded-full border border-white/8 bg-white/3 py-1.5 pr-2 pl-4 transition-transform hover:border-emerald-500/20 hover:bg-emerald-500/5"
+            class="group border-border-subtle bg-surface-hover hover:border-accent/30 hover:bg-accent-subtle/60 flex min-h-11 items-center gap-1 rounded-full border ps-4 pe-1 transition-colors motion-reduce:transition-none"
           >
-            <span class="text-sm text-slate-300 group-hover:text-white">{{ genre.name }}</span>
+            <span class="text-secondary group-hover:text-primary text-sm">{{ genre.name }}</span>
 
-            <div
-              class="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100"
-            >
+            <div class="flex items-center gap-0.5">
               <Button
                 icon="pi pi-pencil"
                 text
                 rounded
                 size="small"
-                class="h-6! w-6! text-xs! text-slate-500! hover:text-emerald-400!"
-                aria-label="Edit"
+                aria-label="ویرایش ژانر"
+                v-tooltip.top="'ویرایش'"
+                class="text-tertiary! hover:bg-surface-active! hover:text-accent! min-h-11! min-w-11!"
                 @click="openEdit(genre)"
               />
               <Button
@@ -78,8 +77,9 @@
                 text
                 rounded
                 size="small"
-                class="h-6! w-6! text-xs! text-slate-500! hover:text-red-400!"
-                aria-label="Delete"
+                aria-label="حذف ژانر"
+                v-tooltip.top="'حذف'"
+                class="text-tertiary! hover:bg-danger-subtle! hover:text-danger! min-h-11! min-w-11!"
                 @click="openDeleteConfirm(genre)"
               />
             </div>
@@ -92,55 +92,66 @@
     <Dialog
       v-model:visible="showForm"
       modal
+      :closable="!saving"
       :draggable="false"
-      :style="{ width: '400px' }"
+      :style="{ width: 'min(420px, calc(100vw - 2rem))' }"
       :pt="{
-        root: { class: 'border-white/6! bg-surface-raised! rounded-2xl! shadow-2xl!' },
-        header: { class: 'bg-transparent! border-0! pb-2!' },
-        content: { class: 'bg-transparent! px-6! pt-0! pb-2!' },
-        footer: { class: 'bg-transparent! border-0!' },
-        mask: { class: 'surface-card!' },
+        root: {
+          class:
+            'glass-elevated! rounded-2xl! border! border-border-strong! bg-surface-dialog/95! shadow-2xl! backdrop-blur-2xl!',
+        },
+        header: { class: 'bg-transparent! border-0! px-5! pt-5! pb-3!' },
+        content: { class: 'bg-transparent! px-5! pt-0! pb-3!' },
+        footer: { class: 'bg-transparent! border-0! px-5! pt-2! pb-5!' },
+        mask: { class: 'bg-bg-overlay/75! backdrop-blur-md!' },
       }"
     >
       <template #header>
-        <div class="flex items-center gap-3">
-          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-500/10">
-            <Tag aria-hidden="true" class="text-purple-400" />
+        <div class="flex items-center gap-3" dir="rtl">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-500/12">
+            <Tag aria-hidden="true" class="h-4.5 w-4.5 text-purple-400" />
           </div>
-          <h3 class="text-base font-semibold text-white">
-            {{ selectedGenre ? 'Edit genre' : 'New genre' }}
+          <h3 class="text-primary text-base font-semibold">
+            {{ selectedGenre ? 'ویرایش ژانر' : 'ژانر جدید' }}
           </h3>
         </div>
       </template>
 
-      <div class="mt-4">
-        <label for="genre-name-input" class="mb-1.5 block text-xs font-medium text-slate-400">
-          Name <span class="text-red-400">*</span>
+      <div class="mt-2" dir="rtl">
+        <label for="genre-name-input" class="text-secondary mb-1.5 block text-xs font-medium">
+          نام ژانر <span class="text-danger">*</span>
         </label>
         <InputText
           id="genre-name-input"
-          inputId="genre-name-input"
-          aria-label="Genre name"
           v-model="genreName"
-          placeholder="e.g. Hip-Hop, Jazz, Electronic"
-          class="w-full rounded-xl! border-white/8! bg-white/3! text-white! placeholder:text-slate-600! focus:border-emerald-500/40!"
+          maxlength="100"
+          aria-label="نام ژانر"
+          placeholder="مثلاً پاپ، سنتی، راک، الکترونیک"
+          :invalid="Boolean(genreError)"
+          class="border-border-subtle! bg-surface-hover! text-primary! placeholder:text-tertiary! focus:border-accent! min-h-11! w-full! rounded-xl!"
+          @input="genreError = ''"
           @keydown.enter="handleSubmitGenre"
         />
+        <small v-if="genreError" class="text-danger mt-1.5 block text-xs">
+          {{ genreError }}
+        </small>
       </div>
 
       <template #footer>
-        <div class="flex justify-end gap-2">
+        <div class="flex items-center justify-end gap-2.5" dir="rtl">
           <Button
-            label="Cancel"
+            label="انصراف"
             text
             :disabled="saving"
-            class="text-slate-400! hover:text-white!"
+            class="text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4!"
             @click="showForm = false"
           />
           <Button
-            :label="selectedGenre ? 'Save' : 'Create'"
+            :label="selectedGenre ? 'ذخیره تغییرات' : 'ایجاد ژانر'"
+            :icon="selectedGenre ? 'pi pi-check' : 'pi pi-plus'"
             :loading="saving"
-            class="rounded-xl! bg-emerald-500! text-black! hover:bg-emerald-400!"
+            :disabled="genreName.trim().length < 2"
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4! disabled:opacity-50!"
             @click="handleSubmitGenre"
           />
         </div>
@@ -150,7 +161,7 @@
     <!-- Delete Confirm -->
     <AdminDeleteConfirm
       v-model="showDelete"
-      title="Delete genre"
+      title="حذف ژانر"
       :item-name="deleteTarget?.name"
       :deleting="deleting"
       @confirm="handleDelete"
@@ -160,12 +171,16 @@
 
 <script setup lang="ts">
 import { Tag } from 'lucide-vue-next'
+import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import InputText from 'primevue/inputtext'
 import { useToast } from 'primevue/usetoast'
 import { onMounted, ref } from 'vue'
 
 import type { Genre } from '@/services/api/catalog/genres'
 
 import { useAdminGenres } from '@/composables/admin/useAdminGenres'
+import { toPersianDigits } from '@/utils/persian'
 
 import AdminDeleteConfirm from './AdminDeleteConfirm.vue'
 import AdminEmptyState from './AdminEmptyState.vue'
@@ -174,11 +189,14 @@ const toast = useToast()
 const { createGenre, deleteGenre, deleting, fetchGenres, genres, loading, saving, updateGenre } =
   useAdminGenres()
 
+const skeletonWidths = [96, 128, 84, 112, 140, 92, 108, 120]
+
 const showForm = ref(false)
 const showDelete = ref(false)
 const selectedGenre = ref<Genre | null>(null)
 const deleteTarget = ref<Genre | null>(null)
 const genreName = ref('')
+const genreError = ref('')
 
 onMounted(fetchGenres)
 
@@ -186,34 +204,40 @@ async function handleDelete() {
   if (!deleteTarget.value) return
   try {
     await deleteGenre(deleteTarget.value.id)
-    toast.add({ life: 2500, severity: 'success', summary: 'Genre deleted' })
+    toast.add({ life: 2500, severity: 'success', summary: 'ژانر حذف شد' })
     showDelete.value = false
     deleteTarget.value = null
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Delete failed' })
+    toast.add({ life: 3000, severity: 'error', summary: 'حذف ژانر ناموفق بود' })
   }
 }
 
 async function handleSubmitGenre() {
-  if (genreName.value.trim!()) return
+  const trimmed = genreName.value.trim()
+  if (trimmed.length < 2) {
+    genreError.value = 'نام ژانر باید حداقل ۲ نویسه باشد.'
+    return
+  }
+  genreError.value = ''
 
   try {
     if (selectedGenre.value) {
-      await updateGenre(selectedGenre.value.id, { name: genreName.value.trim() })
-      toast.add({ life: 2500, severity: 'success', summary: 'Genre updated' })
+      await updateGenre(selectedGenre.value.id, { name: trimmed })
+      toast.add({ life: 2500, severity: 'success', summary: 'ژانر به‌روزرسانی شد' })
     } else {
-      await createGenre({ name: genreName.value.trim() })
-      toast.add({ life: 2500, severity: 'success', summary: 'Genre created' })
+      await createGenre({ name: trimmed })
+      toast.add({ life: 2500, severity: 'success', summary: 'ژانر ایجاد شد' })
     }
     showForm.value = false
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Operation failed' })
+    toast.add({ life: 3000, severity: 'error', summary: 'عملیات ناموفق بود' })
   }
 }
 
 function openCreate() {
   selectedGenre.value = null
   genreName.value = ''
+  genreError.value = ''
   showForm.value = true
 }
 
@@ -225,17 +249,7 @@ function openDeleteConfirm(genre: Genre) {
 function openEdit(genre: Genre) {
   selectedGenre.value = genre
   genreName.value = genre.name
+  genreError.value = ''
   showForm.value = true
 }
 </script>
-
-<style scoped>
-@media (prefers-reduced-motion: reduce) {
-  .animate-pulse {
-    animation: none !important;
-  }
-  .animate-spin {
-    animation: none !important;
-  }
-}
-</style>

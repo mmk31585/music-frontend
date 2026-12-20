@@ -366,7 +366,7 @@ function toUpdatePayload(
     result.cover_url = payload.cover_url ?? null
   if (payload.audio_url !== null || clearFields.includes('audio_url'))
     result.audio_url = payload.audio_url ?? null
-  if (clearFields.length > 0) result.clear_fields = clearFields
+  if (clearFields.length > 0) result.cleared_fields = clearFields
 
   return result
 }

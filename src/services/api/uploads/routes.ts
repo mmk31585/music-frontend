@@ -32,9 +32,12 @@ export const useUploadsApi = () => {
     }
     return useRequest<UploadedFile>(
       `/uploads/drafts/${draftId}/file`,
-      { data: form, method: 'POST' },
+      {
+        data: form,
+        method: 'POST',
+        ...(onProgress ? { onUploadProgress: (e) => onProgress(e.loaded / (e.total || 1)) } : {}),
+      },
       { silent: false },
-      onProgress ? { onUploadProgress: (e) => onProgress(e.loaded / (e.total || 1)) } : undefined,
     )
   }
 

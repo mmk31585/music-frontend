@@ -1,164 +1,228 @@
 <template>
-  <div class="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 lg:px-8">
+  <div dir="rtl" class="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 lg:px-8">
     <Button
-      label="Back to Albums"
-      icon="pi pi-arrow-left"
+      label="بازگشت به آلبوم‌ها"
+      icon="pi pi-arrow-right"
       severity="secondary"
       text
       size="small"
-      class="mb-4"
+      class="text-secondary! hover:bg-surface-hover! hover:text-primary! mb-4! min-h-11! rounded-xl! px-3!"
       @click="router.push({ name: 'admin.albums' })"
     />
 
-    <div v-if="loading" class="space-y-6">
-      <div class="flex items-start gap-6">
-        <div class="aspect-square w-48 animate-pulse rounded-2xl bg-white/6" />
+    <!-- Loading Skeleton -->
+    <div v-if="loading" class="glass-panel border-border-subtle rounded-2xl border p-6">
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <div
+          class="bg-surface-active aspect-square w-44 shrink-0 animate-pulse rounded-2xl lg:w-52 motion-reduce:animate-none"
+        />
         <div class="flex-1 space-y-3">
-          <div class="h-8 w-56 animate-pulse rounded bg-white/6" />
-          <div class="h-4 w-40 animate-pulse rounded bg-white/4" />
-          <div class="h-4 w-64 animate-pulse rounded bg-white/4" />
+          <div
+            class="bg-surface-active h-8 w-56 max-w-full animate-pulse rounded-lg motion-reduce:animate-none"
+          />
+          <div
+            class="bg-surface-hover h-4 w-40 animate-pulse rounded motion-reduce:animate-none"
+          />
+          <div
+            class="bg-surface-hover h-4 w-64 animate-pulse rounded motion-reduce:animate-none"
+          />
         </div>
       </div>
     </div>
 
-    <div v-else-if="error" class="text-center">
+    <!-- Error State -->
+    <div v-else-if="error" class="glass-panel border-border-subtle rounded-2xl border">
       <AdminEmptyState
         icon="pi pi-exclamation-triangle"
-        title="Failed to load album"
+        title="بارگذاری آلبوم ناموفق بود"
         :description="error"
       >
         <template #action>
-          <Button label="Retry" icon="pi pi-refresh" @click="loadAlbum" />
+          <Button
+            label="تلاش مجدد"
+            icon="pi pi-refresh"
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
+            @click="loadAlbum"
+          />
         </template>
       </AdminEmptyState>
     </div>
 
     <template v-else-if="album">
-      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <div class="shrink-0">
-          <div
-            class="relative aspect-square w-48 overflow-hidden rounded-2xl bg-white/6 shadow-lg lg:w-56"
-          >
-            <img
-              v-if="album.cover_url"
-              :src="album.cover_url"
-              :alt="album.title"
-              class="h-full w-full object-cover"
-              @error="($event.target as HTMLImageElement).style.display = 'none'"
-            />
-            <div v-else class="flex h-full w-full items-center justify-center">
-              <Image aria-hidden="true" class="text-5xl text-slate-600" />
-            </div>
-          </div>
-        </div>
-
-        <div class="min-w-0 flex-1">
-          <h1 class="text-2xl font-bold text-white lg:text-3xl">{{ album.title }}</h1>
-
-          <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-400">
-            <button
-              v-if="artist"
-              class="cursor-pointer text-teal-400 transition-colors hover:text-teal-300"
-              @click="router.push({ name: 'admin.artist.detail', params: { id: artist.id } })"
-            >
-              {{ artist.name }}
-            </button>
-            <span v-if="album.release_date">
-              <Calendar aria-hidden="true" class="mr-1" />
-              {{ album.release_date }}
-            </span>
-            <span v-if="album.track_count">
-              <Music aria-hidden="true" class="mr-1" />
-              {{ album.track_count }} tracks
-            </span>
-          </div>
-
-          <div class="mt-6 flex flex-wrap gap-2">
-            <Button
-              label="Fetch Cover"
-              icon="pi pi-refresh"
-              size="small"
-              severity="info"
-              :loading="enriching"
-              class="rounded-xl! bg-amber-500/10! text-amber-400! hover:bg-amber-500/20!"
-              @click="handleEnrich"
-            />
-            <Button
-              label="Edit Album"
-              icon="pi pi-pencil"
-              size="small"
-              severity="secondary"
-              @click="openEdit"
-            />
-            <Button
-              label="Delete"
-              icon="pi pi-trash"
-              size="small"
-              severity="danger"
-              class="text-red-400!"
-              @click="openDeleteConfirm"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div class="mt-10">
-        <h2 class="mb-4 text-lg font-semibold text-white">Tracks</h2>
-        <div v-if="loadingTracks" class="space-y-3">
-          <div v-for="i in 5" :key="i" class="h-12 animate-pulse rounded-lg bg-white/4" />
-        </div>
-        <AdminEmptyState
-          v-else-if="albumTracks.length === 0"
-          icon="pi pi-music"
-          title="No tracks"
-          description="This album has no tracks yet."
-          compact
-        />
-        <div v-else class="overflow-hidden rounded-xl border border-white/6">
-          <div
-            v-for="(track, i) in albumTracks"
-            :key="track.id"
-            class="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-white/2"
-            :class="i < albumTracks.length - 1 ? 'border-b border-white/4' : ''"
-          >
-            <button
-              type="button"
-              class="hover:bg-spotify/20 hover:text-spotify flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-transform disabled:opacity-30"
-              :disabled="loadingTrackId === String(track.id)"
-              :aria-label="'Play ' + track.title"
-              :title="isTrackPlaying(track) ? 'Now playing' : 'Play track'"
-              @click.stop="handlePlayTrack(track)"
-            >
-              <Loader2
-                v-if="loadingTrackId === String(track.id)"
-                aria-hidden="true"
-                class="animate-spin text-sm"
-              />
-              <i v-else aria-hidden="true" :class="getTrackPlayButtonIcon(track)" class="text-sm" />
-            </button>
-            <span class="w-5 text-center text-xs text-slate-500">{{
-              track.track_number || i + 1
-            }}</span>
+      <!-- Hero Panel -->
+      <section class="glass-panel border-border-subtle rounded-2xl border p-5 sm:p-6">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+          <div class="shrink-0">
             <div
-              class="min-w-0 flex-1 cursor-pointer"
-              @click="router.push({ name: 'admin.track.detail', params: { id: track.id } })"
+              class="border-border-subtle bg-surface-2 relative aspect-square w-44 overflow-hidden rounded-2xl border shadow-lg lg:w-56"
             >
-              <p class="truncate text-sm font-medium text-white">{{ track.title }}</p>
-              <p v-if="track.artist_name" class="truncate text-xs text-slate-500">
-                {{ track.artist_name }}
-              </p>
+              <img
+                v-if="album.cover_url && !coverFailed"
+                :src="album.cover_url"
+                :alt="album.title"
+                class="h-full w-full object-cover"
+                @error="coverFailed = true"
+              />
+              <div v-else class="flex h-full w-full items-center justify-center">
+                <Image aria-hidden="true" class="text-tertiary h-12 w-12" />
+              </div>
             </div>
-            <span v-if="track.duration_seconds" class="text-xs text-slate-500">{{
-              formatDuration(track.duration_seconds)
-            }}</span>
-            <ChevronRight
-              aria-hidden="true"
-              class="cursor-pointer text-xs text-slate-600"
-              @click="router.push({ name: 'admin.track.detail', params: { id: track.id } })"
-            />
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="text-primary text-2xl font-bold lg:text-3xl" dir="auto">
+                {{ album.title }}
+              </h1>
+              <span
+                v-if="albumTypeLabel"
+                class="border-border-subtle bg-surface-hover text-secondary rounded-full border px-2.5 py-0.5 text-xs font-medium"
+              >
+                {{ albumTypeLabel }}
+              </span>
+            </div>
+
+            <div class="text-secondary mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <button
+                v-if="artist"
+                type="button"
+                class="text-accent hover:text-accent-hover inline-flex min-h-9 cursor-pointer items-center gap-1.5 transition-colors motion-reduce:transition-none"
+                @click="router.push({ name: 'admin.artist.detail', params: { id: artist.id } })"
+              >
+                <User aria-hidden="true" class="h-4 w-4 shrink-0" />
+                <span>{{ artist.name }}</span>
+              </button>
+              <span v-else-if="album.artist_name" class="inline-flex items-center gap-1.5">
+                <User aria-hidden="true" class="text-tertiary h-4 w-4 shrink-0" />
+                <span>{{ album.artist_name }}</span>
+              </span>
+
+              <span v-if="formattedReleaseDate" class="inline-flex items-center gap-1.5 tabular-nums">
+                <Calendar aria-hidden="true" class="text-tertiary h-4 w-4 shrink-0" />
+                <span>{{ formattedReleaseDate }}</span>
+              </span>
+
+              <span class="inline-flex items-center gap-1.5 tabular-nums">
+                <Music aria-hidden="true" class="text-tertiary h-4 w-4 shrink-0" />
+                <span>{{ toPersianDigits(albumTracks.length) }} آهنگ</span>
+              </span>
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-2.5">
+              <Button
+                label="دریافت کاور"
+                icon="pi pi-refresh"
+                size="small"
+                severity="secondary"
+                :loading="enriching"
+                class="border-warning/25! bg-warning-subtle! text-warning! hover:bg-warning/20! min-h-11! rounded-xl! border! px-4!"
+                @click="handleEnrich"
+              />
+              <Button
+                label="ویرایش آلبوم"
+                icon="pi pi-pencil"
+                size="small"
+                class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
+                @click="openEdit"
+              />
+              <Button
+                label="حذف"
+                icon="pi pi-trash"
+                size="small"
+                severity="danger"
+                class="border-danger/25! bg-danger-subtle! text-danger! hover:bg-danger/20! min-h-11! rounded-xl! border! px-4!"
+                @click="openDeleteConfirm"
+              />
+            </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      <!-- Album Tracks -->
+      <section class="mt-8">
+        <h2 class="text-primary mb-4 text-lg font-semibold tabular-nums">
+          آهنگ‌های آلبوم ({{ toPersianDigits(albumTracks.length) }})
+        </h2>
+
+        <div class="glass-panel border-border-subtle overflow-hidden rounded-2xl border">
+          <div v-if="loadingTracks" class="divide-border-subtle divide-y">
+            <div v-for="i in 5" :key="i" class="flex items-center gap-3 px-4 py-3">
+              <div
+                class="bg-surface-active h-11 w-11 shrink-0 animate-pulse rounded-xl motion-reduce:animate-none"
+              />
+              <div
+                class="bg-surface-hover h-4 w-48 animate-pulse rounded motion-reduce:animate-none"
+              />
+            </div>
+          </div>
+
+          <AdminEmptyState
+            v-else-if="albumTracks.length === 0"
+            icon="pi pi-music"
+            title="هنوز آهنگی در این آلبوم ثبت نشده است"
+            description="می‌توانید از بخش آهنگ‌ها، قطعات را به این آلبوم متصل کنید."
+          />
+
+          <div v-else class="divide-border-subtle divide-y">
+            <div
+              v-for="(track, i) in albumTracks"
+              :key="track.id"
+              class="hover:bg-surface-hover/60 flex items-center gap-3 px-3 py-2.5 transition-colors sm:px-4 motion-reduce:transition-none"
+            >
+              <button
+                type="button"
+                class="text-tertiary hover:bg-accent-subtle hover:text-accent flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl transition-colors disabled:opacity-40 motion-reduce:transition-none"
+                :disabled="loadingTrackId === String(track.id)"
+                :aria-label="
+                  isTrackPlaying(track) && player.isPlaying.value
+                    ? `توقف ${track.title}`
+                    : `پخش ${track.title}`
+                "
+                :title="isTrackPlaying(track) ? 'در حال پخش' : 'پخش آهنگ'"
+                @click.stop="handlePlayTrack(track)"
+              >
+                <Loader2
+                  v-if="loadingTrackId === String(track.id)"
+                  aria-hidden="true"
+                  class="h-4 w-4 animate-spin motion-reduce:animate-none"
+                />
+                <Pause
+                  v-else-if="isTrackPlaying(track) && player.isPlaying.value"
+                  aria-hidden="true"
+                  class="text-accent h-4 w-4"
+                />
+                <Play v-else aria-hidden="true" class="h-4 w-4" />
+              </button>
+
+              <span class="text-tertiary hidden w-6 text-center text-xs tabular-nums sm:inline">
+                {{ toPersianDigits(track.track_number || i + 1) }}
+              </span>
+
+              <button
+                type="button"
+                class="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-start"
+                @click="router.push({ name: 'admin.track.detail', params: { id: track.id } })"
+              >
+                <div class="min-w-0 flex-1">
+                  <p class="text-primary truncate text-sm font-medium" dir="auto">
+                    {{ track.title }}
+                  </p>
+                  <p v-if="track.artist_name" class="text-tertiary truncate text-xs">
+                    {{ track.artist_name }}
+                  </p>
+                </div>
+                <span
+                  v-if="track.duration_seconds"
+                  class="text-tertiary shrink-0 text-xs tabular-nums"
+                >
+                  {{ formatTimePersian(track.duration_seconds) }}
+                </span>
+                <ChevronLeft aria-hidden="true" class="text-tertiary h-4 w-4 shrink-0" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
     </template>
 
     <AlbumFormDialog
@@ -170,7 +234,7 @@
 
     <AdminDeleteConfirm
       v-model="showDelete"
-      title="Delete album"
+      title="حذف آلبوم"
       :item-name="album?.title"
       :deleting="deleting"
       @confirm="handleDelete"
@@ -179,9 +243,10 @@
 </template>
 
 <script setup lang="ts">
-import { Calendar, ChevronRight, Image, Loader2, Music } from 'lucide-vue-next'
+import { Calendar, ChevronLeft, Image, Loader2, Music, Pause, Play, User } from 'lucide-vue-next'
+import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import type { AlbumFormPayload } from '@/composables/admin/useAdminAlbums'
@@ -197,7 +262,7 @@ import { buildPlaybackTrack as factoryBuildPlaybackTrack } from '@/factories/pla
 import { useAlbumsApi } from '@/services/api/catalog/albums'
 import { useArtistsApi } from '@/services/api/catalog/artists'
 import { useTracksApi } from '@/services/api/catalog/tracks'
-import { formatDuration } from '@/utils/format'
+import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
 const router = useRouter()
 const route = useRoute()
@@ -205,13 +270,15 @@ const toast = useToast()
 const albumsApi = useAlbumsApi()
 const artistsApi = useArtistsApi()
 const tracksApi = useTracksApi()
+const player = usePlayer()
 
 const album = ref<Album | null>(null)
 const artist = ref<Artist | null>(null)
-const allTracks = ref<Track[]>([])
+const albumTracks = ref<Track[]>([])
 const loading = ref(true)
 const error = ref('')
 const loadingTracks = ref(false)
+const coverFailed = ref(false)
 
 const showForm = ref(false)
 const editingAlbum = ref<Album | null>(null)
@@ -220,21 +287,115 @@ const showDelete = ref(false)
 const deleting = ref(false)
 const enriching = ref(false)
 const loadingTrackId = ref<null | string>(null)
-const player = usePlayer()
+
+const albumTypeLabels: Record<string, string> = {
+  album: 'آلبوم',
+  compilation: 'مجموعه',
+  dj_mix: 'دی‌جی میکس',
+  ep: 'ای‌پی (EP)',
+  live: 'اجرای زنده',
+  mixtape: 'میکس‌تیپ',
+  remix: 'ریمیکس',
+  single: 'تک‌آهنگ',
+  soundtrack: 'موسیقی متن',
+}
+
+const albumTypeLabel = computed(() =>
+  album.value?.album_type ? (albumTypeLabels[album.value.album_type] ?? album.value.album_type) : '',
+)
+
+const formattedReleaseDate = computed(() => {
+  const raw = album.value?.release_date
+  if (!raw) return ''
+  const parsed = new Date(raw)
+  if (Number.isNaN(parsed.getTime())) return toPersianDigits(raw.slice(0, 10))
+  try {
+    return new Intl.DateTimeFormat('fa-IR').format(parsed)
+  } catch {
+    return toPersianDigits(raw.slice(0, 10))
+  }
+})
+
+void loadAlbum()
 
 function buildPlaybackTrack(track: Track) {
   return factoryBuildPlaybackTrack({
-    artist_name: track.artist_name || 'Unknown artist',
-    cover_url: album.value?.cover_url || null,
+    artist_name: track.artist_name || artist.value?.name || 'هنرمند ناشناس',
+    cover_url: track.cover_url || album.value?.cover_url || null,
     duration_seconds: track.duration_seconds ?? null,
     id: String(track.id),
-    title: track.title || 'Untitled',
+    title: track.title || 'بدون عنوان',
   })
 }
 
-function getTrackPlayButtonIcon(track: Track): string {
-  if (isTrackPlaying(track) && player.isPlaying.value) return 'pi pi-pause-fill'
-  return 'pi pi-play-fill'
+async function handleDelete() {
+  if (!album.value) return
+  deleting.value = true
+  try {
+    await albumsApi.adminDeleteAlbum(album.value.id)
+    toast.add({ life: 2500, severity: 'success', summary: 'آلبوم حذف شد' })
+    router.push({ name: 'admin.albums' })
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
+      life: 3000,
+      severity: 'error',
+      summary: 'حذف آلبوم ناموفق بود',
+    })
+  } finally {
+    deleting.value = false
+  }
+}
+
+async function handleEditSubmit(payload: AlbumFormPayload) {
+  if (!album.value) return
+  saving.value = true
+  try {
+    const updated = await albumsApi.adminUpdateAlbum(album.value.id, payload)
+    album.value = updated
+    coverFailed.value = false
+    showForm.value = false
+    toast.add({ life: 2500, severity: 'success', summary: 'آلبوم به‌روزرسانی شد' })
+    if (updated.artist_id) {
+      artist.value = await artistsApi.getArtist(String(updated.artist_id)).catch(() => null)
+    }
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
+      life: 3000,
+      severity: 'error',
+      summary: 'به‌روزرسانی آلبوم ناموفق بود',
+    })
+  } finally {
+    saving.value = false
+  }
+}
+
+async function handleEnrich() {
+  if (!album.value) return
+  enriching.value = true
+  try {
+    await albumsApi.adminEnrichAlbum(album.value.id)
+    toast.add({
+      detail: 'تصویر کاور از منابع خارجی دریافت شد.',
+      life: 3000,
+      severity: 'success',
+      summary: 'اطلاعات آلبوم تکمیل شد',
+    })
+    await loadAlbum()
+  } catch (err) {
+    toast.add({
+      detail:
+        err instanceof Error
+          ? err.message
+          : 'دریافت کاور آلبوم ممکن نشد. اتصال به سرویس خارجی را بررسی کنید.',
+      life: 4000,
+      severity: 'error',
+      summary: 'تکمیل اطلاعات ناموفق بود',
+    })
+  } finally {
+    enriching.value = false
+  }
 }
 
 async function handlePlayTrack(track: Track) {
@@ -250,83 +411,35 @@ function isTrackPlaying(track: Track): boolean {
   return player.currentTrack.value?.id === String(track.id)
 }
 
-const albumTracks = computed(() =>
-  allTracks.value.filter((t) => String(t.album_id) === route.params.id),
-)
-
-onMounted(loadAlbum)
-
-async function handleDelete() {
-  if (!album.value) return
-  deleting.value = true
-  try {
-    await albumsApi.adminDeleteAlbum(album.value.id)
-    toast.add({ life: 2500, severity: 'success', summary: 'Album deleted' })
-    router.push({ name: 'admin.albums' })
-  } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Delete failed' })
-  } finally {
-    deleting.value = false
-  }
-}
-
-async function handleEditSubmit(payload: AlbumFormPayload) {
-  if (!album.value) return
-  saving.value = true
-  try {
-    const updated = await albumsApi.adminUpdateAlbum(album.value.id, payload)
-    album.value = updated
-    showForm.value = false
-    toast.add({ life: 2500, severity: 'success', summary: 'Album updated' })
-  } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Update failed' })
-  } finally {
-    saving.value = false
-  }
-}
-
-async function handleEnrich() {
-  if (!album.value) return
-  enriching.value = true
-  try {
-    await albumsApi.adminEnrichAlbum(album.value.id)
-    toast.add({
-      detail: 'Cover art fetched from external sources',
-      life: 3000,
-      severity: 'success',
-      summary: 'Album enriched',
-    })
-    await loadAlbum()
-  } catch {
-    toast.add({
-      detail: 'Could not fetch album cover',
-      life: 4000,
-      severity: 'error',
-      summary: 'Enrich failed',
-    })
-  } finally {
-    enriching.value = false
-  }
-}
-
 async function loadAlbum() {
-  const id = route.params.id as string
+  const id = String(route.params.id ?? '')
   loading.value = true
+  loadingTracks.value = true
   error.value = ''
+  coverFailed.value = false
   try {
-    album.value = await albumsApi.getAlbum(id)
-    const [artistData, tracksData] = await Promise.all([
-      album.value.artist_id
-        ? artistsApi.getArtist(String(album.value.artist_id))
+    const loadedAlbum = await albumsApi.getAlbum(id)
+    album.value = loadedAlbum
+
+    const [artistRes, tracksRes] = await Promise.allSettled([
+      loadedAlbum.artist_id
+        ? artistsApi.getArtist(String(loadedAlbum.artist_id))
         : Promise.resolve(null),
-      tracksApi.getTracks(),
+      tracksApi.getTracks({ album_id: id, limit: 100 }),
     ])
-    artist.value = artistData
-    allTracks.value = tracksData
+
+    artist.value = artistRes.status === 'fulfilled' ? artistRes.value : null
+    albumTracks.value =
+      tracksRes.status === 'fulfilled'
+        ? [...tracksRes.value].sort(
+            (a, b) => (a.track_number ?? Number.MAX_SAFE_INTEGER) - (b.track_number ?? Number.MAX_SAFE_INTEGER),
+          )
+        : []
   } catch (err: unknown) {
-    error.value = err instanceof Error ? err.message : 'Failed to load album.'
+    error.value = err instanceof Error ? err.message : 'خطا در بارگذاری اطلاعات آلبوم.'
   } finally {
     loading.value = false
+    loadingTracks.value = false
   }
 }
 

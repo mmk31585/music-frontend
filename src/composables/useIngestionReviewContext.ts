@@ -27,6 +27,7 @@ export interface IngestionReviewContext {
   audioDuration: Ref<number>
   audioPlaying: Ref<boolean>
   canProceed: ComputedRef<boolean>
+  confidenceLabel(confidence: string): string
   confidenceSeverity(confidence: string): string | undefined
   confirmReject(): void
   debouncedAlbumSearch(): void

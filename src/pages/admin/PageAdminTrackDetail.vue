@@ -1,160 +1,253 @@
 <template>
-  <div class="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 lg:px-8">
+  <div dir="rtl" class="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 lg:px-8">
     <Button
-      label="Back to Tracks"
-      icon="pi pi-arrow-left"
+      label="بازگشت به آهنگ‌ها"
+      icon="pi pi-arrow-right"
       severity="secondary"
       text
       size="small"
-      class="mb-4"
+      class="text-secondary! hover:bg-surface-hover! hover:text-primary! mb-4! min-h-11! rounded-xl! px-3!"
       @click="router.push({ name: 'admin.tracks' })"
     />
 
-    <div v-if="loading" class="space-y-6">
-      <div class="flex items-start gap-6">
-        <div class="aspect-square w-36 animate-pulse rounded-2xl bg-white/6 lg:w-44" />
+    <!-- Loading Skeleton -->
+    <div v-if="loading" class="glass-panel border-border-subtle rounded-2xl border p-6">
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <div
+          class="bg-surface-active aspect-square w-36 shrink-0 animate-pulse rounded-2xl lg:w-44 motion-reduce:animate-none"
+        />
         <div class="flex-1 space-y-3">
-          <div class="h-8 w-64 animate-pulse rounded bg-white/6" />
-          <div class="h-4 w-40 animate-pulse rounded bg-white/4" />
-          <div class="h-4 w-56 animate-pulse rounded bg-white/4" />
+          <div
+            class="bg-surface-active h-8 w-64 max-w-full animate-pulse rounded-lg motion-reduce:animate-none"
+          />
+          <div
+            class="bg-surface-hover h-4 w-40 animate-pulse rounded motion-reduce:animate-none"
+          />
+          <div
+            class="bg-surface-hover h-4 w-56 animate-pulse rounded motion-reduce:animate-none"
+          />
         </div>
       </div>
     </div>
 
-    <div v-else-if="error" class="text-center">
+    <!-- Error State -->
+    <div v-else-if="error" class="glass-panel border-border-subtle rounded-2xl border">
       <AdminEmptyState
         icon="pi pi-exclamation-triangle"
-        title="Failed to load track"
+        title="بارگذاری آهنگ ناموفق بود"
         :description="error"
       >
         <template #action>
-          <Button label="Retry" icon="pi pi-refresh" @click="loadTrack" />
+          <Button
+            label="تلاش مجدد"
+            icon="pi pi-refresh"
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
+            @click="loadTrack"
+          />
         </template>
       </AdminEmptyState>
     </div>
 
     <template v-else-if="track">
-      <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <div class="shrink-0">
-          <div
-            class="relative aspect-square w-36 overflow-hidden rounded-2xl bg-white/6 shadow-lg lg:w-44"
-          >
-            <img
-              v-if="track.cover_url"
-              :src="track.cover_url"
-              :alt="track.title"
-              class="h-full w-full object-cover"
-              @error="($event.target as HTMLImageElement).style.display = 'none'"
-            />
-            <div v-else class="flex h-full w-full items-center justify-center">
-              <Headphones aria-hidden="true" class="text-4xl text-slate-600" />
-            </div>
-          </div>
-
-          <div class="mt-3 space-y-1 text-center text-xs text-slate-500 lg:text-left">
-            <div v-if="track.play_count" class="flex items-center gap-1">
-              <Play aria-hidden="true" class="" />
-              {{ formatPlayCount(track.play_count) }} plays
-            </div>
-            <div v-if="track.duration_seconds" class="flex items-center gap-1">
-              <Clock aria-hidden="true" class="" />
-              {{ formatDuration(track.duration_seconds) }}
-            </div>
-          </div>
-        </div>
-
-        <div class="min-w-0 flex-1">
-          <h1 class="text-2xl font-bold text-white lg:text-3xl">{{ track.title }}</h1>
-
-          <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-400">
-            <span v-if="artist" class="flex items-center gap-1">
-              <User aria-hidden="true" class="" />
-              <button
-                class="cursor-pointer text-teal-400 transition-colors hover:text-teal-300"
-                @click="router.push({ name: 'admin.artist.detail', params: { id: artist.id } })"
-              >
-                {{ artist.name }}
-              </button>
-            </span>
-            <button
-              v-if="parentAlbum"
-              class="flex items-center gap-1 text-teal-400 transition-colors hover:text-teal-300"
-              @click="router.push({ name: 'admin.album.detail', params: { id: parentAlbum.id } })"
-            >
-              <Book aria-hidden="true" class="" />
-              {{ parentAlbum.title }}
-            </button>
-            <span v-if="track.genres.length > 0">
-              <Tag class="mr-1" aria-hidden="true" />
-              {{ track.genres.map((g) => g.name).join(', ') }}
-            </span>
-          </div>
-
-          <div class="mt-6 flex flex-wrap gap-2">
-            <Button
-              label="Edit Track"
-              icon="pi pi-pencil"
-              size="small"
-              severity="secondary"
-              @click="openEdit"
-            />
-            <Button
-              label="Fetch LRC"
-              icon="pi pi-cloud-download"
-              size="small"
-              severity="secondary"
-              :loading="fetchingLrc"
-              class="text-teal-400!"
-              @click="handleFetchLRC"
-            />
-            <Button
-              label="Fetch All"
-              icon="pi pi-sync"
-              size="small"
-              severity="secondary"
-              :loading="enriching"
-              class="text-purple-400!"
-              @click="handleEnrichTrack"
-            />
-            <Button
-              label="Delete"
-              icon="pi pi-trash"
-              size="small"
-              severity="danger"
-              class="text-red-400!"
-              @click="openDeleteConfirm"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div v-if="trackInOtherAlbums.length > 0" class="mt-10">
-        <h2 class="mb-4 text-lg font-semibold text-white">Also appears on</h2>
-        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          <div
-            v-for="alb in trackInOtherAlbums"
-            :key="alb.id"
-            class="group cursor-pointer"
-            @click="router.push({ name: 'admin.album.detail', params: { id: alb.id } })"
-          >
+      <!-- Hero Panel -->
+      <section class="glass-panel border-border-subtle rounded-2xl border p-5 sm:p-6">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+          <div class="shrink-0">
             <div
-              class="relative aspect-square overflow-hidden rounded-xl border border-white/6 bg-white/4"
+              class="border-border-subtle bg-surface-2 relative aspect-square w-36 overflow-hidden rounded-2xl border shadow-lg sm:w-40 lg:w-48"
             >
               <img
-                v-if="alb.cover_url"
-                :src="alb.cover_url"
-                :alt="alb.title"
-                class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                @error="($event.target as HTMLImageElement).style.display = 'none'"
+                v-if="track.cover_url && !coverFailed"
+                :src="track.cover_url"
+                :alt="track.title"
+                class="h-full w-full object-cover"
+                @error="coverFailed = true"
               />
               <div v-else class="flex h-full w-full items-center justify-center">
-                <Image aria-hidden="true" class="text-3xl text-slate-700" />
+                <Headphones aria-hidden="true" class="text-tertiary h-10 w-10" />
               </div>
             </div>
-            <p class="mt-2 truncate text-sm font-medium text-white">{{ alb.title }}</p>
+
+            <div class="text-tertiary mt-3 space-y-1.5 text-xs tabular-nums">
+              <div class="flex items-center gap-1.5">
+                <Play aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+                <span>{{ formatPlayCount(track.play_count) }} پخش</span>
+              </div>
+              <div v-if="track.duration_seconds" class="flex items-center gap-1.5">
+                <Clock aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+                <span>{{ formatTimePersian(track.duration_seconds) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="text-primary text-2xl font-bold lg:text-3xl" dir="auto">
+                {{ track.title }}
+              </h1>
+              <span
+                v-if="track.explicit"
+                class="border-warning/30 bg-warning-subtle text-warning rounded-full border px-2.5 py-0.5 text-xs font-medium"
+              >
+                صریح (E)
+              </span>
+              <span
+                class="rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                :class="
+                  track.is_public
+                    ? 'border-accent/25 bg-accent-subtle text-accent'
+                    : 'border-border-subtle bg-surface-hover text-tertiary'
+                "
+              >
+                {{ track.is_public ? 'عمومی' : 'خصوصی' }}
+              </span>
+            </div>
+
+            <div class="text-secondary mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <button
+                v-if="artist"
+                type="button"
+                class="text-accent hover:text-accent-hover inline-flex min-h-9 cursor-pointer items-center gap-1.5 transition-colors motion-reduce:transition-none"
+                @click="router.push({ name: 'admin.artist.detail', params: { id: artist.id } })"
+              >
+                <User aria-hidden="true" class="h-4 w-4 shrink-0" />
+                <span>{{ artist.name }}</span>
+              </button>
+              <span v-else-if="track.artist_name" class="inline-flex items-center gap-1.5">
+                <User aria-hidden="true" class="text-tertiary h-4 w-4 shrink-0" />
+                <span>{{ track.artist_name }}</span>
+              </span>
+
+              <button
+                v-if="parentAlbum"
+                type="button"
+                class="text-accent hover:text-accent-hover inline-flex min-h-9 cursor-pointer items-center gap-1.5 transition-colors motion-reduce:transition-none"
+                @click="router.push({ name: 'admin.album.detail', params: { id: parentAlbum.id } })"
+              >
+                <Book aria-hidden="true" class="h-4 w-4 shrink-0" />
+                <span>{{ parentAlbum.title }}</span>
+              </button>
+
+              <span v-if="track.track_number != null" class="text-tertiary tabular-nums">
+                قطعه {{ toPersianDigits(track.track_number) }}
+              </span>
+            </div>
+
+            <div v-if="track.genres?.length" class="mt-3 flex flex-wrap items-center gap-2">
+              <span
+                v-for="genre in track.genres"
+                :key="genre.id"
+                class="border-border-subtle bg-surface-hover text-secondary inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs"
+              >
+                <Tag aria-hidden="true" class="text-tertiary h-3 w-3" />
+                <span>{{ genre.name }}</span>
+              </span>
+            </div>
+
+            <!-- Audio preview -->
+            <div v-if="track.audio_url" class="mt-5 max-w-xl">
+              <AdminAudioPreview :src="track.audio_url" />
+            </div>
+
+            <!-- Actions -->
+            <div class="mt-6 flex flex-wrap gap-2.5">
+              <Button
+                label="ویرایش آهنگ"
+                icon="pi pi-pencil"
+                size="small"
+                class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! px-4!"
+                @click="openEdit"
+              />
+              <Button
+                :label="aiPolling ? 'در حال تولید متن…' : 'دریافت متن (LRC)'"
+                icon="pi pi-cloud-download"
+                size="small"
+                severity="secondary"
+                :loading="fetchingLrc || aiPolling"
+                class="border-border-subtle! bg-surface-hover! text-accent! hover:bg-surface-active! min-h-11! rounded-xl! border! px-4!"
+                @click="handleFetchLRC"
+              />
+              <Button
+                label="تکمیل اطلاعات"
+                icon="pi pi-sync"
+                size="small"
+                severity="secondary"
+                :loading="enriching"
+                class="border-border-subtle! bg-surface-hover! text-warning! hover:bg-warning-subtle! min-h-11! rounded-xl! border! px-4!"
+                @click="handleEnrichTrack"
+              />
+              <Button
+                label="حذف"
+                icon="pi pi-trash"
+                size="small"
+                severity="danger"
+                class="border-danger/25! bg-danger-subtle! text-danger! hover:bg-danger/20! min-h-11! rounded-xl! border! px-4!"
+                @click="openDeleteConfirm"
+              />
+            </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      <!-- Parent Album Card -->
+      <section v-if="parentAlbum" class="mt-6">
+        <h2 class="text-primary mb-3 text-base font-semibold">آلبوم مرتبط</h2>
+        <button
+          type="button"
+          class="glass-panel hover-lift border-border-subtle hover:border-border-hover flex w-full max-w-md cursor-pointer items-center gap-4 rounded-2xl border p-4 text-start transition-colors motion-reduce:transition-none"
+          @click="router.push({ name: 'admin.album.detail', params: { id: parentAlbum.id } })"
+        >
+          <div
+            class="border-border-subtle bg-surface-2 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border"
+          >
+            <img
+              v-if="parentAlbum.cover_url && !albumCoverFailed"
+              :src="parentAlbum.cover_url"
+              :alt="parentAlbum.title"
+              class="h-full w-full object-cover"
+              @error="albumCoverFailed = true"
+            />
+            <Image v-else aria-hidden="true" class="text-tertiary h-6 w-6" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-primary truncate text-sm font-semibold" dir="auto">
+              {{ parentAlbum.title }}
+            </p>
+            <p v-if="parentAlbum.artist_name" class="text-tertiary mt-0.5 truncate text-xs">
+              {{ parentAlbum.artist_name }}
+            </p>
+          </div>
+          <ChevronLeft aria-hidden="true" class="text-tertiary h-4 w-4 shrink-0" />
+        </button>
+      </section>
+
+      <!-- Metadata Summary -->
+      <section class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="glass-panel border-border-subtle rounded-2xl border p-4">
+          <p class="text-tertiary text-xs">مدت زمان</p>
+          <p class="text-primary mt-1 text-base font-semibold tabular-nums">
+            {{ formatTimePersian(track.duration_seconds) }}
+          </p>
+        </div>
+        <div class="glass-panel border-border-subtle rounded-2xl border p-4">
+          <p class="text-tertiary text-xs">تعداد پخش</p>
+          <p class="text-primary mt-1 text-base font-semibold tabular-nums">
+            {{ formatPlayCount(track.play_count) }}
+          </p>
+        </div>
+        <div class="glass-panel border-border-subtle rounded-2xl border p-4">
+          <p class="text-tertiary text-xs">شماره قطعه</p>
+          <p class="text-primary mt-1 text-base font-semibold tabular-nums">
+            {{ track.track_number != null ? toPersianDigits(track.track_number) : '—' }}
+          </p>
+        </div>
+        <div class="glass-panel border-border-subtle rounded-2xl border p-4">
+          <p class="text-tertiary text-xs">تعداد عوامل / هنرمندان</p>
+          <p class="text-primary mt-1 text-base font-semibold tabular-nums">
+            {{ toPersianDigits(track.artists?.length || (track.artist_id ? 1 : 0)) }}
+          </p>
+        </div>
+      </section>
     </template>
 
     <TrackFormDialog
@@ -171,7 +264,7 @@
 
     <AdminDeleteConfirm
       v-model="showDelete"
-      title="Delete track"
+      title="حذف آهنگ"
       :item-name="track?.title"
       :deleting="deleting"
       @confirm="handleDelete"
@@ -180,16 +273,18 @@
 </template>
 
 <script setup lang="ts">
-import { Book, Clock, Headphones, Image, Play, Tag, User } from 'lucide-vue-next'
+import { Book, ChevronLeft, Clock, Headphones, Image, Play, Tag, User } from 'lucide-vue-next'
+import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import type { TrackFormPayload } from '@/components/admin/TrackFormDialog.vue'
 import type { Album } from '@/services/api/catalog/albums'
 import type { Artist } from '@/services/api/catalog/artists'
-import type { Track } from '@/services/api/catalog/tracks'
+import type { Track, TrackArtistRequest, TrackUpdatePayload } from '@/services/api/catalog/tracks'
 
+import AdminAudioPreview from '@/components/admin/AdminAudioPreview.vue'
 import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
 import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
 import TrackFormDialog from '@/components/admin/TrackFormDialog.vue'
@@ -198,9 +293,9 @@ import { useAdminArtists } from '@/composables/admin/useAdminArtists'
 import { useAdminGenres } from '@/composables/admin/useAdminGenres'
 import { useAlbumsApi } from '@/services/api/catalog/albums'
 import { useArtistsApi } from '@/services/api/catalog/artists'
-import { type TrackArtistRequest, useTracksApi } from '@/services/api/catalog/tracks'
+import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useLyricsApi } from '@/services/api/lyrics'
-import { formatDuration } from '@/utils/format'
+import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
 type CatalogId = number | string
 
@@ -213,12 +308,8 @@ type CatalogOption = {
   slug?: string
 }
 
-/**
- * Extended track type used when hydrating the edit form.
- * Adds optional lyrics fields that TrackFormDialog's ExistingTrack expects
- * but the base Track type doesn't carry.
- */
 interface EditingTrack extends Track {
+  genre_ids?: CatalogId[]
   lyrics?: string
   lyrics_language?: string
   lyrics_type?: 'plain' | 'synced'
@@ -238,54 +329,56 @@ const { fetchGenres, genres } = useAdminGenres()
 
 const track = ref<null | Track>(null)
 const artist = ref<Artist | null>(null)
-const allAlbums = ref<Album[]>([])
+const parentAlbum = ref<Album | null>(null)
 const loading = ref(true)
 const error = ref('')
+const coverFailed = ref(false)
+const albumCoverFailed = ref(false)
 
 const showForm = ref(false)
 const editingTrack = ref<EditingTrack | null>(null)
+const hadExistingLyrics = ref(false)
 const saving = ref(false)
 const showDelete = ref(false)
 const deleting = ref(false)
 const fetchingLrc = ref(false)
+const aiPolling = ref(false)
 const enriching = ref(false)
+let pollTimer: null | ReturnType<typeof setTimeout> = null
 
-const parentAlbum = computed(() =>
-  track.value?.album_id
-    ? (allAlbums.value.find((a) => String(a.id) === String(track.value!.album_id)) ?? null)
-    : null,
+const artistOptions = computed(() =>
+  normalizeCatalogOptions(artists.value as unknown as Array<Record<string, unknown>>),
 )
 
-const trackInOtherAlbums = computed(() =>
-  allAlbums.value.filter((a) => String(a.id) !== String(track.value?.album_id)),
+const albumOptions = computed(() =>
+  normalizeCatalogOptions(albums.value as unknown as Array<Record<string, unknown>>),
 )
 
-const artistOptions = computed(
-  () => normalizeCatalogOptions(artists.value, 'artist').filter(Boolean) as CatalogOption[],
+const genreOptions = computed(() =>
+  normalizeCatalogOptions(genres.value as unknown as Array<Record<string, unknown>>),
 )
 
-const albumOptions = computed(
-  () => normalizeCatalogOptions(albums.value, 'album').filter(Boolean) as CatalogOption[],
-)
+void loadTrack()
+void Promise.allSettled([fetchArtists(), fetchAlbums(), fetchGenres()])
 
-const genreOptions = computed(
-  () => normalizeCatalogOptions(genres.value, 'genre').filter(Boolean) as CatalogOption[],
-)
-
-onMounted(() => {
-  loadTrack()
-  Promise.allSettled([fetchArtists(), fetchAlbums(), fetchGenres()])
+onUnmounted(() => {
+  stopPolling()
 })
 
 function closeForm() {
   showForm.value = false
   editingTrack.value = null
+  hadExistingLyrics.value = false
 }
 
 function formatPlayCount(count: number): string {
-  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1)}M`
-  if (count >= 1_000) return `${(count / 1_000).toFixed(1)}K`
-  return String(count)
+  if (count >= 1_000_000) {
+    return `${toPersianDigits((count / 1_000_000).toFixed(1).replace(/\.0$/, ''))} میلیون`
+  }
+  if (count >= 1_000) {
+    return `${toPersianDigits((count / 1_000).toFixed(1).replace(/\.0$/, ''))} هزار`
+  }
+  return toPersianDigits(count)
 }
 
 async function handleDelete() {
@@ -293,14 +386,14 @@ async function handleDelete() {
   deleting.value = true
   try {
     await tracksApi.adminDeleteTrack(track.value.id)
-    toast.add({ life: 2500, severity: 'success', summary: 'Track deleted' })
+    toast.add({ life: 2500, severity: 'success', summary: 'آهنگ حذف شد' })
     router.push({ name: 'admin.tracks' })
   } catch (err) {
     toast.add({
-      detail: err instanceof Error ? err.message : 'Unknown error',
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
       life: 3000,
       severity: 'error',
-      summary: 'Delete failed',
+      summary: 'حذف آهنگ ناموفق بود',
     })
   } finally {
     deleting.value = false
@@ -311,10 +404,9 @@ async function handleEditSubmit(payload: TrackFormPayload) {
   if (!track.value) return
   saving.value = true
   try {
-    // Build artists array from credits/artist_ids/featured_artist_ids
-    let artists: TrackArtistRequest[] | undefined
+    let trackArtists: TrackArtistRequest[] | undefined
     if (payload.credits?.length) {
-      artists = payload.credits.map((credit, index) => ({
+      trackArtists = payload.credits.map((credit, index) => ({
         artist_id: credit.artist_id,
         position: index,
         role: credit.role,
@@ -322,10 +414,9 @@ async function handleEditSubmit(payload: TrackFormPayload) {
     } else {
       const primaryId = payload.artist_ids?.[0]
       if (primaryId) {
-        artists = [{ artist_id: primaryId, position: 0, role: 'primary' }]
-        // Add featured artists
+        trackArtists = [{ artist_id: primaryId, position: 0, role: 'primary' }]
         if (payload.featured_artist_ids?.length) {
-          artists.push(
+          trackArtists.push(
             ...payload.featured_artist_ids.map((id, index) => ({
               artist_id: id,
               position: index + 1,
@@ -336,84 +427,106 @@ async function handleEditSubmit(payload: TrackFormPayload) {
       }
     }
 
-    // Build the update payload — only send fields that exist in TrackUpdatePayload
-    // Backend clear_fields uses camelCase keys to distinguish "set to null" from "not provided"
-    const clearFields: string[] = []
-    if (payload.album_id === null && track.value.album_id) clearFields.push('albumId')
+    // Backend UpdateRequest uses `cleared_fields` with snake_case DB column names
+    const clearedFields: string[] = []
+    if (payload.album_id === null && track.value.album_id != null) clearedFields.push('album_id')
     if (payload.track_number === null && track.value.track_number != null)
-      clearFields.push('trackNumber')
-    if (payload.cover_url === null && track.value.cover_url) clearFields.push('coverUrl')
+      clearedFields.push('track_number')
+    if (payload.cover_url === null && track.value.cover_url != null) clearedFields.push('cover_url')
+    if (payload.audio_url === null && track.value.audio_url != null) clearedFields.push('audio_url')
 
-    const updatePayload: Record<string, unknown> = {
+    const updatePayload: TrackUpdatePayload = {
       artist_id: payload.artist_ids?.[0] ?? null,
-      artists,
+      artists: trackArtists,
       explicit: payload.explicit ?? false,
       genre_ids: payload.genre_ids ?? [],
-      is_public: true,
+      is_public: track.value.is_public ?? true,
       title: payload.title,
     }
-    // Only include nullable fields if they have a value or are explicitly being cleared
-    if (payload.album_id !== null || clearFields.includes('albumId'))
+    if (payload.album_id !== null || clearedFields.includes('album_id')) {
       updatePayload.album_id = payload.album_id ?? null
-    if (payload.track_number !== null || clearFields.includes('trackNumber'))
+    }
+    if (payload.track_number !== null || clearedFields.includes('track_number')) {
       updatePayload.track_number = payload.track_number ?? null
-    if (payload.cover_url !== null || clearFields.includes('coverUrl'))
+    }
+    if (payload.cover_url !== null || clearedFields.includes('cover_url')) {
       updatePayload.cover_url = payload.cover_url ?? null
-    // Duration is NOT NULL in DB — always send if provided, keep current otherwise
-    if (payload.duration_seconds != null) updatePayload.duration_seconds = payload.duration_seconds
-    if (clearFields.length > 0) updatePayload.clear_fields = clearFields
+    }
+    if (payload.audio_url !== null || clearedFields.includes('audio_url')) {
+      updatePayload.audio_url = payload.audio_url ?? null
+    }
+    if (payload.duration_seconds != null) {
+      updatePayload.duration_seconds = payload.duration_seconds
+    }
+    if (clearedFields.length > 0) {
+      updatePayload.cleared_fields = clearedFields
+    }
 
     const updated = await tracksApi.adminUpdateTrack(track.value.id, updatePayload)
     track.value = updated
+    coverFailed.value = false
 
-    // Sync lyrics — use existing lyric's ID if available, otherwise create fresh
-    const content = payload.lyrics?.trim()
+    // Refresh related artist & album if IDs changed
+    const [artistData, albumData] = await Promise.all([
+      updated.artist_id
+        ? artistsApi.getArtist(String(updated.artist_id)).catch(() => null)
+        : Promise.resolve(null),
+      updated.album_id
+        ? albumsApi.getAlbum(String(updated.album_id)).catch(() => null)
+        : Promise.resolve(null),
+    ])
+    artist.value = artistData
+    parentAlbum.value = albumData
+    albumCoverFailed.value = false
+
+    // Sync lyrics — backend strictly validates `type` as 'plain' | 'lrc'
+    const content = payload.lyrics?.trim() ?? ''
     if (content) {
-      const language = payload.lyrics_language || 'en'
-      const type = payload.lyrics_type || 'plain'
+      const language = payload.lyrics_language?.trim() || 'fa'
+      const apiType = payload.lyrics_type === 'synced' ? 'lrc' : 'plain'
 
-      // Find if there's already a lyric row for this track (of any language)
       let existingId: null | number | string = null
       try {
         const allLyrics = await lyricsApi.getLyricsByTrackID(track.value.id, { silent: true })
-        // Prefer a lyric with the target language; fall back to the first one
         const target = allLyrics.find((l) => l.language === language) ?? allLyrics[0]
         existingId = target?.id ?? null
       } catch {
-        // no existing lyrics
+        // No existing lyrics
       }
 
       if (existingId) {
-        // Update the existing row with new language, content, and type
         await lyricsApi.adminUpdateLyrics(existingId, {
           content,
           language,
-          track_id: track.value.id,
-          type,
+          type: apiType,
         })
       } else {
-        await lyricsApi.adminCreateLyrics({ content, language, track_id: track.value.id, type })
+        await lyricsApi.adminCreateLyrics({
+          content,
+          language,
+          track_id: track.value.id,
+          type: apiType,
+        })
       }
-    } else if (content === '') {
-      // Lyrics cleared — delete all existing lyrics
+    } else if (hadExistingLyrics.value) {
       try {
         const allLyrics = await lyricsApi.getLyricsByTrackID(track.value.id, { silent: true })
         for (const l of allLyrics) {
           if (l?.id) await lyricsApi.adminDeleteLyrics(l.id)
         }
       } catch {
-        /* nothing to delete */
+        // Nothing to delete
       }
     }
 
-    showForm.value = false
-    toast.add({ life: 2500, severity: 'success', summary: 'Track updated' })
+    closeForm()
+    toast.add({ life: 2500, severity: 'success', summary: 'آهنگ به‌روزرسانی شد' })
   } catch (err) {
     toast.add({
-      detail: err instanceof Error ? err.message : 'Unknown error',
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
       life: 3000,
       severity: 'error',
-      summary: 'Update failed',
+      summary: 'به‌روزرسانی آهنگ ناموفق بود',
     })
   } finally {
     saving.value = false
@@ -425,14 +538,14 @@ async function handleEnrichTrack() {
   enriching.value = true
   try {
     await tracksApi.adminEnrichTrack(track.value.id)
-    toast.add({ life: 3000, severity: 'success', summary: 'Track enrichment complete' })
+    toast.add({ life: 3000, severity: 'success', summary: 'تکمیل اطلاعات آهنگ انجام شد' })
     await loadTrack()
   } catch (err) {
     toast.add({
-      detail: err instanceof Error ? err.message : 'Unknown error',
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
       life: 3000,
       severity: 'error',
-      summary: 'Enrichment failed',
+      summary: 'تکمیل اطلاعات ناموفق بود',
     })
   } finally {
     enriching.value = false
@@ -442,65 +555,46 @@ async function handleEnrichTrack() {
 async function handleFetchLRC() {
   if (!track.value) return
   fetchingLrc.value = true
+  const trackId = String(track.value.id)
   try {
-    // Use fetch-or-generate pipeline: LRCLIB first, then AI fallback
-    const result = await lyricsApi.fetchOrGenerateLyrics(String(track.value.id))
+    const result = await lyricsApi.fetchOrGenerateLyrics(trackId)
     if (result.source === 'lrclib') {
-      toast.add({ life: 3000, severity: 'success', summary: 'Lyrics found on LRCLIB and saved' })
+      toast.add({
+        life: 3000,
+        severity: 'success',
+        summary: 'متن آهنگ از LRCLIB دریافت و ذخیره شد.',
+      })
+      await loadTrack()
+    } else if (result.source === 'openrouter') {
+      toast.add({
+        life: 3000,
+        severity: 'success',
+        summary: 'متن آهنگ با هوش مصنوعی دریافت و ذخیره شد.',
+      })
+      await loadTrack()
     } else if (result.source === 'ai') {
       toast.add({
-        detail: 'No internet lyrics found. AI is generating from audio... This may take a minute.',
+        detail:
+          'متن در اینترنت یافت نشد. تولید متن از روی فایل صوتی آغاز شد؛ این فرایند ممکن است چند دقیقه طول بکشد.',
         life: 5000,
         severity: 'info',
-        summary: 'AI lyrics generation started',
+        summary: 'تولید متن با هوش مصنوعی آغاز شد',
       })
-      // Poll until done
-      let attempts = 0
-      const maxAttempts = 30
-      const poll = async (): Promise<void> => {
-        attempts++
-        const status = await lyricsApi.aiStatus(String(track.value!.id))
-        if (status.status === 'completed') {
-          toast.add({ life: 3000, severity: 'success', summary: 'AI lyrics generated and saved!' })
-          await loadTrack()
-          return
-        }
-        if (status.status === 'failed') {
-          toast.add({
-            detail: status.message || 'Unknown error',
-            life: 5000,
-            severity: 'warn',
-            summary: 'AI lyrics generation failed',
-          })
-          return
-        }
-        if (attempts < maxAttempts) {
-          setTimeout(poll, 3000)
-        } else {
-          toast.add({
-            detail: 'Check back later',
-            life: 5000,
-            severity: 'warn',
-            summary: 'AI lyrics generation still in progress',
-          })
-        }
-      }
-      await poll()
+      startAiPolling(trackId)
     } else {
       toast.add({
-        detail: result.message || 'Neither LRCLIB nor AI had results',
-        life: 3000,
+        detail: result.message || 'نتیجه‌ای از LRCLIB یا سرویس هوش مصنوعی یافت نشد.',
+        life: 4000,
         severity: 'warn',
-        summary: 'No lyrics found',
+        summary: 'متنی برای این آهنگ یافت نشد',
       })
     }
-    await loadTrack()
   } catch (err) {
     toast.add({
-      detail: err instanceof Error ? err.message : 'Unknown error',
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
       life: 3000,
       severity: 'error',
-      summary: 'Failed to fetch lyrics',
+      summary: 'دریافت متن آهنگ ناموفق بود',
     })
   } finally {
     fetchingLrc.value = false
@@ -508,21 +602,28 @@ async function handleFetchLRC() {
 }
 
 async function loadTrack() {
-  const id = route.params.id as string
+  const id = String(route.params.id ?? '')
   loading.value = true
   error.value = ''
+  coverFailed.value = false
+  albumCoverFailed.value = false
   try {
-    track.value = await tracksApi.getTrack(id)
-    const [artistData, albumsData] = await Promise.all([
-      track.value.artist_id
-        ? artistsApi.getArtist(String(track.value.artist_id))
+    const loadedTrack = await tracksApi.getTrack(id)
+    track.value = loadedTrack
+
+    const [artistResult, albumResult] = await Promise.allSettled([
+      loadedTrack.artist_id
+        ? artistsApi.getArtist(String(loadedTrack.artist_id))
         : Promise.resolve(null),
-      albumsApi.getAlbums(),
+      loadedTrack.album_id
+        ? albumsApi.getAlbum(String(loadedTrack.album_id))
+        : Promise.resolve(null),
     ])
-    artist.value = artistData
-    allAlbums.value = albumsData
+
+    artist.value = artistResult.status === 'fulfilled' ? artistResult.value : null
+    parentAlbum.value = albumResult.status === 'fulfilled' ? albumResult.value : null
   } catch (err: unknown) {
-    error.value = err instanceof Error ? err.message : 'Failed to load track.'
+    error.value = err instanceof Error ? err.message : 'خطا در بارگذاری اطلاعات آهنگ.'
   } finally {
     loading.value = false
   }
@@ -530,22 +631,29 @@ async function loadTrack() {
 
 function normalizeCatalogOptions(
   items: Array<Record<string, unknown>> | null | undefined,
-  _type?: string,
-) {
+): CatalogOption[] {
   if (!Array.isArray(items)) return []
-  return (items ?? []).map((item) => {
-    const id = item.id ?? item.artist_id ?? item.album_id ?? item.genre_id
-    const name = item.name ?? item.title ?? item.artist_name ?? item.album_title ?? item.genre_name
-    if (id === undefined || id === null || !name) return null
-    return {
-      avatar_url: item.avatar_url ?? item.image_url ?? null,
-      cover_url: item.cover_url ?? item.image_url ?? null,
+  const out: CatalogOption[] = []
+  for (const item of items) {
+    const id = (item.id ?? item.artist_id ?? item.album_id ?? item.genre_id) as
+      | CatalogId
+      | undefined
+    const name = (item.name ??
+      item.title ??
+      item.artist_name ??
+      item.album_title ??
+      item.genre_name) as string | undefined
+    if (id === undefined || id === null || !name) continue
+    out.push({
+      avatar_url: (item.avatar_url ?? item.image_url ?? null) as null | string,
+      cover_url: (item.cover_url ?? item.image_url ?? null) as null | string,
       id,
-      image_url: item.image_url ?? item.avatar_url ?? item.cover_url ?? null,
+      image_url: (item.image_url ?? item.avatar_url ?? item.cover_url ?? null) as null | string,
       name,
-      slug: item.slug,
-    } as CatalogOption
-  })
+      slug: item.slug as string | undefined,
+    })
+  }
+  return out
 }
 
 function openDeleteConfirm() {
@@ -555,22 +663,88 @@ function openDeleteConfirm() {
 async function openEdit() {
   if (!track.value) return
 
-  // Start with the track data from the detail page
-  const augmented: EditingTrack = { ...track.value }
+  const augmented: EditingTrack = {
+    ...track.value,
+    genre_ids: (track.value.genres ?? []).map((g: { id: CatalogId }) => g.id),
+  }
+  hadExistingLyrics.value = false
 
-  // Fetch lyrics — they aren't included in getTrack response
   try {
     const lyrics = await lyricsApi.getTrackLyrics(track.value.id, undefined, { silent: true })
     if (lyrics?.content) {
       augmented.lyrics = lyrics.content
-      augmented.lyrics_language = lyrics.language || 'en'
-      augmented.lyrics_type = lyrics.type === 'synced' ? 'synced' : 'plain'
+      augmented.lyrics_language = lyrics.language || 'fa'
+      augmented.lyrics_type =
+        lyrics.type === 'lrc' || lyrics.type === 'synced' ? 'synced' : 'plain'
+      hadExistingLyrics.value = true
     }
   } catch {
-    // No lyrics stored yet — that's fine
+    // No lyrics stored yet
   }
 
   editingTrack.value = augmented
   showForm.value = true
+}
+
+function startAiPolling(trackId: string) {
+  stopPolling()
+  aiPolling.value = true
+  let attempts = 0
+  const maxAttempts = 30
+
+  const poll = async () => {
+    attempts++
+    try {
+      const status = await lyricsApi.aiStatus(trackId)
+      if (status.status === 'completed') {
+        stopPolling()
+        toast.add({
+          life: 3000,
+          severity: 'success',
+          summary: 'متن آهنگ با هوش مصنوعی تولید و ذخیره شد.',
+        })
+        await loadTrack()
+        return
+      }
+      if (status.status === 'failed') {
+        stopPolling()
+        toast.add({
+          detail: status.message || 'خطای ناشناخته',
+          life: 5000,
+          severity: 'warn',
+          summary: 'تولید متن با هوش مصنوعی ناموفق بود',
+        })
+        return
+      }
+    } catch {
+      // Ignore transient poll errors
+    }
+
+    if (attempts < maxAttempts) {
+      pollTimer = setTimeout(() => {
+        void poll()
+      }, 3000)
+    } else {
+      stopPolling()
+      toast.add({
+        detail: 'لطفاً دقایقی دیگر دوباره بررسی کنید.',
+        life: 5000,
+        severity: 'warn',
+        summary: 'تولید متن با هوش مصنوعی همچنان در حال انجام است',
+      })
+    }
+  }
+
+  pollTimer = setTimeout(() => {
+    void poll()
+  }, 3000)
+}
+
+function stopPolling() {
+  if (pollTimer) {
+    clearTimeout(pollTimer)
+    pollTimer = null
+  }
+  aiPolling.value = false
 }
 </script>
