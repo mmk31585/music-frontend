@@ -1,6 +1,6 @@
 <template>
   <div
-    class="group hover:bg-surface-active grid grid-cols-[48px_1fr_auto] items-center gap-4 rounded-xl px-3 py-2.5 transition-colors duration-200"
+    class="group hover:bg-surface-active grid grid-cols-[44px_1fr_auto] items-center gap-2.5 rounded-xl px-2 py-2.5 transition-colors duration-200 sm:grid-cols-[48px_1fr_auto] sm:gap-4 sm:px-3"
     :class="isCurrent ? 'bg-surface-active shadow-[inset_3px_0_0_var(--accent)]' : ''"
     @contextmenu.prevent="openContextMenu"
   >

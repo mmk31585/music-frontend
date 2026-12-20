@@ -282,7 +282,8 @@
 <script setup lang="ts">
 import { Heart, Inbox, Music, Play, Sparkles } from 'lucide-vue-next'
 import { useToast } from 'primevue/usetoast'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
 
@@ -296,6 +297,8 @@ import { onImgError } from '@/utils/helpers'
 
 const aiApi = useAIApi()
 const player = usePlayer()
+const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 
 const selectedMood = ref('')
@@ -303,6 +306,8 @@ const loading = ref(false)
 const tracks = ref<Record<string, unknown>[]>([])
 
 const moodOptions = MOOD_OPTIONS
+const validMoods = new Set<string>(MOOD_OPTIONS.map((m) => m.value))
+let moodRequestId = 0
 
 const moodDescriptions: Record<string, string> = {
   calm: 'Peaceful, slow tempo',
@@ -348,6 +353,29 @@ function getMoodGradient(mood: string): string {
 
 function getMoodLabel(value: string) {
   return MOOD_OPTIONS.find((m) => m.value === value)?.label || value
+}
+
+async function loadMood(mood: string) {
+  const requestId = ++moodRequestId
+  selectedMood.value = mood
+  loading.value = true
+  try {
+    const res = await aiApi.generatePlaylist({
+      limit: 30,
+      mood,
+      prompt: '',
+    })
+    if (requestId !== moodRequestId) return
+    tracks.value = res?.tracks ?? []
+  } catch {
+    if (requestId !== moodRequestId) return
+    toast.add({ life: 2000, severity: 'error', summary: 'Could not load tracks for this mood' })
+    tracks.value = []
+  } finally {
+    if (requestId === moodRequestId) {
+      loading.value = false
+    }
+  }
 }
 
 function moodBgClass(): string {
@@ -463,6 +491,16 @@ function moodTextClass(mood: string): string {
   return txt[mood] || 'text-spotify'
 }
 
+function parseMoodQuery(raw: unknown): string {
+  const candidate =
+    typeof raw === 'string'
+      ? raw.trim().toLowerCase()
+      : Array.isArray(raw) && typeof raw[0] === 'string'
+        ? raw[0].trim().toLowerCase()
+        : ''
+  return validMoods.has(candidate) ? candidate : ''
+}
+
 function playTrack(index: number) {
   if (!tracks.value.length) return
   const queue = mapToPlaybackTracks(
@@ -473,28 +511,36 @@ function playTrack(index: number) {
 
 async function toggleMood(mood: string) {
   if (selectedMood.value === mood) {
+    moodRequestId++
     selectedMood.value = ''
     tracks.value = []
+    loading.value = false
+    void router.replace({ query: { ...route.query, mood: undefined } })
     return
   }
-  selectedMood.value = mood
-  loading.value = true
-  try {
-    const res = await aiApi.generatePlaylist({
-      limit: 30,
-      mood,
-      prompt: '',
-    })
-    if (res?.tracks) {
-      tracks.value = res.tracks
-    }
-  } catch {
-    toast.add({ life: 2000, severity: 'error', summary: 'Could not load tracks for this mood' })
-    tracks.value = []
-  } finally {
-    loading.value = false
-  }
+  void router.replace({ query: { ...route.query, mood } })
+  await loadMood(mood)
 }
+
+watch(
+  () => route.query.mood,
+  (rawMood) => {
+    const mood = parseMoodQuery(rawMood)
+    if (!mood) {
+      if (selectedMood.value) {
+        moodRequestId++
+        selectedMood.value = ''
+        tracks.value = []
+        loading.value = false
+      }
+      return
+    }
+    if (mood !== selectedMood.value) {
+      void loadMood(mood)
+    }
+  },
+  { immediate: true },
+)
 
 // ── Context menu ──────────────────────────────────────────────────
 const menuVisible = ref(false)
