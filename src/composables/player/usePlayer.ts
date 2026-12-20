@@ -13,7 +13,6 @@ export function usePlayer() {
   if (!initialized) {
     initialized = true
     player.initialize()
-    console.log("[usePlayer] initialize called")
   }
 
   return {

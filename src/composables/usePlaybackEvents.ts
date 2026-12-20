@@ -1,3 +1,12 @@
+/**
+ * Playback-event client.
+ *
+ * NOTE: Backend routes POST /playback-events and POST /playback-events/batch
+ * do not exist yet (no matching handlers in the Go backend). Events are
+ * queued locally and flush() calls api.sendBatch(), which silently fails
+ * (silent: true) against a non-existent endpoint. This client is a stub
+ * awaiting backend implementation — do not rely on events being persisted.
+ */
 import { computed, ref } from 'vue'
 
 import { usePlaybackEventsApi } from '@/services/api/playback-events'
@@ -112,10 +121,8 @@ export function usePlaybackEvents() {
       }
     }
     const handlePageHide = () => {
-      if (navigator.sendBeacon && queue.value.length > 0) {
-        // Best-effort beacon send — data may not reach server but we try
-        void flush()
-      }
+      // Backend routes don't exist yet — flush is best-effort and silently fails.
+      void flush()
     }
     window.addEventListener('visibilitychange', handleVisibility)
     window.addEventListener('pagehide', handlePageHide)

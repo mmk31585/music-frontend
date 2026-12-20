@@ -343,6 +343,9 @@ const repeatMode = ref<RepeatMode>('off')
       }
     })
 
+    // Clear music status on page unload so the user no longer shows as "online".
+    registerBeforeUnload()
+
     // Persist session on page hide (covers refresh, tab switch, navigate away)
     if (typeof window !== 'undefined') {
       _pageHideHandler = () => {

@@ -159,26 +159,13 @@ export function useAdminTracks() {
       let createPayload = toCreatePayload(payload)
 
       if (payload.audioFile) {
-        console.log(
-          '[createTrack] audioFile present, type:',
-          typeof payload.audioFile,
-          'name:',
-          (payload.audioFile as File).name,
-        )
         const uploadedAudio = await adminUploadTrackAudio(payload.audioFile)
         const audioUrl = getUploadedAudioUrl(uploadedAudio)
-        console.log(
-          '[createTrack] uploadedAudio response:',
-          uploadedAudio,
-          'extracted URL:',
-          audioUrl,
-        )
         createPayload = {
           ...createPayload,
           audio_url: audioUrl,
         }
       } else {
-        console.log('[createTrack] NO audioFile — payload.audioFile is:', payload.audioFile)
       }
 
       if (payload.coverFile) {
