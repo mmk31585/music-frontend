@@ -1,37 +1,66 @@
-import { computed, ref } from 'vue'
+import { computed, type MaybeRefOrGetter, ref, toValue } from 'vue'
 
-import { type Album, useAlbumsApi } from '@/services/api/catalog/albums'
-import { type Artist, useArtistsApi } from '@/services/api/catalog/artists'
+import { type Album } from '@/services/api/catalog/albums'
+import {
+  type Artist,
+  type ArtistAlbum,
+  type ArtistTrack,
+  type RelatedArtist,
+  useArtistsApi,
+} from '@/services/api/catalog/artists'
 import { type Track, useTracksApi } from '@/services/api/catalog/tracks'
 import { useLibraryApi } from '@/services/api/library'
 
-export function useArtist(id: number | string) {
+export function useArtist(id: MaybeRefOrGetter<number | string>) {
   const artistsApi = useArtistsApi()
-  const albumsApi = useAlbumsApi()
   const tracksApi = useTracksApi()
   const libraryApi = useLibraryApi()
+
+  const artistId = computed(() => String(toValue(id) ?? '').trim())
 
   const artist = ref<Artist | null>(null)
   const tracks = ref<Track[]>([])
   const albums = ref<Album[]>([])
-  const related = ref<Artist[]>([])
+  const singles = ref<Album[]>([])
+  const appearsOn = ref<Track[]>([])
+  const related = ref<RelatedArtist[]>([])
   const isFollowing = ref(false)
   const loading = ref(false)
-  const error = ref<any>(null)
+  const error = ref<unknown>(null)
 
   const monthlyListeners = computed(() => artist.value?.monthly_listeners ?? 0)
 
+  let requestSeq = 0
+
   async function fetchArtist() {
+    const currentId = artistId.value
+    const seq = ++requestSeq
+
+    if (!currentId) {
+      artist.value = null
+      tracks.value = []
+      albums.value = []
+      singles.value = []
+      appearsOn.value = []
+      related.value = []
+      isFollowing.value = false
+      error.value = new Error('Artist not found')
+      loading.value = false
+      return
+    }
+
     loading.value = true
     error.value = null
 
     try {
-      const [artistData, tracksData, albumsData, followed] = await Promise.all([
-        artistsApi.getArtist(id),
-        tracksApi.getTracks({ artist_id: id }).catch(() => [] as Track[]),
-        albumsApi.getAlbums({ artist_id: id }).catch(() => [] as Album[]),
+      const [artistData, overviewData, relatedData, followed] = await Promise.all([
+        artistsApi.getArtist(currentId),
+        artistsApi.getArtistOverview(currentId).catch(() => null),
+        artistsApi.getArtistRelated(currentId).catch(() => [] as RelatedArtist[]),
         libraryApi.getFollowedArtists().catch(() => []),
       ])
+
+      if (seq !== requestSeq) return
 
       if (!artistData) {
         throw new Error('Artist not found')
@@ -39,30 +68,52 @@ export function useArtist(id: number | string) {
 
       artist.value = artistData
 
-      tracks.value = Array.isArray(tracksData) ? tracksData.slice(0, 10) : []
-      albums.value = Array.isArray(albumsData) ? albumsData : []
+      const overviewTopTracks = overviewData?.top_tracks ?? []
+      if (overviewTopTracks.length > 0) {
+        tracks.value = overviewTopTracks.slice(0, 10).map((t) => toTrackItem(t, artistData))
+      } else {
+        const fallbackTracks = await tracksApi
+          .getTracks({ artist_id: currentId })
+          .catch(() => [] as Track[])
+        if (seq !== requestSeq) return
+        tracks.value = Array.isArray(fallbackTracks) ? fallbackTracks.slice(0, 10) : []
+      }
 
-      // Get related artists from distinct artist_ids on albums NOT by this artist
-      // This avoids fetching all albums then filtering client-side
-      related.value = []
+      albums.value = (overviewData?.albums ?? []).map((a) => toAlbumCard(a, artistData))
+      singles.value = (overviewData?.singles ?? []).map((a) => toAlbumCard(a, artistData))
+      appearsOn.value = (overviewData?.appears_on ?? []).map((t) => toTrackItem(t))
+      related.value = Array.isArray(relatedData) ? relatedData : []
 
       isFollowing.value = Array.isArray(followed)
-        ? followed.some((f) => f.artist_id === String(id))
+        ? followed.some((f) => String(f.artist_id) === currentId)
         : false
     } catch (err) {
+      if (seq !== requestSeq) return
+      artist.value = null
+      tracks.value = []
+      albums.value = []
+      singles.value = []
+      appearsOn.value = []
+      related.value = []
+      isFollowing.value = false
       error.value = err
     } finally {
-      loading.value = false
+      if (seq === requestSeq) {
+        loading.value = false
+      }
     }
   }
 
   async function toggleFollow() {
+    const currentId = artistId.value
+    if (!currentId) return
+
     try {
       if (isFollowing.value) {
-        await libraryApi.unfollowArtist(String(id))
+        await libraryApi.unfollowArtist(currentId)
         isFollowing.value = false
       } else {
-        await libraryApi.followArtist({ artist_id: String(id) })
+        await libraryApi.followArtist({ artist_id: currentId })
         isFollowing.value = true
       }
     } catch {
@@ -72,6 +123,7 @@ export function useArtist(id: number | string) {
 
   return {
     albums,
+    appearsOn,
     artist,
     error,
     fetchArtist,
@@ -79,7 +131,49 @@ export function useArtist(id: number | string) {
     loading,
     monthlyListeners,
     related,
+    singles,
     toggleFollow,
     tracks,
+  }
+}
+
+function toAlbumCard(item: ArtistAlbum, fallbackArtist?: Artist): Album {
+  return {
+    album_type: item.album_type ?? null,
+    artist_id: item.artist_id ?? fallbackArtist?.id ?? null,
+    artist_name: item.artist_name ?? fallbackArtist?.name ?? null,
+    cover_media_id: item.cover_media_id ?? null,
+    cover_url: item.cover_url ?? null,
+    created_at: item.created_at ?? null,
+    id: item.id,
+    release_date: item.release_date ?? null,
+    slug: item.slug,
+    title: item.title,
+    track_count: item.track_count ?? 0,
+    updated_at: item.updated_at ?? null,
+  }
+}
+
+function toTrackItem(item: ArtistTrack, fallbackArtist?: Artist): Track {
+  return {
+    album_id: item.album_id ?? null,
+    artist_id: item.artist_id ?? fallbackArtist?.id ?? null,
+    artist_name: item.artist_name ?? fallbackArtist?.name ?? null,
+    audio_media_id: item.audio_media_id ?? null,
+    audio_url: item.audio_url ?? null,
+    cover_media_id: item.cover_media_id ?? null,
+    cover_url: item.cover_url ?? null,
+    created_at: item.created_at ?? null,
+    duration_seconds: item.duration_seconds ?? 0,
+    explicit: item.explicit ?? false,
+    genres: item.genres ?? [],
+    id: item.id,
+    is_public: item.is_public ?? true,
+    play_count: item.play_count ?? 0,
+    published_at: item.published_at ?? null,
+    slug: item.slug,
+    title: item.title,
+    track_number: item.track_number ?? null,
+    updated_at: item.updated_at ?? null,
   }
 }

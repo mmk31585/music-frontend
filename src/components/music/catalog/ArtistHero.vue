@@ -63,6 +63,7 @@
         </h1>
 
         <p
+          v-if="monthlyListeners > 0"
           class="text-secondary mt-3 flex flex-wrap items-center justify-center gap-1.5 text-sm md:justify-start"
         >
           <span class="text-primary font-bold tabular-nums">
@@ -76,7 +77,8 @@
         >
           <button
             type="button"
-            class="artist-action-primary bg-accent hover:bg-accent-hover text-accent-text hover-lift inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-8"
+            :disabled="!hasTracks"
+            class="artist-action-primary bg-accent text-accent-text focus-visible:outline-accent inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 enabled:hover:bg-accent-hover enabled:hover-lift disabled:cursor-not-allowed disabled:opacity-50 sm:px-8"
             @click="$emit('playAll')"
           >
             <Play aria-hidden="true" class="h-4 w-4 shrink-0 fill-current" />
@@ -85,7 +87,8 @@
 
           <button
             type="button"
-            class="artist-action-secondary border-border-default bg-surface-2/70 text-primary hover:border-border-strong hover:bg-surface-3/80 hover-lift inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-bold backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-7"
+            :disabled="!hasTracks"
+            class="artist-action-secondary border-border-default bg-surface-2/70 text-primary focus-visible:outline-accent inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-bold backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-2 enabled:hover:border-border-strong enabled:hover:bg-surface-3/80 enabled:hover-lift disabled:cursor-not-allowed disabled:opacity-50 sm:px-7"
             @click="$emit('shuffle')"
           >
             <Shuffle aria-hidden="true" class="h-4 w-4 shrink-0" />
@@ -96,7 +99,7 @@
             type="button"
             :aria-pressed="isFollowing"
             :class="[
-              'artist-action-secondary hover-lift inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-bold backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-6',
+              'artist-action-secondary hover-lift focus-visible:outline-accent inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-bold backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-6',
               isFollowing
                 ? 'border-accent/45 bg-accent-subtle text-accent hover:bg-accent/20'
                 : 'border-border-default bg-surface-2/70 text-primary hover:border-border-strong hover:bg-surface-3/80',
@@ -109,6 +112,15 @@
               class="h-4 w-4 shrink-0"
             />
             <span>{{ isFollowing ? 'دنبال‌شده' : 'دنبال کردن' }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="artist-action-secondary border-border-default bg-surface-2/70 text-primary hover:border-border-strong hover:bg-surface-3/80 hover-lift focus-visible:outline-accent inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-bold backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-6"
+            @click="$emit('share')"
+          >
+            <Share2 aria-hidden="true" class="h-4 w-4 shrink-0" />
+            <span>اشتراک‌گذاری</span>
           </button>
         </div>
 
@@ -124,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import { BadgeCheck, Check, MapPin, Play, Plus, Shuffle, User } from 'lucide-vue-next'
+import { BadgeCheck, Check, MapPin, Play, Plus, Share2, Shuffle, User } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 
 import type { Artist } from '@/services/api/catalog/artists'
@@ -132,14 +144,21 @@ import type { Artist } from '@/services/api/catalog/artists'
 import { normalizeMediaUrl } from '@/utils/helpers'
 import { toPersianDigits } from '@/utils/persian'
 
-const props = defineProps<{
-  artist: Artist | null
-  isFollowing: boolean
-  monthlyListeners: number
-}>()
+const props = withDefaults(
+  defineProps<{
+    artist: Artist | null
+    hasTracks?: boolean
+    isFollowing: boolean
+    monthlyListeners: number
+  }>(),
+  {
+    hasTracks: true,
+  },
+)
 
 defineEmits<{
   playAll: []
+  share: []
   shuffle: []
   toggleFollow: []
 }>()

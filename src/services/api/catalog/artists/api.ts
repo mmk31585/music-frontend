@@ -5,9 +5,17 @@ import { useRequest } from '@/composables'
 import { ArtistApiRoutes } from './enums'
 import {
   type Artist,
+  type ArtistAlbum,
+  ArtistAlbumSchema,
   type ArtistCreatePayload,
+  type ArtistOverview,
+  ArtistOverviewSchema,
   ArtistSchema,
+  type ArtistTrack,
+  ArtistTrackSchema,
   type ArtistUpdatePayload,
+  type RelatedArtist,
+  RelatedArtistSchema,
 } from './types'
 
 export const useArtistsApi = () => {
@@ -31,6 +39,81 @@ export const useArtistsApi = () => {
       { method: 'GET' },
       {
         schema: ArtistSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  const getArtistOverview = async (
+    id: number | string,
+    config?: UseRequestConfig<ArtistOverview>,
+  ) => {
+    return useRequest<ArtistOverview>(
+      ArtistApiRoutes.OVERVIEW.replace(':artistId', String(id)),
+      { method: 'GET' },
+      {
+        schema: ArtistOverviewSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  const getArtistSingles = async (
+    id: number | string,
+    config?: UseRequestConfig<ArtistAlbum[]>,
+  ) => {
+    return useRequest<ArtistAlbum, true>(
+      ArtistApiRoutes.SINGLES.replace(':artistId', String(id)),
+      { method: 'GET' },
+      {
+        schema: ArtistAlbumSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  const getArtistAppearsOn = async (
+    id: number | string,
+    config?: UseRequestConfig<ArtistTrack[]>,
+  ) => {
+    return useRequest<ArtistTrack, true>(
+      ArtistApiRoutes.APPEARS_ON.replace(':artistId', String(id)),
+      { method: 'GET' },
+      {
+        schema: ArtistTrackSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  const getArtistRelated = async (
+    id: number | string,
+    config?: UseRequestConfig<RelatedArtist[]>,
+  ) => {
+    return useRequest<RelatedArtist, true>(
+      ArtistApiRoutes.RELATED.replace(':artistId', String(id)),
+      { method: 'GET' },
+      {
+        schema: RelatedArtistSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  const getArtistTopTracks = async (
+    id: number | string,
+    config?: UseRequestConfig<ArtistTrack[]>,
+  ) => {
+    return useRequest<ArtistTrack, true>(
+      ArtistApiRoutes.TOP_TRACKS.replace(':artistId', String(id)),
+      { method: 'GET' },
+      {
+        schema: ArtistTrackSchema,
         silent: true,
         ...config,
       },
@@ -151,8 +234,13 @@ export const useArtistsApi = () => {
     adminGetArtists,
     adminUpdateArtist,
     getArtist,
+    getArtistAppearsOn,
+    getArtistOverview,
+    getArtistRelated,
     // Public
     getArtists,
+    getArtistSingles,
+    getArtistTopTracks,
     searchArtists,
   }
 }

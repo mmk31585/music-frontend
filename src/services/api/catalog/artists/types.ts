@@ -19,6 +19,82 @@ export const ArtistSchema = z.object({
 
 export type Artist = z.infer<typeof ArtistSchema>
 
+export const ArtistAlbumSchema = z.object({
+  album_type: z.string().optional().nullable().default(null),
+  artist_id: IdSchema.optional().nullable().default(null),
+  artist_name: z.string().optional().nullable().default(null),
+  artist_role: z.string().optional().nullable().default(null),
+  cover_media_id: z.string().optional().nullable().default(null),
+  cover_url: z.string().optional().nullable().default(null),
+  created_at: z.string().optional().nullable().default(null),
+  id: IdSchema,
+  release_date: z.string().optional().nullable().default(null),
+  slug: z.string().optional(),
+  title: z.string(),
+  track_count: z.number().default(0),
+  updated_at: z.string().optional().nullable().default(null),
+})
+
+export type ArtistAlbum = z.infer<typeof ArtistAlbumSchema>
+
+export const ArtistTrackSchema = z.object({
+  album_id: IdSchema.optional().nullable().default(null),
+  artist_id: IdSchema.optional().nullable().default(null),
+  artist_name: z.string().optional().nullable().default(null),
+  artist_position: z.number().optional().nullable().default(null),
+  artist_role: z.string().optional().nullable().default(null),
+  audio_media_id: z.string().optional().nullable().default(null),
+  audio_url: z.string().optional().nullable().default(null),
+  cover_media_id: z.string().optional().nullable().default(null),
+  cover_url: z.string().optional().nullable().default(null),
+  created_at: z.string().optional().nullable().default(null),
+  duration_seconds: z.number().default(0),
+  explicit: z.boolean().default(false),
+  genres: z.array(z.any()).optional().default([]),
+  id: IdSchema,
+  is_public: z.boolean().optional().default(true),
+  play_count: z.number().default(0),
+  published_at: z.string().optional().nullable().default(null),
+  slug: z.string().optional(),
+  title: z.string(),
+  track_number: z.number().optional().nullable().default(null),
+  updated_at: z.string().optional().nullable().default(null),
+})
+
+export type ArtistTrack = z.infer<typeof ArtistTrackSchema>
+
+export const ArtistOverviewSchema = z.object({
+  albums: z
+    .array(ArtistAlbumSchema)
+    .nullable()
+    .optional()
+    .transform((v) => v ?? []),
+  appears_on: z
+    .array(ArtistTrackSchema)
+    .nullable()
+    .optional()
+    .transform((v) => v ?? []),
+  artist: ArtistSchema.nullable().optional().default(null),
+  singles: z
+    .array(ArtistAlbumSchema)
+    .nullable()
+    .optional()
+    .transform((v) => v ?? []),
+  top_tracks: z
+    .array(ArtistTrackSchema)
+    .nullable()
+    .optional()
+    .transform((v) => v ?? []),
+})
+
+export type ArtistOverview = z.infer<typeof ArtistOverviewSchema>
+
+export const RelatedArtistSchema = ArtistSchema.extend({
+  related_at: z.string().optional().nullable().default(null),
+  related_score: z.number().optional().default(0),
+  related_source: z.string().optional().nullable().default(null),
+})
+
 export interface ArtistCreatePayload {
   avatar_media_id?: null | string
   banner_media_id?: null | string
@@ -40,3 +116,5 @@ export interface ArtistUpdatePayload {
   monthly_listeners?: null | number
   name?: null | string
 }
+
+export type RelatedArtist = z.infer<typeof RelatedArtistSchema>
