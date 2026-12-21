@@ -2166,49 +2166,124 @@ textarea:not([hidden]),
   min-width: 24px;
 }
 
+/* Font scaling — user accessibility preference */
+html[data-font-scale='large'] {
+  font-size: 112.5%;
+}
+
+html[data-font-scale='xlarge'] {
+  font-size: 125%;
+}
+
 /* Reduced motion — disable/reduce all non-essential motion, utilities & keyframes */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not(.allow-motion) *,
+  html:not(.allow-motion) *::before,
+  html:not(.allow-motion) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 
-  .shimmer::after,
-  .shimmer-skeleton::after {
+  html:not(.allow-motion) .shimmer::after,
+  html:not(.allow-motion) .shimmer-skeleton::after {
     animation: none !important;
     display: none !important;
   }
 
-  .animate-fade-up,
-  .animate-fade-in-up,
-  .animate-scale-pop,
-  .animate-ambient-breathe,
-  .animate-eq-bar,
-  .animate-shimmer,
-  .reveal-up,
-  .reveal-stagger > *,
-  .row-enter,
-  .page-enter,
-  .album-spin,
-  .vinyl-spin,
-  .eq-bar,
-  .heart-pulse,
-  .p-skeleton {
+  html:not(.allow-motion) .animate-fade-up,
+  html:not(.allow-motion) .animate-fade-in-up,
+  html:not(.allow-motion) .animate-scale-pop,
+  html:not(.allow-motion) .animate-ambient-breathe,
+  html:not(.allow-motion) .animate-eq-bar,
+  html:not(.allow-motion) .animate-shimmer,
+  html:not(.allow-motion) .reveal-up,
+  html:not(.allow-motion) .reveal-stagger > *,
+  html:not(.allow-motion) .row-enter,
+  html:not(.allow-motion) .page-enter,
+  html:not(.allow-motion) .album-spin,
+  html:not(.allow-motion) .vinyl-spin,
+  html:not(.allow-motion) .eq-bar,
+  html:not(.allow-motion) .heart-pulse,
+  html:not(.allow-motion) .p-skeleton {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
 
-  .hover-lift:hover,
-  .hover-lift:active,
-  .card:hover,
-  .surface-card-hover:hover {
+  html:not(.allow-motion) .hover-lift:hover,
+  html:not(.allow-motion) .hover-lift:active,
+  html:not(.allow-motion) .card:hover,
+  html:not(.allow-motion) .surface-card-hover:hover {
     transform: none !important;
   }
+}
+
+/* Explicit user reduced-motion preference (independent of OS setting) */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.reduce-motion .shimmer::after,
+html.reduce-motion .shimmer-skeleton::after {
+  animation: none !important;
+  display: none !important;
+}
+
+html.reduce-motion .animate-fade-up,
+html.reduce-motion .animate-fade-in-up,
+html.reduce-motion .animate-scale-pop,
+html.reduce-motion .animate-ambient-breathe,
+html.reduce-motion .animate-eq-bar,
+html.reduce-motion .animate-shimmer,
+html.reduce-motion .reveal-up,
+html.reduce-motion .reveal-stagger > *,
+html.reduce-motion .row-enter,
+html.reduce-motion .page-enter,
+html.reduce-motion .album-spin,
+html.reduce-motion .vinyl-spin,
+html.reduce-motion .eq-bar,
+html.reduce-motion .heart-pulse,
+html.reduce-motion .p-skeleton {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+html.reduce-motion .hover-lift:hover,
+html.reduce-motion .hover-lift:active,
+html.reduce-motion .card:hover,
+html.reduce-motion .surface-card-hover:hover {
+  transform: none !important;
+}
+
+/* Explicit user high-contrast preference (dark and light themes) */
+html.app-dark.high-contrast {
+  --border-default: rgba(255, 255, 255, 0.34);
+  --border-subtle: rgba(255, 255, 255, 0.22);
+  --border-strong: rgba(255, 255, 255, 0.5);
+  --surface-border: rgba(255, 255, 255, 0.28);
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.9);
+  --text-tertiary: rgba(255, 255, 255, 0.78);
+  --ring-width: 3px;
+}
+
+html:not(.app-dark).high-contrast {
+  --border-default: rgba(0, 0, 0, 0.34);
+  --border-subtle: rgba(0, 0, 0, 0.22);
+  --border-strong: rgba(0, 0, 0, 0.5);
+  --surface-border: rgba(0, 0, 0, 0.28);
+  --text-primary: #000000;
+  --text-secondary: rgba(15, 23, 42, 0.92);
+  --text-tertiary: rgba(15, 23, 42, 0.78);
+  --ring-width: 3px;
 }
 
 /* High contrast mode — ensure borders are visible */

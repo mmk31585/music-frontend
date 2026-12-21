@@ -511,6 +511,8 @@
             </div>
           </div>
 
+          <AccessibilityPanel />
+
           <TastePreferencesPanel />
 
           <div class="settings-card rounded-2xl p-4 sm:rounded-3xl sm:p-8">
@@ -662,9 +664,13 @@ import {
 } from 'lucide-vue-next'
 import Dialog from 'primevue/dialog'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
-import { ConnectedDevices, PhoneChangeDialog, TastePreferencesPanel } from '@/components/account'
+import {
+  AccessibilityPanel,
+  ConnectedDevices,
+  PhoneChangeDialog,
+  TastePreferencesPanel,
+} from '@/components/account'
 import { SkeletonLoader } from '@/components/common'
 import { useAppToast } from '@/composables/useAppToast'
 import { useReportDialog } from '@/composables/useReportDialog'
@@ -682,7 +688,6 @@ const authApi = useAuthApi()
 const toast = useAppToast()
 const reportDialog = useReportDialog()
 const localeStore = useLocaleStore()
-const { locale: i18nLocale } = useI18n()
 
 const phoneChangeOpen = ref(false)
 const deletionLoading = ref(false)
@@ -811,6 +816,13 @@ watch(
   () => {
     syncFormFromUser()
     syncPreferencesFromUser()
+  },
+)
+
+watch(
+  () => localeStore.locale,
+  (newLocale) => {
+    preferences.rtl = newLocale === 'fa'
   },
 )
 
@@ -960,17 +972,7 @@ async function saveProfile() {
 function toggleRtl() {
   const nextRtl = !preferences.rtl
   preferences.rtl = nextRtl
-  const nextLocale = nextRtl ? 'fa' : 'en'
-  localeStore.locale = nextLocale
-  i18nLocale.value = nextLocale
-  document.documentElement.lang = nextLocale
-  document.documentElement.dir = nextRtl ? 'rtl' : 'ltr'
-  try {
-    localStorage.setItem('muse-locale', nextLocale)
-  } catch {
-    // ignore storage errors
-  }
-  window.dispatchEvent(new CustomEvent('locale-change', { detail: { locale: nextLocale } }))
+  localeStore.setLocale(nextRtl ? 'fa' : 'en')
 }
 
 function triggerAvatarUpload() {

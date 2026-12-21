@@ -17,6 +17,7 @@ import router from './router'
 
 import { useTheme } from '@/composables/useTheme'
 import i18n from '@/locales'
+import { useAccessibilityStore } from '@/stores/accessibility'
 import { getPrimeLocale, useLocaleStore } from '@/stores/locale'
 
 // Preload local fonts (paths resolved by Vite for content-hashed filenames)
@@ -59,8 +60,9 @@ app.use(pinia)
 app.use(i18n)
 
 void (async () => {
-  // ── Initialize theme and locale from saved preference ──────────────
+  // ── Initialize theme, accessibility, and locale from saved preference ──
   useTheme()
+  useAccessibilityStore()
   const localeStore = useLocaleStore()
   const initialLocale = localeStore.locale
 

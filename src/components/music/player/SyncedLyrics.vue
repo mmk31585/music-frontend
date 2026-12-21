@@ -13,85 +13,139 @@
       <p class="text-xs text-white/35">در صورت افزوده شدن متن، به‌صورت هم‌زمان نمایش داده می‌شود</p>
     </div>
 
-    <!-- Scrolling lyrics list -->
-    <div
-      v-else
-      ref="scrollRef"
-      class="flex min-h-full flex-col items-center justify-center py-20 md:py-24"
-    >
-      <button
-        v-for="(line, idx) in lines"
-        :key="idx"
-        :ref="
-          (el) => {
-            if (el) lineRefs[idx] = el as HTMLElement
-          }
-        "
-        type="button"
-        class="lyric-row w-full max-w-2xl px-6 py-2 select-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:px-10"
-        :class="isRtl ? 'text-right font-sans' : 'text-left'"
-        :dir="isRtl ? 'rtl' : 'ltr'"
-        :style="lineStyle(idx)"
-        @click="emit('seek', line.timeSeconds)"
-      >
-        <span
-          class="relative inline-block leading-[2.05]"
-          :dir="isRtl ? 'rtl' : 'ltr'"
-          :class="[
-            isRtl ? 'text-right' : 'text-left',
-            idx === activeIdx ? 'font-bold' : 'font-medium',
-          ]"
-          :style="{
-            fontSize: idx === activeIdx ? (isRtl ? '1.5rem' : '1.45rem') : (isRtl ? '1.12rem' : '1.05rem'),
-            letterSpacing: isRtl ? '0em' : idx === activeIdx ? '-0.01em' : '0em',
-          }"
+    <template v-else>
+      <!-- Compact keyboard-accessible lyrics reading mode switcher -->
+      <div class="sticky top-0 z-10 flex justify-center px-4 pt-3 pb-2">
+        <div
+          role="group"
+          aria-label="حالت نمایش متن آهنگ"
+          dir="rtl"
+          class="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/45 p-1 backdrop-blur-md"
         >
-          <!-- Active line: glow pill + particle shimmer -->
-          <span
-            v-if="idx === activeIdx"
-            class="absolute -inset-x-6 -inset-y-2 rounded-2xl transition-transform duration-700 ease-out"
-            :class="isRtl ? 'glow-rtl' : 'glow-ltr'"
-            :style="{
-              background: `radial-gradient(ellipse at ${isRtl ? '80% 50%' : '20% 50%'}, ${props.activeColor || '#a855f7'}18 0%, transparent 65%)`,
-              opacity: 1,
-              transform: 'scale(1)',
-            }"
-          />
-          <!-- Label for line number (karaoke-style marker) — flips for RTL -->
-          <span
-            v-if="idx === activeIdx"
-            :class="[
-              'absolute top-3/5 -translate-y-1/2 text-4xl font-bold tracking-wider transition-transform duration-500',
-              isRtl ? '-right-6' : '-left-8',
-            ]"
-            :style="{ color: props.activeColor || '#a855f7', opacity: 0.4 }"
-            >♪</span
+          <button
+            v-for="mode in LYRICS_MODE_OPTIONS"
+            :key="mode.key"
+            type="button"
+            :aria-pressed="accessibilityStore.lyricsMode === mode.key"
+            class="min-h-9 cursor-pointer rounded-full px-3 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
+            :class="
+              accessibilityStore.lyricsMode === mode.key
+                ? 'bg-white/20 text-white'
+                : 'text-white/70 hover:bg-white/10 hover:text-white'
+            "
+            @click="accessibilityStore.setLyricsMode(mode.key)"
           >
+            {{ mode.label }}
+          </button>
+        </div>
+      </div>
 
-          <!-- Karaoke word highlight on active line -->
-          <template v-if="idx === activeIdx && hasWordTimings(line)">
+      <!-- Plain non-interactive reading mode -->
+      <article
+        v-if="accessibilityStore.lyricsMode === 'plain'"
+        :dir="isRtl ? 'rtl' : 'ltr'"
+        aria-label="متن ساده آهنگ"
+        class="mx-auto flex min-h-full max-w-2xl flex-col gap-3 px-6 pt-6 pb-24 md:px-10"
+        :class="isRtl ? 'text-right font-sans' : 'text-left'"
+      >
+        <p
+          v-for="(line, idx) in lines"
+          :key="idx"
+          class="text-lg leading-[2.1] font-medium text-white/92 select-text"
+        >
+          {{ line.text }}
+        </p>
+      </article>
+
+      <!-- Synced / manual scrolling lyrics list -->
+      <div
+        v-else
+        ref="scrollRef"
+        class="flex min-h-full flex-col items-center justify-center pt-10 pb-24 md:pt-14"
+      >
+        <button
+          v-for="(line, idx) in lines"
+          :key="idx"
+          :ref="
+            (el) => {
+              if (el) lineRefs[idx] = el as HTMLElement
+            }
+          "
+          type="button"
+          class="lyric-row w-full max-w-2xl px-6 py-2 select-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:px-10"
+          :class="isRtl ? 'text-right font-sans' : 'text-left'"
+          :dir="isRtl ? 'rtl' : 'ltr'"
+          :style="lineStyle(idx)"
+          @click="emit('seek', line.timeSeconds)"
+        >
+          <span
+            class="relative inline-block leading-[2.05]"
+            :dir="isRtl ? 'rtl' : 'ltr'"
+            :class="[
+              isRtl ? 'text-right' : 'text-left',
+              idx === activeIdx ? 'font-bold' : 'font-medium',
+            ]"
+            :style="{
+              fontSize: idx === activeIdx ? (isRtl ? '1.5rem' : '1.45rem') : (isRtl ? '1.12rem' : '1.05rem'),
+              letterSpacing: isRtl ? '0em' : idx === activeIdx ? '-0.01em' : '0em',
+            }"
+          >
+            <!-- Active line: glow pill + particle shimmer -->
             <span
-              v-for="(word, wIdx) in line.words"
-              :key="wIdx"
-              class="relative transition-transform duration-80 ease-linear"
-              :style="wordStyle(line, wIdx)"
-              >{{ word.text }}&nbsp;</span
+              v-if="idx === activeIdx"
+              class="absolute -inset-x-6 -inset-y-2 rounded-2xl transition-transform duration-700 ease-out"
+              :class="isRtl ? 'glow-rtl' : 'glow-ltr'"
+              :style="{
+                background: `radial-gradient(ellipse at ${isRtl ? '80% 50%' : '20% 50%'}, ${props.activeColor || '#a855f7'}18 0%, transparent 65%)`,
+                opacity: 1,
+                transform: 'scale(1)',
+              }"
+            />
+            <!-- Label for line number (karaoke-style marker) — flips for RTL -->
+            <span
+              v-if="idx === activeIdx"
+              :class="[
+                'absolute top-3/5 -translate-y-1/2 text-4xl font-bold tracking-wider transition-transform duration-500',
+                isRtl ? '-right-6' : '-left-8',
+              ]"
+              :style="{ color: props.activeColor || '#a855f7', opacity: 0.4 }"
+              >♪</span
             >
-          </template>
-          <template v-else>
-            <span class="relative transition-transform duration-300">{{ line.text }}</span>
-          </template>
-        </span>
-      </button>
-    </div>
+
+            <!-- Karaoke word highlight on active line -->
+            <template v-if="idx === activeIdx && hasWordTimings(line)">
+              <span
+                v-for="(word, wIdx) in line.words"
+                :key="wIdx"
+                class="relative transition-transform duration-80 ease-linear"
+                :style="wordStyle(line, wIdx)"
+                >{{ word.text }}&nbsp;</span
+              >
+            </template>
+            <template v-else>
+              <span class="relative transition-transform duration-300">{{ line.text }}</span>
+            </template>
+          </span>
+        </button>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { AlignLeft } from 'lucide-vue-next'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import type { ParsedLine } from '@/composables/lyrics'
+import type { LyricsMode } from '@/stores/accessibility'
+
+import { useAccessibilityStore } from '@/stores/accessibility'
+
+const LYRICS_MODE_OPTIONS: Array<{ key: LyricsMode; label: string }> = [
+  { key: 'synced', label: 'هماهنگ' },
+  { key: 'manual', label: 'مطالعه دستی' },
+  { key: 'plain', label: 'متن ساده' },
+]
 
 const props = withDefaults(
   defineProps<{
@@ -111,8 +165,35 @@ const emit = defineEmits<{
   seek: [seconds: number]
 }>()
 
+const accessibilityStore = useAccessibilityStore()
+
 const containerRef = ref<HTMLElement | null>(null)
 const lineRefs = ref<HTMLElement[]>([])
+
+// ── Motion preference (store override or OS setting) ─────────
+const systemReducedMotion = ref(
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false,
+)
+let motionMq: MediaQueryList | null = null
+function onMotionChange(e: MediaQueryListEvent) {
+  systemReducedMotion.value = e.matches
+}
+
+onMounted(() => {
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    motionMq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    systemReducedMotion.value = motionMq.matches
+    motionMq.addEventListener?.('change', onMotionChange)
+  }
+})
+
+const prefersReducedMotion = computed(() => {
+  if (accessibilityStore.motion === 'reduce') return true
+  if (accessibilityStore.motion === 'allow') return false
+  return systemReducedMotion.value
+})
 
 // ── Active line index ────────────────────────
 const activeIdx = computed(() => {
@@ -130,36 +211,40 @@ const activeIdx = computed(() => {
 
 const scrollRef = ref<HTMLElement | null>(null)
 
-// ── Auto-scroll to active line (smooth, with debounce) ─────────
+// ── Auto-scroll to active line (paused in manual & plain modes) ─
 // We do NOT clear lineRefs manually — Vue's template ref callbacks
-// automatically update the array when the v-for re-renders.  The
-// scroll watcher uses nextTick to ensure the DOM (and therefore
-// lineRefs) has settled before attempting to scroll.
+// automatically update the array when the v-for re-renders.
 let scrollTimer: null | ReturnType<typeof setTimeout> = null
 
-const prefersReducedMotion =
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-watch(activeIdx, (idx, _oldIdx, onCleanup) => {
-  if (scrollTimer) clearTimeout(scrollTimer)
-  scrollTimer = setTimeout(() => {
-    if (idx < 0 || !containerRef.value) return
-    const target = lineRefs.value[idx]
-    if (target) {
-      target.scrollIntoView({
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-        block: 'center',
-      })
+watch(
+  [activeIdx, () => accessibilityStore.lyricsMode],
+  ([idx, mode], _old, onCleanup) => {
+    if (scrollTimer) {
+      clearTimeout(scrollTimer)
+      scrollTimer = null
     }
-  }, 80)
+    if (mode !== 'synced') return
 
-  onCleanup(() => {
-    if (scrollTimer) clearTimeout(scrollTimer)
-  })
-})
+    scrollTimer = setTimeout(() => {
+      if (idx < 0 || !containerRef.value) return
+      const target = lineRefs.value[idx]
+      if (target) {
+        target.scrollIntoView({
+          behavior: prefersReducedMotion.value ? 'auto' : 'smooth',
+          block: 'center',
+        })
+      }
+    }, 80)
+
+    onCleanup(() => {
+      if (scrollTimer) clearTimeout(scrollTimer)
+    })
+  },
+)
 
 onBeforeUnmount(() => {
   if (scrollTimer) clearTimeout(scrollTimer)
+  motionMq?.removeEventListener?.('change', onMotionChange)
 })
 
 // ── Word-level karaoke style (smooth gradient reveal) ─────────
@@ -167,19 +252,22 @@ function hasWordTimings(line: ParsedLine): boolean {
   return line.words.length > 0 && line.words[0]!.timeSeconds >= 0
 }
 
-const transitionCss = prefersReducedMotion
-  ? 'opacity 0.15s ease'
-  : 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease, filter 0.5s ease, color 0.4s ease'
+const transitionCss = computed(() =>
+  prefersReducedMotion.value
+    ? 'opacity 0.15s ease'
+    : 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease, filter 0.5s ease, color 0.4s ease',
+)
 
 // ── Line opacity/style based on distance ─────
 function lineStyle(idx: number): Record<string, string> {
+  const isManual = accessibilityStore.lyricsMode === 'manual'
   const active = activeIdx.value
   if (active < 0) {
     return {
       color: '#fff',
-      opacity: '0.28',
-      transform: 'scale(0.95) translateY(0)',
-      transition: transitionCss,
+      opacity: isManual ? '0.78' : '0.28',
+      transform: isManual ? 'none' : 'scale(0.95) translateY(0)',
+      transition: transitionCss.value,
     }
   }
 
@@ -193,7 +281,18 @@ function lineStyle(idx: number): Record<string, string> {
       opacity: '1',
       textShadow: `0 0 40px ${props.activeColor || 'rgba(168,85,247,0.35)'}`,
       transform: 'scale(1) translateY(0)',
-      transition: transitionCss,
+      transition: transitionCss.value,
+    }
+  }
+
+  // Manual reading mode — keep all lines crisp and unblurred for effortless reading
+  if (isManual) {
+    return {
+      color: 'rgba(255,255,255,0.86)',
+      filter: 'none',
+      opacity: '0.78',
+      transform: 'none',
+      transition: transitionCss.value,
     }
   }
 
@@ -205,7 +304,7 @@ function lineStyle(idx: number): Record<string, string> {
       filter: dist > 1 ? 'blur(0.4px)' : 'none',
       opacity: String(fade),
       transform: `scale(${Math.max(0.88, 1 - dist * 0.04)}) translateY(${dist * 1.5}px)`,
-      transition: transitionCss,
+      transition: transitionCss.value,
     }
   }
 
@@ -215,7 +314,7 @@ function lineStyle(idx: number): Record<string, string> {
     color: 'rgba(255,255,255,0.9)',
     opacity: String(fade),
     transform: `scale(${Math.max(0.9, 1 - dist * 0.035)}) translateY(${-dist * 1.5}px)`,
-    transition: transitionCss,
+    transition: transitionCss.value,
   }
 }
 

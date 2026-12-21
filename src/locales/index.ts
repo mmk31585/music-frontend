@@ -8,7 +8,7 @@ export type Locale = 'en' | 'fa'
 export const SUPPORTED_LOCALES: Locale[] = ['fa', 'en']
 export const DEFAULT_LOCALE: Locale = 'fa'
 
-const i18n = createI18n({
+export const i18n = createI18n({
   fallbackLocale: 'en',
   legacy: false,
   locale: DEFAULT_LOCALE,

@@ -2,6 +2,10 @@
   <div class="layout-shell relative">
     <a href="#main-content" class="skip-link">پرش به محتوای اصلی</a>
 
+    <div role="status" aria-live="polite" aria-atomic="true" class="sr-only">
+      {{ trackAnnouncement }}
+    </div>
+
     <div
       v-if="!isOnline"
       role="alert"
@@ -67,7 +71,7 @@
 
 <script setup lang="ts">
 import { Wifi } from 'lucide-vue-next'
-import { computed, onMounted, onUnmounted, provide, ref } from 'vue'
+import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import ErrorBoundary from '@/components/common/ErrorBoundary.vue'
@@ -100,6 +104,29 @@ const { dir: rtlDir } = useRTL()
 const { isOnline } = useOnlineStatus()
 const { pageTitle } = usePageMeta(route)
 const { unreadCount } = useNotificationCount()
+
+const trackAnnouncement = ref('')
+const lastAnnouncedTrackId = ref<null | string>(null)
+
+watch(
+  () => ({
+    artistName: playerStore.currentTrack?.artistName,
+    id: playerStore.currentTrack?.id ?? null,
+    isPlaying: playerStore.isPlaying,
+    title: playerStore.currentTrack?.title,
+  }),
+  ({ artistName, id, isPlaying, title }) => {
+    if (!id) {
+      lastAnnouncedTrackId.value = null
+      return
+    }
+    if (!title || !isPlaying || id === lastAnnouncedTrackId.value) return
+    lastAnnouncedTrackId.value = id
+    trackAnnouncement.value = artistName
+      ? `در حال پخش: ${title} از ${artistName}`
+      : `در حال پخش: ${title}`
+  },
+)
 
 const barCollapsed = ref(localStorage.getItem('player-bar-collapsed') === 'true')
 

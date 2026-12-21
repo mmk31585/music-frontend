@@ -1,3 +1,4 @@
+export * from './accessibility'
 export * from './device'
 export * from './feature-flags'
 export * from './locale'
