@@ -311,3 +311,97 @@ export const WsTicketResponseSchema = z.object({
 })
 
 export type WsTicketResponse = z.infer<typeof WsTicketResponseSchema>
+
+// --- Phone change (backend contract: /me/phone-change*) ---
+
+export const PhoneChangeStartPayloadSchema = z.object({
+  newPhone: z.string().min(1),
+})
+
+export type PhoneChangeStartPayload = z.infer<typeof PhoneChangeStartPayloadSchema>
+
+export const PhoneChangeOtpStepSchema = z
+  .object({
+    current_phone_masked: z.string().optional().nullable(),
+    currentPhoneMasked: z.string().optional().nullable(),
+    expires_in: z.number().optional(),
+    expiresIn: z.number().optional(),
+    new_phone_masked: z.string().optional().nullable(),
+    newPhoneMasked: z.string().optional().nullable(),
+    request_id: z.string().optional(),
+    requestId: z.string().optional(),
+    resend_after: z.number().optional(),
+    resendAfter: z.number().optional(),
+    status: z.string().optional(),
+    verified: z.boolean().optional(),
+  })
+  .passthrough()
+  .transform((v) => ({
+    currentPhoneMasked: v.currentPhoneMasked ?? v.current_phone_masked ?? undefined,
+    expiresIn: v.expiresIn ?? v.expires_in ?? 120,
+    newPhoneMasked: v.newPhoneMasked ?? v.new_phone_masked ?? undefined,
+    requestId: v.requestId ?? v.request_id ?? '',
+    resendAfter: v.resendAfter ?? v.resend_after ?? 60,
+    status: v.status,
+    verified: v.verified,
+  }))
+
+export type PhoneChangeOtpStepResult = z.infer<typeof PhoneChangeOtpStepSchema>
+
+export const PhoneChangeVerifyPayloadSchema = z.object({
+  code: z.string().min(1).max(6),
+  requestId: z.string().optional(),
+})
+
+export type PhoneChangeVerifyPayload = z.infer<typeof PhoneChangeVerifyPayloadSchema>
+
+export const PhoneChangeCompleteSchema = z
+  .object({
+    new_phone: z.string().optional(),
+    newPhone: z.string().optional(),
+    phone: z.string().optional(),
+    updated: z.boolean().optional(),
+    user: UserSchema.optional(),
+  })
+  .passthrough()
+  .transform((v) => ({
+    phone: v.phone ?? v.newPhone ?? v.new_phone,
+    updated: v.updated ?? true,
+    user: v.user,
+  }))
+
+export type PhoneChangeCompleteResult = z.infer<typeof PhoneChangeCompleteSchema>
+
+// --- Account deletion request (backend contract: /me/deletion-request*) ---
+
+export type DeletionRequestStatus = 'CANCELLED' | 'COMPLETED' | 'PENDING' | 'PROCESSING' | string
+
+export const DeletionRequestSchema = z
+  .object({
+    cancelled_at: z.string().nullable().optional(),
+    cancelledAt: z.string().nullable().optional(),
+    created_at: z.string().optional(),
+    createdAt: z.string().optional(),
+    id: z.union([z.string(), z.number()]).optional(),
+    reason: z.string().nullable().optional(),
+    requested_at: z.string().optional(),
+    requestedAt: z.string().optional(),
+    scheduled_for: z.string().nullable().optional(),
+    scheduledFor: z.string().nullable().optional(),
+    status: z.string().optional(),
+  })
+  .passthrough()
+  .transform((v) => ({
+    cancelledAt: v.cancelledAt ?? v.cancelled_at ?? null,
+    createdAt: v.createdAt ?? v.created_at ?? v.requestedAt ?? v.requested_at ?? undefined,
+    id: v.id != null ? String(v.id) : undefined,
+    reason: v.reason ?? null,
+    scheduledFor: v.scheduledFor ?? v.scheduled_for ?? null,
+    status: (v.status ?? 'PENDING') as DeletionRequestStatus,
+  }))
+
+export type DeletionRequest = z.infer<typeof DeletionRequestSchema>
+
+export interface DeletionRequestPayload {
+  reason?: string
+}

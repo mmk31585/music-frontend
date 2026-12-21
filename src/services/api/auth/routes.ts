@@ -19,6 +19,9 @@ import {
   type DevicesListResponse,
   DevicesListResponseSchema,
   type _ListSessionsResponse as ListSessionsResponse,
+  type DeletionRequest,
+  type DeletionRequestPayload,
+  DeletionRequestSchema,
   ListSessionsResponseSchema,
   type LoginPayload,
   type LogoutPayload,
@@ -30,6 +33,12 @@ import {
   type OtpVerifyPayload,
   type OtpVerifyResponse,
   OtpVerifyResponseSchema,
+  type PhoneChangeCompleteResult,
+  PhoneChangeCompleteSchema,
+  type PhoneChangeOtpStepResult,
+  PhoneChangeOtpStepSchema,
+  type PhoneChangeStartPayload,
+  type PhoneChangeVerifyPayload,
   type RegisterPayload,
   type RevokeAllDevicesResponse,
   RevokeAllDevicesResponseSchema,
@@ -337,14 +346,150 @@ export const useAuthApi = () => {
     )
   }
 
+  // ==================== PHONE CHANGE ====================
+
+  const startPhoneChange = async (
+    payload: PhoneChangeStartPayload,
+    config?: UseRequestConfig<PhoneChangeOtpStepResult>,
+  ): Promise<PhoneChangeOtpStepResult> => {
+    return useRequest<PhoneChangeOtpStepResult>(
+      AuthApiRoutes.PHONE_CHANGE,
+      {
+        data: { new_phone: payload.newPhone, newPhone: payload.newPhone },
+        method: 'POST',
+      },
+      {
+        schema: PhoneChangeOtpStepSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  const verifyCurrentPhone = async (
+    payload: PhoneChangeVerifyPayload,
+    config?: UseRequestConfig<PhoneChangeOtpStepResult>,
+  ): Promise<PhoneChangeOtpStepResult> => {
+    return useRequest<PhoneChangeOtpStepResult>(
+      AuthApiRoutes.PHONE_CHANGE_VERIFY_CURRENT,
+      {
+        data: {
+          code: payload.code,
+          request_id: payload.requestId,
+          requestId: payload.requestId,
+        },
+        method: 'POST',
+      },
+      {
+        schema: PhoneChangeOtpStepSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  const verifyNewPhone = async (
+    payload: PhoneChangeVerifyPayload,
+    config?: UseRequestConfig<PhoneChangeCompleteResult>,
+  ): Promise<PhoneChangeCompleteResult> => {
+    return useRequest<PhoneChangeCompleteResult>(
+      AuthApiRoutes.PHONE_CHANGE_VERIFY_NEW,
+      {
+        data: {
+          code: payload.code,
+          request_id: payload.requestId,
+          requestId: payload.requestId,
+        },
+        method: 'POST',
+      },
+      {
+        schema: PhoneChangeCompleteSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  const cancelPhoneChange = async (config?: UseRequestConfig<void>): Promise<void> => {
+    await useRequest<void>(
+      AuthApiRoutes.PHONE_CHANGE,
+      { method: 'DELETE' },
+      { silent: true, ...config },
+    )
+  }
+
+  // ==================== ACCOUNT DELETION ====================
+
+  const getDeletionRequest = async (
+    config?: UseRequestConfig<unknown>,
+  ): Promise<DeletionRequest | null> => {
+    try {
+      const raw = await useRequest<unknown>(
+        AuthApiRoutes.DELETION_REQUEST,
+        { method: 'GET' },
+        { silent: true, ...config },
+      )
+      if (!raw || typeof raw !== 'object') return null
+      const obj = raw as Record<string, unknown>
+      const candidate = obj.request ?? obj.deletion_request ?? raw
+      if (!candidate || typeof candidate !== 'object' || Object.keys(candidate).length === 0) {
+        return null
+      }
+      const parsed = DeletionRequestSchema.safeParse(candidate)
+      return parsed.success ? parsed.data : null
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number } })?.response?.status
+      if (status === 404 || status === 204) return null
+      throw err
+    }
+  }
+
+  const createDeletionRequest = async (
+    payload?: DeletionRequestPayload,
+    config?: UseRequestConfig<unknown>,
+  ): Promise<DeletionRequest> => {
+    const raw = await useRequest<unknown>(
+      AuthApiRoutes.DELETION_REQUEST,
+      {
+        data: payload?.reason ? { reason: payload.reason } : {},
+        method: 'POST',
+      },
+      { silent: true, ...config },
+    )
+    const obj = (raw ?? {}) as Record<string, unknown>
+    const candidate = obj.request ?? obj.deletion_request ?? obj
+    const parsed = DeletionRequestSchema.safeParse(candidate)
+    if (parsed.success) return parsed.data
+    return {
+      cancelledAt: null,
+      createdAt: new Date().toISOString(),
+      id: undefined,
+      reason: payload?.reason ?? null,
+      scheduledFor: null,
+      status: 'PENDING',
+    }
+  }
+
+  const cancelDeletionRequest = async (config?: UseRequestConfig<void>): Promise<void> => {
+    await useRequest<void>(
+      AuthApiRoutes.DELETION_REQUEST_CANCEL,
+      { method: 'POST' },
+      { silent: true, ...config },
+    )
+  }
+
   return {
     adminDeleteUser,
     adminGetUser,
     adminListUsers,
     adminUpdateUser,
+    cancelDeletionRequest,
+    cancelPhoneChange,
     completeOTP,
+    createDeletionRequest,
     deleteAllSessions,
     deleteSession,
+    getDeletionRequest,
     getWsTicket,
     listDevices,
     listSessions,
@@ -358,6 +503,9 @@ export const useAuthApi = () => {
     resendOTP,
     revokeAllDevices,
     revokeDevice,
+    startPhoneChange,
+    verifyCurrentPhone,
+    verifyNewPhone,
     verifyOTP,
   }
 }

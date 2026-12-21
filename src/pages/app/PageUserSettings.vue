@@ -211,11 +211,21 @@
                 </div>
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div class="info-tile rounded-2xl p-4">
-                    <p class="section-muted text-xs font-medium">شماره موبایل</p>
-                    <p class="section-title mt-1 text-sm font-semibold tabular-nums" dir="ltr" style="text-align: start">
-                      {{ auth.user?.phone || 'ثبت نشده' }}
-                    </p>
+                  <div class="info-tile flex items-center justify-between gap-3 rounded-2xl p-4">
+                    <div class="min-w-0">
+                      <p class="section-muted text-xs font-medium">شماره موبایل</p>
+                      <p class="section-title mt-1 text-sm font-semibold tabular-nums" dir="ltr" style="text-align: start">
+                        {{ auth.user?.phone || 'ثبت نشده' }}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      class="ghost-btn inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold"
+                      @click="phoneChangeOpen = true"
+                    >
+                      <Pencil aria-hidden="true" class="h-3 w-3" />
+                      <span>تغییر شماره</span>
+                    </button>
                   </div>
 
                   <div v-if="auth.user?.email" class="info-tile rounded-2xl p-4">
@@ -246,21 +256,176 @@
             </div>
           </div>
 
+          <!-- Support & Reports Card -->
+          <div class="settings-card rounded-2xl p-4 sm:rounded-3xl sm:p-8">
+            <div class="flex items-start gap-3">
+              <div class="card-icon flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+                <MessageSquarePlus aria-hidden="true" class="h-5 w-5" />
+              </div>
+              <div class="min-w-0 flex-1 space-y-4">
+                <div>
+                  <h3 class="section-title text-base font-bold">پشتیبانی و گزارش‌ها</h3>
+                  <p class="section-muted mt-1 text-sm leading-relaxed">
+                    مشکلی در پخش یا اطلاعات آثار دیده‌اید یا پیشنهادی دارید؟ می‌توانید بازخورد ثبت
+                    کنید و وضعیت گزارش‌های قبلی خود را پیگیری نمایید.
+                  </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                  <RouterLink
+                    :to="{ name: 'reports' }"
+                    class="ghost-btn inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold sm:min-h-0"
+                  >
+                    <FileText aria-hidden="true" class="h-3.5 w-3.5" />
+                    مشاهده گزارش‌های من
+                  </RouterLink>
+                  <button
+                    type="button"
+                    class="accent-btn inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 py-2 text-xs font-bold sm:min-h-0"
+                    @click="openFeedbackDialog"
+                  >
+                    <MessageSquarePlus aria-hidden="true" class="h-3.5 w-3.5" />
+                    ثبت بازخورد
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Danger Zone -->
           <div class="danger-card rounded-2xl p-4 sm:rounded-3xl sm:p-8">
-            <h3 class="status-error text-base font-bold">حذف حساب کاربری</h3>
-            <p class="section-muted mt-1.5 mb-5 text-sm leading-relaxed">
-              حذف دائم حساب کاربری و تمام داده‌های مرتبط غیرقابل بازگشت است. این قابلیت به‌زودی در
-              دسترس قرار می‌گیرد.
-            </p>
-            <button
-              type="button"
-              class="danger-btn inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-6 py-2.5 text-sm font-bold sm:min-h-0 sm:w-auto"
-              @click="confirmDelete"
-            >
-              درخواست حذف حساب
-            </button>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0">
+                <h3 class="status-error text-base font-bold">حذف حساب کاربری</h3>
+                <p class="section-muted mt-1.5 text-sm leading-relaxed">
+                  با ثبت درخواست حذف حساب، دسترسی شما پس از دوره انتظار به صورت دائمی بسته شده و
+                  تمام داده‌های مرتبط حذف خواهند شد. این عملیات غیرقابل بازگشت است.
+                </p>
+              </div>
+              <span
+                v-if="hasPendingDeletion"
+                class="bg-warning-subtle text-warning border-warning/25 shrink-0 rounded-full border px-3 py-1 text-xs font-bold"
+              >
+                در انتظار بررسی / اجرا
+              </span>
+            </div>
+
+            <div
+              v-if="deletionLoading"
+              class="bg-surface-hover mt-5 h-12 animate-pulse rounded-xl motion-reduce:animate-none"
+            />
+
+            <template v-else-if="hasPendingDeletion && deletionRequest">
+              <div class="border-warning/25 bg-warning-subtle/50 mt-5 space-y-2 rounded-2xl border p-4 text-xs">
+                <p class="text-primary font-semibold">
+                  یک درخواست حذف حساب فعال برای شما ثبت شده است.
+                </p>
+                <p v-if="deletionRequest.createdAt" class="text-secondary tabular-nums">
+                  تاریخ ثبت: {{ formatJalaliDate(deletionRequest.createdAt) }}
+                </p>
+                <p v-if="deletionRequest.scheduledFor" class="text-secondary tabular-nums">
+                  تاریخ حذف برنامه‌ریزی‌شده: {{ formatJalaliDate(deletionRequest.scheduledFor) }}
+                </p>
+                <p v-if="deletionRequest.reason" class="text-secondary">
+                  علت: <bdi>{{ deletionRequest.reason }}</bdi>
+                </p>
+              </div>
+
+              <button
+                type="button"
+                :disabled="deletionBusy"
+                class="ghost-btn mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold disabled:opacity-50 sm:min-h-0 sm:w-auto"
+                @click="handleCancelDeletion"
+              >
+                <LoaderCircle v-if="deletionBusy" aria-hidden="true" class="h-4 w-4 animate-spin" />
+                <span>{{ deletionBusy ? 'در حال لغو...' : 'لغو درخواست حذف' }}</span>
+              </button>
+            </template>
+
+            <template v-else>
+              <button
+                type="button"
+                class="danger-btn mt-5 inline-flex min-h-[44px] w-full items-center justify-center rounded-full px-6 py-2.5 text-sm font-bold sm:min-h-0 sm:w-auto"
+                @click="openDeleteDialog"
+              >
+                درخواست حذف حساب
+              </button>
+            </template>
           </div>
+
+          <PhoneChangeDialog
+            v-model:visible="phoneChangeOpen"
+            :current-phone="auth.user?.phone"
+            @changed="onPhoneChanged"
+          />
+
+          <Dialog
+            v-model:visible="deleteDialogOpen"
+            modal
+            :closable="!deletionBusy"
+            :draggable="false"
+            :style="{ maxWidth: '28rem', width: 'calc(100vw - 2rem)' }"
+            :pt="dangerDialogPt"
+          >
+            <template #header>
+              <div dir="rtl" class="flex items-center gap-3">
+                <div class="bg-danger-subtle text-danger border-danger/25 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border">
+                  <AlertTriangle aria-hidden="true" class="h-5 w-5" />
+                </div>
+                <h3 class="text-primary text-base font-bold">تأیید درخواست حذف حساب</h3>
+              </div>
+            </template>
+
+            <div dir="rtl" class="space-y-4 py-1">
+              <p class="text-secondary text-sm leading-relaxed">
+                آیا مطمئن هستید؟ با تأیید این درخواست، فرایند حذف دائم حساب کاربری، پلی‌لیست‌ها و
+                اطلاعات شما آغاز می‌شود. تا پیش از پایان دوره انتظار می‌توانید از همین بخش درخواست
+                را لغو کنید.
+              </p>
+
+              <div>
+                <label for="deletion-reason" class="text-secondary mb-1.5 block text-xs font-semibold">
+                  علت حذف حساب (اختیاری)
+                </label>
+                <textarea
+                  id="deletion-reason"
+                  v-model="deletionReason"
+                  rows="3"
+                  placeholder="اگر مایل هستید، دلیل خود را بنویسید تا به بهبود میوز کمک کنید..."
+                  class="settings-input w-full resize-none rounded-xl px-3.5 py-2.5 text-sm leading-relaxed"
+                />
+              </div>
+
+              <label class="text-secondary flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed">
+                <input
+                  v-model="deletionConfirmed"
+                  type="checkbox"
+                  class="accent-danger mt-0.5 h-4 w-4 shrink-0"
+                />
+                <span>متوجه هستم که حذف حساب کاربری پس از نهایی‌شدن غیرقابل بازگشت است.</span>
+              </label>
+
+              <div class="border-border-subtle flex items-center justify-end gap-2.5 border-t pt-4">
+                <button
+                  type="button"
+                  :disabled="deletionBusy"
+                  class="ghost-btn min-h-11 rounded-full px-5 text-xs font-semibold disabled:opacity-50"
+                  @click="deleteDialogOpen = false"
+                >
+                  انصراف
+                </button>
+                <button
+                  type="button"
+                  :disabled="!deletionConfirmed || deletionBusy"
+                  class="bg-danger hover:bg-danger-hover inline-flex min-h-11 items-center gap-2 rounded-full px-6 text-sm font-bold text-white transition disabled:opacity-40"
+                  @click="submitDeletionRequest"
+                >
+                  <LoaderCircle v-if="deletionBusy" aria-hidden="true" class="h-4 w-4 animate-spin" />
+                  <span>{{ deletionBusy ? 'در حال ثبت...' : 'ثبت درخواست حذف' }}</span>
+                </button>
+              </div>
+            </div>
+          </Dialog>
         </section>
 
         <!-- ── Connected Devices Tab ── -->
@@ -485,30 +650,62 @@
 
 <script setup lang="ts">
 import {
+  AlertTriangle,
+  FileText,
   LoaderCircle,
+  MessageSquarePlus,
   Pencil,
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
   User,
 } from 'lucide-vue-next'
+import Dialog from 'primevue/dialog'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { ConnectedDevices, TastePreferencesPanel } from '@/components/account'
+import { ConnectedDevices, PhoneChangeDialog, TastePreferencesPanel } from '@/components/account'
 import { SkeletonLoader } from '@/components/common'
 import { useAppToast } from '@/composables/useAppToast'
+import { useReportDialog } from '@/composables/useReportDialog'
 import { useRequest } from '@/composables/useRequest'
+import { type DeletionRequest, useAuthApi } from '@/services/api/auth'
 import { safeLocalStorage } from '@/services/storage'
 import { useUserAuthStore } from '@/stores'
 import { useLocaleStore } from '@/stores/locale'
+import { formatJalaliDate } from '@/utils/persian'
 
 type SettingsTabKey = 'account' | 'preferences' | 'profile' | 'sessions'
 
 const auth = useUserAuthStore()
+const authApi = useAuthApi()
 const toast = useAppToast()
+const reportDialog = useReportDialog()
 const localeStore = useLocaleStore()
 const { locale: i18nLocale } = useI18n()
+
+const phoneChangeOpen = ref(false)
+const deletionLoading = ref(false)
+const deletionBusy = ref(false)
+const deletionRequest = ref<DeletionRequest | null>(null)
+const deleteDialogOpen = ref(false)
+const deletionReason = ref('')
+const deletionConfirmed = ref(false)
+
+const dangerDialogPt = {
+  content: { class: 'bg-transparent! px-5! pb-5! pt-3!' },
+  header: { class: 'bg-transparent! border-b! border-border-subtle! px-5! py-4!' },
+  mask: { class: 'bg-bg-overlay/75! backdrop-blur-md!' },
+  root: {
+    class:
+      'glass-elevated! rounded-3xl! border! border-border-strong! bg-surface-dialog/95! shadow-2xl! backdrop-blur-2xl!',
+  },
+}
+
+const hasPendingDeletion = computed(() => {
+  const status = deletionRequest.value?.status?.toUpperCase()
+  return Boolean(deletionRequest.value && status !== 'CANCELLED' && status !== 'COMPLETED')
+})
 
 const activeTab = ref<SettingsTabKey>('profile')
 const tabs = [
@@ -621,6 +818,7 @@ onMounted(() => {
   syncFormFromUser()
   syncPreferencesFromUser()
   loading.value = false
+  void fetchDeletionRequest()
 })
 
 onBeforeUnmount(() => {
@@ -629,8 +827,59 @@ onBeforeUnmount(() => {
   }
 })
 
-function confirmDelete() {
-  toast.warn('حذف حساب کاربری هنوز فعال نشده است و به‌زودی اضافه می‌شود.', 'به‌زودی')
+async function fetchDeletionRequest() {
+  deletionLoading.value = true
+  try {
+    deletionRequest.value = await authApi.getDeletionRequest()
+  } catch {
+    deletionRequest.value = null
+  } finally {
+    deletionLoading.value = false
+  }
+}
+
+function openDeleteDialog() {
+  deletionReason.value = ''
+  deletionConfirmed.value = false
+  deleteDialogOpen.value = true
+}
+
+async function submitDeletionRequest() {
+  if (!deletionConfirmed.value || deletionBusy.value) return
+  deletionBusy.value = true
+  try {
+    deletionRequest.value = await authApi.createDeletionRequest({
+      reason: deletionReason.value.trim() || undefined,
+    })
+    deleteDialogOpen.value = false
+    toast.warn('درخواست حذف حساب کاربری شما ثبت شد.', 'ثبت درخواست')
+  } catch (err) {
+    toast.apiError(err, 'ثبت درخواست حذف حساب انجام نشد.')
+  } finally {
+    deletionBusy.value = false
+  }
+}
+
+async function handleCancelDeletion() {
+  if (deletionBusy.value) return
+  deletionBusy.value = true
+  try {
+    await authApi.cancelDeletionRequest()
+    deletionRequest.value = null
+    toast.success('درخواست حذف حساب با موفقیت لغو شد.', 'لغو شد')
+  } catch (err) {
+    toast.apiError(err, 'لغو درخواست حذف انجام نشد.')
+  } finally {
+    deletionBusy.value = false
+  }
+}
+
+function openFeedbackDialog() {
+  reportDialog.openFeedback({ area: 'ACCOUNT' })
+}
+
+async function onPhoneChanged() {
+  await auth.me().catch(() => null)
 }
 
 function handleAvatar(e: Event) {

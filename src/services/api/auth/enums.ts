@@ -30,6 +30,8 @@ export const PermissionPlaces = {}
 export enum AuthApiRoutes {
   ADMIN_USER = '/admin/users/:id',
   ADMIN_USERS = '/admin/users',
+  DELETION_REQUEST = '/me/deletion-request',
+  DELETION_REQUEST_CANCEL = '/me/deletion-request/cancel',
   DEVICE_REVOKE = '/devices/revoke',
   DEVICE_REVOKE_ALL = '/devices/revoke-all',
   DEVICES = '/devices',
@@ -40,6 +42,9 @@ export enum AuthApiRoutes {
   OTP_REQUEST = '/auth/otp/request',
   OTP_RESEND = '/auth/otp/resend',
   OTP_VERIFY = '/auth/otp/verify',
+  PHONE_CHANGE = '/me/phone-change',
+  PHONE_CHANGE_VERIFY_CURRENT = '/me/phone-change/verify-current',
+  PHONE_CHANGE_VERIFY_NEW = '/me/phone-change/verify-new',
   REFRESH = '/auth/refresh',
   REGISTER = '/auth/register',
   SESSION_BY_ID = '/sessions/:id',
