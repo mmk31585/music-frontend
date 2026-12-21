@@ -63,6 +63,7 @@
             :monthly-listeners="monthlyListeners"
             :is-following="isFollowing"
             @play-all="playAll"
+            @report="openReport"
             @share="openShare"
             @shuffle="shuffleAll"
             @toggle-follow="toggleFollow"
@@ -327,6 +328,7 @@ import { useArtist } from '@/composables/catalog/useArtist'
 import { usePlayer } from '@/composables/player'
 import { useSocialShare } from '@/composables/social'
 import { useAlbumColors } from '@/composables/useAlbumColors'
+import { useReportDialog } from '@/composables/useReportDialog'
 import { mapToPlaybackTracks } from '@/factories/playbackTrack'
 import { toPersianDigits } from '@/utils/persian'
 
@@ -350,6 +352,7 @@ const {
 } = useArtist(artistId)
 
 const { openShareStudio } = useSocialShare()
+const { openContentReport } = useReportDialog()
 const artistImageUrl = computed(() => artist.value?.image_url || null)
 const { palette } = useAlbumColors(artistImageUrl)
 
@@ -410,6 +413,15 @@ watch(
   },
   { immediate: true },
 )
+
+function openReport() {
+  if (!artist.value) return
+  openContentReport({
+    entityId: String(artist.value.id),
+    entityTitle: artist.value.name,
+    entityType: 'artist',
+  })
+}
 
 function openShare() {
   if (!artist.value) return

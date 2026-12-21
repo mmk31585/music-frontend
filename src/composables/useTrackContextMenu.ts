@@ -8,6 +8,7 @@ import { useTrackLike } from '@/composables/player/useTrackLike'
 import { useSocialShare } from '@/composables/social/useSocialShare'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { useAppToast } from '@/composables/useAppToast'
+import { useReportDialog } from '@/composables/useReportDialog'
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
 import { type PlaybackTrack } from '@/services/api/player'
 
@@ -193,6 +194,18 @@ export function useTrackContextMenu(
     options?.onClose?.()
   }
 
+  function reportTrack() {
+    const t = trackRef.value
+    if (!t) return
+    const { openContentReport } = useReportDialog()
+    openContentReport({
+      entityId: String(t.id),
+      entityTitle: resolveTitle(t),
+      entityType: 'track',
+    })
+    options?.onClose?.()
+  }
+
   // ── sections (reactive) ───────────────────────────────────────
 
   const sections = computed<ContextMenuSection[]>(() => {
@@ -322,6 +335,19 @@ export function useTrackContextMenu(
         ],
         label: 'اشتراک‌گذاری',
       },
+
+      // ── Feedback / Report ────────────────────────────────
+      {
+        id: 'report',
+        items: [
+          {
+            action: reportTrack,
+            icon: 'Flag',
+            id: 'report-issue',
+            label: 'گزارش مشکل',
+          },
+        ],
+      },
     ]
   })
 
@@ -359,6 +385,7 @@ export function useTrackContextMenu(
       goToTrack,
       playNext,
       playNow,
+      reportTrack,
       shareTrack,
       startRadio,
       toggleLike,

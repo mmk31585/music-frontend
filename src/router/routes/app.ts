@@ -195,6 +195,13 @@ export const appRoutes: RouteRecordRaw[] = [
       },
       {
         component: () =>
+          import(/* webpackChunkName: "app-reports" */ '@/pages/app/PageMyReports.vue'),
+        meta: { requiresAuth: true, title: 'Reports' },
+        name: 'reports',
+        path: 'reports',
+      },
+      {
+        component: () =>
           import(/* webpackChunkName: "app-subscription" */ '@/pages/app/PageSubscriptions.vue'),
         meta: { requiresAuth: true, title: 'Subscription' },
         name: 'subscription',

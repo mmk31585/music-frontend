@@ -229,6 +229,16 @@
                   <Share2 aria-hidden="true" class="h-4 w-4" />
                   <span>اشتراک‌گذاری</span>
                 </button>
+
+                <button
+                  type="button"
+                  aria-label="گزارش مشکل آلبوم"
+                  class="text-tertiary hover:border-border-subtle hover:bg-surface-2/80 hover:text-primary focus-visible:outline-accent inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-transparent px-3.5 py-2.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2"
+                  @click="reportAlbum"
+                >
+                  <Flag aria-hidden="true" class="h-3.5 w-3.5" />
+                  <span>گزارش مشکل</span>
+                </button>
               </div>
             </div>
           </div>
@@ -590,6 +600,7 @@ import {
   ChevronLeft,
   Clock,
   Disc3,
+  Flag,
   Heart,
   Home,
   ListPlus,
@@ -613,6 +624,7 @@ import { usePlayer } from '@/composables/player'
 import { useSocialShare } from '@/composables/social'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { useAppToast } from '@/composables/useAppToast'
+import { useReportDialog } from '@/composables/useReportDialog'
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { translateGenreName } from '@/utils/genre'
 import { onImgError } from '@/utils/helpers'
@@ -651,6 +663,7 @@ const router = useRouter()
 const player = usePlayer()
 const toast = useAppToast()
 const { openShareStudio } = useSocialShare()
+const { openContentReport } = useReportDialog()
 
 const albumId = computed(() => String(route.params.id ?? ''))
 const {
@@ -846,6 +859,15 @@ function shareAlbum() {
     subtitle: subtitleParts.join(' • ') || undefined,
     title: album.value.title,
     type: 'album',
+  })
+}
+
+function reportAlbum() {
+  if (!album.value) return
+  openContentReport({
+    entityId: String(album.value.id),
+    entityTitle: album.value.title,
+    entityType: 'album',
   })
 }
 

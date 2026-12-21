@@ -580,6 +580,11 @@
       />
     </section>
 
+    <!-- === TAB: USER REPORTS === -->
+    <section v-show="activeTab === 'user-reports'">
+      <AdminUserReportsTab ref="userReportsTabRef" @update:count="userReportsCount = $event" />
+    </section>
+
     <!-- Flag Content Dialog -->
     <Dialog
       v-model:visible="showFlagDialog"
@@ -681,7 +686,7 @@ import type {
   ModerationStats,
 } from '@/services/api/moderation/types'
 
-import { AdminEmptyState, AdminSectionHeader, AdminStatCard } from '@/components/admin'
+import { AdminEmptyState, AdminSectionHeader, AdminStatCard, AdminUserReportsTab } from '@/components/admin'
 import { useModerationApi } from '@/services/api/moderation'
 import { dateUtil } from '@/utils/date'
 import { formatRelativeTimeAgo, toPersianDigits } from '@/utils/persian'
@@ -757,7 +762,9 @@ const historyStatusFilters = [
 const moderationApi = useModerationApi()
 const toast = useToast()
 
-const activeTab = ref<'actions' | 'flagged' | 'history' | 'queue' | 'stats'>('queue')
+const activeTab = ref<'actions' | 'flagged' | 'history' | 'queue' | 'stats' | 'user-reports'>('queue')
+const userReportsTabRef = ref<InstanceType<typeof AdminUserReportsTab> | null>(null)
+const userReportsCount = ref(0)
 const refreshing = ref(false)
 const bulkBusy = ref(false)
 const flagging = ref(false)
@@ -808,6 +815,12 @@ const tabs = computed(() => [
     icon: 'pi pi-inbox',
     key: 'queue' as const,
     label: 'صف بررسی',
+  },
+  {
+    badge: userReportsCount.value || undefined,
+    icon: 'pi pi-comments',
+    key: 'user-reports' as const,
+    label: 'گزارش‌های کاربران',
   },
   {
     badge: flagItems.value.length || undefined,
@@ -1018,7 +1031,14 @@ function reasonPercent(count: number): number {
 
 async function refreshAll() {
   refreshing.value = true
-  await Promise.all([fetchQueue(), fetchFlags(), fetchHistory(), fetchActions(), fetchStats()])
+  await Promise.all([
+    fetchQueue(),
+    fetchFlags(),
+    fetchHistory(),
+    fetchActions(),
+    fetchStats(),
+    userReportsTabRef.value?.refresh?.(),
+  ])
   refreshing.value = false
 }
 

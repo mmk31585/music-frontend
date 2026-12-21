@@ -53,6 +53,7 @@ const pageTitleMap: Record<string, string> = {
   '/recommendations/for-you': 'ویژه تو',
   '/recommendations/popular': 'پرطرفدارها',
   '/recommendations/recent': 'جدیدترین‌ها',
+  '/reports': 'گزارش‌ها و بازخوردها',
   '/search': 'جستجو',
   '/settings': 'تنظیمات',
   '/social': 'جامعه',

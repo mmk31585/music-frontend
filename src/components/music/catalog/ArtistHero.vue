@@ -122,6 +122,16 @@
             <Share2 aria-hidden="true" class="h-4 w-4 shrink-0" />
             <span>اشتراک‌گذاری</span>
           </button>
+
+          <button
+            type="button"
+            aria-label="گزارش مشکل صفحه هنرمند"
+            class="artist-action-secondary text-tertiary hover:border-border-subtle hover:bg-surface-2/70 hover:text-primary focus-visible:outline-accent inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-transparent px-3.5 py-2.5 text-xs font-semibold backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-2"
+            @click="$emit('report')"
+          >
+            <Flag aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />
+            <span>گزارش مشکل</span>
+          </button>
         </div>
 
         <p
@@ -136,7 +146,7 @@
 </template>
 
 <script setup lang="ts">
-import { BadgeCheck, Check, MapPin, Play, Plus, Share2, Shuffle, User } from 'lucide-vue-next'
+import { BadgeCheck, Check, Flag, MapPin, Play, Plus, Share2, Shuffle, User } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 
 import type { Artist } from '@/services/api/catalog/artists'
@@ -158,6 +168,7 @@ const props = withDefaults(
 
 defineEmits<{
   playAll: []
+  report: []
   share: []
   shuffle: []
   toggleFollow: []
