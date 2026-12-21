@@ -1192,7 +1192,9 @@ async function handleBulkPublish() {
   bulkWorking.value = true
   try {
     const ids = Array.from(selectedIds.value)
-    await Promise.allSettled(ids.map((id) => publishTrack(id)))
+    for (const id of ids) {
+      await publishTrack(id).catch(() => {})
+    }
     toast.add({
       life: 2500,
       severity: 'success',
@@ -1230,9 +1232,16 @@ async function handleDelete() {
     bulkWorking.value = true
     try {
       const ids = Array.from(selectedIds.value)
-      const results = await Promise.allSettled(ids.map((id) => deleteTrack(id)))
-      const failed = results.filter((r) => r.status === 'rejected').length
-      const deleted = ids.length - failed
+      let deleted = 0
+      let failed = 0
+      for (const id of ids) {
+        try {
+          await deleteTrack(id)
+          deleted++
+        } catch {
+          failed++
+        }
+      }
       if (deleted > 0) {
         toast.add({
           life: 2500,

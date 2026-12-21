@@ -411,9 +411,16 @@ async function handleDelete() {
     bulkWorking.value = true
     try {
       const ids = Array.from(selectedIds.value)
-      const results = await Promise.allSettled(ids.map((id) => deleteArtist(id)))
-      const failed = results.filter((r) => r.status === 'rejected').length
-      const deleted = ids.length - failed
+      let deleted = 0
+      let failed = 0
+      for (const id of ids) {
+        try {
+          await deleteArtist(id)
+          deleted++
+        } catch {
+          failed++
+        }
+      }
       if (deleted > 0) {
         toast.add({
           life: 2500,
