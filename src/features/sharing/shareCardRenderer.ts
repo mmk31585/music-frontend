@@ -1,3 +1,5 @@
+import { normalizeMediaUrl } from '@/utils/helpers'
+
 import { encodeQRMatrix, generateMuseCodeBars } from './qrEncoder'
 
 export type ShareFormat = 'post' | 'story'
@@ -26,7 +28,7 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
     img.crossOrigin = 'anonymous'
     img.onload = () => resolve(img)
     img.onerror = () => resolve(null)
-    img.src = url
+    img.src = normalizeMediaUrl(url) || url
   })
 }
 

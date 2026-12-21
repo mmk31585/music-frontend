@@ -1,6 +1,8 @@
 import { watchDebounced } from '@vueuse/core'
 import { ref, type Ref } from 'vue'
 
+import { normalizeMediaUrl } from '@/utils/helpers'
+
 export interface AlbumColorPalette {
   dark: string
   dominant: string
@@ -116,7 +118,8 @@ export function useAlbumColors(coverUrl: Ref<null | string | undefined>) {
 function createExtractFunction(palette: Ref<AlbumColorPalette>, loading: Ref<boolean>) {
   let extractGeneration = 0
 
-  return async function extract(url: string) {
+  return async function extract(rawUrl: string) {
+    const url = normalizeMediaUrl(rawUrl)
     if (!url) return
     const gen = ++extractGeneration
     const cached = paletteCache.get(url)

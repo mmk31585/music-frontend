@@ -1,10 +1,11 @@
 import { useRequest } from '@/composables/useRequest'
+import { normalizeMediaUrl } from '@/utils/helpers'
 
 import { type PlaybackTrack, PlaybackTrackSchema } from './types'
 
 export const usePlayerApi = () => {
   const getPlaybackTrack = async (id: string) => {
-    return useRequest<PlaybackTrack>(
+    const track = await useRequest<PlaybackTrack>(
       `/player/tracks/${id}`,
       {
         method: 'GET',
@@ -14,6 +15,11 @@ export const usePlayerApi = () => {
         silent: true,
       },
     )
+    return {
+      ...track,
+      coverUrl: normalizeMediaUrl(track.coverUrl),
+      streamUrl: normalizeMediaUrl(track.streamUrl) || track.streamUrl,
+    }
   }
 
   const getTrackStreamUrl = (id: string) => {

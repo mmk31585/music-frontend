@@ -1,5 +1,7 @@
 import type { PlaybackTrack } from '@/services/api/player/types'
 
+import { normalizeMediaUrl } from '@/utils/helpers'
+
 const API_BASE = String(import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
 
 /**
@@ -45,8 +47,9 @@ export interface PlaybackTrackInput {
 export function buildPlaybackTrack(input: PlaybackTrackInput): PlaybackTrack {
   const id = String(input.id)
 
-  const streamUrl = input.audio_url || input.streamUrl || getTrackStreamUrl(id)
-  const coverUrl = input.coverUrl || input.cover_url || null
+  const rawStreamUrl = input.audio_url || input.streamUrl || getTrackStreamUrl(id)
+  const streamUrl = normalizeMediaUrl(rawStreamUrl) || rawStreamUrl
+  const coverUrl = normalizeMediaUrl(input.coverUrl || input.cover_url || null)
 
   if (import.meta.env.DEV) {
     console.debug('[playbackTrack] buildPlaybackTrack', {

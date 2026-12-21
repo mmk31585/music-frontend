@@ -27,6 +27,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { audioEngine } from '@/services/player/audio-engine'
+import { normalizeMediaUrl } from '@/utils/helpers'
 import { detectPerformanceTier } from '@/utils/performance'
 
 export type VisualizerMode =
@@ -414,7 +415,7 @@ function drawCircular() {
   if (props.showCenterArt && props.centerImageUrl) {
     const img = new Image()
     img.crossOrigin = 'anonymous'
-    img.src = props.centerImageUrl
+    img.src = normalizeMediaUrl(props.centerImageUrl) || props.centerImageUrl
     ctx.save()
     ctx.beginPath()
     ctx.arc(cx, cy, radius * 0.32, 0, Math.PI * 2)
@@ -705,7 +706,7 @@ function drawRadialBars() {
   if (props.showCenterArt && props.centerImageUrl) {
     const img = new Image()
     img.crossOrigin = 'anonymous'
-    img.src = props.centerImageUrl
+    img.src = normalizeMediaUrl(props.centerImageUrl) || props.centerImageUrl
     ctx.save()
     ctx.beginPath()
     ctx.arc(cx, cy, maxRadius * 0.15, 0, Math.PI * 2)
