@@ -1,14 +1,14 @@
 <template>
-  <div class="surface-card rounded-2xl p-6 md:p-8">
+  <div class="surface-card rounded-2xl p-6 md:p-8" dir="rtl">
     <div class="mb-6 flex items-center justify-between">
-      <h3 class="text-primary text-lg font-bold">Challenges</h3>
+      <h3 class="text-primary text-lg font-bold">مأموریت‌های شنیداری</h3>
       <span class="bg-accent-subtle text-accent rounded-full px-2.5 py-0.5 text-xs font-medium">
-        +{{ earnedXP }} XP earned
+        +{{ earnedXP.toLocaleString('fa-IR') }} XP دریافت‌شده
       </span>
     </div>
 
     <div v-if="!challenges.length" class="text-tertiary py-8 text-center text-sm">
-      No active challenges right now.
+      در حال حاضر مأموریت فعالی ثبت نشده است.
     </div>
 
     <div v-else class="space-y-4">
@@ -48,9 +48,12 @@
           <!-- Progress bar -->
           <div class="mt-3">
             <div class="text-tertiary flex items-center justify-between text-[11px]">
-              <span>{{ item.progress?.progress || 0 }} / {{ item.challenge.target_count }}</span>
+              <span
+                >{{ (item.progress?.progress || 0).toLocaleString('fa-IR') }} از
+                {{ item.challenge.target_count.toLocaleString('fa-IR') }}</span
+              >
               <span v-if="item.progress?.is_completed" class="text-accent font-medium"
-                >Completed!</span
+                >تکمیل شد!</span
               >
             </div>
             <div class="bg-surface-3 mt-1.5 h-2 overflow-hidden rounded-full">
@@ -117,11 +120,11 @@ function completionPercent(item: ChallengeItem): number {
 function timeRemaining(dateStr: string): string {
   if (!dateStr) return ''
   const diff = new Date(dateStr).getTime() - Date.now()
-  if (diff <= 0) return 'Expired'
+  if (diff <= 0) return 'منقضی شده'
   const hours = Math.floor(diff / (1000 * 60 * 60))
-  if (hours < 1) return 'Ending soon'
-  if (hours < 24) return `${hours}h remaining`
+  if (hours < 1) return 'به‌زودی به پایان می‌رسد'
+  if (hours < 24) return `${hours.toLocaleString('fa-IR')} ساعت باقی‌مانده`
   const days = Math.floor(hours / 24)
-  return `${days}d remaining`
+  return `${days.toLocaleString('fa-IR')} روز باقی‌مانده`
 }
 </script>

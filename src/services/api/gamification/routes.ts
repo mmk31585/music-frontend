@@ -6,8 +6,10 @@ import type {
   Badge,
   BadgesResponse,
   ChallengesResponse,
+  GamificationPreferencesResponse,
   GamificationProfile,
   LeaderboardResponse,
+  XPHistoryResponse,
 } from './types'
 
 import { GamificationApiRoutes } from './enums'
@@ -68,5 +70,48 @@ export const useGamificationApi = () => {
     )
   }
 
-  return { addXP, checkBadges, getBadges, getChallenges, getLeaderboard, getProfile }
+  const getHistory = async (
+    params?: { limit?: number; offset?: number },
+    config?: UseRequestConfig<XPHistoryResponse>,
+  ) => {
+    return useRequest<XPHistoryResponse>(
+      GamificationApiRoutes.HISTORY,
+      { method: 'GET', params },
+      { silent: true, ...config },
+    )
+  }
+
+  const setFeaturedBadges = async (
+    badgeIds: string[],
+    config?: UseRequestConfig<{ badge_ids: string[] }>,
+  ) => {
+    return useRequest<{ badge_ids: string[] }>(
+      GamificationApiRoutes.FEATURED_BADGES,
+      { data: { badge_ids: badgeIds }, method: 'PATCH' },
+      { silent: true, ...config },
+    )
+  }
+
+  const updatePreferences = async (
+    leaderboardOptOut: boolean,
+    config?: UseRequestConfig<GamificationPreferencesResponse>,
+  ) => {
+    return useRequest<GamificationPreferencesResponse>(
+      GamificationApiRoutes.PREFERENCES,
+      { data: { leaderboard_opt_out: leaderboardOptOut }, method: 'PATCH' },
+      { silent: true, ...config },
+    )
+  }
+
+  return {
+    addXP,
+    checkBadges,
+    getBadges,
+    getChallenges,
+    getHistory,
+    getLeaderboard,
+    getProfile,
+    setFeaturedBadges,
+    updatePreferences,
+  }
 }

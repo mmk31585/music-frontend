@@ -1,9 +1,9 @@
 <template>
-  <div v-if="profile" class="surface-card rounded-2xl p-6 md:p-8">
+  <div v-if="profile" class="surface-card rounded-2xl p-6 md:p-8" dir="rtl">
     <div class="flex items-center gap-5">
       <!-- Avatar -->
       <div class="relative h-16 w-16 shrink-0 md:h-20 md:w-20">
-        <div class="ring-spotify/30 h-full w-full overflow-hidden rounded-2xl bg-white/10 ring-2">
+        <div class="ring-spotify/30 bg-surface-3 h-full w-full overflow-hidden rounded-2xl ring-2">
           <img
             v-if="profile.avatar_url"
             :src="profile.avatar_url"
@@ -13,14 +13,14 @@
           />
           <div
             v-else
-            class="flex h-full w-full items-center justify-center text-xl font-bold text-white/40"
+            class="text-tertiary flex h-full w-full items-center justify-center text-xl font-bold"
           >
             {{ profile.username.charAt(0).toUpperCase() }}
           </div>
         </div>
         <!-- Level badge -->
         <div
-          class="bg-spotify absolute -right-1 -bottom-1 flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-black shadow-lg md:h-8 md:w-8 md:text-xs"
+          class="bg-spotify absolute -bottom-1 -left-1 flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold text-black shadow-lg md:h-8 md:w-8 md:text-xs"
         >
           {{ profile.level }}
         </div>
@@ -28,41 +28,42 @@
 
       <!-- Info -->
       <div class="min-w-0 flex-1">
-        <p class="text-lg font-bold text-white md:text-xl">{{ profile.username }}</p>
-        <p class="text-sm text-white/50">{{ profile.title }} · {{ profile.title_persian }}</p>
-        <p class="mt-0.5 text-xs text-white/30">
-          Rank #{{ profile.rank }} · {{ profile.total_xp.toLocaleString() }} XP
+        <p class="text-primary truncate text-lg font-bold md:text-xl">{{ profile.username }}</p>
+        <p class="text-secondary text-sm">{{ profile.title_persian }} · {{ profile.title }}</p>
+        <p class="text-tertiary mt-0.5 text-xs">
+          رتبه #{{ profile.rank > 0 ? profile.rank.toLocaleString('fa-IR') : '—' }} ·
+          {{ profile.total_xp.toLocaleString('fa-IR') }} XP
         </p>
       </div>
     </div>
 
     <!-- XP Progress bar -->
     <div class="mt-5">
-      <div class="flex items-center justify-between text-xs text-white/40">
-        <span>Level {{ profile.level }}</span>
-        <span
-          >{{ profile.current_xp.toLocaleString() }} /
-          {{ profile.next_level_xp.toLocaleString() }} XP</span
-        >
+      <div class="text-secondary flex items-center justify-between text-xs">
+        <span>سطح {{ profile.level.toLocaleString('fa-IR') }}</span>
+        <span dir="ltr">
+          {{ profile.current_xp.toLocaleString('fa-IR') }} /
+          {{ profile.next_level_xp.toLocaleString('fa-IR') }} XP
+        </span>
       </div>
-      <div class="mt-2 h-2 overflow-hidden rounded-full bg-white/5">
+      <div class="bg-surface-3 mt-2 h-2 overflow-hidden rounded-full">
         <div
-          class="from-spotify to-aurora-blue h-full rounded-full bg-linear-to-r transition-transform duration-1000 ease-out"
+          class="from-spotify to-aurora-blue h-full rounded-full bg-linear-to-r transition-all duration-1000 ease-out"
           :style="{ width: `${progressPercent}%` }"
         />
       </div>
-      <p class="mt-1 text-[10px] text-white/20">
-        {{ xpToNextLevel.toLocaleString() }} XP to next level
+      <p class="text-tertiary mt-1.5 text-[11px]">
+        {{ xpToNextLevel.toLocaleString('fa-IR') }} امتیاز تا سطح بعدی
       </p>
     </div>
   </div>
 
-  <div v-else class="surface-card flex items-center gap-4 rounded-2xl p-6">
-    <div class="h-16 w-16 animate-pulse rounded-2xl bg-white/5" />
+  <div v-else class="surface-card flex items-center gap-4 rounded-2xl p-6" dir="rtl">
+    <div class="bg-surface-3 h-16 w-16 animate-pulse rounded-2xl" />
     <div class="flex-1 space-y-2">
-      <div class="h-5 w-32 animate-pulse rounded bg-white/5" />
-      <div class="h-4 w-48 animate-pulse rounded bg-white/5" />
-      <div class="h-2 w-full animate-pulse rounded bg-white/5" />
+      <div class="bg-surface-3 h-5 w-32 animate-pulse rounded" />
+      <div class="bg-surface-3 h-4 w-48 animate-pulse rounded" />
+      <div class="bg-surface-3 h-2 w-full animate-pulse rounded" />
     </div>
   </div>
 </template>

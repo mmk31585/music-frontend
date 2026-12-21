@@ -1,15 +1,16 @@
 <template>
-  <div class="surface-card rounded-2xl p-6 md:p-8">
-    <div class="mb-6 flex items-center justify-between">
-      <h3 class="text-lg font-bold text-white">Leaderboard</h3>
+  <div class="surface-card rounded-2xl p-6 md:p-8" dir="rtl">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <h3 class="text-primary text-lg font-bold">جدول رتبه‌بندی</h3>
 
-      <div class="flex gap-1 rounded-lg bg-white/5 p-0.5">
+      <div class="bg-surface-2 border-border-subtle flex flex-wrap gap-1 rounded-xl border p-1">
         <button
           v-for="tab in tabs"
           :key="tab.key"
-          class="rounded-md px-3 py-1 text-xs font-medium transition-transform duration-200"
+          type="button"
+          class="cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition-colors"
           :class="
-            activeTab === tab.key ? 'bg-spotify text-black' : 'text-white/40 hover:text-white/60'
+            activeTab === tab.key ? 'bg-spotify text-black' : 'text-secondary hover:text-primary'
           "
           @click="activeTab = tab.key"
         >
@@ -18,40 +19,68 @@
       </div>
     </div>
 
+    <!-- Privacy opt-out toggle -->
+    <div
+      class="border-border-subtle bg-surface-2 mb-5 flex items-center justify-between gap-3 rounded-xl border px-4 py-3"
+    >
+      <div class="min-w-0">
+        <p class="text-primary text-xs font-semibold">نمایش در جدول رتبه‌بندی عمومی</p>
+        <p class="text-tertiary text-[11px]">
+          در صورت غیرفعال‌سازی، نام و امتیاز شما در رتبه‌بندی عمومی نمایش داده نمی‌شود.
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        :aria-checked="!optOut"
+        class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors"
+        :class="!optOut ? 'bg-spotify' : 'bg-surface-3'"
+        @click="onToggleOptOut?.(!optOut)"
+      >
+        <span
+          class="inline-block h-4 w-4 rounded-full bg-white shadow transition-transform"
+          :class="!optOut ? '-translate-x-6' : '-translate-x-1'"
+        />
+      </button>
+    </div>
+
     <!-- User rank (shown when user is not in top entries) -->
     <div
-      v-if="userRank && !userInEntries"
-      class="border-spotify/20 bg-spotify/5 mb-6 rounded-2xl border px-5 py-4"
+      v-if="!optOut && userRank && !userInEntries"
+      class="border-spotify/25 bg-spotify/8 mb-6 rounded-2xl border px-5 py-4"
     >
-      <p class="text-sm text-white/60">Your Rank</p>
-      <p class="text-3xl font-black text-white">#{{ userRank }}</p>
+      <p class="text-secondary text-sm">رتبه فعلی شما</p>
+      <p class="text-primary text-3xl font-black">#{{ userRank.toLocaleString('fa-IR') }}</p>
     </div>
 
     <!-- Friends empty state guidance -->
     <AppEmptyState
       v-if="activeTab === 'friends' && !props.entries.length"
       icon="pi pi-users"
-      title="No friends yet"
-      description="Follow creators and friends to see their rankings here"
+      title="هنوز دوستی دنبال نشده است"
+      description="برای مشاهده رتبه‌بندی دوستان، کاربران و هنرمندان موردعلاقه‌تان را دنبال کنید."
     >
       <RouterLink
         to="/search"
         class="bg-spotify hover:bg-spotify-hover mt-3 inline-block rounded-full px-5 py-2 text-sm font-bold text-black transition"
       >
-        Discover Artists
+        کشف هنرمندان
       </RouterLink>
     </AppEmptyState>
 
     <template v-else-if="!props.entries.length">
-      <div class="py-8 text-center text-sm text-white/30">No rankings available yet.</div>
+      <div class="text-tertiary py-8 text-center text-sm">هنوز رتبه‌بندی برای این دوره ثبت نشده است.</div>
     </template>
 
     <div v-else class="space-y-2">
       <div
         v-for="entry in props.entries"
         :key="entry.user_id"
-        class="group flex items-center gap-3 rounded-xl px-4 py-3 transition-transform duration-200"
-        :class="entry.rank <= 3 ? 'bg-white/5' : 'hover:bg-white/3'"
+        class="group flex items-center gap-3 rounded-xl px-4 py-3 transition-colors"
+        :class="[
+          entry.user_id === userId ? 'bg-spotify/10 border border-spotify/25' : '',
+          entry.rank <= 3 ? 'bg-surface-2' : 'hover:bg-surface-2',
+        ]"
       >
         <!-- Rank -->
         <div
@@ -59,11 +88,11 @@
           :class="rankClass(entry.rank)"
         >
           <span v-if="entry.rank <= 3" class="text-sm">{{ rankEmoji(entry.rank) }}</span>
-          <span v-else class="text-xs text-white/30">{{ entry.rank }}</span>
+          <span v-else class="text-tertiary text-xs">{{ entry.rank.toLocaleString('fa-IR') }}</span>
         </div>
 
         <!-- Avatar -->
-        <div class="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-white/10">
+        <div class="bg-surface-3 h-9 w-9 shrink-0 overflow-hidden rounded-lg">
           <img
             v-if="entry.avatar_url"
             :src="entry.avatar_url"
@@ -73,7 +102,7 @@
           />
           <div
             v-else
-            class="flex h-full w-full items-center justify-center text-xs font-bold text-white/30"
+            class="text-tertiary flex h-full w-full items-center justify-center text-xs font-bold"
           >
             {{ entry.username.charAt(0).toUpperCase() }}
           </div>
@@ -81,13 +110,13 @@
 
         <!-- Name -->
         <div class="min-w-0 flex-1">
-          <p class="text-sm font-semibold text-white">{{ entry.username }}</p>
+          <p class="text-primary truncate text-sm font-semibold">{{ entry.username }}</p>
         </div>
 
         <!-- Score -->
-        <div class="shrink-0 text-right">
-          <p class="text-sm font-bold text-white/60">{{ entry.score.toLocaleString() }}</p>
-          <p class="text-[10px] text-white/20">XP</p>
+        <div class="shrink-0 text-left">
+          <p class="text-primary text-sm font-bold">{{ entry.score.toLocaleString('fa-IR') }}</p>
+          <p class="text-tertiary text-[10px]">XP</p>
         </div>
       </div>
     </div>
@@ -103,21 +132,23 @@ import { onImgError } from '@/utils/helpers'
 
 const props = defineProps<{
   entries: LeaderboardEntry[]
+  onToggleOptOut?: (optOut: boolean) => void
   onTypeChange?: (type: string) => void
+  optOut?: boolean
   type?: string
   userId?: null | string
   userRank?: null | number
 }>()
 
 const tabs = [
-  { key: 'all', label: 'All Time' },
-  { key: 'monthly', label: 'Monthly' },
-  { key: 'weekly', label: 'Weekly' },
-  { key: 'streams', label: 'Streams' },
-  { key: 'friends', label: 'Friends' },
+  { key: 'weekly', label: 'هفتگی' },
+  { key: 'monthly', label: 'ماهانه' },
+  { key: 'all', label: 'همه زمان‌ها' },
+  { key: 'streams', label: 'پخش‌ها' },
+  { key: 'friends', label: 'دوستان' },
 ]
 
-const activeTab = ref(props.type ?? 'all')
+const activeTab = ref(props.type ?? 'weekly')
 
 const userInEntries = computed(() => {
   if (!props.userId) return false

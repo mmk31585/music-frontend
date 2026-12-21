@@ -1,10 +1,10 @@
 <template>
-  <div class="mx-auto max-w-5xl space-y-8 px-4 pt-20 pb-24 md:px-8">
+  <div class="mx-auto max-w-5xl space-y-6 px-4 pt-16 pb-24 md:px-8" dir="rtl">
     <!-- Header -->
     <div class="text-center">
-      <h1 class="text-4xl font-black text-white md:text-5xl">Gamification</h1>
-      <p class="mt-2 text-sm text-white/40">
-        Earn XP, unlock badges, complete challenges, and climb the leaderboard.
+      <h1 class="text-primary text-3xl font-black md:text-4xl">مسیر موسیقایی و دستاوردها</h1>
+      <p class="text-secondary mt-2 text-sm">
+        موسیقی‌های تازه کشف کنید، نشان‌ها را باز کنید و پیشرفت خود را دنبال کنید.
       </p>
     </div>
 
@@ -16,48 +16,54 @@
           <div class="relative">
             <div class="from-spotify to-spotify/60 h-16 w-16 rounded-full bg-gradient-to-br p-0.5">
               <div
-                class="bg-surface-overlay flex h-full w-full items-center justify-center rounded-full"
+                class="bg-surface-2 flex h-full w-full items-center justify-center rounded-full"
               >
-                <span class="text-xl font-bold text-white">{{
-                  profile?.username?.charAt(0) || 'U'
+                <span class="text-primary text-xl font-bold">{{
+                  profile?.username?.charAt(0) || 'ک'
                 }}</span>
               </div>
             </div>
             <div
-              class="absolute -right-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-green-500 ring-2 ring-[var(--surface-2)]"
+              class="absolute -bottom-1 -left-1 flex h-5 w-5 items-center justify-center rounded-full bg-green-500 text-white ring-2 ring-[var(--surface-2)]"
             >
-              <span class="text-xs">✓</span>
+              <span class="text-[10px]">✓</span>
             </div>
           </div>
           <div class="min-w-0 flex-1">
-            <h2 class="truncate text-lg font-bold text-white">
-              {{ profile?.username || 'Guest' }}
+            <h2 class="text-primary truncate text-lg font-bold">
+              {{ profile?.username || 'مهمان' }}
             </h2>
-            <p class="text-sm text-white/40">
-              Level {{ profile?.level || 1 }} • Rank #{{ profile?.rank || '—' }}
+            <p class="text-secondary text-sm">
+              سطح {{ (profile?.level || 1).toLocaleString('fa-IR') }}
+              <span v-if="profile?.title_persian">• {{ profile.title_persian }}</span>
+              • رتبه #{{ profile?.rank ? profile.rank.toLocaleString('fa-IR') : '—' }}
             </p>
           </div>
         </div>
 
         <!-- Stats Grid -->
-        <div class="grid flex-1 grid-cols-3 gap-4 text-center md:grid-cols-3">
+        <div class="grid flex-1 grid-cols-3 gap-3 text-center">
           <!-- XP -->
-          <div class="rounded-lg bg-white/5 p-3 transition-transform hover:bg-white/10">
-            <div class="text-xs tracking-wider text-white/40 uppercase">XP</div>
-            <div class="mt-1 text-lg font-bold text-white">
+          <div class="bg-surface-2 border-border-subtle rounded-xl border p-3">
+            <div class="text-tertiary text-[11px] font-medium">امتیاز کل</div>
+            <div class="text-primary mt-1 text-lg font-bold" dir="ltr">
               {{ formatXP(profile?.total_xp ?? 0) }}
             </div>
           </div>
           <!-- Badges -->
-          <div class="rounded-lg bg-white/5 p-3 transition-transform hover:bg-white/10">
-            <div class="text-xs tracking-wider text-white/40 uppercase">Badges</div>
-            <div class="mt-1 text-lg font-bold text-white">{{ profile?.badges?.length || 0 }}</div>
+          <div class="bg-surface-2 border-border-subtle rounded-xl border p-3">
+            <div class="text-tertiary text-[11px] font-medium">نشان‌ها</div>
+            <div class="text-primary mt-1 text-lg font-bold">
+              {{ (profile?.badges?.length || 0).toLocaleString('fa-IR') }}
+            </div>
           </div>
           <!-- Challenges -->
-          <div class="rounded-lg bg-white/5 p-3 transition-transform hover:bg-white/10">
-            <div class="text-xs tracking-wider text-white/40 uppercase">Challenges</div>
-            <div class="mt-1 text-lg font-bold text-white">
-              {{ completedChallenges }}/{{ profile?.challenges?.length || 0 }}
+          <div class="bg-surface-2 border-border-subtle rounded-xl border p-3">
+            <div class="text-tertiary text-[11px] font-medium">مأموریت‌ها</div>
+            <div class="text-primary mt-1 text-lg font-bold">
+              {{ completedChallenges.toLocaleString('fa-IR') }}/{{
+                (challengesData.challenges?.length || 0).toLocaleString('fa-IR')
+              }}
             </div>
           </div>
         </div>
@@ -68,15 +74,16 @@
     <GamificationXPBar :profile="profile" />
 
     <!-- Tabs -->
-    <div class="flex gap-1 rounded-xl bg-white/4 p-1">
+    <div class="bg-surface-2 border-border-subtle flex gap-1 rounded-xl border p-1">
       <button
         v-for="tab in tabs"
         :key="tab.key"
-        class="flex-1 rounded-lg py-2.5 text-sm font-medium transition-transform duration-200"
+        type="button"
+        class="flex-1 cursor-pointer rounded-lg py-2.5 text-xs font-semibold transition-colors sm:text-sm"
         :class="
           activeTab === tab.key
-            ? 'bg-white/10 text-white shadow-lg'
-            : 'text-white/30 hover:text-white/50'
+            ? 'bg-spotify text-black shadow-sm'
+            : 'text-secondary hover:text-primary'
         "
         @click="activeTab = tab.key"
       >
@@ -105,11 +112,13 @@ import type {
   ChallengesResponse,
   GamificationProfile,
   LeaderboardEntry,
+  XPHistoryResponse,
 } from '@/services/api/gamification'
 
 import { SkeletonLoader } from '@/components/common'
 import GamificationBadges from '@/components/gamification/GamificationBadges.vue'
 import GamificationChallenges from '@/components/gamification/GamificationChallenges.vue'
+import GamificationHistory from '@/components/gamification/GamificationHistory.vue'
 import GamificationLeaderboard from '@/components/gamification/GamificationLeaderboard.vue'
 import GamificationXPBar from '@/components/gamification/GamificationXPBar.vue'
 import { useGamificationApi } from '@/services/api/gamification'
@@ -121,6 +130,7 @@ const profile = ref<GamificationProfile | null>(null)
 const badgesData = ref<BadgesResponse>({ all: [], mine: [] })
 const challengesData = ref<ChallengesResponse>({ challenges: [], earned_xp: 0, progress: [] })
 const leaderboardData = ref<LeaderboardEntry[]>([])
+const historyData = ref<XPHistoryResponse>({ items: [], limit: 20, offset: 0, total: 0 })
 
 const completedChallenges = computed(
   () => challengesData.value.progress.filter((p) => p.is_completed).length,
@@ -128,16 +138,17 @@ const completedChallenges = computed(
 
 function formatXP(xp: number): string {
   if (xp >= 1000) return `${(xp / 1000).toFixed(1)}k`
-  return String(xp)
+  return xp.toLocaleString('fa-IR')
 }
 
 const tabs = [
-  { key: 'badges', label: 'Badges' },
-  { key: 'challenges', label: 'Challenges' },
-  { key: 'leaderboard', label: 'Leaderboard' },
+  { key: 'challenges', label: 'مأموریت‌ها' },
+  { key: 'badges', label: 'نشان‌ها' },
+  { key: 'leaderboard', label: 'رتبه‌بندی' },
+  { key: 'history', label: 'تاریخچه امتیاز' },
 ]
 
-const activeTab = ref('badges')
+const activeTab = ref('challenges')
 
 const activeComponent = computed(() => {
   switch (activeTab.value) {
@@ -145,14 +156,16 @@ const activeComponent = computed(() => {
       return GamificationBadges
     case 'challenges':
       return GamificationChallenges
+    case 'history':
+      return GamificationHistory
     case 'leaderboard':
       return GamificationLeaderboard
     default:
-      return GamificationBadges
+      return GamificationChallenges
   }
 })
 
-const leaderboardType = ref('all')
+const leaderboardType = ref('weekly')
 
 /** Map frontend leaderboard tab keys to backend API types. */
 const LEADERBOARD_TYPE_MAP: Record<string, string> = {
@@ -166,17 +179,28 @@ const LEADERBOARD_TYPE_MAP: Record<string, string> = {
 const activeProps = computed(() => {
   switch (activeTab.value) {
     case 'badges':
-      return { allBadges: badgesData.value.all ?? [], userBadges: badgesData.value.mine ?? [] }
+      return {
+        allBadges: badgesData.value.all ?? [],
+        onUpdateFeatured: onUpdateFeaturedBadges,
+        userBadges: badgesData.value.mine ?? [],
+      }
     case 'challenges':
       return {
         challenges: challengesData.value.challenges,
         earnedXP: challengesData.value.earned_xp,
         progress: challengesData.value.progress,
       }
+    case 'history':
+      return {
+        items: historyData.value.items,
+        total: historyData.value.total,
+      }
     case 'leaderboard':
       return {
         entries: leaderboardData.value,
+        onToggleOptOut: onToggleLeaderboardOptOut,
         onTypeChange: onLeaderboardTypeChange,
+        optOut: Boolean(profile.value?.leaderboard_opt_out),
         type: leaderboardType.value,
         userId: profile.value?.user_id,
         userRank: profile.value?.rank,
@@ -185,6 +209,31 @@ const activeProps = computed(() => {
       return {}
   }
 })
+
+async function onUpdateFeaturedBadges(badgeIds: string[]) {
+  const prev = badgesData.value.mine.map((b) => ({ ...b }))
+  badgesData.value.mine = badgesData.value.mine.map((b) => ({
+    ...b,
+    is_displayed: badgeIds.includes(b.badge_id),
+  }))
+  try {
+    await api.setFeaturedBadges(badgeIds)
+  } catch {
+    badgesData.value.mine = prev
+  }
+}
+
+async function onToggleLeaderboardOptOut(optOut: boolean) {
+  if (!profile.value) return
+  const prev = Boolean(profile.value.leaderboard_opt_out)
+  profile.value = { ...profile.value, leaderboard_opt_out: optOut }
+  try {
+    await api.updatePreferences(optOut)
+    onLeaderboardTypeChange(leaderboardType.value)
+  } catch {
+    profile.value = { ...profile.value, leaderboard_opt_out: prev }
+  }
+}
 
 function onLeaderboardTypeChange(type: string) {
   leaderboardType.value = type
@@ -235,16 +284,18 @@ onUnmounted(() => clearInterval(profileTimer))
 // ─── Initial load ────────────────────────────────────────────
 onMounted(async () => {
   try {
-    const [profileRes, badgesRes, challengesRes, leaderboardRes] = await Promise.all([
+    const [profileRes, badgesRes, challengesRes, leaderboardRes, historyRes] = await Promise.all([
       api.getProfile(),
       api.getBadges(),
       api.getChallenges(),
-      api.getLeaderboard({ limit: 50, type: 'all' }),
+      api.getLeaderboard({ limit: 50, type: 'xp_weekly' }),
+      api.getHistory({ limit: 30, offset: 0 }),
     ])
     if (profileRes) profile.value = profileRes
     if (badgesRes) badgesData.value = badgesRes
     if (challengesRes) challengesData.value = challengesRes
     if (leaderboardRes) leaderboardData.value = leaderboardRes.entries
+    if (historyRes) historyData.value = historyRes
   } catch (err) {
     console.error('Failed to load gamification data:', err)
   } finally {

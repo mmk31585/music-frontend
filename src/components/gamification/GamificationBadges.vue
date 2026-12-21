@@ -1,17 +1,48 @@
 <template>
-  <div class="surface-card rounded-2xl p-6 md:p-8">
-    <div class="mb-6 flex items-center justify-between">
-      <h3 class="text-lg font-bold text-white">
-        Badges ({{ userBadges.length }}/{{ allBadges.length }})
-      </h3>
+  <div class="surface-card rounded-2xl p-6 md:p-8" dir="rtl">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="text-primary text-lg font-bold">
+          نشان‌ها ({{ userBadges.length.toLocaleString('fa-IR') }} از
+          {{ allBadges.length.toLocaleString('fa-IR') }})
+        </h3>
+        <p class="text-secondary mt-0.5 text-xs">
+          حداکثر ۵ نشان دریافت‌شده را می‌توانید به‌عنوان نشان برگزیده پروفایل انتخاب کنید
+        </p>
+      </div>
+
+      <div class="bg-surface-2 border-border-subtle flex gap-1 rounded-xl border p-1">
+        <button
+          v-for="f in filters"
+          :key="f.key"
+          type="button"
+          class="cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition-colors"
+          :class="
+            filter === f.key
+              ? 'bg-spotify text-black'
+              : 'text-secondary hover:text-primary'
+          "
+          @click="filter = f.key"
+        >
+          {{ f.label }}
+        </button>
+      </div>
     </div>
 
-    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+    <div v-if="!filteredBadges.length" class="text-tertiary py-10 text-center text-sm">
+      نشانی در این دسته وجود ندارد.
+    </div>
+
+    <div v-else class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       <div
-        v-for="badge in allBadges"
+        v-for="badge in filteredBadges"
         :key="badge.id"
-        class="group relative flex flex-col items-center rounded-xl p-4 text-center transition-transform duration-300"
-        :class="earnedBadgeMap[badge.id] ? 'bg-white/5' : 'bg-white/2 opacity-40 saturate-0'"
+        class="group border-border-subtle relative flex flex-col items-center rounded-xl border p-4 text-center transition-transform duration-300"
+        :class="
+          earnedBadgeMap[badge.id]
+            ? 'bg-surface-2'
+            : 'bg-surface-1 opacity-50 saturate-0'
+        "
       >
         <!-- Badge icon -->
         <div
@@ -29,21 +60,37 @@
         </div>
 
         <!-- Name -->
-        <p class="text-xs font-semibold text-white/80">{{ badge.name }}</p>
-        <p class="mt-0.5 text-[10px] leading-tight text-white/30">{{ badge.description }}</p>
+        <p class="text-primary text-xs font-semibold">{{ badge.name }}</p>
+        <p class="text-tertiary mt-0.5 text-[11px] leading-tight">{{ badge.description }}</p>
 
         <!-- Rarity indicator -->
         <span
-          class="mt-1.5 rounded-full px-2 py-0.5 text-[9px] font-medium tracking-wider uppercase"
+          class="mt-2 rounded-full px-2 py-0.5 text-[10px] font-medium"
           :class="rarityBadge(badge.rarity)"
         >
-          {{ badge.rarity }}
+          {{ rarityLabel(badge.rarity) }}
         </span>
 
-        <!-- Earned stamp overlay -->
+        <!-- Earned stamp & featured pin toggle -->
+        <button
+          v-if="earnedBadgeMap[badge.id]"
+          type="button"
+          :aria-pressed="featuredMap[badge.id]"
+          :title="featuredMap[badge.id] ? 'حذف از برگزیده‌ها' : 'انتخاب به‌عنوان نشان برگزیده'"
+          class="absolute top-2 left-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-xs shadow transition-colors"
+          :class="
+            featuredMap[badge.id]
+              ? 'bg-amber-400 text-black'
+              : 'bg-surface-3 text-secondary hover:text-primary'
+          "
+          @click="toggleFeatured(badge.id)"
+        >
+          {{ featuredMap[badge.id] ? '★' : '☆' }}
+        </button>
+
         <div
           v-if="earnedBadgeMap[badge.id]"
-          class="bg-spotify absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[10px] text-black shadow-lg"
+          class="bg-spotify absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full text-[10px] text-black shadow"
         >
           ✓
         </div>
@@ -53,7 +100,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import type { Badge, UserBadge } from '@/services/api/gamification'
 
@@ -61,8 +108,16 @@ import { onImgError } from '@/utils/helpers'
 
 const props = defineProps<{
   allBadges: Badge[]
+  onUpdateFeatured?: (badgeIds: string[]) => void
   userBadges: UserBadge[]
 }>()
+
+const filter = ref<'all' | 'earned' | 'locked'>('all')
+const filters: Array<{ key: 'all' | 'earned' | 'locked'; label: string }> = [
+  { key: 'all', label: 'همه' },
+  { key: 'earned', label: 'دریافت‌شده' },
+  { key: 'locked', label: 'قفل‌شده' },
+]
 
 const earnedBadgeMap = computed(() => {
   const map: Record<string, boolean> = {}
@@ -72,13 +127,42 @@ const earnedBadgeMap = computed(() => {
   return map
 })
 
+const featuredMap = computed(() => {
+  const map: Record<string, boolean> = {}
+  for (const ub of props.userBadges) {
+    if (ub.is_displayed) map[ub.badge_id] = true
+  }
+  return map
+})
+
+const filteredBadges = computed(() => {
+  if (filter.value === 'earned') {
+    return props.allBadges.filter((b) => earnedBadgeMap.value[b.id])
+  }
+  if (filter.value === 'locked') {
+    return props.allBadges.filter((b) => !earnedBadgeMap.value[b.id])
+  }
+  return props.allBadges
+})
+
+function toggleFeatured(badgeId: string) {
+  const current = props.userBadges.filter((ub) => ub.is_displayed).map((ub) => ub.badge_id)
+  let next: string[]
+  if (current.includes(badgeId)) {
+    next = current.filter((id) => id !== badgeId)
+  } else {
+    next = [...current, badgeId].slice(0, 5)
+  }
+  props.onUpdateFeatured?.(next)
+}
+
 const rarityColors: Record<string, string> = {
-  common: 'bg-white/5 text-white/50',
-  epic: 'bg-purple-500/10 text-purple-400',
-  legendary: 'bg-amber-500/10 text-amber-400',
-  rare: 'bg-blue-500/10 text-blue-400',
-  special: 'bg-pink-500/10 text-pink-400',
-  uncommon: 'bg-green-500/10 text-green-400',
+  common: 'bg-surface-3 text-secondary',
+  epic: 'bg-purple-500/12 text-purple-400',
+  legendary: 'bg-amber-500/12 text-amber-400',
+  rare: 'bg-blue-500/12 text-blue-400',
+  special: 'bg-pink-500/12 text-pink-400',
+  uncommon: 'bg-emerald-500/12 text-emerald-400',
 }
 
 function rarityClass(rarity: string): string {
@@ -86,15 +170,28 @@ function rarityClass(rarity: string): string {
 }
 
 const rarityBadgeColors: Record<string, string> = {
-  common: 'bg-white/5 text-white/30',
-  epic: 'bg-purple-500/10 text-purple-300',
-  legendary: 'bg-amber-500/10 text-amber-300',
-  rare: 'bg-blue-500/10 text-blue-400',
-  special: 'bg-pink-500/10 text-pink-300',
-  uncommon: 'bg-green-500/10 text-green-400',
+  common: 'bg-surface-3 text-tertiary',
+  epic: 'bg-purple-500/12 text-purple-400',
+  legendary: 'bg-amber-500/12 text-amber-400',
+  rare: 'bg-blue-500/12 text-blue-400',
+  special: 'bg-pink-500/12 text-pink-400',
+  uncommon: 'bg-emerald-500/12 text-emerald-400',
+}
+
+const RARITY_LABELS: Record<string, string> = {
+  common: 'معمولی',
+  epic: 'حماسی',
+  legendary: 'افسانه‌ای',
+  rare: 'نادر',
+  special: 'ویژه',
+  uncommon: 'غیرمعمول',
 }
 
 function rarityBadge(rarity: string): string {
   return rarityBadgeColors[rarity] ?? rarityBadgeColors.common!
+}
+
+function rarityLabel(rarity: string): string {
+  return RARITY_LABELS[rarity] ?? rarity
 }
 </script>

@@ -3,6 +3,9 @@ export enum GamificationApiRoutes {
   BADGES = '/gamification/badges',
   CHALLENGES = '/gamification/challenges',
   CHECK_BADGES = '/gamification/badges/check',
+  FEATURED_BADGES = '/gamification/badges/featured',
+  HISTORY = '/gamification/history',
   LEADERBOARD = '/gamification/leaderboard',
+  PREFERENCES = '/gamification/preferences',
   PROFILE = '/gamification/profile',
 }

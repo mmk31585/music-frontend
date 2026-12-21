@@ -34,11 +34,16 @@ export interface DailyChallenge {
   xp_reward: number
 }
 
+export interface GamificationPreferencesResponse {
+  leaderboard_opt_out: boolean
+}
+
 export interface GamificationProfile {
   avatar_url: string
   badges: UserBadge[]
   challenges: UserChallenge[]
   current_xp: number
+  leaderboard_opt_out?: boolean
   level: number
   next_level_xp: number
   rank: number
@@ -47,6 +52,25 @@ export interface GamificationProfile {
   total_xp: number
   user_id: string
   username: string
+}
+
+export interface XPHistoryResponse {
+  items: XPTransaction[]
+  limit: number
+  offset: number
+  total: number
+}
+
+export interface XPTransaction {
+  amount: number
+  balance_after: number
+  created_at: string
+  id: number
+  idempotency_key?: null | string
+  metadata?: null | string
+  rule_version?: string
+  source: string
+  user_id: string
 }
 
 export interface LeaderboardEntry {
