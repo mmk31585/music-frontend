@@ -3,7 +3,16 @@ import type { UseRequestConfig } from '@/plugins/client/types'
 import { useRequest } from '@/composables'
 
 import { AlbumApiRoutes } from './enums'
-import { type Album, type AlbumCreatePayload, AlbumSchema, type AlbumUpdatePayload } from './types'
+import {
+  type Album,
+  type AlbumArtist,
+  AlbumArtistSchema,
+  type AlbumCreatePayload,
+  AlbumSchema,
+  type AlbumTrack,
+  AlbumTrackSchema,
+  type AlbumUpdatePayload,
+} from './types'
 
 export const useAlbumsApi = () => {
   // ==================== PUBLIC ====================
@@ -29,6 +38,37 @@ export const useAlbumsApi = () => {
       { method: 'GET' },
       {
         schema: AlbumSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  const getAlbumTracks = async (
+    id: number | string,
+    params?: Record<string, number | string>,
+    config?: UseRequestConfig<AlbumTrack[]>,
+  ) => {
+    return useRequest<AlbumTrack, true>(
+      AlbumApiRoutes.TRACKS.replace(':albumId', String(id)),
+      { method: 'GET', params },
+      {
+        schema: AlbumTrackSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  const getAlbumArtists = async (
+    id: number | string,
+    config?: UseRequestConfig<AlbumArtist[]>,
+  ) => {
+    return useRequest<AlbumArtist, true>(
+      AlbumApiRoutes.ARTISTS.replace(':albumId', String(id)),
+      { method: 'GET' },
+      {
+        schema: AlbumArtistSchema,
         silent: true,
         ...config,
       },
@@ -147,7 +187,9 @@ export const useAlbumsApi = () => {
     adminGetAlbums,
     adminUpdateAlbum,
     getAlbum,
+    getAlbumArtists,
     // Public
     getAlbums,
+    getAlbumTracks,
   }
 }

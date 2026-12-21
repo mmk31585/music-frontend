@@ -2,13 +2,40 @@ import { z } from 'zod'
 
 import { IdSchema } from '../common'
 
-const AlbumArtistSchema = z.object({
+export const AlbumArtistSchema = z.object({
   artist_id: IdSchema.optional().nullable().default(null),
   name: z.string(),
   position: z.number().optional(),
   role: z.string().optional(),
   slug: z.string().optional(),
 })
+
+export type AlbumArtist = z.infer<typeof AlbumArtistSchema>
+
+export const AlbumTrackSchema = z.object({
+  album_id: IdSchema.optional().nullable().default(null),
+  album_title: z.string().optional().nullable().default(null),
+  artist_id: IdSchema.optional().nullable().default(null),
+  artist_name: z.string().optional().nullable().default(null),
+  audio_url: z.string().optional().nullable().default(null),
+  cover_url: z.string().optional().nullable().default(null),
+  created_at: z.string().optional().nullable().default(null),
+  disc_number: z.number().optional().nullable().default(null),
+  duration_seconds: z.number().default(0),
+  explicit: z.boolean().default(false),
+  genres: z.array(z.any()).optional().default([]),
+  hls_url: z.string().optional().nullable().default(null),
+  id: IdSchema,
+  is_public: z.boolean().optional().default(true),
+  play_count: z.number().default(0),
+  published_at: z.string().optional().nullable().default(null),
+  slug: z.string().optional(),
+  title: z.string(),
+  track_number: z.number().optional().nullable().default(null),
+  updated_at: z.string().optional().nullable().default(null),
+})
+
+export type AlbumTrack = z.infer<typeof AlbumTrackSchema>
 
 export const AlbumSchema = z.object({
   album_type: z.string().optional().nullable().default(null),
@@ -18,10 +45,15 @@ export const AlbumSchema = z.object({
   cover_media_id: z.string().optional().nullable().default(null),
   cover_url: z.string().optional().nullable().default(null),
   created_at: z.string().optional().nullable().default(null),
+  description: z.string().optional().nullable().default(null),
+  genre: z.string().optional().nullable().default(null),
   id: IdSchema,
+  label: z.string().optional().nullable().default(null),
   release_date: z.string().optional().nullable().default(null),
+  release_type: z.string().optional().nullable().default(null),
   slug: z.string().optional(),
   title: z.string(),
+  total_duration_seconds: z.number().optional().nullable().default(null),
   track_count: z.number().default(0),
   updated_at: z.string().optional().nullable().default(null),
 })
@@ -30,21 +62,19 @@ export type Album = {
   album_type: null | string
   artist_id: null | number | string
   artist_name: null | string
-  artists?: Array<{
-    artist_id: null | number | string
-    name: string
-    position?: number
-    role?: string
-    slug?: string
-  }>
+  artists?: AlbumArtist[]
   cover_media_id: null | string
   cover_url: null | string
   created_at: null | string
+  description?: null | string
   genre?: null | string
   id: number | string
+  label?: null | string
   release_date: null | string
+  release_type?: null | string
   slug?: string
   title: string
+  total_duration_seconds?: null | number
   track_count: number
   updated_at: null | string
 }
