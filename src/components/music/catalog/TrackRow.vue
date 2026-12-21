@@ -86,6 +86,7 @@ import CoverImage from '@/components/common/CoverImage.vue'
 import { usePlayer } from '@/composables/player'
 import { buildPlaybackTrack, mapToPlaybackTracks } from '@/factories/playbackTrack'
 import { onImgError } from '@/utils/helpers'
+import { formatTimePersian } from '@/utils/persian'
 
 interface TrackRowTrack {
   album?: null | {
@@ -152,12 +153,9 @@ const durationSeconds = computed(() => {
 
 const durationLabel = computed(() => {
   const total = Number(durationSeconds.value)
-  if (Number.isFinite!(total) || total <= 0) return ''
+  if (!Number.isFinite(total) || total <= 0) return ''
 
-  const minutes = Math.floor(total / 60)
-  const seconds = Math.floor(total % 60)
-
-  return `${minutes}:${String(seconds).padStart(2, '0')}`
+  return formatTimePersian(total)
 })
 
 const trackId = computed(() => String(props.track.id))

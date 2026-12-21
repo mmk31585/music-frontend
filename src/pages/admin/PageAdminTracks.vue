@@ -160,7 +160,7 @@
                   <span v-if="getTrackAlbumTitle(track) !== '—'">
                     {{ getTrackAlbumTitle(track) }} ·
                   </span>
-                  {{ formatTimePersian(track.duration_seconds) }}
+                  {{ track.duration_seconds > 0 ? formatTimePersian(track.duration_seconds) : '—' }}
                 </p>
               </div>
             </div>
@@ -374,7 +374,7 @@
                 </td>
 
                 <td class="text-secondary px-5 py-3 text-end text-sm tabular-nums">
-                  {{ formatTimePersian(track.duration_seconds) }}
+                  {{ track.duration_seconds > 0 ? formatTimePersian(track.duration_seconds) : '—' }}
                 </td>
 
                 <td class="px-5 py-3">

@@ -384,7 +384,7 @@
                   <!-- Duration & menu button -->
                   <div class="flex shrink-0 items-center gap-1 sm:gap-2">
                     <span class="text-tertiary text-xs tabular-nums transition-colors group-hover:text-secondary">
-                      {{ formatTimePersian(track.duration_seconds) }}
+                      {{ track.duration_seconds > 0 ? formatTimePersian(track.duration_seconds) : '—' }}
                     </span>
                     <button
                       type="button"

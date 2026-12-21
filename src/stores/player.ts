@@ -457,6 +457,13 @@ const repeatMode = ref<RepeatMode>('off')
       engine.on('timeupdate', (payload) => {
         currentTime.value = payload.currentTime
         duration.value = payload.duration
+        if (
+          payload.duration > 0 &&
+          currentTrack.value &&
+          (!currentTrack.value.durationSeconds || currentTrack.value.durationSeconds <= 0)
+        ) {
+          currentTrack.value.durationSeconds = Math.round(payload.duration)
+        }
 
         if (
           currentTrack.value?.id &&

@@ -781,7 +781,7 @@
                   </p>
                 </div>
 
-                <span class="text-tertiary ps-2 text-xs font-medium tabular-nums">
+                <span v-if="similar.duration_seconds && similar.duration_seconds > 0" class="text-tertiary ps-2 text-xs font-medium tabular-nums">
                   {{ formatTimePersian(similar.duration_seconds) }}
                 </span>
               </li>

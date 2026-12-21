@@ -418,7 +418,7 @@
 
               <!-- Duration -->
               <span class="text-tertiary shrink-0 text-xs tabular-nums">
-                {{ formatTimePersian(item.duration_seconds) }}
+                {{ item.duration_seconds && item.duration_seconds > 0 ? formatTimePersian(item.duration_seconds) : '—' }}
               </span>
 
               <!-- Remove -->
