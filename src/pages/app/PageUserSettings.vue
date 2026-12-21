@@ -346,25 +346,7 @@
             </div>
           </div>
 
-          <div class="settings-card rounded-2xl p-4 sm:rounded-3xl sm:p-8">
-            <h3 class="section-title mb-4 text-base font-bold">سلیقه موسیقی</h3>
-            <div class="flex flex-wrap items-center justify-between gap-4">
-              <div class="min-w-0">
-                <p class="section-title text-sm font-semibold">سبک‌های موسیقی محبوب</p>
-                <p class="section-muted mt-0.5 text-xs">
-                  برای پیشنهادهای دقیق‌تر، سبک‌های مورد علاقه‌تان را انتخاب کنید.
-                </p>
-              </div>
-              <button
-                type="button"
-                class="ghost-btn inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold sm:min-h-0"
-                @click="router.push({ name: 'onboarding.genres' })"
-              >
-                <Pencil aria-hidden="true" class="h-3.5 w-3.5" />
-                تغییر سبک‌ها
-              </button>
-            </div>
-          </div>
+          <TastePreferencesPanel />
 
           <div class="settings-card rounded-2xl p-4 sm:rounded-3xl sm:p-8">
             <h3 class="section-title mb-5 text-base font-bold">اعلان‌ها</h3>
@@ -449,7 +431,7 @@
                 </button>
               </div>
 
-              <div class="flex items-center justify-between gap-4 border-t border-white/6 pt-4">
+              <div class="flex items-center justify-between gap-4 border-t border-border-subtle pt-4">
                 <div class="min-w-0">
                   <p class="section-title text-sm font-semibold">ساعات سکوت (۲۳:۰۰ تا ۰۸:۰۰)</p>
                   <p class="section-muted mt-0.5 text-xs">
@@ -512,9 +494,8 @@ import {
 } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 
-import { ConnectedDevices } from '@/components/account'
+import { ConnectedDevices, TastePreferencesPanel } from '@/components/account'
 import { SkeletonLoader } from '@/components/common'
 import { useAppToast } from '@/composables/useAppToast'
 import { useRequest } from '@/composables/useRequest'
@@ -524,7 +505,6 @@ import { useLocaleStore } from '@/stores/locale'
 
 type SettingsTabKey = 'account' | 'preferences' | 'profile' | 'sessions'
 
-const router = useRouter()
 const auth = useUserAuthStore()
 const toast = useAppToast()
 const localeStore = useLocaleStore()

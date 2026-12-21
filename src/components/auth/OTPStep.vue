@@ -243,7 +243,7 @@ defineExpose({ focusInput })
   <div class="otp-step otp-step-view flex flex-col items-center gap-3" dir="rtl">
 
     <header class="space-y-1.5 text-center">
-      <h2 class="text-xl font-bold tracking-tight">
+      <h2 class="text-primary text-xl font-bold tracking-tight">
         کد تأیید ۶ رقمی
       </h2>
 
@@ -254,6 +254,9 @@ defineExpose({ focusInput })
         dir="ltr"
       >
         {{ props.phone }}
+      </p>
+      <p class="text-tertiary text-xs leading-5">
+        کد پیامک‌شده را وارد کنید تا وارد حسابتان شوید.
       </p>
     </header>
 
@@ -388,7 +391,7 @@ defineExpose({ focusInput })
       <button
         type="button"
         :disabled="props.resendDisabled || props.sending"
-        class="resend-btn inline-flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 font-[inherit] text-sm font-medium text-accent transition-colors duration-(--duration-fast) enabled:hover:text-(--accent-hover) disabled:cursor-not-allowed disabled:text-muted"
+        class="resend-btn inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg border-none bg-transparent px-1 font-[inherit] text-sm font-medium text-accent transition-colors duration-(--duration-fast) enabled:hover:text-(--accent-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:text-muted"
         @click="onResend"
       >
         <span v-if="props.resendCountdown > 0">
@@ -398,7 +401,7 @@ defineExpose({ focusInput })
       </button>
       <button
         type="button"
-        class="change-number cursor-pointer border-none bg-transparent p-0 font-[inherit] text-xs text-muted underline transition-colors duration-(--duration-fast) hover:text-primary"
+        class="change-number min-h-9 cursor-pointer rounded-lg border-none bg-transparent px-1 font-[inherit] text-xs text-tertiary underline underline-offset-4 transition-colors duration-(--duration-fast) hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         @click="onChangeNumber"
       >
         {{ $t('auth.change_number') }}

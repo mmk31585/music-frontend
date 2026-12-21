@@ -33,6 +33,15 @@ const routes: RouteRecordRaw[] = [
           import(
             /* webpackChunkName: "onboarding-genres" */ '@/pages/onboarding/PageGenreOnboarding.vue'
           ),
+        meta: { requiresAuth: true, title: 'Onboarding' },
+        name: 'onboarding',
+        path: '',
+      },
+      {
+        component: () =>
+          import(
+            /* webpackChunkName: "onboarding-genres" */ '@/pages/onboarding/PageGenreOnboarding.vue'
+          ),
         meta: { requiresAuth: true, title: 'Genre Onboarding' },
         name: 'onboarding.genres',
         path: 'genres',

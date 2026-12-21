@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -6,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import OTPStep from '@/components/auth/OTPStep.vue'
 import PhoneStep from '@/components/auth/PhoneStep.vue'
 import ProfileSetupStep from '@/components/auth/ProfileSetupStep.vue'
+import { useOnboardingApi } from '@/services/api/onboarding'
 import { useUserAuthStore } from '@/stores/user-auth'
 import { toPersianDigits } from '@/utils/persian'
 
@@ -14,6 +14,7 @@ type AuthStep = 'otp' | 'phone' | 'profile'
 const route = useRoute()
 const router = useRouter()
 const store = useUserAuthStore()
+const onboardingApi = useOnboardingApi()
 
 const step = ref<AuthStep>('phone')
 
@@ -28,32 +29,18 @@ const apiError = ref<null | string>(null)
 
 const busy = ref(false)
 
-const sending = computed(
-  () => store.otpLoading || busy.value
-)
+const sending = computed(() => store.otpLoading || busy.value)
 
-const resendSending = computed(
-  () => store.otpResendLoading
-)
+const resendSending = computed(() => store.otpResendLoading)
 
-const resendCountdown = computed(
-  () => store.otpResendCountdown
-)
+const resendCountdown = computed(() => store.otpResendCountdown)
 
-const otpError = computed(
-  () => store.otpError?.message ?? null
-)
-const remainingAttempts = computed(
-  () => store.otpError?.remainingAttempts ?? null
-)
+const otpError = computed(() => store.otpError?.message ?? null)
+const remainingAttempts = computed(() => store.otpError?.remainingAttempts ?? null)
 
-const inviteCodeRequired = computed(
-  () => store.inviteCodeRequired
-)
+const inviteCodeRequired = computed(() => store.inviteCodeRequired)
 
-const deviceId = computed(
-  () => store.deviceId || ''
-)
+const deviceId = computed(() => store.deviceId || '')
 
 const progress = computed(() => {
   const steps: AuthStep[] = ['phone', 'otp', 'profile']
@@ -64,15 +51,19 @@ const progress = computed(() => {
   }
 })
 
+const stepLabel = computed(() => {
+  if (step.value === 'phone') return 'ورود یا ساخت حساب'
+  if (step.value === 'otp') return 'تأیید شماره موبایل'
+  return 'تکمیل پروفایل جدید'
+})
+
 const progressValueText = computed(
   () =>
-    `مرحله ${toPersianDigits(progress.value.current)} از ${toPersianDigits(progress.value.total)}`,
+    `${stepLabel.value} — مرحله ${toPersianDigits(progress.value.current)} از ${toPersianDigits(progress.value.total)}`,
 )
 
 const accountStatusMessage = computed(() => {
-  const raw = Array.isArray(route.query.status)
-    ? route.query.status[0]
-    : route.query.status
+  const raw = Array.isArray(route.query.status) ? route.query.status[0] : route.query.status
 
   if (raw === 'account_suspended' || raw === 'account_disabled') {
     return 'حساب کاربری شما موقتاً معلق یا غیرفعال شده است.'
@@ -80,6 +71,12 @@ const accountStatusMessage = computed(() => {
 
   return null
 })
+
+function clearErrors() {
+  phoneError.value = null
+  profileError.value = null
+  apiError.value = null
+}
 
 function getSafeRedirect(value: unknown): null | string {
   const raw = Array.isArray(value) ? value[0] : value
@@ -89,40 +86,6 @@ function getSafeRedirect(value: unknown): null | string {
   if (!trimmed.startsWith('/') || trimmed.startsWith('//')) return null
 
   return trimmed
-}
-
-onMounted(() => {
-  if (store.otpHasActiveRequest) {
-    if (store.otpRequest?.phone) {
-      phone.value = store.otpRequest.phone
-    }
-    step.value = 'otp'
-  }
-})
-
-watch(
-  () => store.otpRequest?.phone,
-  value => {
-    if (value) phone.value = value
-  }
-)
-
-function _resetFlow() {
-  store.clearOtpFlow()
-
-  phone.value = ''
-  inviteCode.value = ''
-  otpCode.value = ''
-  username.value = ''
-
-  clearErrors()
-  step.value = 'phone'
-}
-
-function clearErrors() {
-  phoneError.value = null
-  profileError.value = null
-  apiError.value = null
 }
 
 function onChangeNumber() {
@@ -141,8 +104,7 @@ async function onCompleteProfile() {
   const user = username.value.trim()
 
   if (!/^[a-zA-Z0-9_]{3,30}$/.test(user)) {
-    profileError.value =
-      'نام کاربری باید ۳ تا ۳۰ کاراکتر انگلیسی، عدد یا _ باشد.'
+    profileError.value = 'نام کاربری باید ۳ تا ۳۰ کاراکتر انگلیسی، عدد یا _ باشد.'
     return
   }
 
@@ -151,12 +113,11 @@ async function onCompleteProfile() {
   try {
     await store.completeProfile(user)
 
-    await router.replace({ name: 'onboarding.genres' })
+    await router.replace('/onboarding')
   } catch (error: unknown) {
     const normalized = store.normalizeOtpError(error)
 
-    profileError.value =
-      normalized.message || 'ثبت نام کاربری ناموفق بود.'
+    profileError.value = normalized.message || 'ثبت نام کاربری ناموفق بود.'
   } finally {
     busy.value = false
   }
@@ -177,8 +138,7 @@ async function onResendCode() {
   } catch (error: unknown) {
     const normalized = store.normalizeOtpError(error)
 
-    apiError.value =
-      normalized.message || 'ارسال مجدد ناموفق بود.'
+    apiError.value = normalized.message || 'ارسال مجدد ناموفق بود.'
   }
 }
 
@@ -186,12 +146,7 @@ async function onSendCode() {
   clearErrors()
 
   try {
-    await store.requestOTP(
-      phone.value,
-      deviceId.value,
-      'login',
-      inviteCode.value || undefined
-    )
+    await store.requestOTP(phone.value, deviceId.value, 'login', inviteCode.value || undefined)
 
     otpCode.value = ''
     step.value = 'otp'
@@ -208,8 +163,7 @@ async function onSendCode() {
         break
 
       default:
-        apiError.value =
-          normalized.message || 'ارسال کد تأیید ناموفق بود.'
+        apiError.value = normalized.message || 'ارسال کد تأیید ناموفق بود.'
     }
   }
 }
@@ -226,10 +180,7 @@ async function onVerifyCode() {
   busy.value = true
 
   try {
-    const response = await store.verifyOTP(
-      requestId,
-      otpCode.value
-    )
+    const response = await store.verifyOTP(requestId, otpCode.value)
 
     if (response.isNewUser || response.requiresCompletion) {
       // Backend can provide a suggested username.
@@ -239,7 +190,22 @@ async function onVerifyCode() {
       return
     }
 
-    // Existing user: restore requested internal destination or previous destination.
+    // Returning user: check onboarding status (fail-open if unavailable).
+    let shouldResumeOnboarding = false
+    try {
+      const onboardingStatus = await onboardingApi.getStatus()
+      if (onboardingStatus?.status === 'in_progress') {
+        shouldResumeOnboarding = true
+      }
+    } catch {
+      // Fail open — do not block login if onboarding status check fails.
+    }
+
+    if (shouldResumeOnboarding) {
+      await router.replace('/onboarding')
+      return
+    }
+
     const queryRedirect = getSafeRedirect(route.query.redirect)
     const resumeDestination = response.resumePath
       ? getSafeRedirect(`/${response.resumePath.replace(/^\/+/, '')}`)
@@ -250,10 +216,7 @@ async function onVerifyCode() {
   } catch (error: unknown) {
     const normalized = store.normalizeOtpError(error)
 
-    if (
-      normalized.code === 'ACCOUNT_SUSPENDED' ||
-      normalized.code === 'ACCOUNT_DISABLED'
-    ) {
+    if (normalized.code === 'ACCOUNT_SUSPENDED' || normalized.code === 'ACCOUNT_DISABLED') {
       await router.replace({
         name: 'auth',
         query: {
@@ -263,58 +226,84 @@ async function onVerifyCode() {
       return
     }
 
-    apiError.value =
-      normalized.message || 'کد تأیید معتبر نیست.'
+    apiError.value = normalized.message || 'کد تأیید معتبر نیست.'
   } finally {
     busy.value = false
   }
 }
+
+onMounted(() => {
+  if (store.otpHasActiveRequest) {
+    if (store.otpRequest?.phone) {
+      phone.value = store.otpRequest.phone
+    }
+    step.value = 'otp'
+  }
+})
+
+watch(
+  () => store.otpRequest?.phone,
+  (value) => {
+    if (value) phone.value = value
+  },
+)
 </script>
 
 <template>
   <main
     dir="rtl"
-    class="auth-page relative flex min-h-dvh items-center
-           justify-center overflow-hidden px-4 py-10"
+    class="auth-page relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-10 sm:py-12"
   >
+    <!-- Minimal artistic ambient backdrop -->
     <div class="auth-ambient" aria-hidden="true" />
+    <div class="auth-ambient-secondary" aria-hidden="true" />
 
     <div class="relative z-10 w-full max-w-md">
-
-      <!-- Brand -->
-      <header class="mb-8 text-center">
-        <div class="auth-brand-mark mx-auto mb-3.5">
-          <span aria-hidden="true">♫</span>
+      <!-- Brand header -->
+      <header class="mb-7 text-center sm:mb-8">
+        <div class="relative mx-auto mb-3.5 grid h-14 w-14 place-items-center">
+          <span class="auth-brand-ring" aria-hidden="true" />
+          <div class="auth-brand-mark" aria-hidden="true">
+            <span class="auth-eq-bar auth-eq-1" />
+            <span class="auth-eq-bar auth-eq-2" />
+            <span class="auth-eq-bar auth-eq-3" />
+            <span class="auth-eq-bar auth-eq-4" />
+          </div>
         </div>
 
-        <h1 class="text-lg font-bold tracking-[0.22em]">
-          MUSE
-        </h1>
+        <h1 class="auth-wordmark text-lg font-extrabold tracking-[0.26em]">MUSE</h1>
+        <p class="auth-tagline mt-1 text-xs">دنیای موسیقی شخصی‌سازی‌شده تو</p>
       </header>
 
       <!-- Auth Card -->
-      <section class="auth-card overflow-hidden rounded-3xl p-6 sm:p-8">
+      <section class="auth-card relative overflow-hidden rounded-3xl p-6 sm:p-8">
+        <span class="auth-card-sheen" aria-hidden="true" />
 
-        <!-- Progress -->
-        <div
-          class="mb-9 flex items-center gap-2"
-          role="progressbar"
-          aria-label="مراحل ورود"
-          :aria-valuenow="progress.current"
-          :aria-valuemin="1"
-          :aria-valuemax="progress.total"
-          :aria-valuetext="progressValueText"
-        >
+        <!-- Step label + progress -->
+        <div class="mb-7 space-y-2.5 sm:mb-8">
+          <div class="flex items-center justify-between text-xs">
+            <span class="auth-step-label font-semibold">{{ stepLabel }}</span>
+            <span class="auth-muted tabular-nums">
+              مرحله {{ toPersianDigits(progress.current) }} از {{ toPersianDigits(progress.total) }}
+            </span>
+          </div>
+
           <div
-            v-for="index in progress.total"
-            :key="index"
-            class="h-1 flex-1 rounded-full transition-colors duration-300"
-            :class="
-              index <= progress.current
-                ? 'auth-progress-active'
-                : 'auth-progress-inactive'
-            "
-          />
+            class="flex items-center gap-2"
+            role="progressbar"
+            aria-label="مراحل ورود"
+            :aria-valuenow="progress.current"
+            :aria-valuemin="1"
+            :aria-valuemax="progress.total"
+            :aria-valuetext="progressValueText"
+          >
+            <div
+              v-for="index in progress.total"
+              :key="index"
+              class="auth-progress-track h-1 flex-1 rounded-full transition-colors duration-300"
+              :class="index <= progress.current ? 'is-active' : 'is-inactive'"
+            />
+          </div>
         </div>
 
         <!-- Account status alert -->
@@ -329,11 +318,10 @@ async function onVerifyCode() {
 
         <!-- Steps -->
         <Transition name="auth" mode="out-in">
-
           <PhoneStep
             v-if="step === 'phone'"
             key="phone"
-            v-model:modelValue="phone"
+            v-model:model-value="phone"
             v-model:invite-code="inviteCode"
             :error="phoneError"
             :invite-code-error="null"
@@ -346,15 +334,13 @@ async function onVerifyCode() {
           <OTPStep
             v-else-if="step === 'otp'"
             key="otp"
-            v-model:modelValue="otpCode"
+            v-model:model-value="otpCode"
             :error="otpError || apiError"
             :phone="phone"
             :remaining-attempts="remainingAttempts"
             :sending="sending"
             :resend-countdown="resendCountdown"
-            :resend-disabled="
-              resendCountdown > 0 || resendSending
-            "
+            :resend-disabled="resendCountdown > 0 || resendSending"
             @submit="onVerifyCode"
             @resend="onResendCode"
             @change-number="onChangeNumber"
@@ -363,30 +349,25 @@ async function onVerifyCode() {
           <ProfileSetupStep
             v-else
             key="profile"
-            v-model:modelValue="username"
+            v-model:model-value="username"
             :error="profileError"
             :loading="sending"
             @submit="onCompleteProfile"
           />
-
         </Transition>
 
-        <!-- General API error -->
-        <p
-          v-if="apiError && step === 'profile'"
-          role="alert"
-          class="mt-4 text-center text-sm text-red-500"
-        >
+        <!-- General API error on profile step -->
+        <p v-if="apiError && step === 'profile'" role="alert" class="auth-error mt-4 text-center text-sm">
           {{ apiError }}
         </p>
 
         <!-- Footer -->
-        <footer class="auth-footer mt-7 space-y-3 border-t pt-4 text-center">
-          <p class="text-[11px] leading-5 auth-muted">
+        <footer class="auth-footer mt-7 space-y-2 border-t pt-4 text-center">
+          <p class="auth-muted text-[11px] leading-5">
             ورود یا ثبت‌نام به معنای پذیرش
             <router-link
               :to="{ name: 'privacy' }"
-              class="underline decoration-dotted underline-offset-4 transition-opacity hover:opacity-80"
+              class="auth-footer-link underline decoration-dotted underline-offset-4 transition-colors"
             >
               حریم خصوصی و قوانین
             </router-link>
@@ -400,8 +381,8 @@ async function onVerifyCode() {
 
 <style scoped>
 .auth-page {
-  background: var(--c-background, var(--p-surface-950));
-  color: var(--c-on-surface, var(--p-surface-0));
+  background: var(--bg-base);
+  color: var(--text-primary);
 }
 
 .auth-ambient {
@@ -409,57 +390,153 @@ async function onVerifyCode() {
   inset: -20%;
   pointer-events: none;
   background: radial-gradient(
-    circle at 50% 35%,
-    color-mix(in srgb, var(--c-primary, #8b5cf6) 14%, transparent),
-    transparent 55%
+    circle at 50% 28%,
+    color-mix(in srgb, var(--accent) 14%, transparent),
+    transparent 54%
   );
   animation: auth-breathe 9s ease-in-out infinite;
 }
 
-.auth-card {
-  background: color-mix(in srgb, var(--c-surface, var(--p-surface-900)) 92%, transparent);
-  backdrop-filter: blur(16px);
-  border: 1px solid var(--c-border, var(--p-surface-800));
-  box-shadow: var(--shadow-card, 0 24px 64px rgb(0 0 0 / 28%));
+.auth-ambient-secondary {
+  position: absolute;
+  inset: -15%;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 48% 36% at 22% 76%,
+    color-mix(in srgb, var(--accent-hover) 9%, transparent),
+    transparent 62%
+  );
+  animation: auth-drift 13s ease-in-out infinite alternate;
+}
+
+.auth-brand-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  opacity: 0.7;
+  animation: auth-ring 4.5s ease-in-out infinite;
 }
 
 .auth-brand-mark {
-  display: grid;
-  width: 48px;
-  height: 48px;
-  place-items: center;
-  border-radius: var(--r-lg, 16px);
-  background: var(--c-primary-container, var(--p-primary-100));
-  color: var(--c-primary, var(--p-primary-500));
-  font-size: 24px;
-  animation: auth-float 5s ease-in-out infinite;
+  display: flex;
+  width: 52px;
+  height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 3.5px;
+  border-radius: 16px;
+  background: var(--accent-subtle);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--accent);
+  box-shadow: 0 10px 30px -12px var(--accent-glow);
+  animation: auth-float 5.5s ease-in-out infinite;
+}
+
+.auth-eq-bar {
+  display: block;
+  width: 3px;
+  height: 20px;
+  border-radius: 9999px;
+  background: currentColor;
+  transform-origin: center;
+  animation: auth-eq 1.4s ease-in-out infinite;
+}
+
+.auth-eq-1 {
+  animation-delay: -0.55s;
+}
+
+.auth-eq-2 {
+  animation-delay: -0.2s;
+}
+
+.auth-eq-3 {
+  animation-delay: 0s;
+}
+
+.auth-eq-4 {
+  animation-delay: -0.4s;
+}
+
+.auth-wordmark {
+  color: var(--text-primary);
+}
+
+.auth-tagline {
+  color: var(--text-tertiary);
+}
+
+.auth-card {
+  background: color-mix(in srgb, var(--surface-elevated) 90%, transparent);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-elevated);
+}
+
+.auth-card-sheen {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 12%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 45%, transparent),
+    transparent
+  );
+}
+
+.auth-step-label {
+  color: var(--text-secondary);
 }
 
 .auth-muted {
-  color: var(--c-text-muted, var(--p-surface-400));
+  color: var(--text-tertiary);
 }
 
-.auth-progress-active {
-  background: var(--c-primary, var(--p-primary-500));
+.auth-error {
+  color: var(--danger);
 }
 
-.auth-progress-inactive {
-  background: var(--c-border, var(--p-surface-700));
+.auth-progress-track.is-active {
+  background: var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+
+.auth-progress-track.is-inactive {
+  background: var(--surface-3);
 }
 
 .auth-footer {
-  border-color: var(--c-border, var(--p-surface-800));
+  border-color: var(--border-subtle);
+}
+
+.auth-footer-link {
+  color: var(--text-secondary);
+}
+
+.auth-footer-link:hover {
+  color: var(--accent);
+}
+
+.auth-footer-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .auth-status-alert {
-  background: var(--danger-subtle, rgb(239 68 68 / 12%));
-  border-color: color-mix(in srgb, var(--danger, #ef4444) 45%, transparent);
-  color: var(--danger, #f87171);
+  background: var(--danger-subtle);
+  border-color: color-mix(in srgb, var(--danger) 38%, transparent);
+  color: var(--danger);
 }
 
 .auth-enter-active,
 .auth-leave-active {
-  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -476,11 +553,32 @@ async function onVerifyCode() {
 @keyframes auth-breathe {
   0%,
   100% {
-    opacity: 0.75;
+    opacity: 0.72;
     transform: scale(1);
   }
   50% {
     opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes auth-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(18px, -12px, 0);
+  }
+}
+
+@keyframes auth-ring {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
     transform: scale(1.06);
   }
 }
@@ -491,17 +589,31 @@ async function onVerifyCode() {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-4px);
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes auth-eq {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .auth-ambient,
-  .auth-brand-mark {
+  .auth-ambient-secondary,
+  .auth-brand-ring,
+  .auth-brand-mark,
+  .auth-eq-bar {
     animation: none;
   }
   .auth-enter-active,
-  .auth-leave-active {
+  .auth-leave-active,
+  .auth-progress-track {
     transition: none;
   }
 }

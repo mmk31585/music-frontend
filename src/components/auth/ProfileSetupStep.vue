@@ -12,31 +12,31 @@ const emit = defineEmits<{
   'update:modelValue': [value: string]
 }>()
 
-const usernameValid = computed(() =>
-  /^[a-zA-Z0-9_]{3,30}$/.test(props.modelValue.trim())
-)
+const usernameValid = computed(() => /^[a-zA-Z0-9_]{3,30}$/.test(props.modelValue.trim()))
 
-const canSubmit = computed(() =>
-  usernameValid.value && !props.loading
-)
+const canSubmit = computed(() => usernameValid.value && !props.loading)
 </script>
 
 <template>
   <form class="profile-step space-y-6" @submit.prevent="emit('submit')">
-    <header class="space-y-1.5 text-center">
-      <h2 class="text-xl font-bold tracking-tight">
+    <header class="space-y-2 text-center">
+      <span class="auth-new-badge inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold">
+        کاربر جدید
+      </span>
+      <h2 class="auth-heading text-xl font-bold tracking-tight">
         انتخاب نام کاربری
       </h2>
-      <p class="text-xs auth-muted">
-        هویت تو در MUSE
+      <p class="auth-muted text-xs leading-5">
+        هویت تو در MUSE — بعد از این می‌ریم سراغ شناخت سلیقه موسیقیت.
       </p>
     </header>
 
     <div class="space-y-2">
+      <label for="username" class="sr-only">نام کاربری</label>
       <div class="relative flex items-center" dir="ltr">
         <span
           aria-hidden="true"
-          class="pointer-events-none absolute left-4 text-sm font-medium auth-muted select-none"
+          class="auth-muted pointer-events-none absolute left-4 text-sm font-medium select-none"
         >
           @
         </span>
@@ -49,15 +49,14 @@ const canSubmit = computed(() =>
           autocomplete="username"
           placeholder="your_username"
           autofocus
-          class="auth-input w-full rounded-xl py-3.5 pr-4 pl-9 text-left text-sm tracking-wide outline-none transition-all duration-200"
-          @input="emit(
-            'update:modelValue',
-            ($event.target as HTMLInputElement).value
-          )"
+          class="auth-input min-h-12 w-full rounded-xl py-3 pr-4 pl-9 text-left text-sm tracking-wide transition-all duration-200 outline-none"
+          :aria-invalid="!!error"
+          :aria-describedby="error ? 'username-error' : 'username-hint'"
+          @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
         />
       </div>
 
-      <p class="text-center text-xs auth-muted">
+      <p id="username-hint" class="auth-muted text-center text-xs">
         ۳ تا ۳۰ کاراکتر — حروف انگلیسی، اعداد و _
       </p>
     </div>
@@ -65,8 +64,9 @@ const canSubmit = computed(() =>
     <Transition name="fade-slide">
       <p
         v-if="error"
+        id="username-error"
         role="alert"
-        class="text-center text-xs text-red-400"
+        class="text-center text-xs text-danger"
       >
         {{ error }}
       </p>
@@ -75,42 +75,67 @@ const canSubmit = computed(() =>
     <button
       type="submit"
       :disabled="!canSubmit"
-      class="auth-primary-button w-full rounded-xl px-4 py-3.5 text-sm font-semibold transition-all duration-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45"
+      class="auth-primary-button min-h-12 w-full cursor-pointer rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45"
     >
-      {{ loading ? 'در حال ثبت...' : 'شروع' }}
+      {{ loading ? 'در حال ثبت...' : 'ادامه و شناخت سلیقه' }}
     </button>
   </form>
 </template>
 
 <style scoped>
+.auth-new-badge {
+  background: var(--accent-subtle);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+.auth-heading {
+  color: var(--text-primary);
+}
+
 .auth-input {
-  background: var(--c-surface-container, var(--p-surface-800));
-  color: var(--c-on-surface, var(--p-surface-0));
-  border: 1px solid var(--c-border, var(--p-surface-700));
+  background: var(--surface-2);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+}
+
+.auth-input::placeholder {
+  color: var(--text-muted);
+}
+
+.auth-input:hover {
+  border-color: var(--border-strong);
 }
 
 .auth-input:focus {
-  border-color: var(--c-primary, var(--p-primary-500));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-primary, #8b5cf6) 22%, transparent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
 }
 
 .auth-muted {
-  color: var(--c-text-muted, var(--p-surface-400));
+  color: var(--text-tertiary);
 }
 
 .auth-primary-button {
-  background: var(--c-primary, var(--p-primary-500));
-  color: var(--c-on-primary, white);
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 .auth-primary-button:not(:disabled):hover {
-  filter: brightness(1.08);
+  background: var(--accent-hover);
   transform: translateY(-1px);
+}
+
+.auth-primary-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .fade-slide-enter-active,
 .fade-slide-leave-active {
-  transition: opacity 180ms ease, transform 180ms ease;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
 }
 
 .fade-slide-enter-from,
@@ -126,7 +151,8 @@ const canSubmit = computed(() =>
   .fade-slide-leave-active {
     transition: none;
   }
-  .auth-primary-button:not(:disabled):hover {
+  .auth-primary-button:not(:disabled):hover,
+  .auth-primary-button:active {
     transform: none;
   }
 }

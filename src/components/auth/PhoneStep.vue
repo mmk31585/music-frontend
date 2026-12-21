@@ -80,11 +80,11 @@ defineExpose({ focusInput, isValidPhone })
 <template>
   <div class="phone-step flex flex-col items-center gap-3" dir="rtl">
     <header class="mb-2 space-y-1.5 text-center">
-      <h2 class="text-xl font-bold tracking-tight">
+      <h2 class="auth-heading text-xl font-bold tracking-tight">
         شماره موبایلت رو وارد کن
       </h2>
-      <p class="auth-muted text-xs">
-        کد تأیید ۶ رقمی به این شماره ارسال میشه
+      <p class="auth-subtitle text-xs leading-5">
+        کد تأیید ۶ رقمی پیامک میشه؛ اگر حساب نداشته باشی، همین‌جا ساخته میشه.
       </p>
     </header>
 
@@ -93,15 +93,15 @@ defineExpose({ focusInput, isValidPhone })
       <div class="phone-field group w-full">
         <label
           for="otp-phone"
-          class="field-label mb-1 block text-sm font-medium text-tertiary"
+          class="auth-label mb-1.5 block text-xs font-semibold"
         >
           {{ $t('auth.phone') }}
         </label>
 
         <span
           :class="[
-            'phone-wrapper relative flex items-center rounded-md border border-border-default transition-all duration-(--duration-fast) focus-within:border-accent focus-within:ring-(length:--ring-width) focus-within:ring-accent-muted',
-            props.error && 'is-error border-danger! ring-(length:--ring-width) ring-danger-muted',
+            'phone-wrapper relative flex items-center rounded-xl border transition-all duration-(--duration-fast)',
+            props.error && 'is-error',
           ]"
         >
           <input
@@ -113,7 +113,7 @@ defineExpose({ focusInput, isValidPhone })
             dir="ltr"
             :placeholder="$t('auth.phone_placeholder')"
             autocomplete="tel"
-            class="phone-input flex-1 bg-transparent px-3 py-2 text-left text-base outline-none"
+            class="phone-input min-h-11 flex-1 bg-transparent px-3.5 py-2.5 text-left text-base tabular-nums outline-none"
             :aria-invalid="!!props.error"
             :aria-label="$t('auth.phone')"
             :aria-describedby="props.error ? 'otp-phone-error' : undefined"
@@ -126,7 +126,7 @@ defineExpose({ focusInput, isValidPhone })
           <small
             v-if="props.error"
             id="otp-phone-error"
-            class="mt-1 block text-xs text-danger"
+            class="mt-1.5 block text-xs text-danger"
             role="alert"
           >
             {{ props.error }}
@@ -138,7 +138,7 @@ defineExpose({ focusInput, isValidPhone })
       <div v-if="props.inviteCodeRequired" class="invite-field group mt-4 w-full">
         <label
           for="otp-invite-code"
-          class="field-label mb-1 block text-sm font-medium text-tertiary"
+          class="auth-label mb-1.5 block text-xs font-semibold"
         >
           {{ $t('auth.invite_code') }}
         </label>
@@ -151,12 +151,8 @@ defineExpose({ focusInput, isValidPhone })
             :placeholder="$t('auth.invite_code_placeholder')"
             autocomplete="off"
             :class="[
-              'invite-input flex-1 rounded-md border bg-surface-2 px-3 py-2 text-base text-primary',
-              'transition-all duration-(--duration-fast)',
-              'focus:border-accent! focus:bg-surface-hover focus:ring-(length:--ring-width) focus:ring-accent-muted focus:outline-none',
-              displayedInviteCodeError
-                ? 'border-danger! ring-(length:--ring-width) ring-danger-muted'
-                : 'border-surface-border hover:border-surface-border-hover',
+              'invite-input min-h-11 flex-1 rounded-xl border px-3.5 py-2.5 text-base outline-none transition-all duration-(--duration-fast)',
+              displayedInviteCodeError && 'is-error',
             ]"
             :aria-invalid="!!displayedInviteCodeError"
             :aria-describedby="displayedInviteCodeError ? 'otp-invite-code-error' : undefined"
@@ -168,7 +164,7 @@ defineExpose({ focusInput, isValidPhone })
         <small
           v-if="displayedInviteCodeError"
           id="otp-invite-code-error"
-          class="mt-1 block text-xs text-danger"
+          class="mt-1.5 block text-xs text-danger"
           role="alert"
         >
           {{ displayedInviteCodeError }}
@@ -181,7 +177,7 @@ defineExpose({ focusInput, isValidPhone })
         class="error-banner mt-4 flex items-start gap-2 rounded-xl border border-danger bg-danger-subtle px-4 py-3 text-sm text-danger"
         role="alert"
       >
-        <span class="shrink-0" aria-hidden="true">!</span>
+        <span class="shrink-0 font-bold" aria-hidden="true">!</span>
         <span>{{ props.apiError }}</span>
       </div>
 
@@ -190,37 +186,81 @@ defineExpose({ focusInput, isValidPhone })
         :label="$t('auth.send_code')"
         :loading="props.sending"
         :disabled="props.sending || !isValidPhone || !isInviteCodeValid"
-        class="send-btn mt-6 w-full rounded-lg! px-0! py-2! text-base! font-semibold!"
+        class="send-btn mt-6 min-h-11 w-full rounded-xl! px-0! py-2.5! text-sm! font-semibold!"
       />
     </form>
   </div>
 </template>
 
 <style scoped>
-.auth-muted {
-  color: var(--c-text-muted, var(--p-surface-400));
+.auth-heading {
+  color: var(--text-primary);
+}
+
+.auth-subtitle {
+  color: var(--text-tertiary);
+}
+
+.auth-label {
+  color: var(--text-secondary);
 }
 
 .phone-wrapper {
-  background: var(--c-surface-container, var(--p-surface-800));
-  border-color: var(--border-default, var(--c-border, var(--p-surface-700)));
+  background: var(--surface-2);
+  border-color: var(--border-default);
+}
+
+.phone-wrapper:hover {
+  border-color: var(--border-strong);
 }
 
 .phone-wrapper:focus-within {
-  border-color: var(--border-accent, var(--c-primary, var(--p-primary-500)));
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
 }
 
 .phone-wrapper.is-error {
-  border-color: var(--border-danger, var(--danger, #ef4444));
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-subtle);
 }
 
 .phone-input {
-  color: var(--c-on-surface, var(--p-surface-0));
+  color: var(--text-primary);
+}
+
+.phone-input::placeholder {
+  color: var(--text-muted);
+}
+
+.invite-input {
+  background: var(--surface-2);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.invite-input::placeholder {
+  color: var(--text-muted);
+}
+
+.invite-input:hover {
+  border-color: var(--border-strong);
+}
+
+.invite-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+}
+
+.invite-input.is-error {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-subtle);
 }
 
 .fade-slide-enter-active,
 .fade-slide-leave-active {
-  transition: opacity var(--duration-fast) ease, transform var(--duration-fast) ease;
+  transition:
+    opacity var(--duration-fast) ease,
+    transform var(--duration-fast) ease;
 }
 
 .fade-slide-enter-from,
