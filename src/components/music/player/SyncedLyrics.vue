@@ -1,6 +1,11 @@
 <template>
   <div class="lyrics-scroll-mask relative h-full w-full overflow-hidden">
-    <div ref="containerRef" class="h-full w-full scrollbar-none overflow-y-auto">
+    <div
+      ref="containerRef"
+      class="relative h-full w-full scrollbar-none overflow-y-auto"
+      @wheel.passive="cancelScrollAnimation"
+      @touchstart.passive="cancelScrollAnimation"
+    >
     <!-- Empty state -->
     <div
       v-if="lines.length === 0"
@@ -52,7 +57,7 @@
         <p
           v-for="(line, idx) in lines"
           :key="idx"
-          class="text-lg leading-[2.1] font-medium text-white/92 select-text"
+          class="text-lg leading-[2.1] font-medium text-white/92 select-text [text-shadow:0_2px_10px_rgba(0,0,0,0.4)]"
           :class="isRtl ? 'lyrics-font-fa' : 'lyrics-font-latin'"
         >
           {{ line.text }}
@@ -96,10 +101,10 @@
             <span
               v-if="idx === activeIdx"
               aria-hidden="true"
-              class="pointer-events-none absolute -inset-x-5 -inset-y-1.5 rounded-2xl transition-opacity duration-500 ease-out"
+              class="pointer-events-none absolute -inset-x-6 -inset-y-2 rounded-3xl blur-md transition-opacity duration-500 ease-out"
               :class="isRtl ? 'glow-rtl' : 'glow-ltr'"
               :style="{
-                background: `radial-gradient(ellipse at ${isRtl ? '80% 50%' : '20% 50%'}, ${props.activeColor || '#a855f7'}26 0%, transparent 72%)`,
+                background: `radial-gradient(ellipse at ${isRtl ? '78% 50%' : '22% 50%'}, ${withAlpha(props.activeColor, 0.22)} 0%, transparent 72%)`,
               }"
             />
 
@@ -206,18 +211,48 @@ const scrollRef = ref<HTMLElement | null>(null)
 // ── Auto-scroll to active line (paused in manual & plain modes) ─
 // We do NOT clear lineRefs manually — Vue's template ref callbacks
 // automatically update the array when the v-for re-renders.
-let scrollTimer: null | ReturnType<typeof setTimeout> = null
+let scrollRafId: null | number = null
+
+function cancelScrollAnimation() {
+  if (scrollRafId !== null) {
+    cancelAnimationFrame(scrollRafId)
+    scrollRafId = null
+  }
+}
+
+function animateScrollTo(container: HTMLElement, targetTop: number, durationMs = 580) {
+  cancelScrollAnimation()
+  const startTop = container.scrollTop
+  const delta = targetTop - startTop
+  if (Math.abs(delta) < 1 || prefersReducedMotion.value) {
+    container.scrollTop = targetTop
+    return
+  }
+
+  const startTime = performance.now()
+  const easeOutQuart = (t: number) => 1 - (1 - t) ** 4
+
+  const step = (now: number) => {
+    const elapsed = now - startTime
+    const progress = Math.min(1, elapsed / durationMs)
+    container.scrollTop = startTop + delta * easeOutQuart(progress)
+    if (progress < 1) {
+      scrollRafId = requestAnimationFrame(step)
+    } else {
+      scrollRafId = null
+    }
+  }
+
+  scrollRafId = requestAnimationFrame(step)
+}
 
 watch(
   [activeIdx, () => accessibilityStore.lyricsMode],
   ([idx, mode], _old, onCleanup) => {
-    if (scrollTimer) {
-      clearTimeout(scrollTimer)
-      scrollTimer = null
-    }
+    cancelScrollAnimation()
     if (mode !== 'synced') return
 
-    scrollTimer = setTimeout(() => {
+    const rafId = requestAnimationFrame(() => {
       const container = containerRef.value
       if (idx < 0 || !container) return
       const target = lineRefs.value[idx]
@@ -226,21 +261,19 @@ watch(
           0,
           target.offsetTop - container.clientHeight / 2 + target.clientHeight / 2,
         )
-        container.scrollTo({
-          behavior: prefersReducedMotion.value ? 'auto' : 'smooth',
-          top: targetTop,
-        })
+        animateScrollTo(container, targetTop)
       }
-    }, 16)
+    })
 
     onCleanup(() => {
-      if (scrollTimer) clearTimeout(scrollTimer)
+      cancelAnimationFrame(rafId)
+      cancelScrollAnimation()
     })
   },
 )
 
 onBeforeUnmount(() => {
-  if (scrollTimer) clearTimeout(scrollTimer)
+  cancelScrollAnimation()
   motionMq?.removeEventListener?.('change', onMotionChange)
 })
 
@@ -249,10 +282,35 @@ function hasWordTimings(line: ParsedLine): boolean {
   return line.words.length > 0 && line.words[0]!.timeSeconds >= 0
 }
 
+function withAlpha(color: string | undefined, alpha: number): string {
+  const c = (color || '#a855f7').trim()
+  if (c.startsWith('#')) {
+    const hex = c.slice(1)
+    const full =
+      hex.length === 3
+        ? hex
+            .split('')
+            .map((ch) => ch + ch)
+            .join('')
+        : hex.slice(0, 6)
+    const r = Number.parseInt(full.slice(0, 2), 16)
+    const g = Number.parseInt(full.slice(2, 4), 16)
+    const b = Number.parseInt(full.slice(4, 6), 16)
+    if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) {
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`
+    }
+  }
+  const rgbMatch = c.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i)
+  if (rgbMatch) {
+    return `rgba(${rgbMatch[1]}, ${rgbMatch[2]}, ${rgbMatch[3]}, ${alpha})`
+  }
+  return `rgba(168, 85, 247, ${alpha})`
+}
+
 const transitionCss = computed(() =>
   prefersReducedMotion.value
     ? 'opacity 0.15s ease'
-    : 'transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease, color 0.35s ease',
+    : 'transform 0.56s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.44s ease, color 0.38s ease, text-shadow 0.45s ease',
 )
 
 // ── Line opacity/style based on distance (compositor-only transforms) ─────
@@ -263,6 +321,7 @@ function lineStyle(idx: number): Record<string, string> {
     return {
       color: '#fff',
       opacity: isManual ? '0.82' : '0.32',
+      textShadow: '0 2px 10px rgba(0, 0, 0, 0.35)',
       transform: isManual ? 'none' : 'translate3d(0, 0, 0) scale(0.96)',
       transition: transitionCss.value,
     }
@@ -270,12 +329,12 @@ function lineStyle(idx: number): Record<string, string> {
 
   const dist = Math.abs(idx - active)
 
-  // Active line — bold, bright, crisp
+  // Active line — bold, bright, crisp with layered depth + ambient glow
   if (dist === 0) {
     return {
       color: '#fff',
       opacity: '1',
-      textShadow: `0 0 36px ${props.activeColor || 'rgba(168,85,247,0.4)'}`,
+      textShadow: `0 2px 14px rgba(0, 0, 0, 0.55), 0 0 22px ${withAlpha(props.activeColor, 0.45)}, 0 0 46px ${withAlpha(props.activeColor, 0.24)}`,
       transform: 'translate3d(0, 0, 0) scale(1)',
       transition: transitionCss.value,
     }
@@ -286,6 +345,7 @@ function lineStyle(idx: number): Record<string, string> {
     return {
       color: 'rgba(255,255,255,0.88)',
       opacity: '0.8',
+      textShadow: '0 2px 10px rgba(0, 0, 0, 0.35)',
       transform: 'none',
       transition: transitionCss.value,
     }
@@ -297,6 +357,7 @@ function lineStyle(idx: number): Record<string, string> {
     return {
       color: 'rgba(255,255,255,0.78)',
       opacity: String(fade),
+      textShadow: '0 1px 8px rgba(0, 0, 0, 0.3)',
       transform: `translate3d(0, ${Math.min(dist * 1.5, 6)}px, 0) scale(${Math.max(0.9, 1 - dist * 0.032)})`,
       transition: transitionCss.value,
     }
@@ -307,6 +368,7 @@ function lineStyle(idx: number): Record<string, string> {
   return {
     color: 'rgba(255,255,255,0.92)',
     opacity: String(fade),
+    textShadow: '0 2px 10px rgba(0, 0, 0, 0.34)',
     transform: `translate3d(0, ${Math.max(-dist * 1.5, -6)}px, 0) scale(${Math.max(0.91, 1 - dist * 0.028)})`,
     transition: transitionCss.value,
   }
@@ -329,9 +391,9 @@ function wordStyle(line: ParsedLine, wordIdx: number): Record<string, string> {
   return {
     color: isActive ? '#fff' : isSung ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.34)',
     textShadow: isActive
-      ? `0 0 ${12 + progress * 16}px ${props.activeColor || 'rgba(168,85,247,0.45)'}`
-      : 'none',
-    transition: 'color 120ms ease-out, text-shadow 120ms ease-out',
+      ? `0 2px 10px rgba(0, 0, 0, 0.45), 0 0 ${14 + progress * 18}px ${withAlpha(props.activeColor, 0.52)}`
+      : '0 1px 8px rgba(0, 0, 0, 0.35)',
+    transition: 'color 140ms ease-out, text-shadow 140ms ease-out',
   }
 }
 const isRtl = computed(() => {
@@ -359,8 +421,24 @@ const isRtl = computed(() => {
 }
 
 .lyrics-scroll-mask {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 88%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 88%, transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 6%,
+    black 15%,
+    black 82%,
+    rgba(0, 0, 0, 0.45) 93%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 6%,
+    black 15%,
+    black 82%,
+    rgba(0, 0, 0, 0.45) 93%,
+    transparent 100%
+  );
 }
 
 .scrollbar-none {
