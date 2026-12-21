@@ -3,6 +3,7 @@ export enum ArtistApiRoutes {
   ADMIN_CREATE = '/admin/catalog/artist',
   ADMIN_DELETE = '/admin/catalog/artist/:artistId',
   ADMIN_ENRICH = '/admin/catalog/artist/:artistId/enrich',
+  ADMIN_ENRICH_ALL = '/admin/catalog/artist/enrich-all',
   // Admin routes (same URLs, different HTTP methods)
   ADMIN_LIST = '/admin/catalog/artist',
   ADMIN_REPLACE_RELATED = '/admin/catalog/artist/:artistId/related',

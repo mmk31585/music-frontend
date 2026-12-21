@@ -179,10 +179,22 @@ export const useAlbumsApi = () => {
     )
   }
 
+  const adminEnrichAllAlbums = async (config?: UseRequestConfig<unknown>) => {
+    return useRequest<unknown>(
+      AlbumApiRoutes.ADMIN_ENRICH_ALL,
+      { method: 'POST' },
+      {
+        silent: false,
+        ...config,
+      },
+    )
+  }
+
   return {
     adminCreateAlbum,
     adminDeleteAlbum,
     adminEnrichAlbum,
+    adminEnrichAllAlbums,
     // Admin
     adminGetAlbums,
     adminUpdateAlbum,

@@ -226,9 +226,21 @@ export const useArtistsApi = () => {
     )
   }
 
+  const adminEnrichAllArtists = async (config?: UseRequestConfig<unknown>) => {
+    return useRequest<unknown>(
+      ArtistApiRoutes.ADMIN_ENRICH_ALL,
+      { method: 'POST' },
+      {
+        silent: false,
+        ...config,
+      },
+    )
+  }
+
   return {
     adminCreateArtist,
     adminDeleteArtist,
+    adminEnrichAllArtists,
     adminEnrichArtist,
     // Admin
     adminGetArtists,

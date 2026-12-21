@@ -21,14 +21,26 @@
         </div>
       </div>
 
-      <Button
-        label="افزودن هنرمند"
-        icon="pi pi-plus"
-        size="small"
-        aria-label="افزودن هنرمند"
-        class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! shrink-0! rounded-xl! px-4!"
-        @click="openCreate"
-      />
+      <div class="flex flex-wrap items-center gap-2">
+        <Button
+          label="تکمیل خودکار همه"
+          icon="pi pi-sparkles"
+          size="small"
+          outlined
+          :loading="enrichingAll"
+          aria-label="تکمیل خودکار اطلاعات همه هنرمندان"
+          class="border-border-default! text-secondary! hover:text-primary! min-h-11! shrink-0! rounded-xl! px-3.5!"
+          @click="handleEnrichAll"
+        />
+        <Button
+          label="افزودن هنرمند"
+          icon="pi pi-plus"
+          size="small"
+          aria-label="افزودن هنرمند"
+          class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! shrink-0! rounded-xl! px-4!"
+          @click="openCreate"
+        />
+      </div>
     </div>
 
     <!-- Content -->
@@ -228,6 +240,27 @@ const showDelete = ref(false)
 const selectedArtist = ref<Artist | null>(null)
 const deleteTarget = ref<Artist | null>(null)
 const enrichingId = ref<null | number | string>(null)
+const enrichingAll = ref(false)
+
+async function handleEnrichAll() {
+  enrichingAll.value = true
+  try {
+    await artistsApi.adminEnrichAllArtists()
+    toast.add({
+      detail: 'غنی‌سازی خودکار هنرمندان در پس‌زمینه آغاز شد.',
+      life: 3500,
+      severity: 'info',
+      summary: 'در حال پردازش',
+    })
+    setTimeout(() => {
+      void fetchArtists()
+    }, 3500)
+  } catch {
+    toast.add({ life: 3000, severity: 'error', summary: 'خطا در شروع غنی‌سازی هنرمندان' })
+  } finally {
+    enrichingAll.value = false
+  }
+}
 
 const filteredArtists = computed(() => {
   const q = searchQuery.value.toLowerCase().trim()

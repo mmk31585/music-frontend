@@ -3,6 +3,7 @@ export enum AlbumApiRoutes {
   ADMIN_CREATE = '/admin/catalog/albums',
   ADMIN_DELETE = '/admin/catalog/albums/:albumId',
   ADMIN_ENRICH = '/admin/catalog/albums/:albumId/enrich',
+  ADMIN_ENRICH_ALL = '/admin/catalog/albums/enrich-all',
   // Admin routes (same URLs, different HTTP methods)
   ADMIN_LIST = '/admin/catalog/albums',
 

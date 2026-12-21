@@ -394,6 +394,17 @@
                       @click="handlePublishTrack(track)"
                     />
                     <Button
+                      icon="pi pi-sparkles"
+                      text
+                      rounded
+                      size="small"
+                      :loading="enrichingTrackId === String(track.id)"
+                      aria-label="تکمیل خودکار اطلاعات و کاور آهنگ"
+                      v-tooltip.top="'تکمیل خودکار'"
+                      class="text-secondary! hover:bg-surface-hover! hover:text-accent! min-h-11! min-w-11!"
+                      @click="handleEnrichTrack(track)"
+                    />
+                    <Button
                       icon="pi pi-pencil"
                       text
                       rounded
@@ -719,6 +730,7 @@ const viewMode = ref<'card' | 'table'>('table')
 const showForm = ref(false)
 const showDelete = ref(false)
 const enrichingAll = ref(false)
+const enrichingTrackId = ref<null | string>(null)
 const selectedTrack = ref<null | Track>(null)
 const deleteTarget = ref<null | Track>(null)
 const showArtistForm = ref(false)
@@ -1052,6 +1064,30 @@ async function handleDelete() {
       severity: 'error',
       summary: 'حذف آهنگ ناموفق بود',
     })
+  }
+}
+
+async function handleEnrichTrack(track: Track) {
+  const id = String(track.id)
+  enrichingTrackId.value = id
+  try {
+    await tracksApi.adminEnrichTrack(id)
+    toast.add({
+      detail: 'اطلاعات، کاور و متن آهنگ بررسی و ذخیره شد.',
+      life: 3000,
+      severity: 'success',
+      summary: 'تکمیل خودکار انجام شد',
+    })
+    await fetchTracks()
+  } catch {
+    toast.add({
+      detail: 'تکمیل خودکار آهنگ انجام نشد.',
+      life: 3000,
+      severity: 'error',
+      summary: 'خطا در غنی‌سازی',
+    })
+  } finally {
+    enrichingTrackId.value = null
   }
 }
 
