@@ -104,8 +104,12 @@
         <!-- ── Desktop: side-by-side when panel open, centered when closed (md+) ── -->
         <div class="relative z-10 hidden min-h-0 flex-1 px-8 pb-6 md:flex">
           <div
+            dir="ltr"
             class="mx-auto flex h-full min-h-0 w-full items-stretch justify-center transition-all duration-300"
-            :class="desktopPanel ? 'max-w-6xl gap-10 lg:gap-16' : 'max-w-md'"
+            :class="[
+              desktopPanel ? 'max-w-6xl gap-10 lg:gap-16' : 'max-w-md',
+              desktopPanel === 'lyrics' && isRtlLyrics ? 'flex-row-reverse' : 'flex-row',
+            ]"
           >
             <!-- Cover + info + controls -->
             <div
@@ -328,8 +332,12 @@
               </div>
             </div>
 
-            <!-- Desktop Right Panel: LYRICS -->
-            <div v-if="desktopPanel === 'lyrics'" class="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+            <!-- Desktop Panel: LYRICS -->
+            <div
+              v-if="desktopPanel === 'lyrics'"
+              :dir="isRtlLyrics ? 'rtl' : 'ltr'"
+              class="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+            >
               <div
                 v-if="lyricsLoading"
                 class="flex h-full flex-col items-center justify-center gap-3"
@@ -1654,6 +1662,22 @@ const lyricsDirection = computed<'ltr' | 'rtl'>(() => {
   const rtlLanguages =
     /^(fa|fas|far|persian|farsi|ar|ara|arabic|ur|urd|urdu|he|heb|hebrew|ps|pus|pashto|sd|sindhi|ug|uyghur|yi|yiddish)([-_].*)?$/
   return rtlLanguages.test(lang ?? '') ? 'rtl' : 'ltr'
+})
+
+const isRtlLyrics = computed(() => {
+  if (parsedLines.value.length > 0) {
+    let rtlCount = 0
+    let nonEmpty = 0
+    for (const line of parsedLines.value) {
+      if (!line.text.trim()) continue
+      nonEmpty++
+      if (/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(line.text)) {
+        rtlCount++
+      }
+    }
+    if (nonEmpty > 0) return rtlCount > nonEmpty / 2
+  }
+  return lyricsDirection.value === 'rtl'
 })
 
 const activeLineIdx = computed(() => {

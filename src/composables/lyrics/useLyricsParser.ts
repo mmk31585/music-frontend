@@ -1,5 +1,8 @@
 export interface ParsedLine {
+  endTimeSeconds?: number
+  id: string
   isActive: boolean
+  isSynced?: boolean
   text: string
   timeSeconds: number
   words: WordPart[]
@@ -12,7 +15,7 @@ export interface WordPart {
 
 export function parseLRCLines(content: string): ParsedLine[] {
   if (!content) return []
-  const lines: ParsedLine[] = []
+  const rawLines: Array<{ text: string; timeSeconds: number; words: WordPart[] }> = []
   const lineRegex = /\[(\d{2}):(\d{2})[\.:](\d{2,3})\](.*)/
   for (const raw of content.split('\n')) {
     const match = raw.trim().match(lineRegex)
@@ -23,10 +26,23 @@ export function parseLRCLines(content: string): ParsedLine[] {
       const timeSeconds = min * 60 + sec + ms / (match[3]!.length === 3 ? 1000 : 100)
       const textPart = match[4]!.trim()
       const words = parseWordTimings(textPart)
-      lines.push({ isActive: false, text: textPart, timeSeconds, words })
+      rawLines.push({ text: textPart, timeSeconds, words })
     }
   }
-  return lines.sort((a, b) => a.timeSeconds - b.timeSeconds)
+  rawLines.sort((a, b) => a.timeSeconds - b.timeSeconds)
+
+  return rawLines.map((line, idx) => {
+    const next = rawLines[idx + 1]
+    return {
+      endTimeSeconds: next && next.timeSeconds > line.timeSeconds ? next.timeSeconds : undefined,
+      id: `line-${idx}-${line.timeSeconds}`,
+      isActive: false,
+      isSynced: true,
+      text: line.text,
+      timeSeconds: line.timeSeconds,
+      words: line.words,
+    }
+  })
 }
 
 export function parsePlainLines(content: string): ParsedLine[] {
@@ -34,8 +50,10 @@ export function parsePlainLines(content: string): ParsedLine[] {
   return content
     .split('\n')
     .filter(Boolean)
-    .map((text) => ({
+    .map((text, idx) => ({
+      id: `line-${idx}-0`,
       isActive: false,
+      isSynced: false,
       text,
       timeSeconds: 0,
       words: [],
