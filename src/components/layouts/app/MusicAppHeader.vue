@@ -50,7 +50,7 @@
           </kbd>
         </button>
         <RouterLink
-          to="/search"
+          to="/browse"
           aria-label="مرور و کشف موسیقی"
           title="مرور و کشف موسیقی"
           class="header-nav-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border backdrop-blur-md"
@@ -157,7 +157,7 @@ defineProps<{
 }>()
 
 const isHome = computed(() => route.path === '/')
-const isBrowse = computed(() => route.path === '/search' || route.path === '/discover')
+const isBrowse = computed(() => route.path === '/browse')
 
 const store = useUserAuthStore()
 const headerRef = ref<HTMLElement | null>(null)

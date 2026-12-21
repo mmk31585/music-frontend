@@ -35,6 +35,7 @@ const pageTitleMap: Record<string, string> = {
   '/': 'خانه',
   '/ai/mood-explorer': 'کشف حال‌وهوا',
   '/ai/playlist-generator': 'پلی‌لیست هوشمند',
+  '/browse': 'مرور موسیقی',
   '/contributions': 'مشارکت‌ها',
   '/create-edit': 'ساخت و ویرایش',
   '/creator-dashboard': 'پنل هنرمند',
