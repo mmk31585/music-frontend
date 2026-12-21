@@ -101,11 +101,17 @@
           </div>
         </div>
 
-        <!-- ── Desktop: side-by-side (md+) ── -->
+        <!-- ── Desktop: side-by-side when panel open, centered when closed (md+) ── -->
         <div class="relative z-10 hidden min-h-0 flex-1 px-8 pb-6 md:flex">
-          <div class="mx-auto flex min-h-0 w-full max-w-7xl justify-center gap-8 lg:gap-12">
+          <div
+            class="mx-auto flex min-h-0 w-full items-center justify-center transition-all duration-300"
+            :class="desktopPanel ? 'max-w-6xl gap-10 lg:gap-16' : 'max-w-md'"
+          >
             <!-- Cover + info + controls -->
-            <div class="flex w-90 shrink-0 flex-col items-center justify-center gap-4 pb-8 lg:w-105">
+            <div
+              class="flex shrink-0 flex-col items-center justify-center gap-4 pb-6 transition-all duration-300"
+              :class="desktopPanel ? 'w-88 lg:w-100' : 'w-full max-w-md'"
+            >
               <!-- Album art -->
               <div class="relative">
                 <div
@@ -533,7 +539,7 @@
           <!-- Mobile Lyrics Tab -->
           <div
             v-if="mobileTab === 'lyrics'"
-            class="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-6"
+            class="flex min-h-0 flex-1 flex-col overflow-hidden px-1 pb-4"
           >
             <div
               v-if="lyricsLoading"

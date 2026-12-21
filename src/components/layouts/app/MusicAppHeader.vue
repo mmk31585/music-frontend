@@ -7,14 +7,15 @@
   >
     <div class="flex h-16 items-center justify-between gap-2 px-3 sm:h-18 sm:px-6 md:px-8 lg:px-10">
       <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3 md:flex-initial">
-        <button
-          type="button"
-          aria-label="باز کردن منو"
-          class="mobile-menu-btn bg-surface-overlay/80 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border backdrop-blur-md sm:h-10 sm:w-10 lg:hidden"
-          @click="$emit('toggle-mobile')"
+        <RouterLink
+          v-if="!isHome"
+          to="/"
+          aria-label="صفحه اصلی"
+          title="صفحه اصلی"
+          class="header-nav-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border backdrop-blur-md md:hidden"
         >
-          <Menu aria-hidden="true" class="h-5 w-5" />
-        </button>
+          <Home :size="18" aria-hidden="true" />
+        </RouterLink>
         <h1 class="text-primary min-w-0 truncate text-base font-bold tracking-tight sm:text-xl">
           {{ pageTitle }}
         </h1>
@@ -61,14 +62,15 @@
       </div>
 
       <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        <button
-          type="button"
-          aria-label="جستجو"
-          class="mobile-search-btn bg-surface-overlay/80 flex h-11 w-11 items-center justify-center rounded-xl border backdrop-blur-md sm:h-10 sm:w-10 md:hidden"
-          @click="$emit('toggle-search')"
+        <RouterLink
+          to="/browse"
+          aria-label="مرور و کشف موسیقی"
+          title="مرور و کشف موسیقی"
+          class="header-nav-btn flex h-10 w-10 items-center justify-center rounded-xl border backdrop-blur-md md:hidden"
+          :class="{ 'header-nav-btn--active': isBrowse }"
         >
-          <Search aria-hidden="true" class="h-4 w-4" />
-        </button>
+          <Compass :size="18" aria-hidden="true" />
+        </RouterLink>
 
         <template v-if="isAuthenticated">
           <RouterLink
@@ -134,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import { Bell, Compass, Home, Menu, Search } from 'lucide-vue-next'
+import { Bell, Compass, Home, Search } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -147,7 +149,6 @@ const { isRTL } = useRTL()
 const route = useRoute()
 
 defineEmits<{
-  'toggle-mobile': []
   'toggle-search': []
 }>()
 

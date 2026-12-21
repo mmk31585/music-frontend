@@ -1,5 +1,5 @@
 <template>
-  <div ref="containerRef" class="relative h-full w-full scrollbar-none overflow-y-auto">
+  <div ref="containerRef" class="lyrics-scroll-mask relative h-full w-full scrollbar-none overflow-y-auto">
     <!-- Empty state -->
     <div
       v-if="lines.length === 0"
@@ -61,7 +61,7 @@
       <div
         v-else
         ref="scrollRef"
-        class="flex min-h-full flex-col items-center justify-center pt-10 pb-24 md:pt-14"
+        class="flex flex-col items-center gap-1 pt-[14vh] pb-[28vh]"
       >
         <button
           v-for="(line, idx) in lines"
@@ -72,7 +72,7 @@
             }
           "
           type="button"
-          class="lyric-row w-full max-w-2xl px-6 py-2 select-none focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:px-10"
+          class="lyric-row w-full max-w-2xl cursor-pointer rounded-2xl px-6 py-2.5 select-none transition-colors hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:px-10"
           :class="isRtl ? 'text-right font-sans' : 'text-left'"
           :dir="isRtl ? 'rtl' : 'ltr'"
           :style="lineStyle(idx)"
@@ -86,44 +86,33 @@
               idx === activeIdx ? 'font-bold' : 'font-medium',
             ]"
             :style="{
-              fontSize: idx === activeIdx ? (isRtl ? '1.5rem' : '1.45rem') : (isRtl ? '1.12rem' : '1.05rem'),
-              letterSpacing: isRtl ? '0em' : idx === activeIdx ? '-0.01em' : '0em',
+              fontSize: idx === activeIdx ? (isRtl ? '1.55rem' : '1.5rem') : (isRtl ? '1.12rem' : '1.08rem'),
+              letterSpacing: isRtl ? '0em' : idx === activeIdx ? '-0.015em' : '0em',
             }"
           >
-            <!-- Active line: glow pill + particle shimmer -->
+            <!-- Active line: soft ambient glow pill -->
             <span
               v-if="idx === activeIdx"
-              class="absolute -inset-x-6 -inset-y-2 rounded-2xl transition-transform duration-700 ease-out"
+              aria-hidden="true"
+              class="pointer-events-none absolute -inset-x-5 -inset-y-1.5 rounded-2xl transition-opacity duration-500 ease-out"
               :class="isRtl ? 'glow-rtl' : 'glow-ltr'"
               :style="{
-                background: `radial-gradient(ellipse at ${isRtl ? '80% 50%' : '20% 50%'}, ${props.activeColor || '#a855f7'}18 0%, transparent 65%)`,
-                opacity: 1,
-                transform: 'scale(1)',
+                background: `radial-gradient(ellipse at ${isRtl ? '80% 50%' : '20% 50%'}, ${props.activeColor || '#a855f7'}26 0%, transparent 72%)`,
               }"
             />
-            <!-- Label for line number (karaoke-style marker) — flips for RTL -->
-            <span
-              v-if="idx === activeIdx"
-              :class="[
-                'absolute top-3/5 -translate-y-1/2 text-4xl font-bold tracking-wider transition-transform duration-500',
-                isRtl ? '-right-6' : '-left-8',
-              ]"
-              :style="{ color: props.activeColor || '#a855f7', opacity: 0.4 }"
-              >♪</span
-            >
 
             <!-- Karaoke word highlight on active line -->
             <template v-if="idx === activeIdx && hasWordTimings(line)">
               <span
                 v-for="(word, wIdx) in line.words"
                 :key="wIdx"
-                class="relative transition-transform duration-80 ease-linear"
+                class="relative"
                 :style="wordStyle(line, wIdx)"
                 >{{ word.text }}&nbsp;</span
               >
             </template>
             <template v-else>
-              <span class="relative transition-transform duration-300">{{ line.text }}</span>
+              <span class="relative">{{ line.text }}</span>
             </template>
           </span>
         </button>
@@ -234,7 +223,7 @@ watch(
           block: 'center',
         })
       }
-    }, 80)
+    }, 16)
 
     onCleanup(() => {
       if (scrollTimer) clearTimeout(scrollTimer)
@@ -255,18 +244,18 @@ function hasWordTimings(line: ParsedLine): boolean {
 const transitionCss = computed(() =>
   prefersReducedMotion.value
     ? 'opacity 0.15s ease'
-    : 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease, filter 0.5s ease, color 0.4s ease',
+    : 'transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease, color 0.35s ease',
 )
 
-// ── Line opacity/style based on distance ─────
+// ── Line opacity/style based on distance (compositor-only transforms) ─────
 function lineStyle(idx: number): Record<string, string> {
   const isManual = accessibilityStore.lyricsMode === 'manual'
   const active = activeIdx.value
   if (active < 0) {
     return {
       color: '#fff',
-      opacity: isManual ? '0.78' : '0.28',
-      transform: isManual ? 'none' : 'scale(0.95) translateY(0)',
+      opacity: isManual ? '0.82' : '0.32',
+      transform: isManual ? 'none' : 'translate3d(0, 0, 0) scale(0.96)',
       transition: transitionCss.value,
     }
   }
@@ -277,20 +266,18 @@ function lineStyle(idx: number): Record<string, string> {
   if (dist === 0) {
     return {
       color: '#fff',
-      filter: 'brightness(1.2)',
       opacity: '1',
-      textShadow: `0 0 40px ${props.activeColor || 'rgba(168,85,247,0.35)'}`,
-      transform: 'scale(1) translateY(0)',
+      textShadow: `0 0 36px ${props.activeColor || 'rgba(168,85,247,0.4)'}`,
+      transform: 'translate3d(0, 0, 0) scale(1)',
       transition: transitionCss.value,
     }
   }
 
-  // Manual reading mode — keep all lines crisp and unblurred for effortless reading
+  // Manual reading mode — keep all lines crisp for effortless reading
   if (isManual) {
     return {
-      color: 'rgba(255,255,255,0.86)',
-      filter: 'none',
-      opacity: '0.78',
+      color: 'rgba(255,255,255,0.88)',
+      opacity: '0.8',
       transform: 'none',
       transition: transitionCss.value,
     }
@@ -298,22 +285,21 @@ function lineStyle(idx: number): Record<string, string> {
 
   // Past lines (already sung) — gentle fade
   if (idx < active) {
-    const fade = Math.max(0.12, 0.45 - dist * 0.12)
+    const fade = Math.max(0.16, 0.52 - dist * 0.12)
     return {
-      color: 'rgba(255,255,255,0.75)',
-      filter: dist > 1 ? 'blur(0.4px)' : 'none',
+      color: 'rgba(255,255,255,0.78)',
       opacity: String(fade),
-      transform: `scale(${Math.max(0.88, 1 - dist * 0.04)}) translateY(${dist * 1.5}px)`,
+      transform: `translate3d(0, ${Math.min(dist * 1.5, 6)}px, 0) scale(${Math.max(0.9, 1 - dist * 0.032)})`,
       transition: transitionCss.value,
     }
   }
 
   // Upcoming lines — readable anticipation
-  const fade = Math.max(0.16, 0.52 - dist * 0.1)
+  const fade = Math.max(0.22, 0.62 - dist * 0.1)
   return {
-    color: 'rgba(255,255,255,0.9)',
+    color: 'rgba(255,255,255,0.92)',
     opacity: String(fade),
-    transform: `scale(${Math.max(0.9, 1 - dist * 0.035)}) translateY(${-dist * 1.5}px)`,
+    transform: `translate3d(0, ${Math.max(-dist * 1.5, -6)}px, 0) scale(${Math.max(0.91, 1 - dist * 0.028)})`,
     transition: transitionCss.value,
   }
 }
@@ -321,22 +307,23 @@ function lineStyle(idx: number): Record<string, string> {
 function wordStyle(line: ParsedLine, wordIdx: number): Record<string, string> {
   const t = props.currentTime
   const word = line.words[wordIdx]
-  if (!word) return { color: 'rgba(255,255,255,0.25)' }
+  if (!word) return { color: 'rgba(255,255,255,0.34)' }
 
   const nextWord = line.words[wordIdx + 1]
   const start = word.timeSeconds >= 0 ? word.timeSeconds : line.timeSeconds
   const end = nextWord?.timeSeconds ?? line.timeSeconds + 4
 
+  const isSung = t >= end
   const isActive = t >= start && t < end
   const progress =
     isActive && end > start ? Math.min(1, (t - start) / (end - start)) : isActive ? 1 : 0
 
   return {
-    color: isActive ? '#fff' : 'rgba(255,255,255,0.25)',
+    color: isActive ? '#fff' : isSung ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.34)',
     textShadow: isActive
-      ? `0 0 ${12 + progress * 15}px ${props.activeColor || 'rgba(168,85,247,0.3)'}`
+      ? `0 0 ${12 + progress * 16}px ${props.activeColor || 'rgba(168,85,247,0.45)'}`
       : 'none',
-    transition: 'color 80ms ease-out, text-shadow 80ms ease-out',
+    transition: 'color 120ms ease-out, text-shadow 120ms ease-out',
   }
 }
 const isRtl = computed(() => {
@@ -353,6 +340,11 @@ const isRtl = computed(() => {
 </script>
 
 <style scoped>
+.lyrics-scroll-mask {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 88%, transparent 100%);
+}
+
 .scrollbar-none {
   scrollbar-width: none;
   -ms-overflow-style: none;
