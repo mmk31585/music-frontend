@@ -1,5 +1,7 @@
 import { ref } from 'vue'
 
+import { fetchAllPages } from '@/composables/admin/useAdminListPagination'
+
 import {
   type Album,
   type AlbumCreatePayload,
@@ -23,7 +25,7 @@ export function useAdminAlbums() {
     error.value = null
 
     try {
-      const response = await adminGetAlbums()
+      const response = await fetchAllPages((params) => adminGetAlbums({ params }))
       albums.value = response
       return response
     } catch (err) {

@@ -77,14 +77,17 @@ export const useAlbumsApi = () => {
 
   // ==================== ADMIN ====================
 
-  const adminGetAlbums = async (config?: UseRequestConfig<Album[]>) => {
+  const adminGetAlbums = async (
+    config?: UseRequestConfig<Album[]> & { params?: Record<string, number | string> },
+  ) => {
+    const { params, ...reqConfig } = config ?? {}
     return useRequest<Album, true>(
       AlbumApiRoutes.ADMIN_LIST,
-      { method: 'GET' },
+      { method: 'GET', params },
       {
         schema: AlbumSchema,
         silent: true,
-        ...config,
+        ...reqConfig,
       },
     )
   }

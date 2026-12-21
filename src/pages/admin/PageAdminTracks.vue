@@ -101,16 +101,81 @@
         :description="`هیچ آهنگی مطابق با «${searchQuery}» پیدا نشد.`"
       />
 
+      <!-- Bulk selection bar -->
+      <div
+        v-if="selectedCount > 0"
+        class="border-accent/25 bg-accent-subtle/60 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 sm:px-5"
+      >
+        <div class="flex items-center gap-3">
+          <input
+            type="checkbox"
+            :checked="isAllVisibleSelected"
+            :indeterminate.prop="isSomeVisibleSelected"
+            aria-label="انتخاب همه موارد این صفحه"
+            class="accent-accent h-4 w-4 cursor-pointer rounded"
+            @change="toggleAllVisible"
+          />
+          <span class="text-primary text-xs font-semibold tabular-nums">
+            {{ toPersianDigits(selectedCount) }} آهنگ انتخاب شده
+          </span>
+          <button
+            type="button"
+            class="text-tertiary hover:text-primary text-xs underline-offset-4 hover:underline"
+            @click="clearSelection"
+          >
+            لغو انتخاب
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <Button
+            label="انتشار"
+            icon="pi pi-send"
+            size="small"
+            outlined
+            :loading="bulkWorking"
+            class="border-accent/40! text-accent! min-h-9! rounded-xl! px-3!"
+            @click="handleBulkPublish"
+          />
+          <Button
+            label="تکمیل خودکار"
+            icon="pi pi-sparkles"
+            size="small"
+            outlined
+            :loading="bulkWorking"
+            class="border-border-default! text-secondary! hover:text-primary! min-h-9! rounded-xl! px-3!"
+            @click="handleBulkEnrich"
+          />
+          <Button
+            label="حذف انتخاب‌شده‌ها"
+            icon="pi pi-trash"
+            size="small"
+            severity="danger"
+            outlined
+            :loading="bulkWorking"
+            class="min-h-9! rounded-xl! px-3!"
+            @click="openBulkDeleteConfirm"
+          />
+        </div>
+      </div>
+
       <!-- Table view -->
-      <template v-else-if="viewMode === 'table'">
+      <template v-if="!loading && filteredTracks.length > 0 && viewMode === 'table'">
         <!-- Mobile card fallback inside table mode for small screens -->
         <div class="divide-border-subtle divide-y md:hidden">
           <article
-            v-for="track in filteredTracks"
+            v-for="track in paginatedTracks"
             :key="track.id"
             class="flex flex-col gap-3 p-4"
           >
             <div class="flex items-center gap-3">
+              <input
+                type="checkbox"
+                :checked="isSelected(track.id)"
+                :aria-label="`انتخاب ${track.title}`"
+                class="accent-accent h-4 w-4 shrink-0 cursor-pointer rounded"
+                @change="toggleItem(track.id)"
+              />
               <button
                 type="button"
                 class="text-tertiary hover:bg-accent-subtle hover:text-accent flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl transition-colors disabled:opacity-40 motion-reduce:transition-none"
@@ -231,6 +296,16 @@
               <tr
                 class="border-border-subtle bg-surface-hover/50 text-tertiary border-b text-start text-xs font-semibold"
               >
+                <th class="w-10 px-4 py-3 text-start font-medium">
+                  <input
+                    type="checkbox"
+                    :checked="isAllVisibleSelected"
+                    :indeterminate.prop="isSomeVisibleSelected"
+                    aria-label="انتخاب همه موارد این صفحه"
+                    class="accent-accent h-4 w-4 cursor-pointer rounded"
+                    @change="toggleAllVisible"
+                  />
+                </th>
                 <th class="px-5 py-3 text-start font-medium">
                   <Play aria-hidden="true" class="h-3.5 w-3.5" />
                   <span class="sr-only">پخش</span>
@@ -250,10 +325,19 @@
 
             <tbody class="divide-border-subtle divide-y">
               <tr
-                v-for="track in filteredTracks"
+                v-for="track in paginatedTracks"
                 :key="track.id"
                 class="group hover:bg-surface-hover/60 transition-colors motion-reduce:transition-none"
               >
+                <td class="px-4 py-3">
+                  <input
+                    type="checkbox"
+                    :checked="isSelected(track.id)"
+                    :aria-label="`انتخاب ${track.title}`"
+                    class="accent-accent h-4 w-4 cursor-pointer rounded"
+                    @change="toggleItem(track.id)"
+                  />
+                </td>
                 <td class="px-5 py-3">
                   <button
                     type="button"
@@ -435,14 +519,21 @@
 
       <!-- Card view -->
       <div
-        v-else
+        v-else-if="!loading && filteredTracks.length > 0"
         class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
       >
         <div
-          v-for="track in filteredTracks"
+          v-for="track in paginatedTracks"
           :key="track.id"
-          class="group hover-lift border-border-subtle bg-surface-1/60 rounded-xl border p-2.5 motion-reduce:transition-none"
+          class="group hover-lift border-border-subtle bg-surface-1/60 relative rounded-xl border p-2.5 motion-reduce:transition-none"
         >
+          <input
+            type="checkbox"
+            :checked="isSelected(track.id)"
+            :aria-label="`انتخاب ${track.title}`"
+            class="accent-accent absolute start-4 top-4 z-10 h-4 w-4 cursor-pointer rounded"
+            @change="toggleItem(track.id)"
+          />
           <div
             class="border-border-subtle bg-surface-2 relative aspect-square overflow-hidden rounded-lg border"
           >
@@ -576,6 +667,16 @@
           </div>
         </div>
       </div>
+
+      <AdminPaginationBar
+        v-if="!loading && filteredTracks.length > 0"
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :range-end="rangeEnd"
+        :range-start="rangeStart"
+        :total-items="totalItems"
+        :total-pages="totalPages"
+      />
     </div>
 
     <TrackFormDialog
@@ -608,9 +709,13 @@
 
     <AdminDeleteConfirm
       v-model="showDelete"
-      title="حذف آهنگ"
-      :item-name="deleteTarget?.title"
-      :deleting="deleting"
+      :title="bulkDeleteMode ? 'حذف گروهی آهنگ‌ها' : 'حذف آهنگ'"
+      :item-name="
+        bulkDeleteMode
+          ? `${toPersianDigits(selectedCount)} آهنگ انتخاب‌شده`
+          : deleteTarget?.title
+      "
+      :deleting="deleting || bulkWorking"
       @confirm="handleDelete"
     />
   </div>
@@ -629,6 +734,7 @@ import type { Track, TrackStatus } from '@/services/api/catalog/tracks'
 
 import AdminDeleteConfirm from '@/components/admin/AdminDeleteConfirm.vue'
 import AdminEmptyState from '@/components/admin/AdminEmptyState.vue'
+import AdminPaginationBar from '@/components/admin/AdminPaginationBar.vue'
 import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
 import AlbumFormDialog from '@/components/admin/AlbumFormDialog.vue'
 import ArtistFormDialog from '@/components/admin/ArtistFormDialog.vue'
@@ -636,6 +742,7 @@ import TrackFormDialog from '@/components/admin/TrackFormDialog.vue'
 import { useAdminAlbums } from '@/composables/admin/useAdminAlbums'
 import { useAdminArtists } from '@/composables/admin/useAdminArtists'
 import { useAdminGenres } from '@/composables/admin/useAdminGenres'
+import { useListPagination, useMultiSelect } from '@/composables/admin/useAdminListPagination'
 import { type TrackFormPayload, useAdminTracks } from '@/composables/admin/useAdminTracks'
 import { usePlayer } from '@/composables/player'
 import { buildPlaybackTrack as factoryBuildPlaybackTrack } from '@/factories/playbackTrack'
@@ -834,6 +941,30 @@ const filteredTracks = computed(() => {
   if (!q) return tracks.value
   return tracks.value.filter((track) => getTrackSearchText(track).includes(q))
 })
+
+const {
+  currentPage,
+  pageSize,
+  paginatedItems: paginatedTracks,
+  rangeEnd,
+  rangeStart,
+  totalItems,
+  totalPages,
+} = useListPagination(filteredTracks, 20)
+
+const {
+  clearSelection,
+  isAllVisibleSelected,
+  isSelected,
+  isSomeVisibleSelected,
+  selectedCount,
+  selectedIds,
+  toggleAllVisible,
+  toggleItem,
+} = useMultiSelect(paginatedTracks)
+
+const bulkWorking = ref(false)
+const bulkDeleteMode = ref(false)
 
 onMounted(async () => {
   await Promise.allSettled([fetchTracks(), fetchArtists(), fetchAlbums(), fetchGenres()])
@@ -1049,7 +1180,83 @@ function handleCreateArtist(name: string) {
   showArtistForm.value = true
 }
 
+function openBulkDeleteConfirm() {
+  if (selectedCount.value === 0) return
+  bulkDeleteMode.value = true
+  deleteTarget.value = null
+  showDelete.value = true
+}
+
+async function handleBulkPublish() {
+  if (selectedIds.value.size === 0) return
+  bulkWorking.value = true
+  try {
+    const ids = Array.from(selectedIds.value)
+    await Promise.allSettled(ids.map((id) => publishTrack(id)))
+    toast.add({
+      life: 2500,
+      severity: 'success',
+      summary: `${toPersianDigits(ids.length)} آهنگ منتشر شد`,
+    })
+    clearSelection()
+    await fetchTracks()
+  } finally {
+    bulkWorking.value = false
+  }
+}
+
+async function handleBulkEnrich() {
+  if (selectedIds.value.size === 0) return
+  bulkWorking.value = true
+  try {
+    const ids = Array.from(selectedIds.value)
+    for (const id of ids) {
+      await tracksApi.adminEnrichTrack(id).catch(() => {})
+    }
+    toast.add({
+      life: 3000,
+      severity: 'success',
+      summary: `تکمیل خودکار ${toPersianDigits(ids.length)} آهنگ انجام شد`,
+    })
+    clearSelection()
+    await fetchTracks()
+  } finally {
+    bulkWorking.value = false
+  }
+}
+
 async function handleDelete() {
+  if (bulkDeleteMode.value) {
+    bulkWorking.value = true
+    try {
+      const ids = Array.from(selectedIds.value)
+      const results = await Promise.allSettled(ids.map((id) => deleteTrack(id)))
+      const failed = results.filter((r) => r.status === 'rejected').length
+      const deleted = ids.length - failed
+      if (deleted > 0) {
+        toast.add({
+          life: 2500,
+          severity: 'success',
+          summary: `${toPersianDigits(deleted)} آهنگ حذف شد`,
+        })
+      }
+      if (failed > 0) {
+        toast.add({
+          life: 3000,
+          severity: 'warn',
+          summary: `حذف ${toPersianDigits(failed)} آهنگ ناموفق بود`,
+        })
+      }
+      showDelete.value = false
+      bulkDeleteMode.value = false
+      clearSelection()
+      await fetchTracks()
+    } finally {
+      bulkWorking.value = false
+    }
+    return
+  }
+
   if (!deleteTarget.value) return
   try {
     await deleteTrack(deleteTarget.value.id)

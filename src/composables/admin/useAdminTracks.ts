@@ -2,6 +2,8 @@ import { ref } from 'vue'
 
 import type { UploadResponse } from '@/services/api/media'
 
+import { fetchAllPages } from '@/composables/admin/useAdminListPagination'
+
 import {
   type Track,
   type TrackArtistRequest,
@@ -84,7 +86,7 @@ export function useAdminTracks() {
     error.value = null
 
     try {
-      const response = await adminGetTracks()
+      const response = await fetchAllPages((params) => adminGetTracks({ params }))
       tracks.value = response
       return response
     } catch (err) {

@@ -83,14 +83,71 @@
         :description="`هیچ هنرمندی مطابق با «${searchQuery}» پیدا نشد.`"
       />
 
+      <!-- Bulk selection bar -->
+      <div
+        v-if="!loading && filteredArtists.length > 0"
+        class="border-border-subtle bg-surface-hover/40 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 sm:px-5"
+      >
+        <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-secondary">
+          <input
+            type="checkbox"
+            :checked="isAllVisibleSelected"
+            :indeterminate.prop="isSomeVisibleSelected"
+            aria-label="انتخاب همه هنرمندان این صفحه"
+            class="accent-accent h-4 w-4 cursor-pointer rounded"
+            @change="toggleAllVisible"
+          />
+          <span v-if="selectedCount > 0" class="text-primary font-semibold tabular-nums">
+            {{ toPersianDigits(selectedCount) }} هنرمند انتخاب شده
+          </span>
+          <span v-else>انتخاب همه موارد این صفحه</span>
+        </label>
+
+        <div v-if="selectedCount > 0" class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            class="text-tertiary hover:text-primary text-xs underline-offset-4 hover:underline"
+            @click="clearSelection"
+          >
+            لغو انتخاب
+          </button>
+          <Button
+            label="تکمیل خودکار"
+            icon="pi pi-sparkles"
+            size="small"
+            outlined
+            :loading="bulkWorking"
+            class="border-border-default! text-secondary! hover:text-primary! min-h-9! rounded-xl! px-3!"
+            @click="handleBulkEnrich"
+          />
+          <Button
+            label="حذف انتخاب‌شده‌ها"
+            icon="pi pi-trash"
+            size="small"
+            severity="danger"
+            outlined
+            :loading="bulkWorking"
+            class="min-h-9! rounded-xl! px-3!"
+            @click="openBulkDeleteConfirm"
+          />
+        </div>
+      </div>
+
       <!-- Artist List -->
-      <div v-else class="divide-border-subtle divide-y">
+      <div v-if="filteredArtists.length > 0" class="divide-border-subtle divide-y">
         <div
-          v-for="artist in filteredArtists"
+          v-for="artist in paginatedArtists"
           :key="artist.id"
           class="group hover:bg-surface-hover/60 flex flex-col gap-3 px-4 py-4 transition-colors sm:flex-row sm:items-center sm:px-5 motion-reduce:transition-none"
         >
           <div class="flex min-w-0 flex-1 items-center gap-3.5">
+            <input
+              type="checkbox"
+              :checked="isSelected(artist.id)"
+              :aria-label="`انتخاب ${artist.name}`"
+              class="accent-accent h-4 w-4 shrink-0 cursor-pointer rounded"
+              @change="toggleItem(artist.id)"
+            />
             <!-- Avatar -->
             <div
               class="bg-surface-2 border-border-subtle relative h-11 w-11 shrink-0 overflow-hidden rounded-full border"
@@ -181,6 +238,16 @@
           </div>
         </div>
       </div>
+
+      <AdminPaginationBar
+        v-if="!loading && filteredArtists.length > 0"
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :range-end="rangeEnd"
+        :range-start="rangeStart"
+        :total-items="totalItems"
+        :total-pages="totalPages"
+      />
     </div>
 
     <!-- Form Dialog -->
@@ -194,9 +261,13 @@
     <!-- Delete Confirm -->
     <AdminDeleteConfirm
       v-model="showDelete"
-      title="حذف هنرمند"
-      :item-name="deleteTarget?.name"
-      :deleting="deleting"
+      :title="bulkDeleteMode ? 'حذف گروهی هنرمندان' : 'حذف هنرمند'"
+      :item-name="
+        bulkDeleteMode
+          ? `${toPersianDigits(selectedCount)} هنرمند انتخاب‌شده`
+          : deleteTarget?.name
+      "
+      :deleting="deleting || bulkWorking"
       @confirm="handleDelete"
     />
   </div>
@@ -213,11 +284,13 @@ import { useRouter } from 'vue-router'
 import type { Artist } from '@/services/api/catalog/artists'
 
 import { type ArtistFormPayload, useAdminArtists } from '@/composables/admin/useAdminArtists'
+import { useListPagination, useMultiSelect } from '@/composables/admin/useAdminListPagination'
 import { useArtistsApi } from '@/services/api/catalog/artists'
 import { toPersianDigits } from '@/utils/persian'
 
 import AdminDeleteConfirm from './AdminDeleteConfirm.vue'
 import AdminEmptyState from './AdminEmptyState.vue'
+import AdminPaginationBar from './AdminPaginationBar.vue'
 import ArtistFormDialog from './ArtistFormDialog.vue'
 
 const router = useRouter()
@@ -270,6 +343,30 @@ const filteredArtists = computed(() => {
   )
 })
 
+const {
+  currentPage,
+  pageSize,
+  paginatedItems: paginatedArtists,
+  rangeEnd,
+  rangeStart,
+  totalItems,
+  totalPages,
+} = useListPagination(filteredArtists, 20)
+
+const {
+  clearSelection,
+  isAllVisibleSelected,
+  isSelected,
+  isSomeVisibleSelected,
+  selectedCount,
+  selectedIds,
+  toggleAllVisible,
+  toggleItem,
+} = useMultiSelect(paginatedArtists)
+
+const bulkWorking = ref(false)
+const bulkDeleteMode = ref(false)
+
 onMounted(fetchArtists)
 
 function formatListeners(count: number): string {
@@ -282,7 +379,65 @@ function formatListeners(count: number): string {
   return toPersianDigits(count)
 }
 
+function openBulkDeleteConfirm() {
+  if (selectedCount.value === 0) return
+  bulkDeleteMode.value = true
+  deleteTarget.value = null
+  showDelete.value = true
+}
+
+async function handleBulkEnrich() {
+  if (selectedIds.value.size === 0) return
+  bulkWorking.value = true
+  try {
+    const ids = Array.from(selectedIds.value)
+    for (const id of ids) {
+      await artistsApi.adminEnrichArtist(id).catch(() => {})
+    }
+    toast.add({
+      life: 3000,
+      severity: 'success',
+      summary: `تکمیل خودکار ${toPersianDigits(ids.length)} هنرمند انجام شد`,
+    })
+    clearSelection()
+    await fetchArtists()
+  } finally {
+    bulkWorking.value = false
+  }
+}
+
 async function handleDelete() {
+  if (bulkDeleteMode.value) {
+    bulkWorking.value = true
+    try {
+      const ids = Array.from(selectedIds.value)
+      const results = await Promise.allSettled(ids.map((id) => deleteArtist(id)))
+      const failed = results.filter((r) => r.status === 'rejected').length
+      const deleted = ids.length - failed
+      if (deleted > 0) {
+        toast.add({
+          life: 2500,
+          severity: 'success',
+          summary: `${toPersianDigits(deleted)} هنرمند حذف شد`,
+        })
+      }
+      if (failed > 0) {
+        toast.add({
+          life: 3000,
+          severity: 'warn',
+          summary: `حذف ${toPersianDigits(failed)} هنرمند ناموفق بود`,
+        })
+      }
+      showDelete.value = false
+      bulkDeleteMode.value = false
+      clearSelection()
+      await fetchArtists()
+    } finally {
+      bulkWorking.value = false
+    }
+    return
+  }
+
   if (!deleteTarget.value) return
   try {
     await deleteArtist(deleteTarget.value.id)

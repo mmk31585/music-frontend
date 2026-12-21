@@ -122,14 +122,17 @@ export const useArtistsApi = () => {
 
   // ==================== ADMIN ====================
 
-  const adminGetArtists = async (config?: UseRequestConfig<Artist[]>) => {
+  const adminGetArtists = async (
+    config?: UseRequestConfig<Artist[]> & { params?: Record<string, number | string> },
+  ) => {
+    const { params, ...reqConfig } = config ?? {}
     return useRequest<Artist, true>(
       ArtistApiRoutes.ADMIN_LIST,
-      { method: 'GET' },
+      { method: 'GET', params },
       {
         schema: ArtistSchema,
         silent: true,
-        ...config,
+        ...reqConfig,
       },
     )
   }

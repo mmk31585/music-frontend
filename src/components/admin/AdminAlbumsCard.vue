@@ -72,13 +72,73 @@
         :description="`هیچ آلبومی مطابق با «${searchQuery}» پیدا نشد.`"
       />
 
+      <!-- Bulk selection bar -->
+      <div
+        v-if="!loading && filteredAlbums.length > 0"
+        class="border-border-subtle bg-surface-hover/40 flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 sm:px-5"
+      >
+        <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-secondary">
+          <input
+            type="checkbox"
+            :checked="isAllVisibleSelected"
+            :indeterminate.prop="isSomeVisibleSelected"
+            aria-label="انتخاب همه آلبوم‌های این صفحه"
+            class="accent-accent h-4 w-4 cursor-pointer rounded"
+            @change="toggleAllVisible"
+          />
+          <span v-if="selectedCount > 0" class="text-primary font-semibold tabular-nums">
+            {{ toPersianDigits(selectedCount) }} آلبوم انتخاب شده
+          </span>
+          <span v-else>انتخاب همه موارد این صفحه</span>
+        </label>
+
+        <div v-if="selectedCount > 0" class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            class="text-tertiary hover:text-primary text-xs underline-offset-4 hover:underline"
+            @click="clearSelection"
+          >
+            لغو انتخاب
+          </button>
+          <Button
+            label="تکمیل خودکار"
+            icon="pi pi-sparkles"
+            size="small"
+            outlined
+            :loading="bulkWorking"
+            class="border-border-default! text-secondary! hover:text-primary! min-h-9! rounded-xl! px-3!"
+            @click="handleBulkEnrich"
+          />
+          <Button
+            label="حذف انتخاب‌شده‌ها"
+            icon="pi pi-trash"
+            size="small"
+            severity="danger"
+            outlined
+            :loading="bulkWorking"
+            class="min-h-9! rounded-xl! px-3!"
+            @click="openBulkDeleteConfirm"
+          />
+        </div>
+      </div>
+
       <!-- Album Grid -->
-      <div v-else class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5 md:grid-cols-3 lg:grid-cols-4">
+      <div
+        v-if="filteredAlbums.length > 0"
+        class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5 md:grid-cols-3 lg:grid-cols-4"
+      >
         <div
-          v-for="album in filteredAlbums"
+          v-for="album in paginatedAlbums"
           :key="album.id"
-          class="group hover-lift border-border-subtle bg-surface-1/60 rounded-xl border p-2.5 motion-reduce:transition-none"
+          class="group hover-lift border-border-subtle bg-surface-1/60 relative rounded-xl border p-2.5 motion-reduce:transition-none"
         >
+          <input
+            type="checkbox"
+            :checked="isSelected(album.id)"
+            :aria-label="`انتخاب ${album.title}`"
+            class="accent-accent absolute start-4 top-4 z-10 h-4 w-4 cursor-pointer rounded"
+            @change="toggleItem(album.id)"
+          />
           <!-- Cover -->
           <div
             class="border-border-subtle bg-surface-2 relative aspect-square overflow-hidden rounded-lg border"
@@ -189,6 +249,16 @@
           </div>
         </div>
       </div>
+
+      <AdminPaginationBar
+        v-if="!loading && filteredAlbums.length > 0"
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :range-end="rangeEnd"
+        :range-start="rangeStart"
+        :total-items="totalItems"
+        :total-pages="totalPages"
+      />
     </div>
 
     <!-- Form Dialog -->
@@ -202,9 +272,13 @@
     <!-- Delete Confirm -->
     <AdminDeleteConfirm
       v-model="showDelete"
-      title="حذف آلبوم"
-      :item-name="deleteTarget?.title"
-      :deleting="deleting"
+      :title="bulkDeleteMode ? 'حذف گروهی آلبوم‌ها' : 'حذف آلبوم'"
+      :item-name="
+        bulkDeleteMode
+          ? `${toPersianDigits(selectedCount)} آلبوم انتخاب‌شده`
+          : deleteTarget?.title
+      "
+      :deleting="deleting || bulkWorking"
       @confirm="handleDelete"
     />
   </div>
@@ -221,11 +295,13 @@ import { useRouter } from 'vue-router'
 import type { Album } from '@/services/api/catalog/albums'
 
 import { type AlbumFormPayload, useAdminAlbums } from '@/composables/admin/useAdminAlbums'
+import { useListPagination, useMultiSelect } from '@/composables/admin/useAdminListPagination'
 import { useAlbumsApi } from '@/services/api/catalog/albums'
 import { toPersianDigits } from '@/utils/persian'
 
 import AdminDeleteConfirm from './AdminDeleteConfirm.vue'
 import AdminEmptyState from './AdminEmptyState.vue'
+import AdminPaginationBar from './AdminPaginationBar.vue'
 import AlbumFormDialog from './AlbumFormDialog.vue'
 
 const router = useRouter()
@@ -270,9 +346,91 @@ const filteredAlbums = computed(() => {
   )
 })
 
+const {
+  currentPage,
+  pageSize,
+  paginatedItems: paginatedAlbums,
+  rangeEnd,
+  rangeStart,
+  totalItems,
+  totalPages,
+} = useListPagination(filteredAlbums, 20)
+
+const {
+  clearSelection,
+  isAllVisibleSelected,
+  isSelected,
+  isSomeVisibleSelected,
+  selectedCount,
+  selectedIds,
+  toggleAllVisible,
+  toggleItem,
+} = useMultiSelect(paginatedAlbums)
+
+const bulkWorking = ref(false)
+const bulkDeleteMode = ref(false)
+
 onMounted(fetchAlbums)
 
+function openBulkDeleteConfirm() {
+  if (selectedCount.value === 0) return
+  bulkDeleteMode.value = true
+  deleteTarget.value = null
+  showDelete.value = true
+}
+
+async function handleBulkEnrich() {
+  if (selectedIds.value.size === 0) return
+  bulkWorking.value = true
+  try {
+    const ids = Array.from(selectedIds.value)
+    for (const id of ids) {
+      await albumsApi.adminEnrichAlbum(id).catch(() => {})
+    }
+    toast.add({
+      life: 3000,
+      severity: 'success',
+      summary: `تکمیل خودکار ${toPersianDigits(ids.length)} آلبوم انجام شد`,
+    })
+    clearSelection()
+    await fetchAlbums()
+  } finally {
+    bulkWorking.value = false
+  }
+}
+
 async function handleDelete() {
+  if (bulkDeleteMode.value) {
+    bulkWorking.value = true
+    try {
+      const ids = Array.from(selectedIds.value)
+      const results = await Promise.allSettled(ids.map((id) => deleteAlbum(id)))
+      const failed = results.filter((r) => r.status === 'rejected').length
+      const deleted = ids.length - failed
+      if (deleted > 0) {
+        toast.add({
+          life: 2500,
+          severity: 'success',
+          summary: `${toPersianDigits(deleted)} آلبوم حذف شد`,
+        })
+      }
+      if (failed > 0) {
+        toast.add({
+          life: 3000,
+          severity: 'warn',
+          summary: `حذف ${toPersianDigits(failed)} آلبوم ناموفق بود`,
+        })
+      }
+      showDelete.value = false
+      bulkDeleteMode.value = false
+      clearSelection()
+      await fetchAlbums()
+    } finally {
+      bulkWorking.value = false
+    }
+    return
+  }
+
   if (!deleteTarget.value) return
   try {
     await deleteAlbum(deleteTarget.value.id)

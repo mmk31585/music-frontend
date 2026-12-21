@@ -43,14 +43,17 @@ export const useTracksApi = () => {
     )
   }
 
-  const adminGetTracks = async (config?: UseRequestConfig<Track[]>) => {
+  const adminGetTracks = async (
+    config?: UseRequestConfig<Track[]> & { params?: Record<string, number | string> },
+  ) => {
+    const { params, ...reqConfig } = config ?? {}
     return useRequest<Track, true>(
       TrackApiRoutes.ADMIN_LIST,
-      { method: 'GET' },
+      { method: 'GET', params },
       {
         schema: TrackSchema,
         silent: true,
-        ...config,
+        ...reqConfig,
       },
     )
   }

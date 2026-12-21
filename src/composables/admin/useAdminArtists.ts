@@ -1,5 +1,7 @@
 import { ref } from 'vue'
 
+import { fetchAllPages } from '@/composables/admin/useAdminListPagination'
+
 import {
   type Artist,
   type ArtistCreatePayload,
@@ -24,7 +26,7 @@ export function useAdminArtists() {
     error.value = null
 
     try {
-      const response = await adminGetArtists()
+      const response = await fetchAllPages((params) => adminGetArtists({ params }))
       artists.value = response
       return response
     } catch (err) {
