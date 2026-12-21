@@ -3,11 +3,11 @@
     <button
       type="button"
       :aria-label="hasTrack ? `باز کردن پخش‌کننده تمام‌صفحه: ${title}` : 'باز کردن پخش‌کننده تمام‌صفحه'"
-      class="focus-visible:ring-emerald-400/70 relative shrink-0 rounded-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#08090c] focus-visible:outline-none"
+      class="focus-visible:ring-accent/60 focus-visible:ring-offset-surface-1 relative shrink-0 cursor-pointer rounded-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
       @click="$emit('open-fullscreen')"
     >
       <div
-        class="relative h-12 w-12 overflow-hidden rounded-xl border border-white/10 transition-transform duration-300 lg:h-14 lg:w-14"
+        class="border-border-default relative h-12 w-12 overflow-hidden rounded-xl border transition-transform duration-300 lg:h-14 lg:w-14"
         :class="isPlaying ? 'scale-100' : 'scale-[0.96] opacity-85'"
         :style="artworkStyle"
       >
@@ -21,9 +21,9 @@
         />
         <div
           v-else
-          class="flex h-full w-full items-center justify-center bg-linear-to-br from-emerald-500/25 via-emerald-500/10 to-white/5"
+          class="from-accent/25 via-accent/10 to-surface-2 flex h-full w-full items-center justify-center bg-linear-to-br"
         >
-          <Music class="h-5 w-5 text-white/45 lg:h-6 lg:w-6" aria-hidden="true" />
+          <Music class="text-tertiary h-5 w-5 lg:h-6 lg:w-6" aria-hidden="true" />
         </div>
 
         <!-- Subtle playing equalizer overlay inside artwork corner -->
@@ -54,7 +54,7 @@
       <div class="flex min-w-0 items-center gap-1.5">
         <button
           type="button"
-          class="focus-visible:ring-emerald-400/70 min-w-0 truncate rounded text-start text-sm leading-snug font-semibold text-white/95 transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
+          class="text-primary focus-visible:ring-accent/60 min-w-0 cursor-pointer truncate rounded text-start text-sm leading-snug font-semibold transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
           :title="title"
           @click="$emit('open-fullscreen')"
         >
@@ -64,8 +64,8 @@
         <template v-if="hasTrack">
           <button
             type="button"
-            class="focus-visible:ring-emerald-400/70 flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:outline-none active:scale-95"
-            :class="liked ? 'text-rose-400' : 'text-white/45 hover:text-white'"
+            class="hover:bg-surface-active focus-visible:ring-accent/60 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-95"
+            :class="liked ? 'text-rose-500' : 'text-tertiary hover:text-primary'"
             :aria-label="liked ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'"
             :aria-pressed="liked"
             @click.stop="$emit('toggle-like')"
@@ -80,7 +80,7 @@
 
           <button
             type="button"
-            class="focus-visible:ring-emerald-400/70 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/45 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:outline-none active:scale-95"
+            class="text-tertiary hover:bg-surface-active hover:text-primary focus-visible:ring-accent/60 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-95"
             aria-label="افزودن به پلی‌لیست"
             title="افزودن به پلی‌لیست"
             @click.stop="$emit('add-to-playlist')"
@@ -93,34 +93,34 @@
       <!-- Artists row -->
       <div
         v-if="artists && artists.length > 1"
-        class="mt-0.5 flex min-w-0 items-center gap-1 overflow-hidden text-xs leading-snug text-white/60"
+        class="text-secondary mt-0.5 flex min-w-0 items-center gap-1 overflow-hidden text-xs leading-snug"
       >
         <template v-for="(artist, i) in artists" :key="artist.id ?? artist.name ?? i">
           <button
             v-if="artist.id"
             type="button"
-            class="focus-visible:ring-emerald-400/70 truncate rounded transition-colors hover:text-white hover:underline focus-visible:ring-1 focus-visible:outline-none"
+            class="hover:text-primary focus-visible:ring-accent/60 cursor-pointer truncate rounded transition-colors hover:underline focus-visible:ring-1 focus-visible:outline-none"
             :aria-label="`مشاهده ${artist.name}`"
             @click.stop="$emit('navigate-artist', String(artist.id))"
           >
             <bdi>{{ artist.name }}</bdi>
           </button>
           <span v-else class="truncate"><bdi>{{ artist.name }}</bdi></span>
-          <span v-if="i < artists.length - 1" class="shrink-0 text-white/30" aria-hidden="true">•</span>
+          <span v-if="i < artists.length - 1" class="text-tertiary shrink-0" aria-hidden="true">•</span>
         </template>
       </div>
 
       <button
         v-else-if="artistId"
         type="button"
-        class="focus-visible:ring-emerald-400/70 mt-0.5 block max-w-full truncate rounded text-start text-xs leading-snug text-white/60 transition-colors hover:text-white hover:underline focus-visible:ring-1 focus-visible:outline-none"
+        class="text-secondary hover:text-primary focus-visible:ring-accent/60 mt-0.5 block max-w-full cursor-pointer truncate rounded text-start text-xs leading-snug transition-colors hover:underline focus-visible:ring-1 focus-visible:outline-none"
         :aria-label="`مشاهده ${artistName}`"
         @click.stop="$emit('navigate-artist', artistId)"
       >
         <bdi>{{ artistName }}</bdi>
       </button>
 
-      <p v-else class="mt-0.5 truncate text-xs leading-snug text-white/55">
+      <p v-else class="text-secondary mt-0.5 truncate text-xs leading-snug">
         <bdi>{{ artistName }}</bdi>
       </p>
     </div>

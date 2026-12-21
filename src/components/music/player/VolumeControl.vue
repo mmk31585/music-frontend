@@ -2,7 +2,7 @@
   <div dir="ltr" class="flex items-center gap-1">
     <button
       type="button"
-      class="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/55 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95"
+      class="text-secondary hover:bg-surface-active hover:text-primary focus-visible:ring-accent/50 relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none active:scale-95"
       :aria-label="muted || volume === 0 ? 'وصل صدا' : 'بی‌صدا کردن'"
       :aria-pressed="muted || volume === 0"
       :title="muted || volume === 0 ? 'وصل صدا' : 'بی‌صدا کردن'"

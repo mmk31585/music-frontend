@@ -9,7 +9,7 @@
       class="fixed inset-x-0 bottom-0 z-50 hidden select-none lg:block"
     >
     <div
-      class="relative flex flex-col overflow-visible border-t border-white/8 transition-transform duration-300 ease-out"
+      class="border-border-default relative flex flex-col overflow-visible border-t transition-transform duration-300 ease-out"
       :style="barBackgroundStyle"
     >
       <!-- Ambient blurred album artwork backdrop -->
@@ -19,37 +19,37 @@
             :src="coverUrl"
             alt=""
             class="h-full w-full object-cover transition-opacity duration-300 ease-out"
-            :class="collapsed ? 'opacity-[0.14]' : 'opacity-[0.28]'"
+            :class="collapsed ? 'opacity-[0.14]' : 'opacity-[0.22]'"
             style="filter: blur(56px) saturate(1.4)"
             @error="coverFailed = true"
           />
         </div>
-        <div class="absolute inset-0 bg-linear-to-t from-[#08090c]/92 via-[#08090c]/72 to-[#08090c]/60" />
+        <div class="from-surface-1/92 via-surface-1/78 to-surface-1/65 absolute inset-0 bg-linear-to-t" />
       </div>
 
       <!-- Thin top progress strip (LTR) -->
-      <div dir="ltr" class="relative z-10 h-0.5 w-full bg-white/8" aria-hidden="true">
+      <div dir="ltr" class="bg-surface-active relative z-10 h-0.5 w-full" aria-hidden="true">
         <div class="h-full rounded-e-full" :style="progressStyle" />
       </div>
 
       <!-- Optional subtle status strip for Radio / Remote playback so main grid stays centered -->
       <div
         v-if="!collapsed && ((radio.isRadioActive.value && radio.radioSeedLabel.value) || hasRemoteDevice)"
-        class="relative z-10 flex items-center justify-center gap-2 border-b border-white/6 bg-black/20 px-6 py-1"
+        class="border-border-subtle bg-surface-2/60 relative z-10 flex items-center justify-center gap-2 border-b px-6 py-1"
       >
         <span
           v-if="radio.isRadioActive.value && radio.radioSeedLabel.value"
-          class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300"
+          class="bg-accent-subtle text-accent border-accent/30 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium"
         >
-          <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" />
+          <span class="bg-accent h-1.5 w-1.5 animate-pulse rounded-full" aria-hidden="true" />
           <span>رادیو</span>
-          <span class="text-emerald-200/75">· <bdi>{{ radio.radioSeedLabel.value }}</bdi></span>
+          <span class="opacity-80">· <bdi>{{ radio.radioSeedLabel.value }}</bdi></span>
         </span>
         <span
           v-if="hasRemoteDevice"
-          class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-0.5 text-[10px] font-medium text-emerald-300"
+          class="bg-accent-subtle text-accent border-accent/30 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium"
         >
-          <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" />
+          <span class="bg-accent h-1.5 w-1.5 animate-pulse rounded-full" aria-hidden="true" />
           <span>{{ $t('device.remote.active', { name: remoteDeviceName }) }}</span>
         </span>
       </div>
@@ -59,10 +59,10 @@
         <button
           type="button"
           aria-label="باز کردن پخش‌کننده تمام‌صفحه"
-          class="focus-visible:ring-emerald-400/70 relative shrink-0 rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+          class="focus-visible:ring-accent/60 relative shrink-0 rounded-xl focus-visible:ring-2 focus-visible:outline-none"
           @click="$emit('toggle-fullscreen')"
         >
-          <div class="h-10 w-10 overflow-hidden rounded-xl border border-white/10 shadow-lg">
+          <div class="border-border-default h-10 w-10 overflow-hidden rounded-xl border shadow-lg">
             <img
               v-if="coverUrl && !coverFailed"
               :src="coverUrl"
@@ -73,9 +73,9 @@
             />
             <div
               v-else
-              class="flex h-full w-full items-center justify-center bg-linear-to-br from-emerald-500/25 via-emerald-500/10 to-white/5"
+              class="from-accent/25 via-accent/10 to-surface-2 flex h-full w-full items-center justify-center bg-linear-to-br"
             >
-              <Music class="h-5 w-5 text-white/45" aria-hidden="true" />
+              <Music class="text-tertiary h-5 w-5" aria-hidden="true" />
             </div>
           </div>
         </button>
@@ -83,13 +83,13 @@
         <button
           type="button"
           aria-label="باز کردن پخش‌کننده تمام‌صفحه"
-          class="focus-visible:ring-emerald-400/70 min-w-0 flex-1 rounded text-start focus-visible:ring-2 focus-visible:outline-none"
+          class="focus-visible:ring-accent/60 min-w-0 flex-1 rounded text-start focus-visible:ring-2 focus-visible:outline-none"
           @click="$emit('toggle-fullscreen')"
         >
-          <p class="truncate text-sm leading-tight font-semibold text-white">
+          <p class="text-primary truncate text-sm leading-tight font-semibold">
             <bdi>{{ title }}</bdi>
           </p>
-          <p class="truncate text-xs leading-tight text-white/60">
+          <p class="text-secondary truncate text-xs leading-tight">
             <bdi>{{ artistName }}</bdi>
           </p>
         </button>
@@ -98,7 +98,7 @@
           <GuestPlayGate action="play" @proceed="togglePlayPause" #default="{ proceed }">
             <button
               type="button"
-              class="flex h-9 w-9 items-center justify-center rounded-full shadow-lg transition-transform duration-150 hover:scale-105 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none active:scale-95 disabled:opacity-40"
+              class="focus-visible:ring-accent/60 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full shadow-lg transition-transform duration-150 hover:scale-105 focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:opacity-40"
               :style="playBtnStyle"
               :disabled="!currentTrack || isLoadingTrack || hasRemoteDevice"
               :aria-label="playAriaLabel"
@@ -117,7 +117,7 @@
 
           <button
             type="button"
-            class="flex h-9 w-9 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
+            class="text-secondary hover:bg-surface-active hover:text-primary focus-visible:ring-accent/50 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
             aria-label="باز کردن نوار پخش"
             title="باز کردن نوار پخش"
             @click="toggleCollapsed"
@@ -191,7 +191,7 @@
 
               <button
                 type="button"
-                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
+                class="text-secondary hover:bg-surface-active hover:text-primary focus-visible:ring-accent/60 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
                 :disabled="!currentTrack"
                 aria-label="نمایش متن آهنگ"
                 title="متن آهنگ"
@@ -200,7 +200,7 @@
                 <FileText class="h-4 w-4" aria-hidden="true" />
               </button>
 
-              <div class="mx-1 hidden h-5 w-px bg-white/10 xl:block" aria-hidden="true" />
+              <div class="bg-border-default mx-1 hidden h-5 w-px xl:block" aria-hidden="true" />
 
               <VolumeControl
                 :volume="volume"
@@ -214,8 +214,8 @@
               <button
                 v-if="hasOtherDevice"
                 type="button"
-                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none active:scale-95"
-                :class="hasRemoteDevice ? 'text-emerald-400' : 'text-white/55 hover:text-white'"
+                class="hover:bg-surface-active focus-visible:ring-accent/60 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-95"
+                :class="hasRemoteDevice ? 'text-accent' : 'text-secondary hover:text-primary'"
                 aria-label="اتصال به دستگاه"
                 title="اتصال به دستگاه"
                 @click="showDevicePicker = true"
@@ -225,7 +225,7 @@
 
               <button
                 type="button"
-                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none active:scale-95"
+                class="text-secondary hover:bg-surface-active hover:text-primary focus-visible:ring-accent/60 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-95"
                 aria-label="جمع کردن نوار پخش"
                 title="جمع کردن نوار پخش"
                 @click="toggleCollapsed"
@@ -237,7 +237,7 @@
                 <button
                   ref="overflowAnchorEl"
                   type="button"
-                  class="flex h-9 w-9 items-center justify-center rounded-full text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
+                  class="text-secondary hover:bg-surface-active hover:text-primary focus-visible:ring-accent/60 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
                   :disabled="!currentTrack"
                   aria-label="گزینه‌های بیشتر"
                   :aria-expanded="showOverflow"
@@ -488,8 +488,8 @@ const artistName = computed(() =>
 
 const barBackgroundStyle = computed(() => ({
   backdropFilter: 'blur(28px)',
-  background: 'rgba(8, 9, 12, 0.92)',
-  boxShadow: 'var(--shadow-player, 0 -8px 28px rgba(0, 0, 0, 0.5))',
+  background: 'color-mix(in srgb, var(--surface-1, #08090c) 90%, transparent)',
+  boxShadow: 'var(--shadow-player, 0 -8px 28px rgba(0, 0, 0, 0.28))',
   WebkitBackdropFilter: 'blur(28px)',
 }))
 

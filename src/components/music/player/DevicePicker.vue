@@ -222,32 +222,32 @@ async function selectDevice(deviceId: string) {
     :draggable="false"
     styleClass="w-full max-w-[440px]"
     :pt="{
-      root: { class: 'device-dialog rounded-3xl! border! border-white/10! shadow-2xl!' },
+      root: { class: 'device-dialog rounded-3xl! border! border-border-default! shadow-2xl!' },
       header: { class: 'bg-transparent! border-0! p-0!' },
       content: { class: 'bg-transparent! p-0!' },
-      mask: { class: 'bg-black/65! backdrop-blur-md!' },
+      mask: { class: 'bg-black/50! backdrop-blur-md!' },
     }"
   >
     <template #header>
       <div
         dir="rtl"
-        class="flex w-full items-center justify-between border-b border-white/[0.06] px-5 pt-4 pb-3.5"
+        class="border-border-subtle flex w-full items-center justify-between border-b px-5 pt-4 pb-3.5"
       >
         <div class="flex items-center gap-2.5">
           <span
-            class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400"
+            class="bg-accent-subtle text-accent flex h-8 w-8 items-center justify-center rounded-xl"
           >
             <Speaker class="h-4 w-4" aria-hidden="true" />
           </span>
           <div>
-            <h3 class="text-sm font-bold text-white">اتصال به دستگاه</h3>
-            <p class="text-[11px] text-white/45">انتخاب، افزودن یا مدیریت دستگاه‌های پخش</p>
+            <h3 class="text-primary text-sm font-bold">اتصال به دستگاه</h3>
+            <p class="text-tertiary text-[11px]">انتخاب، افزودن یا مدیریت دستگاه‌های پخش</p>
           </div>
         </div>
 
         <button
           type="button"
-          class="flex h-8 w-8 items-center justify-center rounded-full text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none"
+          class="text-secondary hover:bg-surface-active hover:text-primary focus-visible:ring-accent/60 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
           aria-label="بستن"
           @click="closePicker"
         >
@@ -263,10 +263,10 @@ async function selectDevice(deviceId: string) {
           class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-medium"
           :class="
             wsConnected
-              ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
+              ? 'border-accent/30 bg-accent-subtle text-accent'
               : wsPolling
-                ? 'border-amber-500/25 bg-amber-500/10 text-amber-300'
-                : 'border-white/10 bg-white/5 text-white/55'
+                ? 'border-amber-500/30 bg-amber-500/10 text-amber-500'
+                : 'border-border-default bg-surface-2 text-secondary'
           "
         >
           <Wifi v-if="wsConnected || wsPolling" class="h-3 w-3" aria-hidden="true" />
@@ -285,7 +285,7 @@ async function selectDevice(deviceId: string) {
         <button
           v-if="authStore.isAuthenticated"
           type="button"
-          class="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none"
+          class="border-border-default bg-surface-2 text-secondary hover:bg-surface-active hover:text-primary focus-visible:ring-accent/60 inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
           @click="showAddForm = !showAddForm"
         >
           <Plus class="h-3.5 w-3.5" aria-hidden="true" />
@@ -297,11 +297,11 @@ async function selectDevice(deviceId: string) {
       <Transition name="fade-slide">
         <form
           v-if="showAddForm && authStore.isAuthenticated"
-          class="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5"
+          class="border-border-default bg-surface-2 space-y-3 rounded-2xl border p-3.5"
           @submit.prevent="addCustomDevice"
         >
           <div class="space-y-1.5">
-            <label for="new-device-name" class="block text-[11px] font-medium text-white/70">
+            <label for="new-device-name" class="text-secondary block text-[11px] font-medium">
               نام دستگاه
             </label>
             <input
@@ -310,7 +310,7 @@ async function selectDevice(deviceId: string) {
               type="text"
               maxlength="60"
               placeholder="مثلاً اسپیکر اتاق یا مک‌بوک"
-              class="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs text-white placeholder:text-white/35 focus:border-emerald-400/70 focus:outline-none"
+              class="border-border-default bg-surface-1 text-primary placeholder:text-tertiary focus:border-accent w-full rounded-xl border px-3 py-2 text-xs focus:outline-none"
             />
           </div>
 
@@ -319,11 +319,11 @@ async function selectDevice(deviceId: string) {
               v-for="dt in deviceTypes"
               :key="dt.value"
               type="button"
-              class="rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors"
+              class="cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors"
               :class="
                 newDeviceType === dt.value
-                  ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-                  : 'border-white/10 bg-white/[0.03] text-white/60 hover:text-white'
+                  ? 'border-accent/50 bg-accent-subtle text-accent'
+                  : 'border-border-default bg-surface-1 text-secondary hover:text-primary'
               "
               @click="newDeviceType = dt.value"
             >
@@ -334,7 +334,7 @@ async function selectDevice(deviceId: string) {
           <button
             type="submit"
             :disabled="!newDeviceName.trim() || adding"
-            class="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-500 py-2 text-xs font-bold text-black transition-opacity hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-45"
+            class="bg-accent text-accent-text hover:bg-accent-hover flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Check class="h-3.5 w-3.5" aria-hidden="true" />
             <span>{{ adding ? 'در حال ثبت...' : 'ثبت دستگاه' }}</span>
@@ -345,7 +345,7 @@ async function selectDevice(deviceId: string) {
       <!-- Guest notice -->
       <div
         v-if="!authStore.isAuthenticated"
-        class="rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-center text-xs leading-6 text-white/60"
+        class="border-border-default bg-surface-2 text-secondary rounded-2xl border p-5 text-center text-xs leading-6"
       >
         برای مشاهده و انتقال پخش بین دستگاه‌های خود، ابتدا وارد حساب کاربری شوید.
       </div>
@@ -354,11 +354,11 @@ async function selectDevice(deviceId: string) {
         <!-- Current device card -->
         <div
           v-if="currentDevice"
-          class="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3.5"
+          class="border-accent/40 bg-accent-subtle flex items-center justify-between gap-3 rounded-2xl border p-3.5"
         >
           <div class="flex min-w-0 items-center gap-3">
             <div
-              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400"
+              class="bg-accent/20 text-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
             >
               <component
                 :is="deviceTypeIcon(currentDevice.deviceType)"
@@ -367,19 +367,19 @@ async function selectDevice(deviceId: string) {
               />
             </div>
             <div class="min-w-0">
-              <p class="truncate text-sm font-semibold text-white">
+              <p class="text-primary truncate text-sm font-semibold">
                 {{ currentDevice.deviceName || 'همین دستگاه' }}
               </p>
-              <p class="text-[11px] text-emerald-300/90">
+              <p class="text-accent text-[11px]">
                 در حال پخش روی این دستگاه · {{ deviceTypeLabel(currentDevice.deviceType) }}
               </p>
             </div>
           </div>
 
           <span
-            class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[10px] font-semibold text-emerald-300"
+            class="bg-accent/20 text-accent inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold"
           >
-            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+            <span class="bg-accent h-1.5 w-1.5 rounded-full" aria-hidden="true" />
             فعال
           </span>
         </div>
@@ -388,7 +388,7 @@ async function selectDevice(deviceId: string) {
           v-else-if="!loading"
           type="button"
           :disabled="adding"
-          class="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-emerald-500/40 bg-emerald-500/5 py-3 text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/10 disabled:opacity-50"
+          class="border-accent/40 bg-accent-subtle text-accent hover:bg-accent/15 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed py-3 text-xs font-medium transition-colors disabled:opacity-50"
           @click="registerThisDevice"
         >
           <Plus class="h-4 w-4" aria-hidden="true" />
@@ -400,27 +400,27 @@ async function selectDevice(deviceId: string) {
           <div
             v-for="device in otherDevices"
             :key="device.deviceId"
-            class="group flex items-center justify-between gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-2.5 transition-colors hover:bg-white/[0.06]"
+            class="group border-border-subtle bg-surface-2 hover:bg-surface-active flex items-center justify-between gap-2 rounded-2xl border p-2.5 transition-colors"
           >
             <button
               type="button"
-              class="flex min-w-0 flex-1 items-center gap-3 text-start focus-visible:outline-none"
+              class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-start focus-visible:outline-none"
               :disabled="transfer?.inProgress"
               @click="selectDevice(device.deviceId)"
             >
-              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06]">
+              <div class="bg-surface-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
                 <component
                   :is="deviceTypeIcon(device.deviceType)"
                   class="h-4 w-4"
-                  :class="device.online ? 'text-emerald-400' : 'text-white/45'"
+                  :class="device.online ? 'text-accent' : 'text-tertiary'"
                   aria-hidden="true"
                 />
               </div>
               <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-medium text-white">
+                <p class="text-primary truncate text-sm font-medium">
                   {{ device.deviceName || 'دستگاه ناشناس' }}
                 </p>
-                <p class="truncate text-[11px] text-white/45">
+                <p class="text-tertiary truncate text-[11px]">
                   {{ deviceTypeLabel(device.deviceType) }} ·
                   {{ device.online ? 'آنلاین — برای انتقال کلیک کنید' : 'آفلاین' }}
                 </p>
@@ -430,12 +430,12 @@ async function selectDevice(deviceId: string) {
             <div class="flex shrink-0 items-center gap-1.5">
               <span
                 class="h-2 w-2 rounded-full"
-                :class="device.online ? 'bg-emerald-400' : 'bg-white/25'"
+                :class="device.online ? 'bg-accent' : 'bg-surface-active'"
                 :title="device.online ? 'آنلاین' : 'آفلاین'"
               />
               <button
                 type="button"
-                class="flex h-8 w-8 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-red-500/15 hover:text-red-400 focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:outline-none disabled:opacity-40"
+                class="text-tertiary hover:bg-danger-subtle hover:text-danger-hover flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:outline-none disabled:opacity-40"
                 :disabled="revokingId === device.deviceId"
                 :aria-label="`حذف ${device.deviceName || 'دستگاه'}`"
                 title="حذف دستگاه"
@@ -449,7 +449,7 @@ async function selectDevice(deviceId: string) {
 
         <div
           v-else-if="!loading"
-          class="rounded-2xl border border-white/[0.06] bg-white/[0.02] py-5 text-center text-xs text-white/45"
+          class="border-border-subtle bg-surface-2 text-tertiary rounded-2xl border py-5 text-center text-xs"
         >
           دستگاه دیگری متصل نیست — از «افزودن دستگاه» می‌توانید دستگاه جدیدی ثبت کنید.
         </div>
@@ -460,10 +460,10 @@ async function selectDevice(deviceId: string) {
         v-if="transfer?.inProgress"
         role="status"
         aria-live="polite"
-        class="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2"
+        class="border-accent/30 bg-accent-subtle flex items-center gap-2 rounded-xl border px-3 py-2"
       >
-        <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" />
-        <span class="text-xs text-emerald-300">در حال انتقال پخش...</span>
+        <span class="bg-accent h-2 w-2 animate-pulse rounded-full" aria-hidden="true" />
+        <span class="text-accent text-xs">در حال انتقال پخش...</span>
       </div>
 
       <!-- Refresh button -->
@@ -471,7 +471,7 @@ async function selectDevice(deviceId: string) {
         v-if="authStore.isAuthenticated"
         type="button"
         :disabled="loading"
-        class="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-xs font-medium text-emerald-400 transition-colors hover:bg-white/[0.08] hover:text-emerald-300 focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none disabled:opacity-50"
+        class="border-border-default bg-surface-2 text-accent hover:bg-surface-active focus-visible:ring-accent/60 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
         @click="refreshDevices"
       >
         <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': loading }" aria-hidden="true" />
@@ -483,7 +483,7 @@ async function selectDevice(deviceId: string) {
 
 <style scoped>
 :global(.device-dialog) {
-  background: color-mix(in srgb, var(--surface-1, #14151c) 94%, transparent) !important;
+  background: color-mix(in srgb, var(--surface-dialog, var(--surface-1, #14151c)) 94%, transparent) !important;
   backdrop-filter: blur(20px);
 }
 

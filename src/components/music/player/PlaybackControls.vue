@@ -16,11 +16,11 @@
         <button
           ref="shuffleBtnRef"
           type="button"
-          class="relative flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
+          class="hover:bg-surface-active focus-visible:ring-accent/50 relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
           :class="
             props.shuffleMode !== 'off'
-              ? 'text-emerald-400 hover:bg-emerald-500/15'
-              : 'text-white/55 hover:text-white'
+              ? 'text-accent hover:bg-accent-subtle'
+              : 'text-secondary hover:text-primary'
           "
           :disabled="props.disabled || !props.currentTrack"
           :aria-label="shuffleAriaLabel"
@@ -33,7 +33,7 @@
           <Shuffle class="h-4 w-4" aria-hidden="true" />
           <span
             v-if="props.shuffleMode !== 'off'"
-            class="absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-emerald-500 px-0.5 text-[8px] font-bold text-slate-950"
+            class="bg-accent text-accent-text absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[8px] font-bold"
             aria-hidden="true"
           >
             {{ shuffleIndicator }}
@@ -49,7 +49,7 @@
             role="menu"
             tabindex="-1"
             aria-label="انتخاب حالت پخش تصادفی"
-            class="pointer-events-auto absolute bottom-full left-1/2 z-60 mb-2 min-w-40 -translate-x-1/2 rounded-xl border border-white/10 bg-[#14151c] p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.65)]"
+            class="border-border-default bg-surface-popover pointer-events-auto absolute bottom-full left-1/2 z-60 mb-2 min-w-40 -translate-x-1/2 rounded-xl border p-1.5 shadow-xl"
             @keydown="onMenuKeydown($event, 'shuffle')"
           >
             <button
@@ -64,11 +64,11 @@
               role="menuitemradio"
               :aria-checked="props.shuffleMode === mode.value"
               :tabindex="idx === 0 ? 0 : -1"
-              class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start text-xs font-medium transition-colors hover:bg-white/8 hover:text-white focus-visible:bg-white/10 focus-visible:outline-none"
+              class="hover:bg-surface-hover hover:text-primary focus-visible:bg-surface-active flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start text-xs font-medium transition-colors focus-visible:outline-none"
               :class="
                 props.shuffleMode === mode.value
-                  ? 'bg-emerald-500/12 text-emerald-400'
-                  : 'text-white/75'
+                  ? 'bg-accent-subtle text-accent'
+                  : 'text-secondary'
               "
               @click="handleShuffleMode(mode.value)"
             >
@@ -76,7 +76,7 @@
               <span class="flex-1">{{ mode.label }}</span>
               <span
                 v-if="props.shuffleMode === mode.value"
-                class="h-2 w-2 shrink-0 rounded-full bg-emerald-400"
+                class="bg-accent h-2 w-2 shrink-0 rounded-full"
                 aria-hidden="true"
               />
             </button>
@@ -87,7 +87,7 @@
       <!-- Previous -->
       <button
         type="button"
-        class="relative flex h-9 w-9 items-center justify-center rounded-full text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
+        class="text-secondary hover:bg-surface-active hover:text-primary focus-visible:ring-accent/50 relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
         :disabled="props.disabled || !props.hasPrevious"
         aria-label="آهنگ قبلی"
         title="آهنگ قبلی"
@@ -100,7 +100,7 @@
       <GuestPlayGate action="play" @proceed="props.togglePlayPause" #default="{ proceed }">
         <button
           type="button"
-          class="relative flex size-10 items-center justify-center rounded-full shadow-lg transition-transform duration-150 hover:scale-105 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#08090c] focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+          class="focus-visible:ring-accent/60 focus-visible:ring-offset-surface-1 relative flex size-10 cursor-pointer items-center justify-center rounded-full shadow-lg transition-transform duration-150 hover:scale-105 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           :style="playBtnStyle"
           :disabled="props.disabled || !props.currentTrack || props.isLoadingTrack"
           :aria-label="playAriaLabel"
@@ -120,7 +120,7 @@
       <!-- Next -->
       <button
         type="button"
-        class="relative flex h-9 w-9 items-center justify-center rounded-full text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
+        class="text-secondary hover:bg-surface-active hover:text-primary focus-visible:ring-accent/50 relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
         :disabled="props.disabled || !props.hasNext"
         aria-label="آهنگ بعدی"
         title="آهنگ بعدی"
@@ -134,11 +134,11 @@
         <button
           ref="repeatBtnRef"
           type="button"
-          class="relative flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
+          class="hover:bg-surface-active focus-visible:ring-accent/50 relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
           :class="
             props.repeatMode !== 'off'
-              ? 'text-emerald-400 hover:bg-emerald-500/15'
-              : 'text-white/55 hover:text-white'
+              ? 'text-accent hover:bg-accent-subtle'
+              : 'text-secondary hover:text-primary'
           "
           :disabled="props.disabled || !props.currentTrack"
           :aria-label="repeatAriaLabel"
@@ -161,7 +161,7 @@
             role="menu"
             tabindex="-1"
             aria-label="انتخاب حالت تکرار"
-            class="absolute bottom-full left-1/2 z-60 mb-2 min-w-36 -translate-x-1/2 rounded-xl border border-white/10 bg-[#14151c] p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.65)]"
+            class="border-border-default bg-surface-popover absolute bottom-full left-1/2 z-60 mb-2 min-w-36 -translate-x-1/2 rounded-xl border p-1.5 shadow-xl"
             @keydown="onMenuKeydown($event, 'repeat')"
           >
             <button
@@ -176,11 +176,11 @@
               role="menuitemradio"
               :aria-checked="props.repeatMode === mode.value"
               :tabindex="idx === 0 ? 0 : -1"
-              class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start text-xs font-medium transition-colors hover:bg-white/8 hover:text-white focus-visible:bg-white/10 focus-visible:outline-none"
+              class="hover:bg-surface-hover hover:text-primary focus-visible:bg-surface-active flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start text-xs font-medium transition-colors focus-visible:outline-none"
               :class="
                 props.repeatMode === mode.value
-                  ? 'bg-emerald-500/12 text-emerald-400'
-                  : 'text-white/75'
+                  ? 'bg-accent-subtle text-accent'
+                  : 'text-secondary'
               "
               @click="selectRepeatMode(mode.value)"
             >
@@ -188,7 +188,7 @@
               <span class="flex-1">{{ mode.label }}</span>
               <span
                 v-if="props.repeatMode === mode.value"
-                class="h-2 w-2 shrink-0 rounded-full bg-emerald-400"
+                class="bg-accent h-2 w-2 shrink-0 rounded-full"
                 aria-hidden="true"
               />
             </button>
@@ -199,7 +199,7 @@
 
     <!-- Progress Bar / Timeline (explicitly LTR so 0:00 -> duration matches scrubbing & arrow keys) -->
     <div dir="ltr" class="flex w-full items-center gap-2.5">
-      <span class="w-9 text-end font-mono text-[11px] tabular-nums text-white/60 select-none">
+      <span class="text-secondary w-9 text-end font-mono text-[11px] tabular-nums select-none">
         {{ formatTime(props.currentTime) }}
       </span>
       <input
@@ -216,7 +216,7 @@
         :style="progressTrackStyle"
         @input="onSeekInput"
       />
-      <span class="w-9 text-start font-mono text-[11px] tabular-nums text-white/60 select-none">
+      <span class="text-secondary w-9 text-start font-mono text-[11px] tabular-nums select-none">
         {{ formatTime(props.duration) }}
       </span>
     </div>
@@ -516,8 +516,8 @@ function handleOutsideClick(e: MouseEvent) {
     to right,
     var(--progress-color) 0%,
     var(--progress-color) var(--progress),
-    rgba(255 255 255 / 16%) var(--progress),
-    rgba(255 255 255 / 16%) 100%
+    var(--surface-active, rgba(255 255 255 / 16%)) var(--progress),
+    var(--surface-active, rgba(255 255 255 / 16%)) 100%
   );
   transition: height 140ms ease;
 }
@@ -533,8 +533,8 @@ function handleOutsideClick(e: MouseEvent) {
   height: 12px;
   margin-top: -4px;
   border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 1px 4px rgba(0 0 0 / 45%);
+  background: var(--text-primary, #ffffff);
+  box-shadow: 0 1px 4px rgba(0 0 0 / 35%);
   opacity: 0;
   transition:
     opacity 140ms ease,
@@ -556,7 +556,7 @@ function handleOutsideClick(e: MouseEvent) {
 .player-progress::-moz-range-track {
   height: 4px;
   border-radius: 999px;
-  background: rgba(255 255 255 / 16%);
+  background: var(--surface-active, rgba(255 255 255 / 16%));
 }
 
 .player-progress::-moz-range-progress {
@@ -570,8 +570,8 @@ function handleOutsideClick(e: MouseEvent) {
   height: 12px;
   border: 0;
   border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 1px 4px rgba(0 0 0 / 45%);
+  background: var(--text-primary, #ffffff);
+  box-shadow: 0 1px 4px rgba(0 0 0 / 35%);
   opacity: 0;
   transition:
     opacity 140ms ease,
