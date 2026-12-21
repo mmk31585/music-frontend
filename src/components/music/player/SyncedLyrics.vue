@@ -1,5 +1,6 @@
 <template>
-  <div ref="containerRef" class="lyrics-scroll-mask relative h-full w-full scrollbar-none overflow-y-auto">
+  <div class="lyrics-scroll-mask relative h-full w-full overflow-hidden">
+    <div ref="containerRef" class="h-full w-full scrollbar-none overflow-y-auto">
     <!-- Empty state -->
     <div
       v-if="lines.length === 0"
@@ -46,12 +47,13 @@
         :dir="isRtl ? 'rtl' : 'ltr'"
         aria-label="متن ساده آهنگ"
         class="mx-auto flex min-h-full max-w-2xl flex-col gap-3 px-6 pt-6 pb-24 md:px-10"
-        :class="isRtl ? 'text-right font-sans' : 'text-left'"
+        :class="isRtl ? 'lyrics-font-fa text-right' : 'lyrics-font-latin text-left'"
       >
         <p
           v-for="(line, idx) in lines"
           :key="idx"
           class="text-lg leading-[2.1] font-medium text-white/92 select-text"
+          :class="isRtl ? 'lyrics-font-fa' : 'lyrics-font-latin'"
         >
           {{ line.text }}
         </p>
@@ -73,7 +75,7 @@
           "
           type="button"
           class="lyric-row w-full max-w-2xl cursor-pointer rounded-2xl px-6 py-2.5 select-none transition-colors hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:px-10"
-          :class="isRtl ? 'text-right font-sans' : 'text-left'"
+          :class="isRtl ? 'lyrics-font-fa text-right' : 'lyrics-font-latin text-left'"
           :dir="isRtl ? 'rtl' : 'ltr'"
           :style="lineStyle(idx)"
           @click="emit('seek', line.timeSeconds)"
@@ -82,7 +84,7 @@
             class="relative inline-block leading-[2.05]"
             :dir="isRtl ? 'rtl' : 'ltr'"
             :class="[
-              isRtl ? 'text-right' : 'text-left',
+              isRtl ? 'lyrics-font-fa text-right' : 'lyrics-font-latin text-left',
               idx === activeIdx ? 'font-bold' : 'font-medium',
             ]"
             :style="{
@@ -118,6 +120,7 @@
         </button>
       </div>
     </template>
+    </div>
   </div>
 </template>
 
@@ -215,12 +218,17 @@ watch(
     if (mode !== 'synced') return
 
     scrollTimer = setTimeout(() => {
-      if (idx < 0 || !containerRef.value) return
+      const container = containerRef.value
+      if (idx < 0 || !container) return
       const target = lineRefs.value[idx]
       if (target) {
-        target.scrollIntoView({
+        const targetTop = Math.max(
+          0,
+          target.offsetTop - container.clientHeight / 2 + target.clientHeight / 2,
+        )
+        container.scrollTo({
           behavior: prefersReducedMotion.value ? 'auto' : 'smooth',
-          block: 'center',
+          top: targetTop,
         })
       }
     }, 16)
@@ -340,6 +348,16 @@ const isRtl = computed(() => {
 </script>
 
 <style scoped>
+.lyrics-font-fa,
+.lyrics-font-fa * {
+  font-family: 'IRANYekanWeb', 'Vazirmatn', system-ui, -apple-system, sans-serif !important;
+}
+
+.lyrics-font-latin,
+.lyrics-font-latin * {
+  font-family: 'Lexend', 'Inter', system-ui, -apple-system, sans-serif !important;
+}
+
 .lyrics-scroll-mask {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 88%, transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0%, black 10%, black 88%, transparent 100%);

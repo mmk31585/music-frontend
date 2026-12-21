@@ -104,7 +104,7 @@
         <!-- ── Desktop: side-by-side when panel open, centered when closed (md+) ── -->
         <div class="relative z-10 hidden min-h-0 flex-1 px-8 pb-6 md:flex">
           <div
-            class="mx-auto flex min-h-0 w-full items-center justify-center transition-all duration-300"
+            class="mx-auto flex h-full min-h-0 w-full items-stretch justify-center transition-all duration-300"
             :class="desktopPanel ? 'max-w-6xl gap-10 lg:gap-16' : 'max-w-md'"
           >
             <!-- Cover + info + controls -->
@@ -143,18 +143,26 @@
 
               <!-- Track info -->
               <div class="w-full max-w-sm text-center">
-                <h2 class="mx-auto max-w-72 truncate text-xl font-bold text-white lg:text-2xl">
+                <h2
+                  class="mx-auto max-w-72 truncate text-xl font-bold text-white lg:text-2xl"
+                  :class="isPersianText(currentTrack?.title) ? 'fs-font-fa' : 'fs-font-latin'"
+                >
                   <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
                 </h2>
                 <button
                   v-if="currentArtistId"
                   type="button"
                   class="mx-auto mt-1 block max-w-72 truncate rounded text-sm text-white/65 transition-colors hover:text-white hover:underline focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none lg:text-base"
+                  :class="isPersianText(currentTrack?.artistName) ? 'fs-font-fa' : 'fs-font-latin'"
                   @click="goToArtist"
                 >
                   <bdi>{{ currentTrack?.artistName }}</bdi>
                 </button>
-                <p v-else class="mx-auto mt-1 max-w-72 truncate text-sm text-white/65 lg:text-base">
+                <p
+                  v-else
+                  class="mx-auto mt-1 max-w-72 truncate text-sm text-white/65 lg:text-base"
+                  :class="isPersianText(currentTrack?.artistName) ? 'fs-font-fa' : 'fs-font-latin'"
+                >
                   <bdi>{{ currentTrack?.artistName || 'هنرمند ناشناس' }}</bdi>
                 </p>
               </div>
@@ -321,7 +329,7 @@
             </div>
 
             <!-- Desktop Right Panel: LYRICS -->
-            <div v-if="desktopPanel === 'lyrics'" class="flex min-h-0 flex-1 flex-col">
+            <div v-if="desktopPanel === 'lyrics'" class="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
               <div
                 v-if="lyricsLoading"
                 class="flex h-full flex-col items-center justify-center gap-3"
@@ -377,7 +385,7 @@
             </div>
 
             <!-- Desktop Right Panel: QUEUE -->
-            <div v-else-if="desktopPanel === 'queue'" class="flex min-h-0 flex-1 flex-col">
+            <div v-else-if="desktopPanel === 'queue'" class="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
               <div v-if="localQueue.length > 0" class="scroll-thin flex-1 overflow-y-auto pe-1">
                 <div class="flex items-center gap-2 px-1 pb-3 text-xs font-semibold text-white/55">
                   <ArrowDown aria-hidden="true" class="h-3.5 w-3.5" />
@@ -1748,6 +1756,10 @@ onBeforeUnmount(() => {
     document.body.style.overflow = savedBodyOverflow
   }
 })
+function isPersianText(text?: null | string): boolean {
+  if (!text) return true
+  return /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text)
+}
 </script>
 
 <style scoped>
@@ -1866,6 +1878,16 @@ onBeforeUnmount(() => {
 
 .ease-spring {
   transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.fs-font-fa,
+.fs-font-fa * {
+  font-family: 'IRANYekanWeb', 'Vazirmatn', system-ui, -apple-system, sans-serif !important;
+}
+
+.fs-font-latin,
+.fs-font-latin * {
+  font-family: 'Lexend', 'Inter', system-ui, -apple-system, sans-serif !important;
 }
 
 .scroll-thin {
