@@ -1,12 +1,13 @@
 <template>
   <!-- DESKTOP BAR (lg+ so it never overlaps MobileBottomNav which is lg:hidden) -->
-  <div
-    v-if="currentTrack"
-    ref="barRef"
-    role="contentinfo"
-    aria-label="Music player"
-    class="fixed inset-x-0 bottom-0 z-50 hidden select-none lg:block"
-  >
+  <Transition name="player-bar-slide">
+    <div
+      v-if="currentTrack"
+      ref="barRef"
+      role="contentinfo"
+      aria-label="Music player"
+      class="fixed inset-x-0 bottom-0 z-50 hidden select-none lg:block"
+    >
     <div
       class="relative flex flex-col overflow-visible border-t border-white/8 transition-transform duration-300 ease-out"
       :style="barBackgroundStyle"
@@ -260,18 +261,21 @@
           </div>
 
           <!-- Playback Error -->
-          <div
-            v-if="playbackError"
-            role="alert"
-            class="relative z-10 flex items-center justify-center gap-2 border-t border-red-500/20 bg-red-950/75 px-5 py-1.5 text-xs text-red-300"
-          >
-            <AlertCircle class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{{ playbackError }}</span>
-          </div>
+          <Transition name="expand">
+            <div
+              v-if="playbackError && !isPlaying"
+              role="alert"
+              class="relative z-10 flex items-center justify-center gap-2 border-t border-red-500/20 bg-red-950/75 px-5 py-1.5 text-xs text-red-300"
+            >
+              <AlertCircle class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{{ playbackError }}</span>
+            </div>
+          </Transition>
         </div>
       </Transition>
     </div>
-  </div>
+    </div>
+  </Transition>
 
   <!-- MOBILE & TABLET BAR (lg:hidden, floats cleanly above MobileBottomNav) -->
   <MobilePlayer
@@ -736,6 +740,22 @@ function onVolume(val: number) {
 </script>
 
 <style scoped>
+.player-bar-slide-enter-active {
+  transition:
+    transform 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease;
+}
+.player-bar-slide-leave-active {
+  transition:
+    transform 220ms ease-in,
+    opacity 180ms ease;
+}
+.player-bar-slide-enter-from,
+.player-bar-slide-leave-to {
+  opacity: 0;
+  transform: translateY(100%);
+}
+
 .expand-enter-active {
   transition:
     opacity 260ms ease,
@@ -762,10 +782,14 @@ function onVolume(val: number) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .player-bar-slide-enter-active,
+  .player-bar-slide-leave-active,
   .expand-enter-active,
   .expand-leave-active {
     transition: none;
   }
+  .player-bar-slide-enter-from,
+  .player-bar-slide-leave-to,
   .expand-enter-from,
   .expand-leave-to {
     opacity: 1;

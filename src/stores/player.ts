@@ -368,7 +368,7 @@ const repeatMode = ref<RepeatMode>('off')
           const raw = localStorage.getItem(SESSION_STORAGE_KEY)
           if (raw) {
             const data = JSON.parse(raw) as SessionPersistData
-            if (data.currentTrackId && queue.value.length > 0) {
+            if (data.isPlaying && data.currentTrackId && queue.value.length > 0) {
               // Check if current track is already in queue
               const inQueue = queue.value.some(t => t.id === data.currentTrackId)
               if (!inQueue) {
@@ -421,6 +421,7 @@ const repeatMode = ref<RepeatMode>('off')
         }
 
         currentTrack.value = track ? { ...track } : null
+        error.value = null
         playStartTime = track ? Date.now() : 0
         if (track?.id) {
           activeTrackPlaySessionId = newUuid()
@@ -437,6 +438,10 @@ const repeatMode = ref<RepeatMode>('off')
     unsubs.push(
       engine.on('playstate', (state) => {
         isPlaying.value = state === 'playing'
+        if (state === 'playing') {
+          error.value = null
+          consecutiveFailures = 0
+        }
         // Start/stop periodic session persistence
         if (isPlaying.value) {
           startSessionPersist()
@@ -660,6 +665,11 @@ const repeatMode = ref<RepeatMode>('off')
         while (engine.repeatModeValue !== repeatMode.value) {
           engine.toggleRepeat()
         }
+      }
+
+      // Only restore the visible player bar if playback was actively playing
+      if (!data.isPlaying) {
+        return false
       }
 
       // Restore playback from the persisted track
