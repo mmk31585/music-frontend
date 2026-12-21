@@ -108,7 +108,11 @@
             class="mx-auto flex h-full min-h-0 w-full items-stretch justify-center transition-all duration-300"
             :class="[
               desktopPanel ? 'max-w-6xl gap-10 lg:gap-16' : 'max-w-md',
-              desktopPanel === 'lyrics' && isRtlLyrics ? 'flex-row-reverse' : 'flex-row',
+              desktopPanel === 'lyrics'
+                ? isRtlLyrics
+                  ? 'flex-row'
+                  : 'flex-row-reverse'
+                : 'flex-row',
             ]"
           >
             <!-- Cover + info + controls -->

@@ -91,9 +91,9 @@
             <p
               v-for="line in lines"
               :key="line.id"
-              dir="auto"
-              class="text-start leading-[2.1] font-medium select-text [text-shadow:0_2px_10px_rgba(0,0,0,0.4)]"
-              :class="isLineRtl(line.text) ? 'lyrics-font-fa' : 'lyrics-font-latin'"
+              :dir="isLineRtl(line.text) ? 'rtl' : 'ltr'"
+              class="leading-[2.1] font-medium select-text [text-shadow:0_2px_10px_rgba(0,0,0,0.4)]"
+              :class="isLineRtl(line.text) ? 'lyrics-font-fa text-right' : 'lyrics-font-latin text-left'"
               :style="{
                 color: tintWhite(props.mutedColor, 0.12, 0.92),
                 fontSize: baseFontSize,
@@ -115,9 +115,9 @@
               :key="line.id"
               :ref="(el) => setLineRef(line.id, el)"
               type="button"
-              dir="auto"
-              class="lyric-row w-full max-w-2xl cursor-pointer rounded-2xl px-6 py-2.5 text-start select-none transition-colors hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:px-10"
-              :class="isLineRtl(line.text) ? 'lyrics-font-fa' : 'lyrics-font-latin'"
+              :dir="isLineRtl(line.text) ? 'rtl' : 'ltr'"
+              class="lyric-row w-full max-w-2xl cursor-pointer rounded-2xl px-6 py-2.5 select-none transition-colors hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:px-10"
+              :class="isLineRtl(line.text) ? 'lyrics-font-fa text-right' : 'lyrics-font-latin text-left'"
               :style="lineStyle(idx)"
               @click="handleSeek(line.timeSeconds)"
             >
@@ -278,7 +278,7 @@ function detectLineDirection(text: string): 'ltr' | 'rtl' {
     if (RTL_CHAR_RE.test(ch)) return 'rtl'
     if (LTR_CHAR_RE.test(ch)) return 'ltr'
   }
-  return isPersianLang.value ? 'rtl' : 'ltr'
+  return isContainerRtl.value ? 'rtl' : 'ltr'
 }
 
 function isLineRtl(text: string): boolean {
