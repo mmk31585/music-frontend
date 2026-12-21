@@ -74,8 +74,8 @@
           @click="theme.setSurface(surface)"
         >
           <span
-            class="ring-border-default h-3.5 w-3.5 shrink-0 rounded-full ring-1"
-            :style="{ backgroundColor: theme.surfacePalettes[surface][700] }"
+            class="ring-border-default h-4 w-4 shrink-0 rounded-full ring-1"
+            :style="{ backgroundColor: getSurfaceSwatch(surface) }"
           />
           <span class="truncate">{{ getSurfaceLabel(surface) }}</span>
         </button>
@@ -86,9 +86,9 @@
 
 <script setup lang="ts">
 import { Check, Monitor, Moon, Sun } from 'lucide-vue-next'
-import { type Component } from 'vue'
+import { type Component, computed } from 'vue'
 
-import { useTheme } from '@/composables/useTheme'
+import { type SurfaceColor, useTheme } from '@/composables/useTheme'
 
 type ThemeMode = 'dark' | 'light' | 'system'
 
@@ -115,6 +115,17 @@ const surfaceLabels: Record<string, string> = {
 }
 
 const theme = useTheme()
+
+const isDarkMode = computed(() => {
+  if (theme.state.mode === 'dark') return true
+  if (theme.state.mode === 'light') return false
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
+})
+
+function getSurfaceSwatch(surface: SurfaceColor): string {
+  const palette = theme.surfacePalettes[surface]
+  return isDarkMode.value ? (palette['800'] ?? '#27272a') : (palette['100'] ?? '#e4e4e7')
+}
 
 const themeOptions: ThemeOption[] = [
   { icon: Moon, label: 'تیره', value: 'dark' },

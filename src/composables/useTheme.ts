@@ -213,6 +213,15 @@ const surfacePalettes: Record<SurfaceColor, ShadeScale> = {
   ]),
 }
 
+const ACCENT_TEXT_MAP: Record<string, string> = {
+  amber: '#09090b',
+  cyan: '#083344',
+  emerald: '#052e16',
+  indigo: '#ffffff',
+  rose: '#ffffff',
+  violet: '#ffffff',
+}
+
 function applyTheme(current: ThemeState) {
   if (typeof document === 'undefined') return
 
@@ -223,8 +232,42 @@ function applyTheme(current: ThemeState) {
   const primary = primaryPalettes[current.primary] ?? primaryPalettes[DEFAULT_THEME.primary]
   const surface = surfacePalettes[current.surface] ?? surfacePalettes[DEFAULT_THEME.surface]
 
-  if (primary) setCssShades(root, 'color-primary', primary)
-  if (surface) setCssShades(root, 's', surface)
+  if (primary) {
+    setCssShades(root, 'color-primary', primary)
+    setCssShades(root, 'p', primary)
+    const accentText = ACCENT_TEXT_MAP[current.primary] ?? (isDark ? '#000000' : '#ffffff')
+    root.style.setProperty('--accent-text', accentText)
+    root.style.setProperty('--c-primary', primary['500']!)
+  }
+
+  if (surface) {
+    setCssShades(root, 's', surface)
+    if (isDark) {
+      root.style.setProperty('--c-background', surface['950']!)
+      root.style.setProperty('--surface-0', surface['950']!)
+      root.style.setProperty('--surface-1', surface['900']!)
+      root.style.setProperty('--surface-2', surface['800']!)
+      root.style.setProperty('--surface-3', surface['700']!)
+      root.style.setProperty('--surface-4', surface['600']!)
+      root.style.setProperty('--surface-5', surface['500']!)
+      root.style.setProperty('--surface-sidebar', surface['900']!)
+      root.style.setProperty('--surface-elevated', surface['800']!)
+      root.style.setProperty('--surface-popover', surface['800']!)
+      root.style.setProperty('--surface-dialog', surface['900']!)
+    } else {
+      root.style.setProperty('--c-background', surface['50']!)
+      root.style.setProperty('--surface-0', surface['0']!)
+      root.style.setProperty('--surface-1', surface['50']!)
+      root.style.setProperty('--surface-2', surface['100']!)
+      root.style.setProperty('--surface-3', surface['200']!)
+      root.style.setProperty('--surface-4', surface['300']!)
+      root.style.setProperty('--surface-5', surface['400']!)
+      root.style.setProperty('--surface-sidebar', surface['100']!)
+      root.style.setProperty('--surface-elevated', surface['0']!)
+      root.style.setProperty('--surface-popover', surface['0']!)
+      root.style.setProperty('--surface-dialog', surface['0']!)
+    }
+  }
 }
 
 function loadThemeState(): ThemeState {

@@ -26,7 +26,7 @@
       <!-- ════════════════════════════════════════ -->
       <!-- TAB NAVIGATION — Sticky on Mobile        -->
       <!-- ════════════════════════════════════════ -->
-      <div class="sticky top-0 z-20 -mx-4 mt-4 bg-[#08090c]/85 px-4 py-2 backdrop-blur-xl sm:static sm:mx-0 sm:mt-5 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+      <div class="bg-surface-1/85 sticky top-0 z-20 -mx-4 mt-4 px-4 py-2 backdrop-blur-xl sm:static sm:mx-0 sm:mt-5 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
         <div
           class="glass-panel no-scrollbar flex snap-x snap-proximity gap-1 overflow-x-auto rounded-2xl p-1.5"
           role="tablist"
