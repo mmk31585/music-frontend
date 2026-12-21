@@ -263,7 +263,13 @@ export class PlayerEngine {
   }
 
   async resume() {
-    await this.audio.play()
+    try {
+      await this.audio.play()
+    } catch {
+      if (this.currentTrack) {
+        await this.doPlay(this.currentTrack)
+      }
+    }
   }
 
   seek(seconds: number) {

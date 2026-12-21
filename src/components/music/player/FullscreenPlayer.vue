@@ -103,9 +103,11 @@
 
         <!-- ── Desktop: side-by-side when panel open, centered when closed (md+) ── -->
         <div class="relative z-10 hidden min-h-0 flex-1 px-8 pb-6 md:flex">
-          <div
+          <TransitionGroup
+            name="fs-split"
+            tag="div"
             dir="ltr"
-            class="mx-auto flex h-full min-h-0 w-full items-stretch justify-center transition-all duration-300"
+            class="mx-auto flex h-full min-h-0 w-full items-stretch justify-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
             :class="[
               desktopPanel ? 'max-w-6xl gap-10 lg:gap-16' : 'max-w-md',
               desktopPanel === 'lyrics'
@@ -117,7 +119,8 @@
           >
             <!-- Cover + info + controls -->
             <div
-              class="flex shrink-0 flex-col items-center justify-center gap-4 pb-6 transition-all duration-300"
+              key="cover-controls"
+              class="flex shrink-0 flex-col items-center justify-center gap-4 pb-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
               :class="desktopPanel ? 'w-88 lg:w-100' : 'w-full max-w-md'"
             >
               <!-- Album art -->
@@ -292,7 +295,7 @@
                     class="h-6 w-6 animate-spin"
                   />
                   <Pause v-else-if="isPlaying" aria-hidden="true" class="h-6 w-6" />
-                  <Play v-else aria-hidden="true" class="h-6 w-6 translate-x-[1px]" />
+                  <Play v-else aria-hidden="true" class="h-6 w-6 translate-x-px" />
                 </button>
 
                 <button
@@ -339,6 +342,7 @@
             <!-- Desktop Panel: LYRICS -->
             <div
               v-if="desktopPanel === 'lyrics'"
+              key="panel-lyrics"
               :dir="isRtlLyrics ? 'rtl' : 'ltr'"
               class="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
             >
@@ -397,7 +401,11 @@
             </div>
 
             <!-- Desktop Right Panel: QUEUE -->
-            <div v-else-if="desktopPanel === 'queue'" class="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+            <div
+              v-else-if="desktopPanel === 'queue'"
+              key="panel-queue"
+              class="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+            >
               <div v-if="localQueue.length > 0" class="scroll-thin flex-1 overflow-y-auto pe-1">
                 <div class="flex items-center gap-2 px-1 pb-3 text-xs font-semibold text-white/55">
                   <ArrowDown aria-hidden="true" class="h-3.5 w-3.5" />
@@ -503,7 +511,7 @@
                 <p class="text-sm text-white/50">صف پخش خالی است</p>
               </div>
             </div>
-          </div>
+          </TransitionGroup>
         </div>
 
         <!-- ── Mobile: single column stacked (<md) ── -->
@@ -882,7 +890,7 @@
                   class="h-6 w-6 animate-spin"
                 />
                 <Pause v-else-if="isPlaying" aria-hidden="true" class="h-6 w-6" />
-                <Play v-else aria-hidden="true" class="h-6 w-6 translate-x-[1px]" />
+                <Play v-else aria-hidden="true" class="h-6 w-6 translate-x-px" />
               </button>
 
               <button
@@ -1916,6 +1924,31 @@ function isPersianText(text?: null | string): boolean {
 .fs-font-latin,
 .fs-font-latin * {
   font-family: 'Lexend', 'Inter', system-ui, -apple-system, sans-serif !important;
+}
+
+.fs-split-move {
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fs-split-enter-active,
+.fs-split-leave-active {
+  transition:
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fs-split-enter-from,
+.fs-split-leave-to {
+  opacity: 0;
+  transform: translateY(10px) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fs-split-move,
+  .fs-split-enter-active,
+  .fs-split-leave-active {
+    transition: none !important;
+  }
 }
 
 .scroll-thin {

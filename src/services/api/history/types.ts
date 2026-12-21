@@ -6,6 +6,7 @@ export const HistoryItemSchema = z.object({
   duration: z.number().default(0),
   id: z.string().catch(''),
   played_at: z.string().catch(''),
+  track_audio_url: z.string().nullable().optional().default(null),
   track_cover_url: z.string().nullable().optional().default(null),
   track_duration: z.number().nullable().optional().default(0),
   track_id: z.string().catch(''),

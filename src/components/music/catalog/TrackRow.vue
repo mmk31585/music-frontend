@@ -84,7 +84,7 @@ import type { ContextMenuSection } from '@/types/context-menu'
 import ContextMenu from '@/components/common/ContextMenu.vue'
 import CoverImage from '@/components/common/CoverImage.vue'
 import { usePlayer } from '@/composables/player'
-import { buildPlaybackTrack } from '@/factories/playbackTrack'
+import { buildPlaybackTrack, mapToPlaybackTracks } from '@/factories/playbackTrack'
 import { onImgError } from '@/utils/helpers'
 
 interface TrackRowTrack {
@@ -102,6 +102,7 @@ interface TrackRowTrack {
   artist_name?: null | string
   artistName?: null | string
   artists?: null | { name?: null | string }[]
+  audio_url?: null | string
   cover?: null | string
   cover_url?: null | string
   coverUrl?: null | string
@@ -109,6 +110,7 @@ interface TrackRowTrack {
   duration_seconds?: null | number
   durationSeconds?: null | number
   id: number | string
+  streamUrl?: null | string
   title?: null | string
 }
 
@@ -181,6 +183,7 @@ const queueTrackInput = () => ({
   album_title:
     props.track.albumTitle || props.track.album_title || props.track.album?.title || null,
   artist_name: String(artistName.value),
+  audio_url: props.track.audio_url || props.track.streamUrl || null,
   cover_url: coverUrl.value,
   duration_seconds: durationSeconds.value,
   id: trackId.value,
@@ -267,11 +270,29 @@ const buttonIcon = computed(() => {
 })
 
 async function handlePlay() {
+  if (!isCurrent.value && props.queue && props.queue.length > 0) {
+    const startIdx = typeof props.index === 'number' && props.index >= 0 ? props.index : 0
+    const normalizedQueue = props.queue.map((q) => ({
+      album_id: q.album_id ?? q.album?.id ?? null,
+      album_title: q.albumTitle || q.album_title || q.album?.title || null,
+      artist_id: q.artist_id ?? null,
+      artist_name: q.artistName || q.artist_name || q.artist?.name || q.artists?.[0]?.name || null,
+      audio_url: q.audio_url || q.streamUrl || null,
+      cover_url: q.coverUrl || q.cover_url || q.cover || q.album?.coverUrl || q.album?.cover_url || null,
+      duration_seconds: q.durationSeconds ?? q.duration_seconds ?? q.duration ?? null,
+      id: q.id,
+      title: q.title ?? null,
+    }))
+    await player.setQueueAndPlay(mapToPlaybackTracks(normalizedQueue), startIdx)
+    return
+  }
+
   await player.toggleTrack(
     buildPlaybackTrack({
       album_title:
         props.track.albumTitle || props.track.album_title || props.track.album?.title || null,
       artist_name: String(artistName.value),
+      audio_url: props.track.audio_url || props.track.streamUrl || null,
       cover_url: coverUrl.value,
       duration_seconds: durationSeconds.value,
       id: trackId.value,
