@@ -108,7 +108,7 @@
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
         <RouterLink
           v-if="!unavailable && item.id"
-          :to="{ name: 'app.track', params: { id: String(item.id) } }"
+          :to="{ name: 'track.detail', params: { id: String(item.id) } }"
           class="track-title truncate text-start text-sm leading-snug font-semibold transition-colors hover:underline"
           :class="{ 'is-active-title': isPlaying }"
           dir="auto"
@@ -135,7 +135,7 @@
           </span>
           <RouterLink
             v-if="item.artist_id"
-            :to="{ name: 'app.artist', params: { id: String(item.artist_id) } }"
+            :to="{ name: 'artist.detail', params: { id: String(item.artist_id) } }"
             class="track-artist min-w-0 flex-1 truncate text-xs transition-colors hover:underline"
             dir="auto"
             :title="displayArtist"

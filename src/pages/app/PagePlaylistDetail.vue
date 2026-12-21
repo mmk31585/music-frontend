@@ -87,16 +87,18 @@
             </div>
 
             <!-- Edit cover overlay (owner only) -->
-            <button
+            <div
               v-if="isOwner"
-              type="button"
-              :disabled="uploadingCover"
-              class="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/55 opacity-0 transition-opacity duration-200 focus-visible:opacity-100 group-hover:opacity-100"
+              class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/55 opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100"
               :class="uploadingCover ? 'opacity-100' : ''"
-              :aria-label="playlist.cover_url ? 'تغییر تصویر کاور' : 'افزودن تصویر کاور'"
-              @click="triggerCoverUpload"
             >
-              <div class="flex flex-col items-center gap-1.5 text-white">
+              <button
+                type="button"
+                :disabled="uploadingCover"
+                class="flex cursor-pointer flex-col items-center gap-1.5 text-white"
+                :aria-label="playlist.cover_url ? 'تغییر تصویر کاور' : 'افزودن تصویر کاور'"
+                @click="triggerCoverUpload"
+              >
                 <div class="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
                   <Loader2 v-if="uploadingCover" aria-hidden="true" class="h-5 w-5 animate-spin" />
                   <Camera v-else aria-hidden="true" class="h-5 w-5" />
@@ -110,8 +112,16 @@
                         : 'افزودن کاور'
                   }}
                 </span>
-              </div>
-            </button>
+              </button>
+              <button
+                v-if="playlist.cover_url"
+                type="button"
+                class="cursor-pointer rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white/90 backdrop-blur-sm transition hover:bg-white/25"
+                @click.stop="resetDefaultCover"
+              >
+                کاور پیش‌فرض
+              </button>
+            </div>
 
             <input
               ref="coverFileInput"
@@ -210,6 +220,7 @@
                 </button>
 
                 <button
+                  v-if="isOwner"
                   type="button"
                   class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:min-h-10 sm:px-4 sm:text-sm"
                   :class="
@@ -224,12 +235,42 @@
                 </button>
 
                 <button
+                  v-if="isOwner || playlist.permissions?.can_view_history"
+                  type="button"
+                  class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:min-h-10 sm:px-4 sm:text-sm"
+                  @click="collabDialogVisible = true"
+                >
+                  <Users aria-hidden="true" class="h-4 w-4" />
+                  <span>اعضا و تاریخچه</span>
+                </button>
+
+                <button
+                  v-if="isOwner"
                   type="button"
                   class="border-danger/30 bg-danger-muted text-danger-hover hover:bg-danger-subtle inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:min-h-10 sm:px-4 sm:text-sm"
                   @click="deleteDialogVisible = true"
                 >
                   <Trash2 aria-hidden="true" class="h-4 w-4" />
                   <span>حذف</span>
+                </button>
+              </div>
+              <div v-else class="flex flex-wrap items-center justify-center gap-2 md:justify-start">
+                <button
+                  type="button"
+                  class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition sm:min-h-10 sm:text-sm"
+                  @click="openShareDialog"
+                >
+                  <Share2 aria-hidden="true" class="h-4 w-4" />
+                  <span>اشتراک</span>
+                </button>
+                <button
+                  v-if="playlist.permissions?.can_view_history"
+                  type="button"
+                  class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition sm:min-h-10 sm:text-sm"
+                  @click="collabDialogVisible = true"
+                >
+                  <Users aria-hidden="true" class="h-4 w-4" />
+                  <span>اعضا و تاریخچه</span>
                 </button>
               </div>
             </div>
@@ -347,7 +388,32 @@
                 </p>
                 <p class="text-tertiary truncate text-xs">
                   <bdi>{{ item.artist_name || 'هنرمند ناشناس' }}</bdi>
+                  <span v-if="playlist?.is_collaborative && item.added_by_username" class="mx-1 opacity-75">
+                    · افزوده: {{ item.added_by_username }}
+                  </span>
                 </p>
+              </div>
+
+              <!-- Accessible Up/Down Reorder -->
+              <div v-if="canEdit && tracks.length > 1" class="flex shrink-0 items-center gap-0.5">
+                <button
+                  type="button"
+                  :disabled="index === 0"
+                  aria-label="انتقال به بالا"
+                  class="text-tertiary hover:bg-surface-3 hover:text-primary flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition disabled:opacity-25"
+                  @click="moveTrack(index, index - 1)"
+                >
+                  <ChevronUp aria-hidden="true" class="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  :disabled="index === tracks.length - 1"
+                  aria-label="انتقال به پایین"
+                  class="text-tertiary hover:bg-surface-3 hover:text-primary flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition disabled:opacity-25"
+                  @click="moveTrack(index, index + 1)"
+                >
+                  <ChevronDown aria-hidden="true" class="h-3.5 w-3.5" />
+                </button>
               </div>
 
               <!-- Duration -->
@@ -760,6 +826,24 @@
       :accent-color="accentColor"
       :position="{ x: menuX, y: menuY }"
     />
+
+    <PlaylistCollabDialog
+      v-model:visible="collabDialogVisible"
+      :members="collabMembers"
+      :activities="collabActivities"
+      :can-manage-members="Boolean(playlist?.permissions?.can_manage_members ?? isOwner)"
+      :current-user-role="playlist?.current_user?.role"
+      :is-owner="isOwner"
+      :inviting="invitingMember"
+      :loading-members="loadingCollabMembers"
+      :loading-activities="loadingCollabActivities"
+      @load-members="loadCollabMembers"
+      @load-activities="loadCollabActivities"
+      @invite="handleInviteMember"
+      @change-role="handleChangeMemberRole"
+      @remove-member="handleRemoveMember"
+      @leave="handleLeavePlaylist"
+    />
   </div>
 </template>
 
@@ -769,6 +853,8 @@ import {
   ArrowRight,
   Camera,
   Check,
+  ChevronDown,
+  ChevronUp,
   Compass,
   Copy,
   Globe,
@@ -795,10 +881,16 @@ import { useRoute, useRouter } from 'vue-router'
 
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
 import type { SearchResult } from '@/services/api/catalog/search'
-import type { CollaboratorResponse, PlaylistTrackItem } from '@/services/api/playlist'
+import type {
+  CollaboratorResponse,
+  PlaylistActivity,
+  PlaylistMember,
+  PlaylistTrackItem,
+} from '@/services/api/playlist'
 
 import ContextMenu from '@/components/common/ContextMenu.vue'
 import { PlaylistCoverGrid } from '@/components/music'
+import PlaylistCollabDialog from '@/components/music/playlist/PlaylistCollabDialog.vue'
 import { usePlaylistDetail } from '@/composables/catalog/usePlaylistDetail'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCollaborativePlaylist } from '@/composables/useCollaborativePlaylist'
@@ -876,7 +968,9 @@ const isOwner = computed(() => {
   return playlist.value.user_id === String(auth.user?.id)
 })
 
-const canEdit = computed(() => isOwner.value || isCollaborator.value)
+const canEdit = computed(
+  () => Boolean(playlist.value?.permissions?.can_edit_tracks) || isOwner.value || isCollaborator.value,
+)
 
 const trackCoverUrls = computed(() => tracks.value.map((t) => t.cover_url))
 
@@ -935,22 +1029,55 @@ async function onDrop(targetIndex: number) {
     return
   }
 
-  const reordered = [...tracks.value]
-  const [moved] = reordered.splice(dragIndex.value, 1)
-  if (!moved) {
-    onDragEnd()
+  await moveTrack(dragIndex.value, targetIndex)
+  onDragEnd()
+}
+
+async function moveTrack(fromIndex: number, toIndex: number) {
+  if (fromIndex < 0 || toIndex < 0 || toIndex >= tracks.value.length || fromIndex === toIndex) {
     return
   }
-  reordered.splice(targetIndex, 0, moved)
+
+  const reordered = [...tracks.value]
+  const [moved] = reordered.splice(fromIndex, 1)
+  if (!moved) return
+  reordered.splice(toIndex, 0, moved)
   tracks.value = reordered
 
   try {
-    await playlistsApi.reorderTracks(playlistId, moved.track_id, targetIndex + 1)
-  } catch {
+    await playlistsApi.reorderTracks(
+      playlistId,
+      moved.track_id,
+      toIndex + 1,
+      playlist.value?.version,
+    )
+    if (playlist.value && typeof playlist.value.version === 'number') {
+      playlist.value.version += 1
+    }
+  } catch (err: any) {
     await fetchPlaylist()
-    toast.error('تغییر ترتیب آهنگ‌ها انجام نشد.', 'خطا')
+    if (err?.response?.status === 409) {
+      toast.info('تغییر هم‌زمان تشخیص داده شد؛ فهرست به‌روزرسانی شد.', 'همگام‌سازی')
+    } else {
+      toast.error('تغییر ترتیب آهنگ‌ها انجام نشد.', 'خطا')
+    }
   }
-  onDragEnd()
+}
+
+async function resetDefaultCover() {
+  if (!playlist.value) return
+  try {
+    await playlistsApi.updatePlaylist(playlistId, {
+      cover_url: null,
+      is_public: playlist.value.is_public,
+      name: playlist.value.name,
+    })
+    playlist.value.cover_url = null
+    notifyLibraryUpdated()
+    toast.success('کاور به حالت پیش‌فرض (موزاییک آهنگ‌ها) بازگشت.', 'موفق')
+  } catch {
+    toast.error('تغییر کاور انجام نشد.', 'خطا')
+  }
 }
 
 // ── Cover upload ──
@@ -1082,6 +1209,81 @@ const collabHelper = useCollaborativePlaylist(
     void fetchPlaylist()
   },
 )
+
+const collabDialogVisible = ref(false)
+const collabMembers = ref<PlaylistMember[]>([])
+const collabActivities = ref<PlaylistActivity[]>([])
+const loadingCollabMembers = ref(false)
+const loadingCollabActivities = ref(false)
+const invitingMember = ref(false)
+
+async function loadCollabMembers() {
+  loadingCollabMembers.value = true
+  try {
+    const res = await playlistsApi.listMembers(playlistId)
+    collabMembers.value = Array.isArray(res) ? res : []
+  } catch {
+    collabMembers.value = []
+  } finally {
+    loadingCollabMembers.value = false
+  }
+}
+
+async function loadCollabActivities() {
+  loadingCollabActivities.value = true
+  try {
+    const res = await playlistsApi.listActivities(playlistId, { limit: 30, offset: 0 })
+    collabActivities.value = Array.isArray(res) ? res : []
+  } catch {
+    collabActivities.value = []
+  } finally {
+    loadingCollabActivities.value = false
+  }
+}
+
+async function handleInviteMember(username: string, role: 'EDITOR' | 'VIEWER') {
+  invitingMember.value = true
+  try {
+    await playlistsApi.inviteMember(playlistId, { role, username })
+    toast.success(`دعوت برای ${username} ارسال شد.`, 'موفق')
+    await loadCollabActivities()
+  } catch {
+    toast.error('ارسال دعوت انجام نشد (نام کاربری را بررسی کنید).', 'خطا')
+  } finally {
+    invitingMember.value = false
+  }
+}
+
+async function handleChangeMemberRole(userId: string, role: 'EDITOR' | 'VIEWER') {
+  try {
+    await playlistsApi.changeMemberRole(playlistId, userId, role)
+    await loadCollabMembers()
+    toast.success('نقش عضو به‌روزرسانی شد.', 'موفق')
+  } catch {
+    toast.error('تغییر نقش انجام نشد.', 'خطا')
+  }
+}
+
+async function handleRemoveMember(userId: string) {
+  try {
+    await playlistsApi.removeMember(playlistId, userId)
+    await loadCollabMembers()
+    toast.success('عضو از پلی‌لیست حذف شد.', 'موفق')
+  } catch {
+    toast.error('حذف عضو انجام نشد.', 'خطا')
+  }
+}
+
+async function handleLeavePlaylist() {
+  try {
+    await playlistsApi.leavePlaylist(playlistId)
+    collabDialogVisible.value = false
+    toast.info('از پلی‌لیست مشترک خارج شدید.', 'اطلاعات')
+    await router.push('/library?tab=playlists')
+  } catch {
+    toast.error('خروج از پلی‌لیست انجام نشد.', 'خطا')
+  }
+}
 
 async function toggleCollaborative() {
   if (!playlist.value) return

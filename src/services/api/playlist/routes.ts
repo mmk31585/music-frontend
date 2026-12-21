@@ -8,10 +8,17 @@ import {
   type CollaboratorResponse,
   CollaboratorResponseSchema,
   type CreatePlaylistPayload,
+  type InviteMemberPayload,
+  type PlaylistActivity,
+  PlaylistActivitySchema,
   type PlaylistDetail,
   PlaylistDetailSchema,
+  type PlaylistInvitation,
+  PlaylistInvitationSchema,
   type PlaylistListItem,
   PlaylistListItemSchema,
+  type PlaylistMember,
+  PlaylistMemberSchema,
 } from './types'
 
 export const usePlaylistsApi = () => {
@@ -110,11 +117,12 @@ export const usePlaylistsApi = () => {
     playlistId: string,
     trackId: string,
     newPosition: number,
+    expectedVersion?: number,
     config?: UseRequestConfig<void>,
   ) => {
     return useRequest<void>(
       PlaylistApiRoutes.REORDER_TRACKS.replace(':playlistId', playlistId),
-      { data: { new_position: newPosition, track_id: trackId }, method: 'PUT' },
+      { data: { expected_version: expectedVersion, new_position: newPosition, track_id: trackId }, method: 'PUT' },
       { silent: false, ...config },
     )
   }
@@ -150,17 +158,137 @@ export const usePlaylistsApi = () => {
     )
   }
 
+  const listMyInvitations = async (config?: UseRequestConfig<PlaylistInvitation[]>) => {
+    return useRequest<PlaylistInvitation, true>(
+      PlaylistApiRoutes.INVITATIONS_ME,
+      { method: 'GET' },
+      { schema: PlaylistInvitationSchema, silent: true, ...config },
+    )
+  }
+
+  const acceptInvitation = async (invitationId: string, config?: UseRequestConfig<PlaylistInvitation>) => {
+    return useRequest<PlaylistInvitation>(
+      PlaylistApiRoutes.INVITATION_ACCEPT.replace(':invitationId', invitationId),
+      { method: 'POST' },
+      { schema: PlaylistInvitationSchema, silent: false, ...config },
+    )
+  }
+
+  const declineInvitation = async (invitationId: string, config?: UseRequestConfig<PlaylistInvitation>) => {
+    return useRequest<PlaylistInvitation>(
+      PlaylistApiRoutes.INVITATION_DECLINE.replace(':invitationId', invitationId),
+      { method: 'POST' },
+      { schema: PlaylistInvitationSchema, silent: false, ...config },
+    )
+  }
+
+  const inviteMember = async (
+    playlistId: string,
+    payload: InviteMemberPayload,
+    config?: UseRequestConfig<PlaylistInvitation>,
+  ) => {
+    return useRequest<PlaylistInvitation>(
+      PlaylistApiRoutes.INVITE_MEMBER.replace(':playlistId', playlistId),
+      { data: payload, method: 'POST' },
+      { schema: PlaylistInvitationSchema, silent: false, ...config },
+    )
+  }
+
+  const revokeInvitation = async (
+    playlistId: string,
+    invitationId: string,
+    config?: UseRequestConfig<void>,
+  ) => {
+    return useRequest<void>(
+      PlaylistApiRoutes.REVOKE_INVITATION.replace(':playlistId', playlistId).replace(':invitationId', invitationId),
+      { method: 'DELETE' },
+      { silent: false, ...config },
+    )
+  }
+
+  const listMembers = async (playlistId: string, config?: UseRequestConfig<PlaylistMember[]>) => {
+    return useRequest<PlaylistMember, true>(
+      PlaylistApiRoutes.MEMBERS.replace(':playlistId', playlistId),
+      { method: 'GET' },
+      { schema: PlaylistMemberSchema, silent: true, ...config },
+    )
+  }
+
+  const changeMemberRole = async (
+    playlistId: string,
+    userId: string,
+    role: 'EDITOR' | 'VIEWER',
+    config?: UseRequestConfig<void>,
+  ) => {
+    return useRequest<void>(
+      PlaylistApiRoutes.MEMBER_ROLE.replace(':playlistId', playlistId).replace(':userId', userId),
+      { data: { role }, method: 'PATCH' },
+      { silent: false, ...config },
+    )
+  }
+
+  const removeMember = async (playlistId: string, userId: string, config?: UseRequestConfig<void>) => {
+    return useRequest<void>(
+      PlaylistApiRoutes.MEMBER_REMOVE.replace(':playlistId', playlistId).replace(':userId', userId),
+      { method: 'DELETE' },
+      { silent: false, ...config },
+    )
+  }
+
+  const leavePlaylist = async (playlistId: string, config?: UseRequestConfig<void>) => {
+    return useRequest<void>(
+      PlaylistApiRoutes.LEAVE.replace(':playlistId', playlistId),
+      { method: 'DELETE' },
+      { silent: false, ...config },
+    )
+  }
+
+  const transferOwnership = async (
+    playlistId: string,
+    newOwnerId: string,
+    config?: UseRequestConfig<void>,
+  ) => {
+    return useRequest<void>(
+      PlaylistApiRoutes.TRANSFER_OWNERSHIP.replace(':playlistId', playlistId),
+      { data: { new_owner_id: newOwnerId }, method: 'POST' },
+      { silent: false, ...config },
+    )
+  }
+
+  const listActivities = async (
+    playlistId: string,
+    params?: { limit?: number; offset?: number },
+    config?: UseRequestConfig<PlaylistActivity[]>,
+  ) => {
+    return useRequest<PlaylistActivity, true>(
+      PlaylistApiRoutes.ACTIVITIES.replace(':playlistId', playlistId),
+      { method: 'GET', params },
+      { schema: PlaylistActivitySchema, silent: true, ...config },
+    )
+  }
+
   return {
+    acceptInvitation,
     addTrack,
+    changeMemberRole,
     createPlaylist,
+    declineInvitation,
     deletePlaylist,
     getMyPlaylists,
     getPlaylist,
+    inviteMember,
+    leavePlaylist,
+    listActivities,
     listCollaborators,
+    listMembers,
+    listMyInvitations,
     listPublicPlaylists,
+    removeMember,
     removeTrack,
     reorderTracks,
+    revokeInvitation,
     setCollaborative,
+    transferOwnership,
     updatePlaylist,
   }
 }

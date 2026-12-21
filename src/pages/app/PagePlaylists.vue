@@ -32,6 +32,48 @@
         </button>
       </header>
 
+      <!-- ── Pending Collaborative Invitations ── -->
+      <section
+        v-if="invitations.length"
+        aria-label="دعوت‌های پلی‌لیست مشترک"
+        class="glass-panel mt-5 space-y-2.5 rounded-2xl p-4"
+      >
+        <div class="flex items-center gap-2">
+          <Users aria-hidden="true" class="text-accent h-4 w-4" />
+          <h2 class="text-primary text-sm font-bold">دعوت‌های همکاری در انتظار پاسخ</h2>
+        </div>
+        <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            v-for="inv in invitations"
+            :key="inv.id"
+            class="bg-surface-2/80 border-border-subtle flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5"
+          >
+            <div class="min-w-0">
+              <p class="text-primary truncate text-sm font-semibold">{{ inv.playlist_name || 'پلی‌لیست مشترک' }}</p>
+              <p class="text-tertiary truncate text-[11px]">
+                دعوت از {{ inv.inviter_name || 'کاربر' }} · نقش: {{ inv.role === 'EDITOR' ? 'ویرایشگر' : 'مشاهده‌گر' }}
+              </p>
+            </div>
+            <div class="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                class="bg-accent text-accent-text hover:bg-accent-hover cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition"
+                @click="respondInvite(inv.id, true)"
+              >
+                پذیرش
+              </button>
+              <button
+                type="button"
+                class="bg-surface-3 text-secondary hover:text-primary cursor-pointer rounded-full px-2.5 py-1 text-xs font-semibold transition"
+                @click="respondInvite(inv.id, false)"
+              >
+                رد
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ── Compact Toolbar ── -->
       <section
         aria-label="فیلتر و مرتب‌سازی پلی‌لیست‌ها"
@@ -291,9 +333,44 @@
             id="new-playlist-description"
             v-model="newDescription"
             placeholder="توضیح کوتاهی درباره حال‌وهوای این پلی‌لیست..."
-            rows="3"
+            rows="2"
             class="bg-surface-2/80 border-border-default text-primary placeholder:text-tertiary focus:border-accent w-full resize-none rounded-xl border px-4 py-2.5 text-base outline-none transition sm:text-sm"
           />
+        </div>
+
+        <!-- Cover Choice (Default mosaic or Preset artwork) -->
+        <div>
+          <span class="text-secondary mb-2 block text-xs font-semibold">انتخاب کاور</span>
+          <div class="grid grid-cols-5 gap-2">
+            <button
+              type="button"
+              class="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border text-[10px] font-semibold transition"
+              :class="
+                newCoverUrl === null
+                  ? 'border-accent bg-accent/10 text-accent'
+                  : 'border-border-subtle bg-surface-2/80 text-secondary hover:text-primary'
+              "
+              @click="newCoverUrl = null"
+            >
+              <ListMusic class="h-4 w-4" aria-hidden="true" />
+              <span>پیش‌فرض</span>
+            </button>
+            <button
+              v-for="preset in COVER_PRESETS"
+              :key="preset.id"
+              type="button"
+              class="aspect-square cursor-pointer overflow-hidden rounded-xl border transition"
+              :class="
+                newCoverUrl === preset.url
+                  ? 'border-accent ring-accent/40 ring-2'
+                  : 'border-border-subtle opacity-80 hover:opacity-100'
+              "
+              :aria-label="preset.label"
+              @click="newCoverUrl = preset.url"
+            >
+              <img :src="preset.url" :alt="preset.label" class="h-full w-full object-cover" />
+            </button>
+          </div>
         </div>
 
         <div
@@ -353,13 +430,14 @@ import {
   Play,
   Plus,
   Search,
+  Users,
 } from 'lucide-vue-next'
 import Dialog from 'primevue/dialog'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import type { PlaylistListItem } from '@/services/api/playlist'
+import type { PlaylistInvitation, PlaylistListItem } from '@/services/api/playlist'
 
 import { useAppToast } from '@/composables/useAppToast'
 import { mapToPlaybackTracks } from '@/factories/playbackTrack'
@@ -409,6 +487,7 @@ const toast = useAppToast()
 const router = useRouter()
 
 const playlists = ref<PlaylistListItem[]>([])
+const invitations = ref<PlaylistInvitation[]>([])
 const loading = ref(false)
 const loadError = ref(false)
 
@@ -433,6 +512,30 @@ const creating = ref(false)
 const newName = ref('')
 const newDescription = ref('')
 const newIsPublic = ref(false)
+const newCoverUrl = ref<null | string>(null)
+
+const COVER_PRESETS = [
+  {
+    id: 'emerald',
+    label: 'طرح زمردی',
+    url: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#064e3b"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><circle cx="150" cy="50" r="55" fill="rgba(255,255,255,0.12)"/><circle cx="55" cy="145" r="40" fill="rgba(255,255,255,0.08)"/></svg>')}`,
+  },
+  {
+    id: 'sunset',
+    label: 'طرح غروب',
+    url: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f97316"/><stop offset="100%" stop-color="#881337"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><circle cx="100" cy="100" r="60" fill="rgba(255,255,255,0.12)"/></svg>')}`,
+  },
+  {
+    id: 'violet',
+    label: 'طرح بنفش',
+    url: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><rect x="30" y="30" width="140" height="140" rx="32" fill="rgba(255,255,255,0.09)"/></svg>')}`,
+  },
+  {
+    id: 'ocean',
+    label: 'طرح اقیانوس',
+    url: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><circle cx="60" cy="60" r="50" fill="rgba(255,255,255,0.1)"/></svg>')}`,
+  },
+]
 
 const filteredPlaylists = computed(() => {
   let list = [...playlists.value]
@@ -523,6 +626,7 @@ async function handleCreate() {
   creating.value = true
   try {
     const result = await playlistsApi.createPlaylist({
+      cover_url: newCoverUrl.value,
       description: newDescription.value.trim() || undefined,
       is_public: newIsPublic.value,
       name,
@@ -531,6 +635,7 @@ async function handleCreate() {
     newName.value = ''
     newDescription.value = ''
     newIsPublic.value = false
+    newCoverUrl.value = null
     notifyLibraryUpdated()
     toast.success('پلی‌لیست جدید ساخته شد.', 'موفق')
     if (result?.id) {
@@ -545,8 +650,27 @@ async function handleCreate() {
   }
 }
 
+async function respondInvite(invitationId: string, accept: boolean) {
+  try {
+    if (accept) {
+      await playlistsApi.acceptInvitation(invitationId)
+      toast.success('به پلی‌لیست مشترک پیوستید.', 'موفق')
+    } else {
+      await playlistsApi.declineInvitation(invitationId)
+      toast.info('دعوت رد شد.', 'اطلاعات')
+    }
+    invitations.value = invitations.value.filter((i) => i.id !== invitationId)
+    if (accept) await fetchPlaylists()
+  } catch {
+    toast.error('پردازش دعوت انجام نشد.', 'خطا')
+  }
+}
+
 onMounted(() => {
   void fetchPlaylists()
+  void playlistsApi.listMyInvitations().then((res) => {
+    if (Array.isArray(res)) invitations.value = res
+  }).catch(() => {})
 })
 </script>
 

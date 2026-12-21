@@ -120,7 +120,7 @@
               {{ spotlightTrack.featured_title || $t('home.hero_spotlight_badge') }}
             </span>
             <RouterLink
-              :to="{ name: 'app.track', params: { id: String(spotlightTrack.id) } }"
+              :to="{ name: 'track.detail', params: { id: String(spotlightTrack.id) } }"
               class="hero-title block truncate text-sm font-bold hover:underline"
               dir="auto"
             >
