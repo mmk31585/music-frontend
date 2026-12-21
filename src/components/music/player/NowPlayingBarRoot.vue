@@ -11,6 +11,7 @@
     <div
       class="border-border-default relative flex flex-col overflow-visible border-t transition-transform duration-300 ease-out"
       :style="barBackgroundStyle"
+      @contextmenu.prevent="openBarContextMenu"
     >
       <!-- Ambient blurred album artwork backdrop -->
       <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -243,7 +244,7 @@
                   :aria-expanded="showOverflow"
                   aria-haspopup="menu"
                   title="گزینه‌های بیشتر"
-                  @click.stop="showOverflow = !showOverflow"
+                  @click.stop="toggleOverflowFromButton"
                 >
                   <MoreHorizontal class="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -252,7 +253,8 @@
                   :sections="overflowSections"
                   :header="overflowHeader"
                   :accent-color="progressColor"
-                  :anchor-el="overflowAnchorEl"
+                  :anchor-el="overflowPosition ? null : overflowAnchorEl"
+                  :position="overflowPosition"
                   aria-label="گزینه‌های آهنگ"
                   @close="showOverflow = false"
                 />
@@ -374,7 +376,19 @@ function readCollapsedState(): boolean {
 
 const barRef = ref<HTMLElement | null>(null)
 const overflowAnchorEl = ref<HTMLElement | null>(null)
+const overflowPosition = ref<{ x: number; y: number } | undefined>(undefined)
 const showOverflow = ref(false)
+
+function openBarContextMenu(e: MouseEvent) {
+  if (!currentTrack.value) return
+  overflowPosition.value = { x: e.clientX, y: e.clientY }
+  showOverflow.value = true
+}
+
+function toggleOverflowFromButton() {
+  overflowPosition.value = undefined
+  showOverflow.value = !showOverflow.value
+}
 const showAddToPlaylist = ref(false)
 const collapsed = ref(readCollapsedState())
 const coverFailed = ref(false)

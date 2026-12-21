@@ -15,10 +15,11 @@
       >
         <div
           ref="menuRef"
+          :dir="dir"
           class="ctx-menu"
           :style="positionStyle"
           role="menu"
-          :aria-label="ariaLabel || 'Context menu'"
+          :aria-label="ariaLabel || 'منوی گزینه‌ها'"
           tabindex="-1"
           @keydown="onKeydown"
         >
@@ -149,9 +150,10 @@
       >
         <div
           ref="sheetRef"
+          :dir="dir"
           class="ctx-sheet"
           role="dialog"
-          :aria-label="ariaLabel || 'Actions'"
+          :aria-label="ariaLabel || 'گزینه‌ها'"
           @click.stop
           @touchstart.passive="onSheetTouchStart"
           @touchmove.passive="onSheetTouchMove"
@@ -299,6 +301,9 @@ import type { ContextMenuAction, ContextMenuHeader, ContextMenuSection } from '@
 import { useContextMenuKeyboard } from '@/composables/useContextMenuKeyboard'
 import { useContextMenuPosition } from '@/composables/useContextMenuPosition'
 import { useContextMenuState } from '@/composables/useContextMenuState'
+import { useRTL } from '@/composables/useRTL'
+
+const { dir } = useRTL()
 
 // ── Props ───────────────────────────────────────────────────────
 
@@ -553,8 +558,9 @@ onUnmounted(() => {
   overflow-x: hidden;
   overscroll-behavior: contain;
   border-radius: 20px;
-  background: var(--surface-popover);
-  border: 1px solid var(--surface-border);
+  background: color-mix(in srgb, var(--surface-popover) 94%, transparent);
+  backdrop-filter: blur(24px);
+  border: 1px solid var(--border-default, var(--surface-border));
   box-shadow: var(--shadow-overlay);
   padding: 8px;
   z-index: 301;
@@ -641,7 +647,7 @@ onUnmounted(() => {
   line-height: 1;
   padding: 2px 5px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--surface-active);
   color: var(--text-secondary);
   flex-shrink: 0;
   letter-spacing: 0.5px;
@@ -827,7 +833,7 @@ onUnmounted(() => {
   color: var(--text-muted);
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-2);
   border: 1px solid var(--border-subtle);
   line-height: 1.4;
   flex-shrink: 0;
@@ -956,7 +962,7 @@ onUnmounted(() => {
   width: 36px;
   height: 4px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--border-strong);
 }
 
 .ctx-sheet-scroll {

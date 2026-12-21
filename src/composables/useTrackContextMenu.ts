@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import type { ContextMenuHeader, ContextMenuSection } from '@/types/context-menu'
 
 import { usePlayer } from '@/composables/player'
+import { useTrackLike } from '@/composables/player/useTrackLike'
 import { useSocialShare } from '@/composables/social/useSocialShare'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { useAppToast } from '@/composables/useAppToast'
@@ -94,6 +95,8 @@ export function useTrackContextMenu(
 
   const coverUrl = computed(() => (trackRef.value ? resolveCoverUrl(trackRef.value) : null))
   const { palette } = useAlbumColors(coverUrl)
+  const trackIdRef = computed(() => (trackRef.value ? String(trackRef.value.id) : undefined))
+  const { liked, toggleLike: toggleTrackLike } = useTrackLike(trackIdRef)
 
   // ── individual actions ────────────────────────────────────────
 
@@ -115,7 +118,7 @@ export function useTrackContextMenu(
     } else {
       player.updateQueue([pt])
     }
-    toast.success(`"${pt.title}" will play next`)
+    toast.success(`«${pt.title}» به عنوان آهنگ بعدی پخش می‌شود`)
   }
 
   function addToQueue() {
@@ -123,7 +126,13 @@ export function useTrackContextMenu(
     if (!t) return
     const pt = toPlaybackTrack(t)
     player.updateQueue([...player.queue.value, pt])
-    toast.success(`"${pt.title}" added to queue`)
+    toast.success(`«${pt.title}» به صف پخش اضافه شد`)
+  }
+
+  function toggleLike() {
+    if (!trackRef.value) return
+    void toggleTrackLike()
+    options?.onClose?.()
   }
 
   function goToTrack() {
@@ -156,10 +165,10 @@ export function useTrackContextMenu(
     navigator.clipboard
       ?.writeText(url)
       .then(() => {
-        toast.success(`"${resolveTitle(t)}" link copied to clipboard`)
+        toast.success(`لینک «${resolveTitle(t)}» کپی شد`)
       })
       .catch(() => {
-        toast.error('Could not copy link')
+        toast.error('کپی کردن لینک انجام نشد')
       })
   }
 
@@ -169,7 +178,7 @@ export function useTrackContextMenu(
     const { openShareStudio } = useSocialShare()
     openShareStudio({
       artistName: resolveArtistName(t),
-      coverUrl: t.cover_url,
+      coverUrl: resolveCoverUrl(t),
       id: t.id,
       title: resolveTitle(t),
       type: 'track',
@@ -184,20 +193,17 @@ export function useTrackContextMenu(
     options?.onClose?.()
   }
 
-  function reportIssue() {
-    toast.info('Issue reporting will be available in a future update')
-    options?.onClose?.()
-  }
-
   // ── sections (reactive) ───────────────────────────────────────
 
   const sections = computed<ContextMenuSection[]>(() => {
     const t = trackRef.value
     if (!t) return []
 
+    const trackId = String(t.id)
+    const isPlaying = player.currentTrack.value?.id === trackId && player.isPlaying.value
     const hasArtist = resolveArtistId(t) !== null
     const hasAlbum = resolveAlbumId(t) !== null
-    const queueCount = options?.queue?.value?.length ?? 0
+    const queueCount = options?.queue?.value?.length ?? player.queue.value.length
 
     return [
       // ── Playback ─────────────────────────────────────────
@@ -206,32 +212,35 @@ export function useTrackContextMenu(
         items: [
           {
             action: playNow,
-            icon: 'Play',
+            icon: isPlaying ? 'Pause' : 'Play',
             id: 'play-now',
-            label: 'Play Now',
+            label: isPlaying ? 'توقف پخش' : 'پخش',
           },
           {
             action: playNext,
             icon: 'SkipForward',
             id: 'play-next',
-            label: 'Play Next',
+            label: 'پخش بعدی',
           },
           {
             action: addToQueue,
-            badge: queueCount > 0 ? `${queueCount} songs` : undefined,
+            badge: queueCount > 0 ? `${queueCount} آهنگ` : undefined,
             icon: 'ListMusic',
             id: 'add-to-queue',
-            label: 'Add to Queue',
+            label: 'افزودن به صف پخش',
           },
-          {
-            action: startRadio,
-            icon: 'Radio',
-            id: 'start-radio',
-            label: 'Start Radio',
-            separator: true,
-          },
+          ...(options?.openRadio
+            ? [
+                {
+                  action: startRadio,
+                  icon: 'Radio',
+                  id: 'start-radio',
+                  label: 'شروع رادیو آهنگ',
+                },
+              ]
+            : []),
         ],
-        label: 'PLAYBACK',
+        label: 'پخش',
       },
 
       // ── Library ──────────────────────────────────────────
@@ -239,18 +248,24 @@ export function useTrackContextMenu(
         id: 'library',
         items: [
           {
-            action:
-              options?.openAddToPlaylist ??
-              (() => {
-                toast.info('Playlist picker coming soon')
-              }),
-            icon: 'PlusCircle',
-            id: 'add-to-playlist',
-            label: 'Add to Playlist',
-            separator: true,
+            action: toggleLike,
+            checked: liked.value,
+            icon: 'Heart',
+            id: 'toggle-like',
+            label: liked.value ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها',
           },
+          ...(options?.openAddToPlaylist
+            ? [
+                {
+                  action: options.openAddToPlaylist,
+                  icon: 'PlusCircle',
+                  id: 'add-to-playlist',
+                  label: 'افزودن به پلی‌لیست',
+                },
+              ]
+            : []),
         ],
-        label: 'LIBRARY',
+        label: 'کتابخانه',
       },
 
       // ── Go To ────────────────────────────────────────────
@@ -261,7 +276,7 @@ export function useTrackContextMenu(
             action: goToTrack,
             icon: 'Music2',
             id: 'go-to-track',
-            label: 'Go to Track',
+            label: 'صفحه آهنگ',
           },
           ...(hasArtist
             ? [
@@ -269,7 +284,7 @@ export function useTrackContextMenu(
                   action: goToArtist,
                   icon: 'UserRound',
                   id: 'go-to-artist',
-                  label: 'Go to Artist',
+                  label: 'صفحه هنرمند',
                 },
               ]
             : []),
@@ -279,12 +294,12 @@ export function useTrackContextMenu(
                   action: goToAlbum,
                   icon: 'Disc3',
                   id: 'go-to-album',
-                  label: 'Go to Album',
+                  label: 'صفحه آلبوم',
                 },
               ]
             : []),
         ],
-        label: 'GO TO',
+        label: 'مشاهده',
       },
 
       // ── Share ────────────────────────────────────────────
@@ -295,41 +310,17 @@ export function useTrackContextMenu(
             action: copyLink,
             icon: 'Link2',
             id: 'copy-link',
-            label: 'Copy Link',
-            separator: true,
+            label: 'کپی لینک آهنگ',
             shortcut: 'Ctrl+C',
           },
           {
             action: shareTrack,
             icon: 'Share2',
             id: 'share',
-            label: 'Share',
+            label: 'ساخت کارت و اشتراک‌گذاری',
           },
         ],
-        label: 'SHARE',
-      },
-
-      // ── Advanced ─────────────────────────────────────────
-      {
-        id: 'advanced',
-        items: [
-          {
-            action: goToTrack,
-            icon: 'Info',
-            id: 'track-info',
-            label: 'Track Info',
-            separator: true,
-            shortcut: 'I',
-          },
-          {
-            action: reportIssue,
-            danger: true,
-            icon: 'Flag',
-            id: 'report',
-            label: 'Report',
-          },
-        ],
-        label: 'ADVANCED',
+        label: 'اشتراک‌گذاری',
       },
     ]
   })
@@ -350,6 +341,7 @@ export function useTrackContextMenu(
       artistName: resolveArtistName(t),
       coverUrl: resolveCoverUrl(t) ?? undefined,
       duration: resolveDuration(t) ?? undefined,
+      isLiked: liked.value,
       isPlaying,
       title: resolveTitle(t),
     }
@@ -369,6 +361,7 @@ export function useTrackContextMenu(
       playNow,
       shareTrack,
       startRadio,
+      toggleLike,
     },
     /** Premium track header for the menu. */
     header,

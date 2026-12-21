@@ -254,6 +254,7 @@
                 type="button"
                 class="search-track-row group flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-start transition-colors"
                 @click="playSearchTrack(track)"
+                @contextmenu.prevent="openTrackContextMenu($event, track)"
               >
                 <span class="search-subtle-text relative flex w-6 shrink-0 items-center justify-center text-xs tabular-nums">
                   <span class="group-hover:hidden">{{ toPersianDigits(i + 1) }}</span>
@@ -541,6 +542,7 @@
                 type="button"
                 class="search-grid-card group flex w-full cursor-pointer items-center gap-4 rounded-2xl px-4 py-3 text-start transition-all"
                 @click="playDiscoverTrack(track)"
+                @contextmenu.prevent="openTrackContextMenu($event, track)"
               >
                 <span class="search-subtle-text flex w-6 shrink-0 items-center justify-center text-base font-black tabular-nums">
                   {{ toPersianDigits(idx + 1) }}
@@ -621,6 +623,16 @@
         icon="pi pi-arrow-up"
       />
     </div>
+
+    <ContextMenu
+      v-model:visible="ctxVisible"
+      :sections="ctxSections"
+      :header="ctxHeader"
+      :accent-color="ctxAccent"
+      :position="ctxPosition"
+      aria-label="گزینه‌های آهنگ"
+      @close="ctxVisible = false"
+    />
   </div>
 </template>
 
@@ -650,12 +662,13 @@ import type { HistoryItem } from '@/services/api/history/types'
 import type { RecommendationTrack } from '@/services/api/recommendation/types'
 import type { ActivityFeedItem } from '@/services/api/social/types'
 
-import { AppEmptyState } from '@/components/common'
+import { AppEmptyState, ContextMenu } from '@/components/common'
 import { HomeCarousel, HomeTrackCard } from '@/components/music'
 import ActivityItem from '@/components/music/ActivityItem.vue'
 import HomeSectionHeader from '@/components/music/home/HomeSectionHeader.vue'
 import { usePlayer } from '@/composables/player'
 import { useRecentSearches } from '@/composables/search/useRecentSearches'
+import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
 import { MOOD_OPTIONS } from '@/services/api/ai/types'
 import { useSearchApi } from '@/services/api/catalog/search'
@@ -732,6 +745,26 @@ const searchApi = useSearchApi()
 const socialApi = useSocialApi()
 const { addRecentSearch, clearRecentSearches, recentSearches, removeRecentSearch } =
   useRecentSearches()
+
+// ── Context Menu ──
+const ctxTrack = ref<null | TrackContextItem>(null)
+const ctxVisible = ref(false)
+const ctxPosition = ref({ x: 0, y: 0 })
+const {
+  accentColor: ctxAccent,
+  header: ctxHeader,
+  sections: ctxSections,
+} = useTrackContextMenu(ctxTrack, {
+  onClose: () => {
+    ctxVisible.value = false
+  },
+})
+
+function openTrackContextMenu(e: MouseEvent, track: TrackContextItem) {
+  ctxTrack.value = track
+  ctxPosition.value = { x: e.clientX, y: e.clientY }
+  ctxVisible.value = true
+}
 
 // ── Search state ──
 const activeGenre = ref('')
