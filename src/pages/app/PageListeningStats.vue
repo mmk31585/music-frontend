@@ -2,22 +2,22 @@
   <div class="mx-auto max-w-4xl px-4 pt-20 pb-32 md:px-8">
     <!-- Header -->
     <div class="text-center">
-      <h1 class="text-4xl font-black text-white md:text-5xl">آمار شنیدن تو</h1>
-      <p class="mt-2 text-sm text-white/40">Your personalized listening statistics</p>
+      <h1 class="text-primary text-4xl font-black md:text-5xl">آمار شنیدن تو</h1>
+      <p class="text-secondary mt-2 text-sm">Your personalized listening statistics</p>
     </div>
 
     <!-- Period Toggle -->
-    <div class="mt-8 flex justify-center gap-2 rounded-xl bg-white/4 p-1" role="tablist">
+    <div class="bg-surface-2 border-border-subtle mt-8 flex justify-center gap-2 rounded-xl border p-1" role="tablist">
       <button
         v-for="p in periods"
         :key="p.key"
         role="tab"
         :aria-selected="activePeriod === p.key"
-        class="rounded-lg px-5 py-2 text-sm font-medium transition-transform duration-200"
+        class="cursor-pointer rounded-lg px-5 py-2 text-sm font-medium transition-all duration-200"
         :class="
           activePeriod === p.key
-            ? 'bg-white/10 text-white shadow-lg'
-            : 'text-white/30 hover:text-white/50'
+            ? 'bg-surface-active text-primary shadow-sm'
+            : 'text-tertiary hover:text-primary'
         "
         @click="setPeriod(p.key)"
       >
@@ -39,43 +39,47 @@
       <!-- Big Number Cards -->
       <section class="mt-10 grid gap-5 sm:grid-cols-2">
         <div
-          class="group to-surface-overlay rounded-3xl border border-white/6 bg-linear-to-br from-purple-600/20 p-8 text-center transition hover:-translate-y-0.5 hover:border-purple-500/30"
+          class="group border-border-subtle to-surface-overlay rounded-3xl border bg-linear-to-br from-purple-600/15 p-8 text-center transition hover:-translate-y-0.5 hover:border-purple-500/30"
         >
-          <p class="text-5xl font-black text-white tabular-nums">
+          <p class="text-primary text-5xl font-black tabular-nums">
             <CountUp :to="stats.total_minutes_listened" />
           </p>
-          <p class="mt-2 text-sm text-white/50">دقیقه گوش دادی</p>
+          <p class="text-secondary mt-2 text-sm">دقیقه گوش دادی</p>
         </div>
 
         <div
-          class="group to-surface-overlay rounded-3xl border border-white/6 bg-linear-to-br from-pink-600/20 p-8 text-center transition hover:-translate-y-0.5 hover:border-pink-500/30"
+          class="group border-border-subtle to-surface-overlay rounded-3xl border bg-linear-to-br from-pink-600/15 p-8 text-center transition hover:-translate-y-0.5 hover:border-pink-500/30"
         >
-          <p class="text-5xl font-black text-white tabular-nums">
+          <p class="text-primary text-5xl font-black tabular-nums">
             <CountUp :to="stats.total_tracks_played" />
           </p>
-          <p class="mt-2 text-sm text-white/50">آهنگ پخش شده</p>
+          <p class="text-secondary mt-2 text-sm">آهنگ پخش شده</p>
         </div>
       </section>
 
       <!-- Streak + Discovery -->
       <section class="mt-6 grid gap-5 sm:grid-cols-2">
-        <div class="rounded-3xl border border-white/6 bg-white/2 p-6">
+        <div class="border-border-subtle bg-surface-2 rounded-3xl border p-6">
           <div class="flex items-center gap-3">
-            <span class="text-3xl">🔥</span>
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-500">
+              <Flame class="h-5 w-5" aria-hidden="true" />
+            </div>
             <div>
-              <p class="text-2xl font-black text-white tabular-nums">
+              <p class="text-primary text-2xl font-black tabular-nums">
                 <CountUp :to="stats.longest_listening_streak_days" />
               </p>
-              <p class="text-sm text-white/50">روز پشت سر هم گوش دادی!</p>
+              <p class="text-secondary text-sm">روز پشت سر هم گوش دادی!</p>
             </div>
           </div>
         </div>
 
-        <div class="rounded-3xl border border-white/6 bg-white/2 p-6">
+        <div class="border-border-subtle bg-surface-2 rounded-3xl border p-6">
           <div class="flex items-center gap-3">
-            <span class="text-3xl">🎯</span>
+            <div class="bg-accent-subtle text-accent flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl">
+              <Target class="h-5 w-5" aria-hidden="true" />
+            </div>
             <div>
-              <p class="text-2xl font-black text-white tabular-nums">
+              <p class="text-primary text-2xl font-black tabular-nums">
                 {{ (stats.discovery_score * 100).toFixed(0) }}%
               </p>
               <p class="text-sm text-white/50">امتیاز کاوشگری</p>
@@ -162,19 +166,19 @@
     <!-- Empty -->
     <div
       v-else-if="!loading"
-      class="mt-10 flex flex-col items-center gap-4 rounded-3xl border border-white/10 px-6 py-20 text-center"
+      class="border-border-default bg-surface-2/60 mt-10 flex flex-col items-center gap-4 rounded-3xl border px-6 py-20 text-center"
     >
-      <div class="flex h-16 w-16 items-center justify-center rounded-full bg-white/10">
-        <BarChart3 aria-hidden="true" class="text-2xl text-slate-400" />
+      <div class="bg-surface-3 flex h-16 w-16 items-center justify-center rounded-full">
+        <BarChart3 aria-hidden="true" class="text-tertiary text-2xl" />
       </div>
-      <h3 class="text-xl font-bold text-white">No stats yet</h3>
-      <p class="text-sm text-slate-400">Start listening to see your listening stats.</p>
+      <h3 class="text-primary text-xl font-bold">هنوز آماری ثبت نشده</h3>
+      <p class="text-secondary text-sm">برای مشاهده آمار شنیدن خود، چند آهنگ گوش دهید.</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { BarChart3, Music, Send, User } from 'lucide-vue-next'
+import { BarChart3, Flame, Music, Send, Target, User } from 'lucide-vue-next'
 import { onMounted, ref } from 'vue'
 
 import type { ListeningStats } from '@/services/api/recommendation'

@@ -167,10 +167,10 @@
           :key="i"
           class="search-surface-card flex items-center gap-4 rounded-2xl p-3"
         >
-          <Skeleton shape="rect" size="3.5rem" class="rounded-xl! bg-white/8! shrink-0" />
+          <Skeleton shape="rect" size="3.5rem" class="rounded-xl! bg-surface-active! shrink-0" />
           <div class="flex-1 space-y-2.5">
-            <Skeleton width="55%" height="1rem" class="rounded! bg-white/8!" />
-            <Skeleton width="35%" height="0.75rem" class="rounded! bg-white/5!" />
+            <Skeleton width="55%" height="1rem" class="rounded! bg-surface-active!" />
+            <Skeleton width="35%" height="0.75rem" class="rounded! bg-surface-hover!" />
           </div>
         </div>
       </div>
@@ -350,7 +350,7 @@
                   <div v-else class="flex h-full items-center justify-center">
                     <Disc3 aria-hidden="true" class="search-subtle-text h-8 w-8" />
                   </div>
-                  <div class="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
+                  <div class="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                     <span class="search-play-fab flex h-11 w-11 items-center justify-center rounded-full shadow-xl transition-transform group-hover:scale-105">
                       <Play aria-hidden="true" class="h-5 w-5 fill-current" />
                     </span>
@@ -408,14 +408,14 @@
         <!-- Loading skeleton for discover -->
         <div v-if="discoverLoading" class="space-y-8" aria-live="polite">
           <div v-for="s in 4" :key="s">
-            <Skeleton width="30%" height="1.5rem" class="rounded! bg-white/8! mb-3!" />
+            <Skeleton width="30%" height="1.5rem" class="rounded! bg-surface-active! mb-3!" />
             <div class="flex gap-4 overflow-hidden">
               <Skeleton
                 v-for="i in 5"
                 :key="i"
                 shape="rect"
                 size="10rem"
-                class="rounded-2xl! bg-white/5! shrink-0"
+                class="rounded-2xl! bg-surface-hover! shrink-0"
               />
             </div>
           </div>

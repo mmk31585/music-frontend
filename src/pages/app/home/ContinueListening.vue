@@ -62,7 +62,7 @@
             </svg>
           </div>
           <div
-            class="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-hover:opacity-100"
+            class="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -75,8 +75,8 @@
           </div>
         </div>
         <div class="min-w-0 flex-1">
-          <p class="truncate text-sm font-semibold text-white">{{ item.title || 'Untitled' }}</p>
-          <p class="truncate text-xs text-white/50">{{ item.artist_name || 'Unknown artist' }}</p>
+          <p class="text-primary truncate text-sm font-semibold">{{ item.title || 'Untitled' }}</p>
+          <p class="text-secondary truncate text-xs">{{ item.artist_name || 'Unknown artist' }}</p>
         </div>
         <div class="bg-spotify h-1 w-1 shrink-0 rounded-full" />
       </button>

@@ -19,15 +19,15 @@
       </div>
     </div>
     <div class="min-w-0 flex-1">
-      <p class="truncate text-sm font-semibold" :class="isPlaying ? 'text-spotify' : 'text-white'">
+      <p class="truncate text-sm font-semibold" :class="isPlaying ? 'text-accent' : 'text-primary'">
         {{ item.title || item.track_title || 'بدون عنوان' }}
       </p>
-      <p class="truncate text-xs text-white/60">
+      <p class="text-secondary truncate text-xs">
         {{ item.artist_name || item.artistName || '' }}
       </p>
     </div>
     <div
-      class="bg-spotify flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-black opacity-0 transition-transform duration-200 group-hover:opacity-100"
+      class="bg-accent text-accent-text flex h-8 w-8 shrink-0 items-center justify-center rounded-full opacity-0 transition-transform duration-200 group-focus-within:opacity-100 group-hover:opacity-100"
     >
       <Play aria-hidden="true" class="text-sm" />
     </div>

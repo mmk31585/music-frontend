@@ -22,7 +22,7 @@
         <Music aria-hidden="true" class="text-muted text-2xl" />
       </div>
       <div
-        class="bg-bg-overlay/40 absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100"
+        class="bg-bg-overlay/40 absolute inset-0 flex items-center justify-center opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100"
       >
         <div
           class="bg-accent flex h-10 w-10 items-center justify-center rounded-full text-black shadow-xl transition-transform group-hover:scale-110"

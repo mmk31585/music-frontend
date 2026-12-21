@@ -82,7 +82,7 @@
             AI
           </div>
           <div
-            class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-hover:opacity-100"
+            class="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100"
           >
             <div
               class="flex h-10 w-10 items-center justify-center rounded-full bg-amber-400 text-black shadow-xl transition-transform group-hover:scale-110"

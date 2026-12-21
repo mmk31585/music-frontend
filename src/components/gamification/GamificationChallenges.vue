@@ -1,13 +1,13 @@
 <template>
   <div class="surface-card rounded-2xl p-6 md:p-8">
     <div class="mb-6 flex items-center justify-between">
-      <h3 class="text-lg font-bold text-white">Challenges</h3>
-      <span class="bg-spotify/10 text-spotify rounded-full px-2.5 py-0.5 text-xs font-medium">
+      <h3 class="text-primary text-lg font-bold">Challenges</h3>
+      <span class="bg-accent-subtle text-accent rounded-full px-2.5 py-0.5 text-xs font-medium">
         +{{ earnedXP }} XP earned
       </span>
     </div>
 
-    <div v-if="!challenges.length" class="py-8 text-center text-sm text-white/30">
+    <div v-if="!challenges.length" class="text-tertiary py-8 text-center text-sm">
       No active challenges right now.
     </div>
 
@@ -15,30 +15,30 @@
       <div
         v-for="item in combined"
         :key="item.challenge.id"
-        class="overflow-hidden rounded-xl border border-white/5 transition-transform duration-300"
-        :class="item.progress?.is_completed ? 'bg-spotify/5' : 'bg-white/3'"
+        class="border-border-subtle overflow-hidden rounded-xl border transition-transform duration-300"
+        :class="item.progress?.is_completed ? 'bg-accent-subtle' : 'bg-surface-2'"
       >
         <div class="p-4">
           <div class="flex items-start justify-between gap-4">
             <div class="flex min-w-0 flex-1 items-start gap-3">
               <!-- Challenge type icon -->
               <div
-                class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-lg"
+                class="bg-surface-3 text-accent mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
               >
-                {{ challengeIcon(item.challenge.challenge_type) }}
+                <component :is="challengeIcon(item.challenge.challenge_type)" class="h-4.5 w-4.5" aria-hidden="true" />
               </div>
               <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-white">{{ item.challenge.title }}</p>
-                <p class="mt-0.5 text-xs text-white/40">{{ item.challenge.description }}</p>
+                <p class="text-primary text-sm font-semibold">{{ item.challenge.title }}</p>
+                <p class="text-secondary mt-0.5 text-xs">{{ item.challenge.description }}</p>
                 <!-- Time remaining -->
-                <p class="mt-1 text-[10px] text-white/20">
+                <p class="text-tertiary mt-1 text-[10px]">
                   {{ timeRemaining(item.challenge.valid_until) }}
                 </p>
               </div>
             </div>
             <div class="shrink-0 text-right">
               <span
-                class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-400"
+                class="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-xs font-medium text-amber-500"
               >
                 +{{ item.challenge.xp_reward }} XP
               </span>
@@ -47,13 +47,13 @@
 
           <!-- Progress bar -->
           <div class="mt-3">
-            <div class="flex items-center justify-between text-[11px] text-white/30">
+            <div class="text-tertiary flex items-center justify-between text-[11px]">
               <span>{{ item.progress?.progress || 0 }} / {{ item.challenge.target_count }}</span>
-              <span v-if="item.progress?.is_completed" class="text-spotify font-medium"
+              <span v-if="item.progress?.is_completed" class="text-accent font-medium"
                 >Completed!</span
               >
             </div>
-            <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-white/5">
+            <div class="bg-surface-3 mt-1.5 h-2 overflow-hidden rounded-full">
               <div
                 class="h-full rounded-full transition-transform duration-700"
                 :class="
@@ -72,7 +72,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { Heart, Megaphone, Music, Pencil, Share2, Target, Upload } from 'lucide-vue-next'
+import { type Component, computed } from 'vue'
 
 import type { DailyChallenge, UserChallenge } from '@/services/api/gamification'
 
@@ -94,17 +95,17 @@ const combined = computed<ChallengeItem[]>(() => {
   }))
 })
 
-const CHALLENGE_ICONS: Record<string, string> = {
-  contribute: '✏️',
-  likes: '❤️',
-  publish: '📢',
-  shares: '🔗',
-  streams: '🎵',
-  upload: '📤',
+const CHALLENGE_ICONS: Record<string, Component> = {
+  contribute: Pencil,
+  likes: Heart,
+  publish: Megaphone,
+  shares: Share2,
+  streams: Music,
+  upload: Upload,
 }
 
-function challengeIcon(type: string): string {
-  return CHALLENGE_ICONS[type] ?? '🎯'
+function challengeIcon(type: string): Component {
+  return CHALLENGE_ICONS[type] ?? Target
 }
 
 function completionPercent(item: ChallengeItem): number {

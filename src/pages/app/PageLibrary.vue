@@ -1288,7 +1288,7 @@
                   class="flex min-w-0 flex-1 items-center gap-3 text-start"
                   @click="playOfflineItem(item)"
                 >
-                  <div class="bg-surface-2 h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/8">
+                  <div class="bg-surface-2 border-border-subtle h-11 w-11 shrink-0 overflow-hidden rounded-xl border">
                     <img
                       v-if="item.coverUrl"
                       :src="item.coverUrl"

@@ -16,7 +16,7 @@
       <MusicSidebar />
 
       <div
-        class="bento-center bg-surface-1/80 flex min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 lg:rounded-2xl lg:border lg:border-white/[0.06] lg:backdrop-blur-xl"
+        class="bento-center bg-surface-1/80 border-border-subtle flex min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 lg:rounded-2xl lg:border lg:backdrop-blur-xl"
       >
         <MusicAppHeader
           :page-title="pageTitle"
@@ -27,7 +27,7 @@
 
         <main
           id="main-content"
-          class="scroll-bar flex-1 overflow-y-auto motion-safe:scroll-smooth"
+          class="scroll-bar flex-1 overflow-y-auto scroll-pt-20 scroll-pb-28 motion-safe:scroll-smooth"
           :class="mainPadding"
         >
           <ErrorBoundary>

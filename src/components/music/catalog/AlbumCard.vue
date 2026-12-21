@@ -15,7 +15,7 @@
         <Disc3 aria-hidden="true" class="text-tertiary text-3xl" />
       </div>
       <div
-        class="bg-bg-overlay/30 absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100"
+        class="bg-bg-overlay/30 absolute inset-0 flex items-center justify-center opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100"
       >
         <div
           class="bg-accent flex h-12 w-12 items-center justify-center rounded-full text-black shadow-xl"
