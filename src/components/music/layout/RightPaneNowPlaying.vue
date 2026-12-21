@@ -97,10 +97,10 @@
             class="relative h-full rounded-full transition-transform duration-100 motion-reduce:transition-none"
             :style="{
               width: `${progressPercent}%`,
-              background: accentColor || 'var(--color-primary)',
+              background: accentColor || 'var(--c-primary, var(--accent, #10b981))',
               boxShadow: accentColor
                 ? `0 0 6px ${accentColor}44, 0 0 12px ${accentColor}22`
-                : undefined,
+                : '0 0 8px color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 35%, transparent)',
             }"
           />
         </div>

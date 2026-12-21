@@ -105,9 +105,8 @@ onMounted(() => {
   background: linear-gradient(
     120deg,
     color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 10%, var(--c-surface, var(--surface-1, #0e0f14))),
-    color-mix(in srgb, var(--c-surface-container, var(--surface-2, #14151c)) 92%, transparent)
+    color-mix(in srgb, var(--c-surface-container, var(--surface-2, #14151c)) 88%, transparent)
   );
-  border: 1px solid var(--c-border, var(--border-default, rgba(255, 255, 255, 0.08)));
 }
 
 .home-cta-icon {

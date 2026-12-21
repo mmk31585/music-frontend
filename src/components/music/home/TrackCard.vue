@@ -304,24 +304,23 @@ function openMenu(e: MouseEvent) {
 
 <style scoped>
 .track-card {
-  background: color-mix(in srgb, var(--c-surface, var(--surface-1, #0e0f14)) 78%, transparent);
-  border: 1px solid var(--c-border, var(--border-subtle, rgba(255, 255, 255, 0.05)));
-  box-shadow: var(--shadow-card, 0 2px 10px rgba(0, 0, 0, 0.16));
+  background: transparent;
+  border: 1px solid transparent;
   animation: card-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .track-card:hover:not(.is-unavailable) {
-  background: color-mix(in srgb, var(--c-surface-container, var(--surface-2, #14151c)) 92%, transparent);
-  border-color: color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 32%, var(--c-border, rgba(255, 255, 255, 0.1)));
-  box-shadow: var(--shadow-elevated, 0 12px 32px rgba(0, 0, 0, 0.34));
+  background: color-mix(in srgb, var(--c-surface-container, var(--surface-2, #14151c)) 72%, transparent);
+  border-color: transparent;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
   transform: translateY(-2px);
 }
 
 .track-card.is-playing {
-  border-color: color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 48%, transparent);
+  border-color: transparent;
   background: color-mix(
     in srgb,
-    var(--c-primary, var(--accent, #10b981)) 8%,
+    var(--c-primary, var(--accent, #10b981)) 10%,
     var(--c-surface, var(--surface-1, #0e0f14))
   );
 }

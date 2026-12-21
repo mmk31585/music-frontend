@@ -3,7 +3,15 @@
     class="hero-shell relative mb-6 overflow-hidden rounded-2xl p-4 sm:mb-8 sm:rounded-3xl sm:p-6"
     aria-labelledby="home-greeting-heading"
   >
-    <!-- Subtle ambient radial wash -->
+    <!-- Subtle ambient radial wash + spotlight cover backdrop -->
+    <img
+      v-if="spotlightCover && !spotlightImgFailed"
+      :src="spotlightCover"
+      alt=""
+      class="hero-cover-wash pointer-events-none absolute inset-0 h-full w-full object-cover"
+      aria-hidden="true"
+      @error="spotlightImgFailed = true"
+    />
     <div class="hero-ambient pointer-events-none absolute inset-0" aria-hidden="true" />
 
     <div class="relative z-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
@@ -72,25 +80,12 @@
             <span>{{ $t('home.hero_explore') }}</span>
           </RouterLink>
         </div>
-
-        <!-- Mood / Vibe Discovery Pills -->
-        <div class="mood-strip no-scrollbar -mx-4 flex snap-x snap-proximity gap-1.5 overflow-x-auto px-4 pt-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-          <RouterLink
-            v-for="pill in moodPills"
-            :key="pill.id"
-            :to="pill.to"
-            class="mood-pill inline-flex min-h-[36px] shrink-0 snap-start items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            <component :is="pill.icon" class="h-3.5 w-3.5 shrink-0 opacity-85" aria-hidden="true" />
-            <span>{{ $t(pill.labelKey) }}</span>
-          </RouterLink>
-        </div>
       </div>
 
-      <!-- Minimal Desktop Spotlight Strip -->
-      <div v-if="spotlightTrack" class="hidden shrink-0 md:block">
+      <!-- Spotlight Strip -->
+      <div v-if="spotlightTrack" class="shrink-0">
         <div
-          class="spotlight-card group flex w-72 items-center gap-3 rounded-2xl p-2.5 transition-all duration-200 lg:w-80"
+          class="spotlight-card group flex w-full items-center gap-3 rounded-2xl p-2.5 transition-all duration-200 md:w-72 lg:w-80"
           @contextmenu.prevent="openSpotlightMenu"
         >
           <button
@@ -160,18 +155,12 @@
 
 <script setup lang="ts">
 import {
-  Brain,
   Compass,
   Disc3,
-  Flame,
-  Moon,
-  Music,
   Pause,
   Play,
-  Radio,
   Shuffle,
   Sparkles,
-  SunMedium,
 } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -234,7 +223,17 @@ const playableQueue = computed<HomeSectionItem[]>(() => {
 
 const hasPlayableQueue = computed(() => playableQueue.value.length > 0)
 
-const spotlightTrack = computed<HomeSectionItem | null>(() => playableQueue.value[0] ?? null)
+const spotlightTrack = computed<HomeSectionItem | null>(() => {
+  const queue = playableQueue.value
+  if (queue.length === 0) return null
+  return (
+    queue.find((item) =>
+      Boolean(item.cover_url || item.cover_large || item.cover_medium || item.cover_small),
+    ) ??
+    queue[0] ??
+    null
+  )
+})
 
 const spotlightCover = computed(() => {
   const track = spotlightTrack.value
@@ -270,15 +269,6 @@ function openSpotlightMenu(e: MouseEvent) {
   spotlightMenuVisible.value = true
 }
 
-const moodPills = [
-  { icon: Moon, id: 'calm', labelKey: 'home.mood_calm', to: { name: 'ai.mood-explorer', query: { mood: 'calm' } } },
-  { icon: Flame, id: 'energetic', labelKey: 'home.mood_energetic', to: { name: 'ai.mood-explorer', query: { mood: 'energetic' } } },
-  { icon: Brain, id: 'focus', labelKey: 'home.mood_focus', to: { name: 'ai.mood-explorer', query: { mood: 'focus' } } },
-  { icon: SunMedium, id: 'nostalgia', labelKey: 'home.mood_nostalgia', to: { name: 'search', query: { q: 'نوستالژی' } } },
-  { icon: Music, id: 'pop', labelKey: 'home.mood_pop', to: { name: 'search', query: { q: 'پاپ' } } },
-  { icon: Radio, id: 'traditional', labelKey: 'home.mood_traditional', to: { name: 'search', query: { q: 'سنتی' } } },
-] as const
-
 function onPlayNow() {
   if (!spotlightTrack.value) return
   playHomeTrack(player, spotlightTrack.value, playableQueue.value)
@@ -308,8 +298,8 @@ function onShufflePlay() {
     var(--c-surface, var(--surface-1, #0e0f14)) 52%,
     color-mix(in srgb, var(--c-surface-container, var(--surface-2, #14151c)) 95%, #000) 100%
   );
-  border: 1px solid var(--c-border, var(--border-default, rgba(255, 255, 255, 0.09)));
-  box-shadow: var(--shadow-card, 0 18px 48px rgba(0, 0, 0, 0.28));
+  border: none;
+  box-shadow: var(--shadow-card, 0 14px 36px rgba(0, 0, 0, 0.22));
 }
 
 .hero-ambient {

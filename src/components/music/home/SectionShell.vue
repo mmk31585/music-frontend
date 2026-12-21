@@ -165,8 +165,7 @@ function onRetry() {
 
 <style scoped>
 .skeleton-card {
-  background: color-mix(in srgb, var(--c-surface, var(--surface-1, #0e0f14)) 75%, transparent);
-  border: 1px solid var(--c-border, var(--border-subtle, rgba(255, 255, 255, 0.05)));
+  background: color-mix(in srgb, var(--c-surface, var(--surface-1, #0e0f14)) 55%, transparent);
 }
 
 .skeleton-block {
@@ -181,8 +180,7 @@ function onRetry() {
 }
 
 .state-card {
-  background: color-mix(in srgb, var(--c-surface, var(--surface-1, #0e0f14)) 82%, transparent);
-  border: 1px dashed var(--c-border, var(--border-default, rgba(255, 255, 255, 0.09)));
+  background: color-mix(in srgb, var(--c-surface, var(--surface-1, #0e0f14)) 65%, transparent);
 }
 
 .state-card-error {
