@@ -3,11 +3,12 @@
     class="track-card group relative flex w-full min-w-0 flex-col rounded-2xl p-2.5 transition-all duration-300"
     :class="{ 'is-playing': isPlaying, 'is-unavailable': unavailable }"
     :style="cardStyle"
+    @contextmenu.prevent="openMenu"
   >
-    <!-- Interactive cover trigger -->
+    <!-- Interactive cover trigger (1-tap play/pause) -->
     <button
       type="button"
-      class="cover-trigger relative aspect-square w-full overflow-hidden rounded-xl text-start focus-visible:outline-2 focus-visible:outline-offset-2"
+      class="cover-trigger relative aspect-square w-full overflow-hidden rounded-xl text-start transition-transform duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
       :class="unavailable ? 'cursor-not-allowed' : 'cursor-pointer'"
       :disabled="unavailable"
       :aria-label="ariaLabel"
@@ -102,53 +103,91 @@
       </div>
     </button>
 
-    <!-- Track metadata -->
-    <div class="mt-2.5 flex min-w-0 flex-1 flex-col gap-0.5 px-0.5">
-      <button
-        type="button"
-        class="track-title truncate text-start text-sm leading-snug font-semibold transition-colors"
-        :class="[
-          isPlaying ? 'is-active-title' : '',
-          unavailable ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
-        ]"
-        :disabled="unavailable"
-        dir="auto"
-        :title="displayTitle"
-        @click="onPlayClick"
-      >
-        {{ displayTitle }}
-      </button>
-
-      <div class="flex min-w-0 items-center gap-1.5">
-        <span
-          v-if="item.explicit"
-          class="explicit-chip inline-flex h-4 shrink-0 items-center justify-center rounded px-1 text-[9px] font-bold uppercase"
-          aria-label="Explicit"
-        >
-          E
-        </span>
-        <p
-          class="track-artist min-w-0 flex-1 truncate text-xs"
+    <!-- Track metadata + 3-dot context menu trigger -->
+    <div class="mt-2.5 flex min-w-0 items-start gap-1.5 px-0.5">
+      <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <RouterLink
+          v-if="!unavailable && item.id"
+          :to="{ name: 'app.track', params: { id: String(item.id) } }"
+          class="track-title truncate text-start text-sm leading-snug font-semibold transition-colors hover:underline"
+          :class="{ 'is-active-title': isPlaying }"
           dir="auto"
-          :title="displayArtist"
+          :title="displayTitle"
         >
-          {{ displayArtist }}
-        </p>
+          {{ displayTitle }}
+        </RouterLink>
+        <span
+          v-else
+          class="track-title truncate text-start text-sm leading-snug font-semibold opacity-60"
+          dir="auto"
+          :title="displayTitle"
+        >
+          {{ displayTitle }}
+        </span>
+
+        <div class="flex min-w-0 items-center gap-1.5">
+          <span
+            v-if="item.explicit"
+            class="explicit-chip inline-flex h-4 shrink-0 items-center justify-center rounded px-1 text-[9px] font-bold uppercase"
+            aria-label="Explicit"
+          >
+            E
+          </span>
+          <RouterLink
+            v-if="item.artist_id"
+            :to="{ name: 'app.artist', params: { id: String(item.artist_id) } }"
+            class="track-artist min-w-0 flex-1 truncate text-xs transition-colors hover:underline"
+            dir="auto"
+            :title="displayArtist"
+          >
+            {{ displayArtist }}
+          </RouterLink>
+          <p
+            v-else
+            class="track-artist min-w-0 flex-1 truncate text-xs"
+            dir="auto"
+            :title="displayArtist"
+          >
+            {{ displayArtist }}
+          </p>
+        </div>
       </div>
+
+      <button
+        v-if="!unavailable"
+        type="button"
+        class="card-menu-btn flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-70 transition-all duration-150 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+        :aria-label="`گزینه‌های بیشتر برای ${displayTitle}`"
+        @click.stop="openMenu($event)"
+      >
+        <MoreHorizontal class="h-4 w-4" aria-hidden="true" />
+      </button>
     </div>
+
+    <ContextMenu
+      v-model:visible="menuVisible"
+      :sections="sections"
+      :header="header"
+      :accent-color="accentColor"
+      :position="menuPosition"
+    />
   </article>
 </template>
 
 <script setup lang="ts">
-import { Music2, Pause, Play } from 'lucide-vue-next'
+import { MoreHorizontal, Music2, Pause, Play } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import ContextMenu from '@/components/common/ContextMenu.vue'
 import { formatDuration } from '@/composables/home/useHome'
+import { type TrackContextItem, useTrackContextMenu } from '@/composables/useTrackContextMenu'
+import { normalizeMediaUrl } from '@/utils/helpers'
 
-interface CardTrackItem {
+interface CardTrackItem extends TrackContextItem {
   [key: string]: unknown
   album_title?: null | string
+  artist_id?: null | number | string
   artist_name?: null | string
   cover_large?: null | string
   cover_medium?: null | string
@@ -196,7 +235,9 @@ const coverSrc = computed(() => {
   if (!item) return undefined
   const src =
     item.cover_url ?? item.coverUrl ?? item.cover_medium ?? item.cover_large ?? item.cover_small
-  return typeof src === 'string' && src.trim().length > 0 ? src : undefined
+  return typeof src === 'string' && src.trim().length > 0
+    ? (normalizeMediaUrl(src) ?? undefined)
+    : undefined
 })
 
 watch(coverSrc, () => {
@@ -246,6 +287,18 @@ function onImgError() {
 function onPlayClick() {
   if (props.unavailable) return
   emit('play', props.item)
+}
+
+// ── Context Menu ──────────────────────────────────────────────
+const trackContextItem = computed(() => props.item)
+const { accentColor, header, sections } = useTrackContextMenu(trackContextItem)
+const menuVisible = ref(false)
+const menuPosition = ref({ x: 0, y: 0 })
+
+function openMenu(e: MouseEvent) {
+  if (props.unavailable) return
+  menuPosition.value = { x: e.clientX, y: e.clientY }
+  menuVisible.value = true
 }
 </script>
 
@@ -350,6 +403,23 @@ function onPlayClick() {
 
 .track-artist {
   color: var(--c-text-muted, var(--text-secondary, rgba(255, 255, 255, 0.6)));
+}
+
+.track-artist:hover {
+  color: var(--c-on-surface, var(--text-primary, rgba(255, 255, 255, 0.92)));
+}
+
+.card-menu-btn {
+  color: var(--c-text-muted, var(--text-secondary, rgba(255, 255, 255, 0.6)));
+}
+
+.card-menu-btn:hover {
+  background: color-mix(in srgb, var(--c-on-surface, #fff) 10%, transparent);
+  color: var(--c-on-surface, var(--text-primary, #fff));
+}
+
+.card-menu-btn:focus-visible {
+  outline-color: var(--c-primary, var(--accent, #10b981));
 }
 
 .explicit-chip {

@@ -1,57 +1,42 @@
 <template>
   <section
-    class="hero-shell relative mb-8 overflow-hidden rounded-2xl p-4 sm:mb-10 sm:rounded-3xl sm:p-7 md:mb-12 md:p-9"
+    class="hero-shell relative mb-6 overflow-hidden rounded-2xl p-4 sm:mb-8 sm:rounded-3xl sm:p-6"
     aria-labelledby="home-greeting-heading"
   >
-    <!-- Ambient radial wash & faint spotlight artwork blur -->
+    <!-- Subtle ambient radial wash -->
     <div class="hero-ambient pointer-events-none absolute inset-0" aria-hidden="true" />
-    <img
-      v-if="spotlightCover && !spotlightImgFailed"
-      :src="spotlightCover"
-      alt=""
-      aria-hidden="true"
-      class="hero-cover-wash pointer-events-none absolute -top-12 -left-12 h-80 w-80 rounded-full object-cover md:h-96 md:w-96"
-    />
-    <!-- Subtle geometric vinyl arcs -->
-    <div class="hero-rings pointer-events-none absolute -bottom-24 -left-24 hidden h-80 w-80 rounded-full md:block" aria-hidden="true" />
 
-    <div class="relative z-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between md:gap-8">
+    <div class="relative z-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
       <!-- Greeting & Actions -->
-      <div class="min-w-0 flex-1 space-y-4 text-start">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="hero-eyebrow inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-semibold">
-            <span class="hero-dot h-1.5 w-1.5 rounded-full" aria-hidden="true" />
-            <span>{{ $t('home.hero_eyebrow') }}</span>
-          </span>
+      <div class="min-w-0 flex-1 space-y-3 text-start">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h1
+            id="home-greeting-heading"
+            class="hero-title text-xl leading-snug font-black tracking-tight sm:text-2xl md:text-3xl"
+          >
+            {{ greetingText }}
+          </h1>
 
           <RouterLink
             v-if="!isAuthenticated"
             :to="{ name: 'auth' }"
-            class="hero-signin-chip inline-flex min-h-[36px] items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors sm:min-h-0 sm:py-1"
+            class="hero-signin-chip inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors"
           >
-            <Sparkles class="h-3 w-3" aria-hidden="true" />
+            <Sparkles class="h-3.5 w-3.5" aria-hidden="true" />
             <span>{{ $t('home.hero_sign_in_cta') }}</span>
           </RouterLink>
         </div>
 
-        <div class="space-y-2">
-          <h1
-            id="home-greeting-heading"
-            class="hero-title text-xl leading-snug font-black tracking-tight sm:text-3xl md:text-4xl"
-          >
-            {{ greetingText }}
-          </h1>
-          <p class="hero-subtitle max-w-xl text-sm leading-7 md:text-base">
-            {{ isAuthenticated ? $t('home.hero_subtitle_user') : $t('home.hero_subtitle_guest') }}
-          </p>
-        </div>
+        <p class="hero-subtitle max-w-xl text-xs leading-relaxed sm:text-sm">
+          {{ isAuthenticated ? $t('home.hero_subtitle_user') : $t('home.hero_subtitle_guest') }}
+        </p>
 
-        <!-- Primary 1-tap actions -->
-        <div class="flex flex-wrap items-center gap-2 pt-1 sm:gap-2.5">
+        <!-- Compact 1-tap actions + mood pills -->
+        <div class="flex flex-wrap items-center gap-2 pt-0.5">
           <button
             v-if="hasPlayableQueue"
             type="button"
-            class="hero-cta-primary inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] sm:flex-initial sm:px-6"
+            class="hero-cta-primary inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-xs font-bold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] sm:text-sm"
             @click="onPlayNow"
           >
             <Pause v-if="isSpotlightPlaying" class="h-4 w-4 fill-current" aria-hidden="true" />
@@ -62,7 +47,7 @@
           <RouterLink
             v-else
             :to="{ name: 'app.explore' }"
-            class="hero-cta-primary inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] sm:flex-initial sm:px-6"
+            class="hero-cta-primary inline-flex h-10 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] sm:text-sm"
           >
             <Compass class="h-4 w-4" aria-hidden="true" />
             <span>{{ $t('home.hero_explore') }}</span>
@@ -71,30 +56,30 @@
           <button
             v-if="playableQueue.length > 1"
             type="button"
-            class="hero-cta-secondary inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] sm:flex-initial sm:px-5"
+            class="hero-cta-secondary inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] sm:text-sm"
             @click="onShufflePlay"
           >
-            <Shuffle class="h-4 w-4" aria-hidden="true" />
+            <Shuffle class="h-3.5 w-3.5" aria-hidden="true" />
             <span>{{ $t('home.hero_shuffle') }}</span>
           </button>
 
           <RouterLink
             v-else-if="hasPlayableQueue"
             :to="{ name: 'app.explore' }"
-            class="hero-cta-secondary inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] sm:flex-initial sm:px-5"
+            class="hero-cta-secondary inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] sm:text-sm"
           >
-            <Compass class="h-4 w-4" aria-hidden="true" />
+            <Compass class="h-3.5 w-3.5" aria-hidden="true" />
             <span>{{ $t('home.hero_explore') }}</span>
           </RouterLink>
         </div>
 
         <!-- Mood / Vibe Discovery Pills -->
-        <div class="mood-strip no-scrollbar -mx-4 flex snap-x snap-proximity gap-2 overflow-x-auto px-4 pt-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+        <div class="mood-strip no-scrollbar -mx-4 flex snap-x snap-proximity gap-1.5 overflow-x-auto px-4 pt-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           <RouterLink
             v-for="pill in moodPills"
             :key="pill.id"
             :to="pill.to"
-            class="mood-pill inline-flex min-h-[44px] shrink-0 snap-start items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-0 sm:px-3.5 sm:py-1.5"
+            class="mood-pill inline-flex min-h-[36px] shrink-0 snap-start items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             <component :is="pill.icon" class="h-3.5 w-3.5 shrink-0 opacity-85" aria-hidden="true" />
             <span>{{ $t(pill.labelKey) }}</span>
@@ -102,62 +87,74 @@
         </div>
       </div>
 
-      <!-- Desktop Spotlight Card -->
+      <!-- Minimal Desktop Spotlight Strip -->
       <div v-if="spotlightTrack" class="hidden shrink-0 md:block">
-        <button
-          type="button"
-          class="spotlight-card group relative flex w-60 cursor-pointer flex-col overflow-hidden rounded-2xl p-2.5 text-start transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 lg:w-64"
-          :aria-label="
-            isSpotlightPlaying
-              ? $t('home.pause_track', { title: spotlightTrack.title })
-              : $t('home.play_track', { title: spotlightTrack.title })
-          "
-          @click="onPlayNow"
+        <div
+          class="spotlight-card group flex w-72 items-center gap-3 rounded-2xl p-2.5 transition-all duration-200 lg:w-80"
+          @contextmenu.prevent="openSpotlightMenu"
         >
-          <div class="spotlight-art relative aspect-square w-full overflow-hidden rounded-xl">
+          <button
+            type="button"
+            class="spotlight-art relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
+            :aria-label="
+              isSpotlightPlaying
+                ? $t('home.pause_track', { title: spotlightTrack.title })
+                : $t('home.play_track', { title: spotlightTrack.title })
+            "
+            @click="onPlayNow"
+          >
             <img
               v-if="spotlightCover && !spotlightImgFailed"
               :src="spotlightCover"
               :alt="spotlightTrack.title"
-              class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
               @error="spotlightImgFailed = true"
             />
             <div v-else class="spotlight-art-fallback flex h-full w-full items-center justify-center">
-              <Disc3 class="h-12 w-12 opacity-65" aria-hidden="true" />
+              <Disc3 class="h-6 w-6 opacity-65" aria-hidden="true" />
             </div>
+          </button>
 
-            <span class="spotlight-badge absolute top-2.5 start-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md">
+          <div class="min-w-0 flex-1 text-start">
+            <span class="hero-subtitle block text-[10px] font-semibold">
               {{ spotlightTrack.featured_title || $t('home.hero_spotlight_badge') }}
             </span>
-
-            <span
-              class="spotlight-fab absolute end-2.5 bottom-2.5 flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition-transform duration-200 group-hover:scale-105"
-              aria-hidden="true"
+            <RouterLink
+              :to="{ name: 'app.track', params: { id: String(spotlightTrack.id) } }"
+              class="hero-title block truncate text-sm font-bold hover:underline"
+              dir="auto"
             >
-              <Pause v-if="isSpotlightPlaying" class="h-4 w-4 fill-current" />
-              <Play v-else class="h-4 w-4 translate-x-[1px] fill-current" />
-            </span>
+              {{ spotlightTrack.title }}
+            </RouterLink>
+            <p class="hero-subtitle truncate text-xs" dir="auto">
+              {{ spotlightTrack.artist_name || $t('common.unknown_artist') }}
+            </p>
           </div>
 
-          <div class="mt-3 flex min-w-0 items-center justify-between gap-2 px-1 pb-0.5">
-            <div class="min-w-0 flex-1">
-              <p class="hero-title truncate text-sm font-bold" dir="auto">
-                {{ spotlightTrack.title }}
-              </p>
-              <p class="hero-subtitle truncate text-xs" dir="auto">
-                {{ spotlightTrack.artist_name || $t('common.unknown_artist') }}
-              </p>
-            </div>
-            <span
-              v-if="spotlightDuration"
-              class="spotlight-duration shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums"
-            >
-              {{ spotlightDuration }}
-            </span>
-          </div>
-        </button>
+          <button
+            type="button"
+            class="spotlight-fab flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full shadow transition-transform duration-150 hover:scale-105 active:scale-95"
+            :aria-label="
+              isSpotlightPlaying
+                ? $t('home.pause_track', { title: spotlightTrack.title })
+                : $t('home.play_track', { title: spotlightTrack.title })
+            "
+            @click="onPlayNow"
+          >
+            <Pause v-if="isSpotlightPlaying" class="h-4 w-4 fill-current" />
+            <Play v-else class="h-4 w-4 translate-x-[1px] fill-current" />
+          </button>
+        </div>
       </div>
     </div>
+
+    <ContextMenu
+      v-model:visible="spotlightMenuVisible"
+      :sections="spotlightSections"
+      :header="spotlightHeader"
+      :accent-color="spotlightAccentColor"
+      :position="spotlightMenuPos"
+    />
   </section>
 </template>
 
@@ -181,9 +178,12 @@ import { useI18n } from 'vue-i18n'
 
 import type { HomeSectionItem } from '@/services/api/home/types'
 
-import { formatDuration, playHomeTrack } from '@/composables/home/useHome'
+import ContextMenu from '@/components/common/ContextMenu.vue'
+import { playHomeTrack } from '@/composables/home/useHome'
 import { usePlayer } from '@/composables/player/usePlayer'
+import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { useUserAuthStore } from '@/stores/user-auth'
+import { normalizeMediaUrl } from '@/utils/helpers'
 
 const props = defineProps<{
   featuredItems: HomeSectionItem[]
@@ -239,14 +239,13 @@ const spotlightTrack = computed<HomeSectionItem | null>(() => playableQueue.valu
 const spotlightCover = computed(() => {
   const track = spotlightTrack.value
   if (!track) return undefined
-  return track.cover_url || track.cover_large || track.cover_medium || track.cover_small || undefined
+  const raw = track.cover_url || track.cover_large || track.cover_medium || track.cover_small || undefined
+  return raw ? (normalizeMediaUrl(raw) ?? undefined) : undefined
 })
 
 watch(spotlightCover, () => {
   spotlightImgFailed.value = false
 })
-
-const spotlightDuration = computed(() => formatDuration(spotlightTrack.value?.duration_seconds))
 
 const isSpotlightPlaying = computed(() => {
   if (!spotlightTrack.value) return false
@@ -255,6 +254,21 @@ const isSpotlightPlaying = computed(() => {
     Boolean(player.isPlaying.value)
   )
 })
+
+const spotlightContextItem = computed(() => spotlightTrack.value)
+const {
+  accentColor: spotlightAccentColor,
+  header: spotlightHeader,
+  sections: spotlightSections,
+} = useTrackContextMenu(spotlightContextItem)
+const spotlightMenuVisible = ref(false)
+const spotlightMenuPos = ref({ x: 0, y: 0 })
+
+function openSpotlightMenu(e: MouseEvent) {
+  if (!spotlightTrack.value) return
+  spotlightMenuPos.value = { x: e.clientX, y: e.clientY }
+  spotlightMenuVisible.value = true
+}
 
 const moodPills = [
   { icon: Moon, id: 'calm', labelKey: 'home.mood_calm', to: { name: 'ai.mood-explorer', query: { mood: 'calm' } } },
