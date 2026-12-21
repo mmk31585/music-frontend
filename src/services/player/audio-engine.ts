@@ -182,8 +182,12 @@ class AudioEngine {
   }
 
   async play(src?: string) {
-    if (src && this.audio.src !== src) {
-      await this.load(src)
+    if (src) {
+      if (this.audio.src !== src) {
+        await this.load(src)
+      } else {
+        this.audio.currentTime = 0
+      }
     }
 
     try {

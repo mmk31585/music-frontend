@@ -89,6 +89,7 @@ const repeatMode = ref<RepeatMode>('off')
   let consecutiveFailures = 0
   const maxConsecutiveFailures = 5
   let playbackStopped = false
+  let userInitiatedPlayback = false
 
   // Play tracking: reports plays to backend for gamification (XP, challenges, badges)
   const playSessionId = (() => {
@@ -649,6 +650,7 @@ const repeatMode = ref<RepeatMode>('off')
 
   /** Try to restore session state and auto-resume playback. */
   async function restoreSession(): Promise<boolean> {
+    if (userInitiatedPlayback) return false
     try {
       const raw = localStorage.getItem(SESSION_STORAGE_KEY)
       if (!raw) return false
@@ -674,15 +676,10 @@ const repeatMode = ref<RepeatMode>('off')
         }
       }
 
-      // Only restore the visible player bar if playback was actively playing
-      if (!data.isPlaying) {
-        return false
-      }
-
-      // Restore playback from the persisted track
+      // Restore track & saved progress (even when paused, so user can resume where they left off)
       try {
         const track = await playerApi.getPlaybackTrack(data.currentTrackId)
-        if (!track) return false
+        if (!track || userInitiatedPlayback) return false
 
         // Preserve queue position when restoring within the existing queue
         const existingIdx = queue.value.findIndex((t) => t.id === data.currentTrackId)
@@ -742,6 +739,7 @@ const repeatMode = ref<RepeatMode>('off')
     unsubs.forEach((fn) => fn())
     unsubs.length = 0
     initialized = false
+    userInitiatedPlayback = false
     engine = null
 
     currentTrack.value = null
@@ -788,6 +786,8 @@ const repeatMode = ref<RepeatMode>('off')
   }
 
   async function playTrack(track: PlaybackTrack) {
+    userInitiatedPlayback = true
+    currentTime.value = 0
     initialize()
     if (!engine) return
 
@@ -805,6 +805,8 @@ const repeatMode = ref<RepeatMode>('off')
   }
 
   async function playTrackById(id: string) {
+    userInitiatedPlayback = true
+    currentTime.value = 0
     initialize()
     if (!engine) return
 
@@ -822,6 +824,8 @@ const repeatMode = ref<RepeatMode>('off')
   }
 
   async function setQueueAndPlay(tracks: PlaybackTrack[], startIndex = 0) {
+    userInitiatedPlayback = true
+    currentTime.value = 0
     initialize()
     if (!engine) return
     if (!tracks.length) return
@@ -834,6 +838,8 @@ const repeatMode = ref<RepeatMode>('off')
 
   /** Append tracks to the queue without replacing existing content. */
   async function appendQueueAndPlay(tracks: PlaybackTrack[], playIndex?: number) {
+    userInitiatedPlayback = true
+    currentTime.value = 0
     initialize()
     if (!engine) return
     if (!tracks.length) return
@@ -851,12 +857,15 @@ const repeatMode = ref<RepeatMode>('off')
     if (currentTrack.value?.id === track.id) {
       if (isPlaying.value) {
         engine.pause()
+        persistSession()
       } else {
         await engine.resume()
       }
       return
     }
 
+    userInitiatedPlayback = true
+    currentTime.value = 0
     resetFailureGuard()
     try {
       await engine.play(track)
