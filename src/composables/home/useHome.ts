@@ -105,7 +105,11 @@ export function playHomeTrack(
     return
   }
 
-  if (item.audio_url) {
+  const hasStreamEndpoint =
+    typeof item.audio_url === 'string' &&
+    (item.audio_url.includes('/stream') || item.audio_url.includes('/public/media/audio/'))
+
+  if (hasStreamEndpoint) {
     if (queueItems.length > 0) {
       const idx = queueItems.findIndex((t) => String(t.id) === id)
       void player.setQueueAndPlay(mapToPlaybackTracks(queueItems), idx >= 0 ? idx : 0)
@@ -115,8 +119,8 @@ export function playHomeTrack(
     return
   }
 
-  // TrackCardResponse from /tracks/* endpoints omits audio_url; let PlayerEngine
-  // fetch the presigned/redirect playback URL directly.
+  // TrackCardResponse / history items may omit audio_url or carry a raw storage URL;
+  // let PlayerEngine fetch the resolved playback stream URL directly.
   void player.playTrackById(id)
 }
 
