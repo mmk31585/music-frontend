@@ -24,10 +24,11 @@
         <RouterLink
           v-if="!isHome"
           to="/"
-          aria-label="برگشت به صفحه اصلی"
-          class="text-secondary hover:bg-surface-overlay hover:text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-150 active:scale-90"
+          aria-label="صفحه اصلی"
+          title="صفحه اصلی"
+          class="header-nav-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border backdrop-blur-md"
         >
-          <ChevronLeft :size="18" :class="{ 'rotate-180': isRTL }" />
+          <Home :size="18" aria-hidden="true" />
         </RouterLink>
         <button
           type="button"
@@ -48,6 +49,15 @@
             {{ shortcutLabel }}
           </kbd>
         </button>
+        <RouterLink
+          to="/search"
+          aria-label="مرور و کشف موسیقی"
+          title="مرور و کشف موسیقی"
+          class="header-nav-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border backdrop-blur-md"
+          :class="{ 'header-nav-btn--active': isBrowse }"
+        >
+          <Compass :size="18" aria-hidden="true" />
+        </RouterLink>
       </div>
 
       <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
@@ -124,7 +134,7 @@
 </template>
 
 <script setup lang="ts">
-import { Bell, ChevronLeft, Menu, Search } from 'lucide-vue-next'
+import { Bell, Compass, Home, Menu, Search } from 'lucide-vue-next'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -147,6 +157,7 @@ defineProps<{
 }>()
 
 const isHome = computed(() => route.path === '/')
+const isBrowse = computed(() => route.path === '/search' || route.path === '/discover')
 
 const store = useUserAuthStore()
 const headerRef = ref<HTMLElement | null>(null)
@@ -313,6 +324,7 @@ onUnmounted(() => {
   color: var(--text-secondary, rgba(255, 255, 255, 0.78));
 }
 
+.header-nav-btn,
 .mobile-menu-btn,
 .mobile-search-btn {
   background: color-mix(in srgb, var(--surface-2, var(--c-surface-container, #14151c)) 78%, transparent);
@@ -326,6 +338,7 @@ onUnmounted(() => {
     transform 150ms ease;
 }
 
+.header-nav-btn:hover,
 .mobile-menu-btn:hover,
 .mobile-search-btn:hover {
   background: color-mix(in srgb, var(--surface-3, #1a1c24) 90%, transparent);
@@ -334,11 +347,19 @@ onUnmounted(() => {
   color: var(--text-primary, rgba(255, 255, 255, 0.94));
 }
 
+.header-nav-btn--active {
+  background: var(--accent-subtle, color-mix(in srgb, var(--accent, #10b981) 14%, transparent));
+  border-color: color-mix(in srgb, var(--accent, #10b981) 42%, transparent);
+  color: var(--accent, #10b981);
+}
+
+.header-nav-btn:active,
 .mobile-menu-btn:active,
 .mobile-search-btn:active {
   transform: scale(0.95);
 }
 
+.header-nav-btn:focus-visible,
 .mobile-menu-btn:focus-visible,
 .mobile-search-btn:focus-visible {
   border-color: var(--accent, var(--c-primary, #10b981));
@@ -370,6 +391,7 @@ onUnmounted(() => {
   .search-trigger,
   .search-trigger-icon,
   .search-trigger-kbd,
+  .header-nav-btn,
   .mobile-menu-btn,
   .mobile-search-btn,
   .menu-pop-enter-active,
