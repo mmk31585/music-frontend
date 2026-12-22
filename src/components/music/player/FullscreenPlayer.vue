@@ -109,8 +109,8 @@
             dir="ltr"
             class="mx-auto flex h-full min-h-0 w-full items-stretch justify-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
             :class="[
-              desktopPanel ? 'max-w-6xl gap-10 lg:gap-16' : 'max-w-md',
-              desktopPanel === 'lyrics'
+              showDesktopPanel ? 'max-w-6xl gap-10 lg:gap-16' : 'max-w-md',
+              showDesktopPanel === 'lyrics'
                 ? isRtlLyrics
                   ? 'flex-row'
                   : 'flex-row-reverse'
@@ -121,7 +121,7 @@
             <div
               key="cover-controls"
               class="flex shrink-0 flex-col items-center justify-center gap-4 pb-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              :class="desktopPanel ? 'w-88 lg:w-100' : 'w-full max-w-md'"
+              :class="showDesktopPanel ? 'w-88 lg:w-100' : 'w-full max-w-md'"
             >
               <!-- Album art -->
               <div class="relative">
@@ -339,9 +339,9 @@
               </div>
             </div>
 
-            <!-- Desktop Panel: LYRICS -->
+            <!-- Desktop Panel: LYRICS (only rendered when loading or lyrics exist) -->
             <div
-              v-if="desktopPanel === 'lyrics'"
+              v-if="showDesktopPanel === 'lyrics'"
               key="panel-lyrics"
               :dir="isRtlLyrics ? 'rtl' : 'ltr'"
               class="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
@@ -402,7 +402,7 @@
 
             <!-- Desktop Right Panel: QUEUE -->
             <div
-              v-else-if="desktopPanel === 'queue'"
+              v-else-if="showDesktopPanel === 'queue'"
               key="panel-queue"
               class="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
             >
@@ -547,6 +547,7 @@
               در حال پخش
             </button>
             <button
+              v-if="lyricsLoading || hasLyrics"
               type="button"
               class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors"
               :class="mobileTab === 'lyrics' ? 'bg-white/16 text-white' : 'text-white/60 hover:text-white'"
@@ -723,8 +724,11 @@
               </p>
             </div>
 
-            <!-- 3-Line Synced Lyric Preview (Mobile) -->
-            <div class="mt-4 flex min-h-20 w-full flex-col items-center justify-center px-2">
+            <!-- 3-Line Synced Lyric Preview (Mobile — only shown when loading or lyrics exist) -->
+            <div
+              v-if="lyricsLoading || hasLyrics"
+              class="mt-4 flex min-h-20 w-full flex-col items-center justify-center px-2"
+            >
               <div
                 v-if="lyricsLoading"
                 class="flex flex-col items-center gap-1.5"
@@ -734,7 +738,7 @@
                 <div class="shimmer h-3 w-36 rounded bg-white/10" />
               </div>
               <button
-                v-else-if="parsedLines.length > 0"
+                v-else
                 type="button"
                 class="flex w-full max-w-sm flex-col items-center gap-1 rounded-2xl px-3 py-2 text-center transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:outline-none"
                 :dir="lyricsDirection"
@@ -764,21 +768,6 @@
                   </div>
                 </Transition>
               </button>
-              <div
-                v-else
-                class="flex items-center gap-2 rounded-full border border-white/8 bg-white/4 px-3.5 py-1.5 text-[11px] text-white/50"
-              >
-                <span class="flex h-3.5 items-end gap-0.5" aria-hidden="true">
-                  <span
-                    v-for="bar in 3"
-                    :key="bar"
-                    class="w-0.5 rounded-full"
-                    :class="isPlaying ? 'eq-bar-anim-sm' : 'h-1 opacity-40'"
-                    :style="{ background: progressColor, animationDelay: `${bar * 150}ms` }"
-                  />
-                </span>
-                <span>متن آهنگی ثبت نشده است</span>
-              </div>
             </div>
 
             <!-- Progress bar (mobile, LTR) -->
@@ -1667,6 +1656,17 @@ const lyricsType = ref<'lrc' | 'plain'>('plain')
 const lyricsLanguage = ref<string>('fa')
 const lyricsLoading = ref(false)
 const parsedLines = ref<ParsedLine[]>([])
+const hasLyrics = computed(() => parsedLines.value.length > 0)
+const showDesktopPanel = computed<'lyrics' | 'queue' | null>(() => {
+  if (desktopPanel.value === 'queue') return 'queue'
+  if (desktopPanel.value === 'lyrics' && (lyricsLoading.value || hasLyrics.value)) return 'lyrics'
+  return null
+})
+watch([lyricsLoading, hasLyrics], ([loading, exists]) => {
+  if (!loading && !exists && mobileTab.value === 'lyrics') {
+    mobileTab.value = 'now-playing'
+  }
+})
 let lyricsFetchGen = 0
 
 const lyricsDirection = computed<'ltr' | 'rtl'>(() => {
