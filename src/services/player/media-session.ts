@@ -48,13 +48,37 @@ function safeSetActionHandler(
 function resolveArtworkUrl(url?: null | string): string {
   if (!url) return ''
   try {
-    if (typeof window !== 'undefined') {
-      return new URL(url, window.location.origin).href
+    if (typeof window === 'undefined') return url
+    const parsed = new URL(url, window.location.origin)
+    // Rewrite localhost backend upload URLs to the active frontend origin so
+    // mobile devices on LAN (e.g. 192.168.x.x:3000) fetch via the /uploads proxy
+    // instead of hitting localhost on the phone.
+    if (
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') &&
+      parsed.pathname.startsWith('/uploads/')
+    ) {
+      return `${window.location.origin}${parsed.pathname}${parsed.search}`
     }
-    return url
+    return parsed.href
   } catch {
     return url
   }
+}
+
+function getFallbackArtwork(): MediaImage[] {
+  if (typeof window === 'undefined') return []
+  return [
+    {
+      sizes: '192x192',
+      src: `${window.location.origin}/icons/icon-192.png`,
+      type: 'image/png',
+    },
+    {
+      sizes: '512x512',
+      src: `${window.location.origin}/icons/icon-512.png`,
+      type: 'image/png',
+    },
+  ]
 }
 
 function inferImageMimeType(url: string): string {
@@ -82,17 +106,19 @@ export function updateMediaSession(
   const mimeType = absoluteCover ? inferImageMimeType(absoluteCover) : 'image/jpeg'
   const artworkSizes = ['96x96', '128x128', '192x192', '256x256', '384x384', '512x512']
 
+  const artwork: MediaImage[] = absoluteCover
+    ? artworkSizes.map((sizes) => ({
+        sizes,
+        src: absoluteCover,
+        type: mimeType,
+      }))
+    : getFallbackArtwork()
+
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       album: track.albumTitle || '',
       artist: track.artistName || '',
-      artwork: absoluteCover
-        ? artworkSizes.map((sizes) => ({
-            sizes,
-            src: absoluteCover,
-            type: mimeType,
-          }))
-        : [],
+      artwork,
       title: track.title || 'MUSE',
     })
   } catch {

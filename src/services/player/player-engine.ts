@@ -504,6 +504,14 @@ export class PlayerEngine {
               ...track,
               coverUrl: track.coverUrl ?? undefined,
             })
+            updateMediaSession(track, {
+              next: () => this.next(),
+              pause: () => this.pause(),
+              play: () => this.resume(),
+              previous: () => this.previous(),
+              seek: (t) => this.seek(t),
+              seekBy: (delta) => this.seek(this.currentTime + delta),
+            })
           }
         } catch {
           // Fall through to error check below
