@@ -22,9 +22,9 @@
           </div>
         </header>
 
-        <!-- Sticky Scrollable Tab Bar -->
+        <!-- Responsive Tab Bar (2x2 grid on mobile, single row on sm+) -->
         <div
-          class="settings-tabs no-scrollbar sticky top-2 z-20 mb-5 flex snap-x snap-proximity gap-1.5 overflow-x-auto rounded-2xl p-1.5 backdrop-blur-xl sm:static sm:mb-6"
+          class="settings-tabs mb-5 grid grid-cols-2 gap-1.5 rounded-2xl p-1.5 backdrop-blur-xl sm:mb-6 sm:flex"
           role="tablist"
           aria-label="بخش‌های تنظیمات"
         >
@@ -36,12 +36,12 @@
             role="tab"
             :aria-selected="activeTab === tab.key"
             :aria-controls="`settings-panel-${tab.key}`"
-            class="settings-tab flex min-h-[44px] flex-1 shrink-0 snap-start items-center justify-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap sm:px-4 sm:text-sm"
-            :class="activeTab === tab.key ? 'settings-tab--active' : 'settings-tab--idle'"
+            class="settings-tab flex min-h-[46px] cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all duration-200 active:scale-[0.97] sm:min-h-[42px] sm:flex-1 sm:px-4 sm:text-sm"
+            :class="activeTab === tab.key ? 'settings-tab--active shadow-sm' : 'settings-tab--idle'"
             @click="activeTab = tab.key"
           >
             <component :is="tab.icon" aria-hidden="true" class="h-4 w-4 shrink-0" />
-            <span>{{ tab.label }}</span>
+            <span class="truncate">{{ tab.label }}</span>
           </button>
         </div>
 
@@ -1030,6 +1030,40 @@ function triggerAvatarUpload() {
   backdrop-filter: blur(18px);
   border: 1px solid var(--border-subtle, var(--c-border, rgba(255, 255, 255, 0.06)));
   box-shadow: var(--shadow-card, 0 20px 56px rgb(0 0 0 / 26%));
+  animation: settingsPanelIn 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.settings-hero {
+  animation: settingsHeroIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes settingsPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes settingsHeroIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-card,
+  .settings-hero {
+    animation: none !important;
+  }
 }
 
 .section-title {
