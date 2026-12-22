@@ -190,7 +190,6 @@
                   :aria-valuemax="duration"
                   :aria-valuenow="currentTime"
                   :aria-valuetext="`${formatTime(currentTime)} از ${formatTime(duration)}`"
-                  @click="onSeekDesktop"
                   @mousedown="startDrag"
                   @keydown.arrow-left.prevent="seekTo(currentTime - 5)"
                   @keydown.arrow-right.prevent="seekTo(currentTime + 5)"
@@ -1467,10 +1466,6 @@ function formatTime(s: number) {
   return `${m}:${sec.toString().padStart(2, '0')}`
 }
 
-function onSeekDesktop(e: MouseEvent) {
-  seekByClientX(progressRef.value, e.clientX)
-}
-
 function onSeekHover(e: MouseEvent) {
   const el = progressRef.value
   if (!el || !duration.value) return
@@ -1509,6 +1504,8 @@ function seekTo(seconds: number) {
 }
 
 function startDrag(e: MouseEvent) {
+  if (e.button !== 0) return
+  e.preventDefault()
   activeMouseCleanup?.()
   seekByClientX(progressRef.value, e.clientX)
   const move = (ev: MouseEvent) => seekByClientX(progressRef.value, ev.clientX)
