@@ -236,7 +236,7 @@ export type OtpVerifyResponse = z.infer<typeof OtpVerifyResponseSchema>
 
 // --- Session management (backend contract: /sessions GET|DELETE) ---
 
-const _SessionSchema = z.object({
+export const SessionSchema = z.object({
   createdAt: z.string(),
   deviceId: z.string().optional().nullable(),
   deviceName: z.string().optional().nullable(),
@@ -247,9 +247,9 @@ const _SessionSchema = z.object({
   platform: z.string().optional().nullable(),
 })
 
-export type Session = z.infer<typeof _SessionSchema>
+export type Session = z.infer<typeof SessionSchema>
 
-export const ListSessionsResponseSchema = z.array(_SessionSchema)
+export const ListSessionsResponseSchema = z.array(SessionSchema)
 
 export type _ListSessionsResponse = ListSessionsResponse
 export type ListSessionsResponse = z.infer<typeof ListSessionsResponseSchema>

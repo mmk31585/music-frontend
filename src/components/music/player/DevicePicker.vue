@@ -6,7 +6,6 @@ import {
   Smartphone,
   Speaker,
   Tablet,
-  Trash2,
   Tv,
   Wifi,
   WifiOff,
@@ -31,10 +30,10 @@ const wsConnected = toRef(store, 'wsConnected')
 const wsPolling = toRef(store, 'wsPolling')
 
 const loading = ref(false)
-const revokingId = ref<null | string>(null)
 
 const currentDevice = computed(() => devices.value.find((d) => d.isCurrent) ?? null)
-const otherDevices = computed(() => devices.value.filter((d) => !d.isCurrent))
+// Show ONLY online devices that can actually play music right now.
+const otherDevices = computed(() => devices.value.filter((d) => !d.isCurrent && d.online))
 
 watch(visible, async (isVisible) => {
   if (!isVisible) return
@@ -124,19 +123,6 @@ function closePicker() {
 
 async function refreshDevices() {
   await loadDevices()
-}
-
-async function removeDevice(deviceId: string, name: null | string) {
-  if (revokingId.value) return
-  revokingId.value = deviceId
-  try {
-    await store.revokeDevice(deviceId)
-    toast.success(`دستگاه «${name || 'ناشناس'}» حذف شد`)
-  } catch {
-    toast.error('حذف دستگاه با خطا مواجه شد')
-  } finally {
-    revokingId.value = null
-  }
 }
 
 async function selectDevice(deviceId: string) {
@@ -274,63 +260,47 @@ async function selectDevice(deviceId: string) {
           در حال شناسایی خودکار این دستگاه...
         </div>
 
-        <!-- Other devices -->
-        <div v-if="otherDevices.length > 0" class="max-h-64 space-y-2 overflow-y-auto pe-1">
-          <div
+        <!-- Online playable devices only -->
+        <div v-if="otherDevices.length > 0" class="max-h-60 space-y-2 overflow-y-auto pe-1">
+          <button
             v-for="device in otherDevices"
             :key="device.deviceId"
-            class="group border-border-subtle bg-surface-2 hover:bg-surface-active flex items-center justify-between gap-2 rounded-2xl border p-2.5 transition-colors"
+            type="button"
+            class="group border-border-subtle bg-surface-2 hover:bg-surface-active flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3 text-start transition-colors focus-visible:outline-none disabled:opacity-50"
+            :class="store.remoteActiveDevice?.deviceId === device.deviceId ? 'border-accent/40 bg-accent-subtle' : ''"
+            :disabled="transfer?.inProgress"
+            @click="selectDevice(device.deviceId)"
           >
-            <button
-              type="button"
-              class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-start focus-visible:outline-none"
-              :disabled="transfer?.inProgress"
-              @click="selectDevice(device.deviceId)"
-            >
+            <div class="flex min-w-0 items-center gap-3">
               <div class="bg-surface-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
                 <component
                   :is="deviceTypeIcon(device.deviceType)"
-                  class="h-4 w-4"
-                  :class="device.online ? 'text-accent' : 'text-tertiary'"
+                  class="text-accent h-4 w-4"
                   aria-hidden="true"
                 />
               </div>
-              <div class="min-w-0 flex-1">
+              <div class="min-w-0">
                 <p class="text-primary truncate text-sm font-medium">
-                  {{ device.deviceName || 'دستگاه ناشناس' }}
+                  {{ device.deviceName || 'دستگاه پخش' }}
                 </p>
                 <p class="text-tertiary truncate text-[11px]">
-                  {{ deviceTypeLabel(device.deviceType) }} ·
-                  {{ device.online ? 'آنلاین — برای انتقال کلیک کنید' : 'آفلاین' }}
+                  {{
+                    store.remoteActiveDevice?.deviceId === device.deviceId
+                      ? 'در حال پخش · این دستگاه کنترل‌کننده است'
+                      : `${deviceTypeLabel(device.deviceType)} · آماده پخش`
+                  }}
                 </p>
               </div>
-            </button>
-
-            <div class="flex shrink-0 items-center gap-1.5">
-              <span
-                class="h-2 w-2 rounded-full"
-                :class="device.online ? 'bg-accent' : 'bg-surface-active'"
-                :title="device.online ? 'آنلاین' : 'آفلاین'"
-              />
-              <button
-                type="button"
-                class="text-tertiary hover:bg-danger-subtle hover:text-danger-hover flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-red-400/60 focus-visible:outline-none disabled:opacity-40"
-                :disabled="revokingId === device.deviceId"
-                :aria-label="`حذف ${device.deviceName || 'دستگاه'}`"
-                title="حذف دستگاه"
-                @click.stop="removeDevice(device.deviceId, device.deviceName)"
-              >
-                <Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
             </div>
-          </div>
+            <span class="bg-accent h-2 w-2 shrink-0 rounded-full" aria-hidden="true" />
+          </button>
         </div>
 
         <div
           v-else-if="!loading"
           class="border-border-subtle bg-surface-2 text-tertiary rounded-2xl border py-5 text-center text-xs"
         >
-          دستگاه دیگری آنلاین نیست. با ورود به حساب کاربری در گوشی یا مرورگر دیگر، به‌صورت خودکار اینجا نمایش داده می‌شود.
+          دستگاه آنلاین دیگری برای پخش نیست.
         </div>
       </template>
 

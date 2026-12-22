@@ -43,6 +43,7 @@ import {
   type RevokeAllDevicesResponse,
   RevokeAllDevicesResponseSchema,
   type Session,
+  SessionSchema,
   type WsTicketResponse,
   WsTicketResponseSchema,
 } from './types'
@@ -192,11 +193,11 @@ export const useAuthApi = () => {
   const listSessions = async (
     config?: UseRequestConfig<ListSessionsResponse>,
   ): Promise<Session[]> => {
-    return useRequest<ListSessionsResponse>(
+    return useRequest<Session, true>(
       AuthApiRoutes.SESSIONS,
       { method: 'GET' },
       {
-        schema: ListSessionsResponseSchema,
+        schema: SessionSchema,
         silent: true,
         ...config,
       },
