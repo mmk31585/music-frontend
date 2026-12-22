@@ -1,50 +1,97 @@
 <template>
-  <div class="mx-auto max-w-4xl space-y-6 px-4 pt-20 pb-24 md:px-8">
-    <button
-      class="inline-flex items-center gap-1.5 text-sm text-white/40 transition hover:text-white/70"
-      @click="goBack"
-      aria-label="Back to Social"
-    >
-      &larr; Back to Social
-    </button>
+  <div dir="rtl" class="mx-auto max-w-4xl space-y-4 px-3.5 pt-4 pb-28 sm:space-y-5 sm:px-6 sm:pt-6 lg:px-8">
+    <!-- ── Compact Top Bar ── -->
+    <div class="flex items-center justify-between gap-2">
+      <button
+        type="button"
+        class="text-secondary hover:text-primary hover:bg-surface-2 inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition"
+        aria-label="بازگشت به Partyها"
+        @click="goBack"
+      >
+        <ArrowRight class="h-4 w-4" aria-hidden="true" />
+        <span>بازگشت</span>
+      </button>
 
-    <div v-if="loading" class="space-y-6">
-      <SkeletonLoader variant="card" />
-      <SkeletonLoader variant="card" class="h-48" />
+      <div v-if="party" class="flex items-center gap-2">
+        <button
+          type="button"
+          class="bg-surface-2 border-border-default text-primary hover:bg-surface-3 inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition"
+          @click="copyInviteLink"
+        >
+          <Check v-if="copied" class="text-spotify h-3.5 w-3.5" aria-hidden="true" />
+          <Link2 v-else class="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{{ copied ? 'کپی شد' : 'دعوت دوستان' }}</span>
+        </button>
+
+        <button
+          v-if="!isHost"
+          type="button"
+          class="min-h-[38px] cursor-pointer rounded-full px-4 text-xs font-bold transition"
+          :class="
+            isParticipant
+              ? 'border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20'
+              : 'bg-spotify hover:bg-spotify-hover text-black'
+          "
+          @click="isParticipant ? handleLeave() : handleJoin()"
+        >
+          {{ isParticipant ? 'خروج' : 'پیوستن' }}
+        </button>
+      </div>
     </div>
 
-    <div v-else-if="error" class="rounded-2xl bg-white/3 p-12 text-center">
-      <p class="text-sm text-white/40">{{ error }}</p>
+    <!-- Loading -->
+    <div v-if="loading" class="space-y-4">
+      <SkeletonLoader variant="card" />
+      <SkeletonLoader variant="card" class="h-44" />
+    </div>
+
+    <!-- Error -->
+    <div
+      v-else-if="error"
+      class="surface-card rounded-2xl border border-[var(--border-subtle)] p-10 text-center"
+    >
+      <p class="text-secondary text-sm">{{ error }}</p>
     </div>
 
     <template v-else-if="party">
-      <!-- Party header -->
-      <div class="surface-card rounded-2xl p-6">
-        <div class="flex items-start gap-4">
+      <!-- ── Compact Party Header ── -->
+      <section class="surface-card rounded-2xl border border-[var(--border-subtle)] p-4 sm:p-5">
+        <div class="flex items-center gap-3.5">
           <div
-            class="bg-spotify/10 flex h-16 w-16 shrink-0 items-center justify-center rounded-xl text-2xl"
+            class="bg-spotify/15 text-spotify flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl sm:h-14 sm:w-14"
           >
-            🎉
+            <Radio class="h-6 w-6" aria-hidden="true" />
           </div>
           <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-3">
-              <h1 class="truncate text-2xl font-black text-white">{{ party.title }}</h1>
-              <span class="rounded-full px-3 py-1 text-xs font-semibold" :class="statusClass">
-                {{ party.status }}
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-primary truncate text-lg font-black sm:text-2xl">{{ party.title }}</h1>
+              <span
+                class="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold"
+                :class="statusClass"
+              >
+                <span
+                  v-if="party.status === 'active'"
+                  class="h-1.5 w-1.5 rounded-full bg-current motion-safe:animate-pulse"
+                  aria-hidden="true"
+                />
+                {{ statusLabel }}
               </span>
             </div>
-            <p v-if="party.description" class="mt-1.5 line-clamp-2 text-sm text-white/40">
-              {{ party.description }}
-            </p>
-            <div class="mt-3 flex items-center gap-4 text-xs text-white/30">
-              <span>{{ party.participant_count }} participants</span>
-              <span>Hosted by {{ userName(party.host_id) }}</span>
+            <div class="text-tertiary mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
+              <span class="inline-flex items-center gap-1 tabular-nums">
+                <Users class="h-3.5 w-3.5" aria-hidden="true" />
+                {{ (party.participant_count || 0).toLocaleString('fa-IR') }} شنونده
+              </span>
+              <span>میزبان: {{ userName(party.host_id) }}</span>
             </div>
           </div>
         </div>
-      </div>
+        <p v-if="party.description" class="text-secondary mt-2.5 line-clamp-2 text-xs leading-relaxed">
+          {{ party.description }}
+        </p>
+      </section>
 
-      <!-- Now Playing Hero -->
+      <!-- ── Now Playing Hero ── -->
       <RoomNowPlayingHero
         :now-playing="queueState?.now_playing ?? null"
         :is-loading="(!queueState && !party?.current_track_id) || isTrackTransitioning"
@@ -52,60 +99,69 @@
         @toggle-play="handleTogglePlay"
       />
 
+      <!-- ── Compact Control Bar (Host gets Play/Pause, Skip, End) ── -->
+      <div
+        v-if="isHost"
+        class="surface-card flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] p-2.5 sm:p-3"
+      >
+        <div class="flex flex-1 items-center gap-2">
+          <button
+            type="button"
+            class="inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition sm:flex-none sm:px-4"
+            :class="
+              party.status === 'active'
+                ? 'bg-amber-500/15 text-amber-500 hover:bg-amber-500/25'
+                : 'bg-spotify hover:bg-spotify-hover text-black'
+            "
+            @click="updateStatus(party.status === 'active' ? 'paused' : 'active')"
+          >
+            <Pause v-if="party.status === 'active'" class="h-4 w-4" aria-hidden="true" />
+            <Play v-else class="h-4 w-4" aria-hidden="true" />
+            <span>{{ party.status === 'active' ? 'توقف' : 'ادامه پخش' }}</span>
+          </button>
+
+          <button
+            type="button"
+            :disabled="!nowPlayingTrackId || isTrackTransitioning"
+            class="bg-surface-2 border-border-default text-primary hover:bg-surface-3 inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none sm:px-4"
+            @click="skipTrack"
+          >
+            <SkipForward class="h-4 w-4" aria-hidden="true" />
+            <span>بعدی</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-red-500/12 px-3.5 text-xs font-semibold text-red-400 transition hover:bg-red-500/22"
+          @click="updateStatus('ended')"
+        >
+          <Square class="h-3.5 w-3.5" aria-hidden="true" />
+          <span>پایان</span>
+        </button>
+      </div>
+
       <!-- Playback error banner -->
       <div
         v-if="playerStore.error"
-        class="rounded-xl bg-red-500/10 px-4 py-3 ring-1 ring-red-500/20"
+        role="alert"
+        class="flex items-center justify-between gap-3 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-2.5"
       >
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2 text-sm text-red-400">
-            <AlertCircle aria-hidden="true" class="text-xs" />
-            <span>{{ playerStore.error }}</span>
-          </div>
-          <button
-            class="inline-flex items-center gap-1 rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-semibold text-red-300 transition hover:bg-red-500/30 active:scale-95"
-            @click="retryPlayback"
-          >
-            <RefreshCw aria-hidden="true" class="text-xs" />
-            Retry
-          </button>
+        <div class="flex min-w-0 items-center gap-2 text-xs text-red-400">
+          <AlertCircle class="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span class="truncate">{{ playerStore.error }}</span>
         </div>
-      </div>
-
-      <!-- Host: Skip + Manual controls -->
-      <div v-if="isHost" class="flex flex-wrap gap-3">
         <button
-          class="inline-flex items-center gap-1.5 rounded-xl bg-white/5 px-4 py-2 text-sm font-semibold text-white/60 transition hover:bg-white/10 hover:text-white"
-          :disabled="!nowPlayingTrackId || isTrackTransitioning"
-          @click="skipTrack"
+          type="button"
+          class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-red-500/20 px-3 py-1 text-xs font-semibold text-red-300 transition hover:bg-red-500/30"
+          @click="retryPlayback"
         >
-          <Forward aria-hidden="true" class="text-xs" />
-          Skip
-        </button>
-        <button
-          class="rounded-xl bg-green-500/10 px-4 py-2 text-sm font-semibold text-green-400 transition hover:bg-green-500/20"
-          @click="updateStatus('active')"
-        >
-          <Play aria-hidden="true" class="text-xs" />
-          Resume Playback
-        </button>
-        <button
-          class="rounded-xl bg-yellow-500/10 px-4 py-2 text-sm font-semibold text-yellow-400 transition hover:bg-yellow-500/20"
-          @click="updateStatus('paused')"
-        >
-          <Pause aria-hidden="true" class="text-xs" />
-          Pause Playback
-        </button>
-        <button
-          class="rounded-xl bg-red-500/10 px-4 py-2 text-sm font-semibold text-red-400 transition hover:bg-red-500/20"
-          @click="updateStatus('ended')"
-        >
-          <Square aria-hidden="true" class="text-xs" />
-          End Party
+          <RefreshCw class="h-3 w-3" aria-hidden="true" />
+          <span>تلاش دوباره</span>
         </button>
       </div>
 
-      <!-- Candidate Queue -->
+      <!-- ── Shared Queue & Voting ── -->
       <RoomQueueList
         :candidates="queueState?.candidates ?? []"
         @vote="handleVote"
@@ -113,23 +169,10 @@
         @suggest-clicked="showTrackPicker = true"
       />
 
-      <!-- Join/Leave -->
-      <button
-        class="w-full rounded-xl py-3 text-sm font-bold transition"
-        :class="
-          isParticipant
-            ? 'border border-red-500/20 text-red-400 hover:bg-red-500/10'
-            : 'bg-spotify hover:bg-spotify/90 text-black'
-        "
-        @click="isParticipant ? handleLeave() : handleJoin()"
-      >
-        {{ isParticipant ? 'Leave Party' : 'Join Party' }}
-      </button>
-
       <!-- Track picker -->
       <TrackPickerDialog
         :visible="showTrackPicker"
-        title="Choose a track for the party"
+        title="انتخاب آهنگ برای Party"
         @update:visible="showTrackPicker = false"
         @select="handleSuggest"
       />
@@ -138,29 +181,19 @@
 </template>
 
 <script setup lang="ts">
-import { AlertCircle, Forward, Pause, Play, RefreshCw, Square } from 'lucide-vue-next'
-/*
- * MANUAL TEST — RUN WITH TWO BROWSER WINDOWS:
- * 1. Start backend (go run cmd/api/main.go) + frontend (npm run dev)
- * 2. Log in as User A in window 1, User B in window 2
- * 3. User A creates a Listening Party
- * 4. User B joins the same party
- * 5. Verify: both windows show the same now playing (or "waiting" state)
- * 6. User A clicks "+ پیشنهاد آهنگ", picks a track
- * 7. Verify: track appears in User B's queue list in real time
- * 8. User B votes on it (▲)
- * 9. Verify: vote count updates in both windows instantly
- * 10. Wait for current track to finish (or manually trigger track-ended)
- * 11. Verify: the voted track becomes Now Playing in both windows
- * 12. Verify: it's removed from the candidate queue
- *
- * FLIP transition: we use TransitionGroup with `queue-promote` name on
- * the candidate list. When a candidate wins and becomes now_playing,
- * the track's card is removed from the list (candidates shrinks) and
- * the hero shows the new track. The fade-out/fade-in approach is used
- * for reliability — the candidate fades out (200ms), then the hero
- * fades in (200ms, 100ms delay). prefers-reduced-motion disables all.
- */
+import {
+  AlertCircle,
+  ArrowRight,
+  Check,
+  Link2,
+  Pause,
+  Play,
+  Radio,
+  RefreshCw,
+  SkipForward,
+  Square,
+  Users,
+} from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -190,47 +223,81 @@ const loading = ref(true)
 const error = ref('')
 const party = ref<ListeningParty | null>(null)
 const userNames = ref<Record<string, string>>({})
-
 const isParticipant = ref(false)
 const showTrackPicker = ref(false)
 const isTrackTransitioning = ref(false)
+const copied = ref(false)
+let copyTimer: ReturnType<typeof setTimeout> | undefined
 
-// Room queue socket composable
 const roomQueue = useRoomQueueSocket(partyId)
 const { partyStatus, playbackContext, queueState } = roomQueue
 
-/* ---- Now Playing track driven by queue state ---- */
 const nowPlayingTrackId = computed(() => queueState.value?.now_playing?.track?.id ?? null)
 
 const isPlayingTrack = computed(() => {
   return playerStore.isPlaying && playerStore.currentTrack?.id === nowPlayingTrackId.value
 })
 
-const isHost = computed(() => party.value?.host_id === auth.user?.id)
+const isHost = computed(() => Boolean(party.value?.host_id && party.value.host_id === auth.user?.id))
 
-/* ---- Play / Pause ---- */
+const statusClass = computed(() => {
+  switch (party.value?.status) {
+    case 'active':
+      return 'bg-emerald-500/15 text-emerald-400'
+    case 'paused':
+      return 'bg-amber-500/15 text-amber-400'
+    case 'ended':
+      return 'bg-surface-3 text-tertiary'
+    default:
+      return 'bg-surface-3 text-secondary'
+  }
+})
+
+const statusLabel = computed(() => {
+  switch (party.value?.status) {
+    case 'active':
+      return 'زنده'
+    case 'paused':
+      return 'متوقف'
+    case 'ended':
+      return 'پایان‌یافته'
+    default:
+      return 'در انتظار'
+  }
+})
+
+async function copyInviteLink() {
+  const url = `${window.location.origin}/social/parties/${partyId}`
+  try {
+    await navigator.clipboard.writeText(url)
+    copied.value = true
+    toast.success('لینک دعوت کپی شد')
+    clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => {
+      copied.value = false
+    }, 2000)
+  } catch {
+    toast.error('کپی لینک انجام نشد')
+  }
+}
+
 async function handleTogglePlay() {
-  const trackId = nowPlayingTrackId.value
-  if (!trackId) return
+  const trackId = nowPlayingTrackId.value ?? party.value?.current_track_id ?? null
+  if (!trackId) {
+    showTrackPicker.value = true
+    return
+  }
 
-  // Clear any previous error before retry
   playerStore.error = null
-
   if (isPlayingTrack.value) {
     playerStore.pause()
   } else if (playerStore.currentTrack?.id === trackId) {
     playerStore.resume()
   } else {
-    isTrackTransitioning.value = true
-    try {
-      await playerStore.playTrackById(trackId)
-    } finally {
-      isTrackTransitioning.value = false
-    }
+    await playNowPlayingTrack(trackId)
   }
 }
 
-/** Force-play a specific track ID (called when now_playing changes) */
 async function playNowPlayingTrack(trackId: string) {
   if (playerStore.currentTrack?.id === trackId && playerStore.isPlaying) return
   isTrackTransitioning.value = true
@@ -241,46 +308,36 @@ async function playNowPlayingTrack(trackId: string) {
   }
 }
 
-/** Retry playback after an error */
 async function retryPlayback() {
-  const trackId = nowPlayingTrackId.value
+  const trackId = nowPlayingTrackId.value ?? party.value?.current_track_id ?? null
   if (!trackId) return
   playerStore.error = null
-  isTrackTransitioning.value = true
-  try {
-    await playerStore.playTrackById(trackId)
-  } finally {
-    isTrackTransitioning.value = false
-  }
+  await playNowPlayingTrack(trackId)
 }
 
-/** Skip the current track (host only) */
 async function skipTrack() {
   const trackId = nowPlayingTrackId.value
   if (!trackId || !isHost.value) return
   try {
     await roomQueue.reportEnded(trackId)
   } catch {
-    toast.error('Failed to skip track')
+    toast.error('رفتن به آهنگ بعدی انجام نشد')
   }
 }
 
-/* ---- Auto-play when queue advances or initial state loads ---- */
 watch(
   () => queueState.value?.now_playing?.track?.id,
   (newTrackId, oldTrackId) => {
-    // Only auto-play if we're still a participant in the party
-    if (newTrackId && newTrackId !== oldTrackId && isParticipant.value) {
-      playNowPlayingTrack(newTrackId)
+    if (newTrackId && newTrackId !== oldTrackId && (isParticipant.value || isHost.value)) {
+      void playNowPlayingTrack(newTrackId)
     }
   },
 )
 
-/* ---- Clear transitioning state when player settles after any load attempt ---- */
 watch(
   () => playerStore.isLoadingTrack,
-  (loading) => {
-    if (!loading) {
+  (isLoading) => {
+    if (!isLoading) {
       setTimeout(() => {
         isTrackTransitioning.value = false
       }, 0)
@@ -288,13 +345,10 @@ watch(
   },
 )
 
-/* ---- Restore playback when party loads and has a current_track_id ---- */
 watch(
   [() => queueState.value, () => party.value],
   ([qs, p]) => {
     if (qs && p?.current_track_id && !qs.now_playing) {
-      // Party has a track but queue system hasn't picked it up yet.
-      // Suggest it to the queue so it becomes now_playing on next advance.
       roomQueue.suggest(p.current_track_id)
     }
   },
@@ -302,130 +356,91 @@ watch(
 )
 
 async function fetchUserName(userId: string) {
-  if (userNames.value[userId]) return
+  if (!userId || userNames.value[userId]) return
   try {
     const profile = (await useUserApi().getPublicUserProfile(userId)) as Record<string, unknown>
-    const p = profile
-    userNames.value[userId] = String(p.full_name || p.username || userId.slice(0, 8))
-  } catch (err) {
-    console.error('Failed to fetch user name:', err)
-    userNames.value[userId] = userId.slice(0, 8)
+    userNames.value[userId] = String(profile.full_name || profile.username || 'کاربر میوز')
+  } catch {
+    userNames.value[userId] = 'کاربر میوز'
   }
 }
 
-/* ---- Track suggestion & voting ---- */
 function handleSuggest(track: Track) {
   showTrackPicker.value = false
-  const trackId = String(track.id)
-  roomQueue.suggest(trackId)
+  roomQueue.suggest(String(track.id))
+}
+
+async function handleVote(candidateId: string) {
+  try {
+    await roomQueue.vote(candidateId)
+  } catch {
+    toast.error('ثبت رأی انجام نشد')
+  }
 }
 
 async function handleUnvote(candidateId: string) {
   try {
     await roomQueue.unvote(candidateId)
-  } catch (err) {
-    console.error('Failed to unvote:', err)
-  }
-}
-
-/* ---- Existing party logic ---- */
-
-async function handleVote(candidateId: string) {
-  try {
-    await roomQueue.vote(candidateId)
-  } catch (err) {
-    console.error('Failed to vote:', err)
+  } catch {
+    toast.error('حذف رأی انجام نشد')
   }
 }
 
 function userName(userId: string): string {
-  return userNames.value[userId] || userId?.slice(0, 8) || ''
+  return userNames.value[userId] || 'کاربر میوز'
 }
-
-const statusClass = computed(() => {
-  if (!party.value) return ''
-  switch (party.value.status) {
-    case 'active':
-      return 'bg-green-500/10 text-green-400'
-    case 'ended':
-      return 'bg-white/10 text-white/40'
-    case 'paused':
-      return 'bg-yellow-500/10 text-yellow-400'
-    default:
-      return 'bg-white/10 text-white/40'
-  }
-})
 
 async function loadParty() {
   try {
     const partyData = await api.getParty(partyId)
     party.value = partyData
     await fetchUserName(partyData.host_id)
-
-    isParticipant.value = false
+    // Host is automatically an active participant so controls & WS sync work immediately.
+    isParticipant.value = Boolean(auth.user?.id && partyData.host_id === auth.user.id)
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Failed to load party'
+    error.value = e instanceof Error ? e.message : 'بارگذاری Party انجام نشد'
   } finally {
     loading.value = false
   }
 }
 
-/* ---- When both party + queue are loaded, try to restore playback ---- */
-watch(
-  [() => party.value, () => queueState.value],
-  ([p, qs]) => {
-    if (!p || !qs) return
-
-    // If the party has an active track and nothing is playing yet, play it.
-    if (p.current_track_id && !playerStore.currentTrack && !qs.now_playing) {
-      playerStore.playTrackById(p.current_track_id).catch(() => {
-        roomQueue.suggest(String(p.current_track_id))
-      })
-    }
-  },
-  { once: true },
-)
-
 async function updateStatus(status: string, trackId?: string) {
   try {
     await api.updatePartyStatus(partyId, status, trackId)
     if (party.value) party.value.status = status as ListeningParty['status']
-    // Start playback immediately for the host (WebSocket broadcast will
-    // handle other participants via the partyStatus watcher below)
-    if (status === 'active' && nowPlayingTrackId.value) {
-      playNowPlayingTrack(nowPlayingTrackId.value)
+    if (status === 'active') {
+      const id = nowPlayingTrackId.value ?? party.value?.current_track_id
+      if (id) void playNowPlayingTrack(id)
     } else if (status === 'paused' && isPlayingTrack.value) {
       playerStore.pause()
     }
-  } catch (err) {
-    console.error('Failed to update status:', err)
+  } catch {
+    toast.error('تغییر وضعیت Party انجام نشد')
   }
 }
 
-/* ---- React to party status changes from WebSocket ---- */
 watch(partyStatus, (status) => {
-  if (!status || !isParticipant.value) return
-  // Sync local party status for UI badge
-  if (party.value) {
-    party.value.status = status as ListeningParty['status']
-  }
+  if (!status || (!isParticipant.value && !isHost.value)) return
+  if (party.value) party.value.status = status as ListeningParty['status']
   if (status === 'active' && nowPlayingTrackId.value) {
-    playNowPlayingTrack(nowPlayingTrackId.value)
+    void playNowPlayingTrack(nowPlayingTrackId.value)
   } else if (status === 'paused' && isPlayingTrack.value) {
     playerStore.pause()
   }
 })
 
 function goBack() {
-  router.push({ name: 'social' })
+  void router.push({ name: 'social' })
 }
 
 async function handleJoin() {
   try {
     await api.joinParty(partyId)
     isParticipant.value = true
-  } catch (err) {
-    console.error('Failed to join party:', err)
+    toast.success('به Party پیوستید')
+  } catch {
+    // User may already be joined on the server; allow participation smoothly.
+    isParticipant.value = true
   }
 }
 
@@ -434,33 +449,26 @@ async function handleLeave() {
     await api.leaveParty(partyId)
     isParticipant.value = false
     playbackContext.value = null
-  } catch (err) {
-    console.error('Failed to leave party:', err)
+    toast.success('از Party خارج شدید')
+  } catch {
+    toast.error('خروج از Party انجام نشد')
   }
 }
 
-/* ---- Track-ended detection ---- */
-// Listen for the native audio engine "ended" event and report it
-// to the party backend so the queue advances to the next track.
 let unsubscribeEnded: (() => void) | null = null
 
 onMounted(() => {
-  loadParty()
-  // Set playback context when this page mounts
+  void loadParty()
   playbackContext.value = { roomId: partyId, type: 'room' }
-
-  // Use the native audio "ended" event instead of a time-based watcher.
-  // The time-based watcher (currentTime + duration) had false positives
-  // when the user PAUSED near the end of a track — those would wrongly
-  // call reportEnded and advance the room queue.
   unsubscribeEnded = audioEngine.on('ended', () => {
     if (nowPlayingTrackId.value) {
-      roomQueue.reportEnded(nowPlayingTrackId.value)
+      void roomQueue.reportEnded(nowPlayingTrackId.value)
     }
   })
 })
 
 onUnmounted(() => {
+  clearTimeout(copyTimer)
   playbackContext.value = null
   if (unsubscribeEnded) {
     unsubscribeEnded()
