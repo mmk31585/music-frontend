@@ -124,7 +124,7 @@
 </template>
 
 <script setup lang="ts">
-import { Bookmark, Flag, Heart, LogOut, Settings, Shield, User, X } from 'lucide-vue-next'
+import { Bell, Bookmark, Flag, Heart, LogOut, Settings, Shield, Trophy, User, X } from 'lucide-vue-next'
 import { type Component, computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import { useRTL } from '@/composables'
@@ -161,6 +161,7 @@ const ROLE_LABELS: Record<string, string> = {
 const props = defineProps<{
   displayName: string
   initials: string
+  unreadCount?: number
   user: null | UserProfile
 }>()
 
@@ -212,7 +213,14 @@ const roleLabel = computed(() => {
 
 const navItems = computed<NavItem[]>(() => {
   const items: NavItem[] = [
-    { icon: User, label: 'پروفایل', to: '/profile' },
+    { icon: User, label: 'پروفایل', to: '/user' },
+    {
+      badge: props.unreadCount && props.unreadCount > 0 ? String(props.unreadCount > 99 ? '99+' : props.unreadCount) : undefined,
+      icon: Bell,
+      label: 'اعلان‌ها',
+      to: '/notifications',
+    },
+    { icon: Trophy, iconClass: 'text-amber-400', label: 'دستاوردها و امتیازها', to: '/gamification' },
     { icon: Bookmark, label: 'کتابخانه', to: '/library' },
     { icon: Heart, label: 'علاقه‌مندی‌ها', to: '/liked-tracks' },
     { icon: Flag, label: 'گزارش‌ها و بازخوردها', to: '/reports' },

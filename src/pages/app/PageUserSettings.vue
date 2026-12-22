@@ -1,5 +1,5 @@
 <template>
-  <div dir="rtl" class="settings-page relative mx-auto min-h-full w-full pb-6">
+  <div dir="rtl" class="settings-page relative mx-auto min-h-full w-full pb-28 sm:pb-8">
     <!-- Subtle Ambient Glow -->
     <div class="settings-ambient pointer-events-none fixed inset-0" aria-hidden="true" />
 
@@ -22,9 +22,9 @@
           </div>
         </header>
 
-        <!-- Frosted Tab Bar -->
+        <!-- Sticky Scrollable Tab Bar -->
         <div
-          class="settings-tabs no-scrollbar mb-5 flex snap-x snap-proximity gap-1.5 overflow-x-auto rounded-2xl p-1.5 sm:mb-6"
+          class="settings-tabs no-scrollbar sticky top-2 z-20 mb-5 flex snap-x snap-proximity gap-1.5 overflow-x-auto rounded-2xl p-1.5 backdrop-blur-xl sm:static sm:mb-6"
           role="tablist"
           aria-label="بخش‌های تنظیمات"
         >
@@ -132,33 +132,6 @@
                 rows="3"
                 class="settings-input w-full resize-none rounded-xl px-4 py-2.5 text-base leading-relaxed sm:text-sm"
                 placeholder="چند خط درباره سلیقه موسیقی یا خودت بنویس..."
-              />
-            </div>
-
-            <div>
-              <label for="settings-location" class="field-label mb-2 block text-xs font-semibold">
-                موقعیت مکانی
-              </label>
-              <input
-                id="settings-location"
-                v-model="form.location"
-                type="text"
-                class="settings-input min-h-[44px] w-full rounded-xl px-4 py-2.5 text-base sm:min-h-0 sm:text-sm"
-                placeholder="تهران، ایران"
-              />
-            </div>
-
-            <div>
-              <label for="settings-website" class="field-label mb-2 block text-xs font-semibold">
-                وب‌سایت
-              </label>
-              <input
-                id="settings-website"
-                v-model="form.website"
-                type="url"
-                dir="ltr"
-                class="settings-input min-h-[44px] w-full rounded-xl px-4 py-2.5 text-start text-base sm:min-h-0 sm:text-sm"
-                placeholder="https://example.com"
               />
             </div>
 
@@ -733,9 +706,7 @@ const loading = ref(true)
 const form = reactive({
   bio: '',
   displayName: '',
-  location: '',
   username: '',
-  website: '',
 })
 
 const preferences = reactive({
@@ -781,8 +752,6 @@ function syncFormFromUser() {
   form.displayName = user.displayName || ''
   form.username = user.username || ''
   form.bio = user.bio || ''
-  form.location = user.location || ''
-  form.website = user.website || ''
 }
 
 function syncPreferencesFromUser() {
@@ -948,9 +917,7 @@ async function saveProfile() {
       data: {
         bio: form.bio || undefined,
         displayName: form.displayName || undefined,
-        location: form.location || undefined,
         username: form.username || undefined,
-        website: form.website || undefined,
       },
       method: 'PUT',
     })

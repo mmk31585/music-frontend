@@ -7,15 +7,6 @@
   >
     <div class="flex h-16 items-center justify-between gap-2 px-3 sm:h-18 sm:px-6 md:px-8 lg:px-10">
       <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3 md:flex-initial">
-        <RouterLink
-          v-if="!isHome"
-          to="/"
-          aria-label="صفحه اصلی"
-          title="صفحه اصلی"
-          class="header-nav-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border backdrop-blur-md md:hidden"
-        >
-          <Home :size="18" aria-hidden="true" />
-        </RouterLink>
         <h1 class="text-primary min-w-0 truncate text-base font-bold tracking-tight sm:text-xl">
           {{ pageTitle }}
         </h1>
@@ -62,21 +53,11 @@
       </div>
 
       <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        <RouterLink
-          to="/browse"
-          aria-label="مرور و کشف موسیقی"
-          title="مرور و کشف موسیقی"
-          class="header-nav-btn flex h-10 w-10 items-center justify-center rounded-xl border backdrop-blur-md md:hidden"
-          :class="{ 'header-nav-btn--active': isBrowse }"
-        >
-          <Compass :size="18" aria-hidden="true" />
-        </RouterLink>
-
         <template v-if="isAuthenticated">
           <RouterLink
             to="/notifications"
             aria-label="اعلان‌ها"
-            class="bg-surface-overlay text-secondary hover:bg-surface-active hover:text-primary relative flex h-11 w-11 items-center justify-center rounded-xl transition sm:h-10 sm:w-10"
+            class="bg-surface-overlay text-secondary hover:bg-surface-active hover:text-primary relative hidden h-10 w-10 items-center justify-center rounded-xl transition md:flex"
           >
             <Bell aria-hidden="true" class="text-sm" />
             <span
@@ -95,7 +76,7 @@
               aria-label="فهرست کاربری"
               aria-haspopup="true"
               :aria-expanded="showUserMenu"
-              class="bg-accent text-accent-text hover:bg-accent-hover focus-visible:ring-accent/50 flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl text-sm font-bold ring-2 ring-transparent transition-transform duration-200 sm:h-9 sm:w-9"
+              class="bg-accent text-accent-text hover:bg-accent-hover focus-visible:ring-accent/50 relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full text-sm font-bold ring-2 ring-transparent transition-transform duration-200 sm:h-9 sm:w-9"
               :class="{ 'ring-accent/40': showUserMenu }"
               @click="showUserMenu = !showUserMenu"
             >
@@ -108,6 +89,12 @@
               />
               <span v-else>{{ initials }}</span>
             </button>
+            <span
+              v-if="unreadCount > 0"
+              aria-hidden="true"
+              class="bg-accent ring-surface-1 pointer-events-none absolute -top-0.5 h-2.5 w-2.5 rounded-full ring-2 md:hidden"
+              :class="isRTL ? '-left-0.5' : '-right-0.5'"
+            />
 
             <Transition name="menu-pop">
               <ProfileMenu
@@ -115,6 +102,7 @@
                 :user="user"
                 :display-name="displayName"
                 :initials="initials"
+                :unread-count="unreadCount"
                 @close="showUserMenu = false"
               />
             </Transition>

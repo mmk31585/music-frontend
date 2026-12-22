@@ -24,10 +24,9 @@ import {
 
 export const useLibraryApi = () => {
   const getLikedTracks = async (params?: { limit?: number; page?: number }, config?: UseRequestConfig<LibraryTrack[]>) => {
-    const query = params ? `?limit=${params.limit}&page=${params.page}` : ''
     return useRequest<LibraryTrack, true>(
-      `${LibraryApiRoutes.TRACKS}${query}`,
-      { method: 'GET' },
+      LibraryApiRoutes.TRACKS,
+      { method: 'GET', params: params ? { limit: params.limit, ...(params.page !== undefined ? { page: params.page } : {}) } : undefined },
       {
         schema: LibraryTrackSchema,
         silent: true,
@@ -66,10 +65,9 @@ export const useLibraryApi = () => {
   }
 
   const getLikedAlbums = async (params?: { limit?: number; page?: number }, config?: UseRequestConfig<LibraryAlbum[]>) => {
-    const query = params ? `?limit=${params.limit}&page=${params.page}` : ''
     return useRequest<LibraryAlbum, true>(
-      `${LibraryApiRoutes.ALBUMS}${query}`,
-      { method: 'GET' },
+      LibraryApiRoutes.ALBUMS,
+      { method: 'GET', params: params ? { limit: params.limit, ...(params.page !== undefined ? { page: params.page } : {}) } : undefined },
       {
         schema: LibraryAlbumSchema,
         silent: true,
@@ -108,10 +106,9 @@ export const useLibraryApi = () => {
   }
 
   const getFollowedArtists = async (params?: { limit?: number; page?: number }, config?: UseRequestConfig<LibraryArtist[]>) => {
-    const query = params ? `?limit=${params.limit}&page=${params.page}` : ''
     return useRequest<LibraryArtist, true>(
-      `${LibraryApiRoutes.ARTISTS}${query}`,
-      { method: 'GET' },
+      LibraryApiRoutes.ARTISTS,
+      { method: 'GET', params: params ? { limit: params.limit, ...(params.page !== undefined ? { page: params.page } : {}) } : undefined },
       {
         schema: LibraryArtistSchema,
         silent: true,

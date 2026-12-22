@@ -6,13 +6,11 @@ export const UserSchema = z.object({
   displayName: z.string().optional().nullable(),
   email: z.string().email().optional().nullable(),
   id: z.union([z.string(), z.number()]),
-  location: z.string().nullable().optional(),
   name: z.string().optional().nullable(),
   phone: z.string().optional().nullable(),
   preferences: z.string().nullable().optional(),
   role: z.string().optional().nullable(),
   username: z.string().optional().nullable(),
-  website: z.string().nullable().optional(),
 })
 
 export const LoginPayloadSchema = z.object({

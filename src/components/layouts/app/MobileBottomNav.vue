@@ -34,7 +34,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 
-import { Home, Library, Search, Settings, User } from 'lucide-vue-next'
+import { Home, Library, Search } from 'lucide-vue-next'
 import { useRoute } from 'vue-router'
 
 interface NavTab {
@@ -49,15 +49,10 @@ const tabs: NavTab[] = [
   { icon: Home, label: 'خانه', to: '/' },
   { icon: Search, label: 'جستجو', to: '/search' },
   { icon: Library, label: 'کتابخانه', to: '/library' },
-  { icon: User, label: 'پروفایل', to: '/user' },
-  { icon: Settings, label: 'تنظیمات', to: '/settings' },
 ]
 
 function isActive(to: string) {
   if (to === '/') return route.path === '/'
-  if (to === '/user') {
-    return route.path.startsWith('/user') || route.path.startsWith('/profile')
-  }
   return route.path.startsWith(to)
 }
 </script>

@@ -114,26 +114,6 @@
             <span class="hero-dot" aria-hidden="true">•</span>
             <span class="hero-stat-label text-xs">عضو از {{ formatJoinDate }}</span>
           </template>
-          <template v-if="location">
-            <span class="hero-dot" aria-hidden="true">•</span>
-            <span class="hero-stat-label inline-flex items-center gap-1 text-xs">
-              <MapPin aria-hidden="true" class="h-3 w-3 shrink-0" />
-              {{ location }}
-            </span>
-          </template>
-          <template v-if="safeWebsiteUrl">
-            <span class="hero-dot" aria-hidden="true">•</span>
-            <a
-              :href="safeWebsiteUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              dir="ltr"
-              class="hero-website-link inline-flex items-center gap-1 text-xs font-medium"
-            >
-              <Link2 aria-hidden="true" class="h-3 w-3 shrink-0" />
-              {{ websiteLabel }}
-            </a>
-          </template>
         </div>
 
         <!-- Action buttons -->
@@ -220,7 +200,6 @@ const props = withDefaults(
     isOwnProfile: boolean
     isProfilePublic?: boolean
     joinDate?: null | string
-    location?: null | string
     musicStatus?: null | {
       current_track_id?: null | string
       currentTrack?: null | {
@@ -232,7 +211,6 @@ const props = withDefaults(
       playing: boolean
     }
     showNowPlaying?: boolean
-    website?: null | string
   }>(),
   {
     avatarUrl: null,
@@ -242,10 +220,8 @@ const props = withDefaults(
     isCreator: false,
     isProfilePublic: true,
     joinDate: null,
-    location: null,
     musicStatus: null,
     showNowPlaying: true,
-    website: null,
   },
 )
 
@@ -278,29 +254,6 @@ const auroraStyle = computed(() => ({
 }))
 
 const effectivePlaying = computed(() => Boolean(props.showNowPlaying && props.musicStatus?.playing))
-
-const safeWebsiteUrl = computed(() => {
-  const raw = props.website?.trim()
-  if (!raw) return ''
-  try {
-    const candidate = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`
-    const parsed = new URL(candidate)
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return ''
-    return parsed.href
-  } catch {
-    return ''
-  }
-})
-
-const websiteLabel = computed(() => {
-  if (!safeWebsiteUrl.value) return ''
-  try {
-    const parsed = new URL(safeWebsiteUrl.value)
-    return parsed.hostname.replace(/^www\./i, '')
-  } catch {
-    return ''
-  }
-})
 
 const formatJoinDate = computed(() => {
   if (!props.joinDate) return ''

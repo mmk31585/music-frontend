@@ -270,13 +270,7 @@
               <p class="text-primary truncate text-sm font-semibold">
                 <bdi>{{ playlist.name }}</bdi>
               </p>
-              <p
-                v-if="playlist.description"
-                class="text-secondary mt-0.5 truncate text-xs"
-              >
-                <bdi>{{ playlist.description }}</bdi>
-              </p>
-              <p class="text-tertiary mt-1 text-xs tabular-nums">
+              <p class="text-tertiary mt-0.5 text-xs tabular-nums">
                 {{ toPersianDigits(playlist.track_count ?? 0) }} آهنگ
               </p>
             </RouterLink>
@@ -308,7 +302,7 @@
         </div>
       </template>
 
-      <form dir="rtl" class="space-y-4 p-4 sm:space-y-5 sm:p-6" @submit.prevent="handleCreate">
+      <form dir="rtl" class="space-y-4 p-4 sm:p-6" @submit.prevent="handleCreate">
         <div>
           <label for="new-playlist-name" class="text-secondary mb-2 block text-xs font-semibold">
             نام پلی‌لیست
@@ -317,60 +311,10 @@
             id="new-playlist-name"
             v-model="newName"
             type="text"
+            autofocus
             placeholder="مثلاً: سفر جاده‌ای"
             class="bg-surface-2/80 border-border-default text-primary placeholder:text-tertiary focus:border-accent min-h-[44px] w-full rounded-xl border px-4 py-2.5 text-base outline-none transition sm:min-h-10 sm:text-sm"
           />
-        </div>
-
-        <div>
-          <label
-            for="new-playlist-description"
-            class="text-secondary mb-2 block text-xs font-semibold"
-          >
-            توضیحات (اختیاری)
-          </label>
-          <textarea
-            id="new-playlist-description"
-            v-model="newDescription"
-            placeholder="توضیح کوتاهی درباره حال‌وهوای این پلی‌لیست..."
-            rows="2"
-            class="bg-surface-2/80 border-border-default text-primary placeholder:text-tertiary focus:border-accent w-full resize-none rounded-xl border px-4 py-2.5 text-base outline-none transition sm:text-sm"
-          />
-        </div>
-
-        <!-- Cover Choice (Default mosaic or Preset artwork) -->
-        <div>
-          <span class="text-secondary mb-2 block text-xs font-semibold">انتخاب کاور</span>
-          <div class="grid grid-cols-5 gap-2">
-            <button
-              type="button"
-              class="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border text-[10px] font-semibold transition"
-              :class="
-                newCoverUrl === null
-                  ? 'border-accent bg-accent/10 text-accent'
-                  : 'border-border-subtle bg-surface-2/80 text-secondary hover:text-primary'
-              "
-              @click="newCoverUrl = null"
-            >
-              <ListMusic class="h-4 w-4" aria-hidden="true" />
-              <span>پیش‌فرض</span>
-            </button>
-            <button
-              v-for="preset in COVER_PRESETS"
-              :key="preset.id"
-              type="button"
-              class="aspect-square cursor-pointer overflow-hidden rounded-xl border transition"
-              :class="
-                newCoverUrl === preset.url
-                  ? 'border-accent ring-accent/40 ring-2'
-                  : 'border-border-subtle opacity-80 hover:opacity-100'
-              "
-              :aria-label="preset.label"
-              @click="newCoverUrl = preset.url"
-            >
-              <img :src="preset.url" :alt="preset.label" class="h-full w-full object-cover" />
-            </button>
-          </div>
         </div>
 
         <div
