@@ -209,8 +209,11 @@ export class PlayerEngine {
     return this.queue.getNext()
   }
 
+  private playGen = 0
+
   async play(track: PlaybackTrack) {
-    await this.doPlay(track)
+    const gen = ++this.playGen
+    await this.doPlay(track, gen)
   }
 
   async playById(id: string) {
@@ -221,20 +224,23 @@ export class PlayerEngine {
       return
     }
 
-    if (import.meta.env.DEV) console.debug('[player-engine] playById start', { id })
+    const gen = ++this.playGen
 
     this.emit('buffering', true)
 
     try {
       const track = await this.providers.fetchTrack(id)
-    if (import.meta.env.DEV) console.debug('[player-engine] playById track fetched', { id, track: { streamUrl: track.streamUrl, title: track.title } })
-      await this.doPlay(track)
+      if (gen !== this.playGen) return
+      await this.doPlay(track, gen)
     } catch (err: any) {
+      if (gen !== this.playGen) return
       const message = err instanceof Error ? err.message : String(err)
       console.error('[player-engine] playById error', { error: message, id })
       this.emit('error', message || 'Could not load track')
     } finally {
-      this.emit('buffering', false)
+      if (gen === this.playGen) {
+        this.emit('buffering', false)
+      }
     }
   }
 
@@ -444,15 +450,8 @@ export class PlayerEngine {
     this.shufflePosition = -1
   }
 
-  private async doPlay(track: PlaybackTrack) {
-    if (import.meta.env.DEV) console.debug('[player-engine] doPlay start', {
-      coverUrl: track.coverUrl,
-      durationSeconds: track.durationSeconds,
-      id: track.id,
-      streamUrl: track.streamUrl,
-      streamUrlEmpty: !track.streamUrl || track.streamUrl.trim() === '',
-      title: track.title,
-    })
+  private async doPlay(track: PlaybackTrack, gen = ++this.playGen) {
+    if (gen !== this.playGen) return
 
     this.emit('buffering', true)
 
@@ -460,6 +459,7 @@ export class PlayerEngine {
     const fadeDuration = this.crossfadeDuration
     if (fadeDuration > 0 && !this.audio.paused) {
       await this.audio.fadeOut(fadeDuration)
+      if (gen !== this.playGen) return
     }
 
     this.setCurrentTrack({
@@ -481,13 +481,15 @@ export class PlayerEngine {
 
     // Prefer locally cached offline audio if the track has been downloaded
     const offlineUrl = await resolveOfflineAudioUrl(track.id)
+    if (gen !== this.playGen) return
     if (offlineUrl) {
       await this.audio.play(offlineUrl)
+      if (gen !== this.playGen) return
+      this.emit('buffering', false)
       if (fadeDuration > 0) {
         await this.audio.fadeIn(fadeDuration)
       }
       this.providers.onPlayHistory?.(track.id, track.durationSeconds ?? 0)
-      this.emit('buffering', false)
       return
     }
 
@@ -495,6 +497,7 @@ export class PlayerEngine {
       if (this.providers.fetchTrack) {
         try {
           const fresh = await this.providers.fetchTrack(track.id)
+          if (gen !== this.playGen) return
           if (fresh?.streamUrl && fresh.streamUrl.trim() !== '') {
             track = { ...track, ...fresh }
             this.setCurrentTrack({
@@ -508,6 +511,8 @@ export class PlayerEngine {
       }
     }
 
+    if (gen !== this.playGen) return
+
     if (!track.streamUrl || track.streamUrl.trim() === '') {
       const msg = 'فایل صوتی این آهنگ در دسترس نیست'
       console.error('[player-engine] doPlay error', msg)
@@ -516,20 +521,15 @@ export class PlayerEngine {
       throw new Error(msg)
     }
 
-    if (import.meta.env.DEV) console.debug('[player-engine] doPlay calling audio.play', {
-      streamUrl: track.streamUrl,
-    })
-
     await this.audio.play(track.streamUrl)
+    if (gen !== this.playGen) return
 
-    if (import.meta.env.DEV) console.debug('[player-engine] doPlay audio.play succeeded', {
-      id: track.id,
-      streamUrl: track.streamUrl,
-    })
+    this.emit('buffering', false)
 
     // Fade in new track if crossfade is active
     if (fadeDuration > 0) {
       await this.audio.fadeIn(fadeDuration)
+      if (gen !== this.playGen) return
     }
 
     this.providers.onPlayHistory?.(track.id, track.durationSeconds ?? 0)
@@ -541,8 +541,6 @@ export class PlayerEngine {
     if (nextTrack?.streamUrl && !saveData) {
       this.preload.preload(nextTrack.streamUrl)
     }
-
-    this.emit('buffering', false)
   }
 
   private emit<K extends EventName>(event: K, payload: EventPayloads[K]) {

@@ -90,6 +90,7 @@ const repeatMode = ref<RepeatMode>('off')
   const maxConsecutiveFailures = 5
   let playbackStopped = false
   let userInitiatedPlayback = false
+  let playRequestSeq = 0
 
   // Play tracking: reports plays to backend for gamification (XP, challenges, badges)
   const playSessionId = (() => {
@@ -442,6 +443,8 @@ const repeatMode = ref<RepeatMode>('off')
         if (state === 'playing') {
           error.value = null
           consecutiveFailures = 0
+          isBuffering.value = false
+          isLoadingTrack.value = false
         }
         // Start/stop periodic session persistence
         if (isPlaying.value) {
@@ -704,13 +707,8 @@ const repeatMode = ref<RepeatMode>('off')
           currentTime.value = data.currentTime
         }
 
-        // Auto-resume if was playing
-        if (data.isPlaying && engine) {
-          await engine.play(track)
-          if (data.currentTime > 0) {
-            engine.seek(data.currentTime)
-          }
-        }
+        // Restore track & saved position in paused state (avoid blocked autoplay & click races).
+        isPlaying.value = false
         return true
       } catch {
         return false
@@ -787,6 +785,7 @@ const repeatMode = ref<RepeatMode>('off')
 
   async function playTrack(track: PlaybackTrack) {
     userInitiatedPlayback = true
+    const seq = ++playRequestSeq
     currentTime.value = 0
     initialize()
     if (!engine) return
@@ -798,14 +797,19 @@ const repeatMode = ref<RepeatMode>('off')
     try {
       await engine.play(track)
     } catch (err: unknown) {
-      error.value = getErrorMessage(err, 'Could not play track')
+      if (seq === playRequestSeq) {
+        error.value = getErrorMessage(err, 'Could not play track')
+      }
     } finally {
-      isLoadingTrack.value = false
+      if (seq === playRequestSeq) {
+        isLoadingTrack.value = false
+      }
     }
   }
 
   async function playTrackById(id: string) {
     userInitiatedPlayback = true
+    const seq = ++playRequestSeq
     currentTime.value = 0
     initialize()
     if (!engine) return
@@ -817,14 +821,19 @@ const repeatMode = ref<RepeatMode>('off')
     try {
       await engine.playById(id)
     } catch (err: unknown) {
-      error.value = getErrorMessage(err, 'Could not load track')
+      if (seq === playRequestSeq) {
+        error.value = getErrorMessage(err, 'Could not load track')
+      }
     } finally {
-      isLoadingTrack.value = false
+      if (seq === playRequestSeq) {
+        isLoadingTrack.value = false
+      }
     }
   }
 
   async function setQueueAndPlay(tracks: PlaybackTrack[], startIndex = 0) {
     userInitiatedPlayback = true
+    const seq = ++playRequestSeq
     currentTime.value = 0
     initialize()
     if (!engine) return
@@ -832,13 +841,22 @@ const repeatMode = ref<RepeatMode>('off')
 
     resetFailureGuard()
     shuffleMode.value = engine.shuffleModeValue
+    isLoadingTrack.value = true
+    error.value = null
 
-    await engine.setQueueAndPlay(tracks, startIndex)
+    try {
+      await engine.setQueueAndPlay(tracks, startIndex)
+    } finally {
+      if (seq === playRequestSeq) {
+        isLoadingTrack.value = false
+      }
+    }
   }
 
   /** Append tracks to the queue without replacing existing content. */
   async function appendQueueAndPlay(tracks: PlaybackTrack[], playIndex?: number) {
     userInitiatedPlayback = true
+    const seq = ++playRequestSeq
     currentTime.value = 0
     initialize()
     if (!engine) return
@@ -846,8 +864,16 @@ const repeatMode = ref<RepeatMode>('off')
 
     resetFailureGuard()
     shuffleMode.value = engine.shuffleModeValue
+    isLoadingTrack.value = true
+    error.value = null
 
-    await engine.appendQueueAndPlay(tracks, playIndex)
+    try {
+      await engine.appendQueueAndPlay(tracks, playIndex)
+    } finally {
+      if (seq === playRequestSeq) {
+        isLoadingTrack.value = false
+      }
+    }
   }
 
   async function toggleTrack(track: PlaybackTrack) {

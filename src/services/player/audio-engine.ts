@@ -29,6 +29,7 @@ type AudioEngineListener<K extends AudioEngineEventName> = (payload: AudioEngine
 
 type NativeEventName =
   | 'canplay'
+  | 'canplaythrough'
   | 'durationchange'
   | 'ended'
   | 'error'
@@ -183,7 +184,15 @@ class AudioEngine {
 
   async play(src?: string) {
     if (src) {
-      if (this.audio.src !== src) {
+      let resolvedSrc = src
+      if (typeof window !== 'undefined') {
+        try {
+          resolvedSrc = new URL(src, window.location.href).href
+        } catch {
+          resolvedSrc = src
+        }
+      }
+      if (this.audio.src !== resolvedSrc) {
         await this.load(src)
       } else {
         this.audio.currentTime = 0
@@ -192,6 +201,9 @@ class AudioEngine {
 
     try {
       await this.audio.play()
+      if (this.audio.readyState >= 3) {
+        this.emit('canplay', undefined)
+      }
     } catch {
       // HTMLAudioElement.play() rejects with a DOMException when the media
       // resource is not suitable (e.g. 404). The native 'error' event already
@@ -287,6 +299,8 @@ class AudioEngine {
     }
     this.nativeHandlers.set('canplay', onCanplay)
     this.audio.addEventListener('canplay', onCanplay)
+    this.nativeHandlers.set('canplaythrough', onCanplay)
+    this.audio.addEventListener('canplaythrough', onCanplay)
 
     const onLoadedmetadata: EventListener = () => {
       this.emit('loadedmetadata', undefined)

@@ -51,17 +51,6 @@ export function buildPlaybackTrack(input: PlaybackTrackInput): PlaybackTrack {
   const streamUrl = normalizeMediaUrl(rawStreamUrl) || rawStreamUrl
   const coverUrl = normalizeMediaUrl(input.coverUrl || input.cover_url || null)
 
-  if (import.meta.env.DEV) {
-    console.debug('[playbackTrack] buildPlaybackTrack', {
-      audio_url: input.audio_url,
-      hasAudioUrl: !!input.audio_url,
-      id,
-      inputKeys: Object.keys(input),
-      source: input.streamUrl ? 'streamUrl' : input.audio_url ? 'audio_url' : 'getTrackStreamUrl',
-      streamUrl,
-    })
-  }
-
   const rawAlbumId = input.albumId ?? input.album_id
   const rawArtistId = input.artistId ?? input.artist_id
 
