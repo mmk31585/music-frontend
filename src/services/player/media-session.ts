@@ -45,6 +45,26 @@ function safeSetActionHandler(
   }
 }
 
+function resolveArtworkUrl(url?: null | string): string {
+  if (!url) return ''
+  try {
+    if (typeof window !== 'undefined') {
+      return new URL(url, window.location.origin).href
+    }
+    return url
+  } catch {
+    return url
+  }
+}
+
+function inferImageMimeType(url: string): string {
+  const clean = url.split('?')[0]?.toLowerCase() ?? ''
+  if (clean.endsWith('.png')) return 'image/png'
+  if (clean.endsWith('.webp')) return 'image/webp'
+  if (clean.endsWith('.avif')) return 'image/avif'
+  return 'image/jpeg'
+}
+
 export function updateMediaSession(
   track: PlaybackTrack,
   handlers: {
@@ -58,20 +78,22 @@ export function updateMediaSession(
 ) {
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
 
+  const absoluteCover = resolveArtworkUrl(track.coverUrl)
+  const mimeType = absoluteCover ? inferImageMimeType(absoluteCover) : 'image/jpeg'
+  const artworkSizes = ['96x96', '128x128', '192x192', '256x256', '384x384', '512x512']
+
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       album: track.albumTitle || '',
-      artist: track.artistName,
-      artwork: track.coverUrl
-        ? [
-            {
-              sizes: '512x512',
-              src: track.coverUrl,
-              type: 'image/jpeg',
-            },
-          ]
+      artist: track.artistName || '',
+      artwork: absoluteCover
+        ? artworkSizes.map((sizes) => ({
+            sizes,
+            src: absoluteCover,
+            type: mimeType,
+          }))
         : [],
-      title: track.title,
+      title: track.title || 'MUSE',
     })
   } catch {
     // Ignore MediaMetadata errors
@@ -79,6 +101,7 @@ export function updateMediaSession(
 
   safeSetActionHandler('play', handlers.play)
   safeSetActionHandler('pause', handlers.pause)
+  safeSetActionHandler('stop', handlers.pause)
   safeSetActionHandler('nexttrack', handlers.next ?? null)
   safeSetActionHandler('previoustrack', handlers.previous ?? null)
 
