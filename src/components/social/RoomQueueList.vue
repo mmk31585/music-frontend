@@ -1,31 +1,28 @@
 <template>
-  <div class="bg-surface-overlay/60 ring-border-subtle rounded-2xl p-6 ring-1">
-    <div class="mb-4 flex items-center justify-between">
-      <h2 class="text-muted text-xs font-bold tracking-wider uppercase">صف پیشنهادی</h2>
+  <div dir="rtl" class="surface-card rounded-2xl border border-[var(--border-subtle)] p-4 sm:p-5">
+    <div class="mb-4 flex items-center justify-between gap-2">
+      <div>
+        <h2 class="text-primary text-sm font-bold">صف پیشنهادی</h2>
+        <p class="text-tertiary text-[11px]">با رأی دادن، آهنگ بعدی را انتخاب کنید</p>
+      </div>
       <button
-        class="bg-accent-subtle text-accent hover:bg-accent/20 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition"
+        type="button"
+        class="bg-spotify/15 text-spotify hover:bg-spotify inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-bold transition hover:text-black"
         @click="$emit('suggest-clicked')"
       >
-        <Plus aria-hidden="true" class="text-xs" />
-        پیشنهاد آهنگ
+        <Plus class="h-3.5 w-3.5" aria-hidden="true" />
+        <span>پیشنهاد آهنگ</span>
       </button>
     </div>
 
     <!-- Empty state -->
     <div
       v-if="!candidates.length"
-      class="text-muted flex flex-col items-center gap-4 py-12 text-sm"
+      class="text-tertiary flex flex-col items-center gap-3 py-8 text-center text-xs"
       role="status"
     >
-      <Music aria-hidden="true" class="text-primary/20 text-4xl" />
+      <Music class="h-8 w-8 opacity-35" aria-hidden="true" />
       <p>هنوز کسی آهنگی پیشنهاد نداده. اولین نفر باش!</p>
-      <button
-        class="bg-accent hover:bg-accent/90 inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-bold text-black transition"
-        @click="$emit('suggest-clicked')"
-      >
-        <Plus aria-hidden="true" class="text-xs" />
-        پیشنهاد آهنگ
-      </button>
     </div>
 
     <!-- Candidate list -->
@@ -33,53 +30,44 @@
       <div
         v-for="candidate in candidates"
         :key="candidate.id"
-        class="group hover:ring-border-default flex items-center gap-3 rounded-xl px-3 py-2.5 ring-1 ring-transparent transition-transform"
+        class="bg-surface-2/80 border-border-subtle hover:border-[var(--accent-primary)]/30 flex items-center gap-3 rounded-xl border px-3 py-2.5 transition"
       >
-        <div class="bg-surface-active relative h-12 w-12 shrink-0 overflow-hidden rounded-lg">
+        <div class="bg-surface-3 h-11 w-11 shrink-0 overflow-hidden rounded-lg">
           <img
             v-if="candidate.track?.cover_url"
             :src="candidate.track.cover_url"
-            :alt="candidate.track?.title ?? 'Track cover'"
+            :alt="candidate.track?.title ?? 'کاور آهنگ'"
             loading="lazy"
             class="h-full w-full object-cover"
+            @error="onImgError"
           />
           <div v-else class="flex h-full items-center justify-center">
-            <Headphones aria-hidden="true" class="text-muted text-sm" />
+            <Headphones class="text-tertiary h-4 w-4" aria-hidden="true" />
           </div>
         </div>
 
         <div class="min-w-0 flex-1">
-          <p v-if="candidate.track" class="text-primary truncate text-sm font-medium">
-            {{ candidate.track.title }}
+          <p class="text-primary truncate text-sm font-semibold">
+            <bdi>{{ candidate.track?.title || 'آهنگ ناشناس' }}</bdi>
           </p>
-          <p v-else class="text-primary/50 truncate text-sm font-medium">Unknown track</p>
-          <p class="text-primary/40 truncate text-xs">
-            پیشنهاد
-            {{
-              candidate.suggested_by?.username ||
-              (candidate.suggested_by?.id
-                ? String(candidate.suggested_by.id).slice(0, 8)
-                : 'Unknown')
-            }}
+          <p class="text-tertiary truncate text-[11px]">
+            پیشنهاد {{ candidate.suggested_by?.username || 'کاربر میوز' }}
           </p>
         </div>
 
         <button
-          class="hover:bg-surface-active flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition"
-          :class="candidate.has_voted ? 'text-accent' : 'text-primary/40'"
+          type="button"
+          class="flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold tabular-nums transition"
+          :class="
+            candidate.has_voted
+              ? 'bg-spotify text-black shadow-sm'
+              : 'bg-surface-3 text-secondary hover:text-primary'
+          "
+          :aria-label="candidate.has_voted ? 'حذف رأی' : 'رأی مثبت'"
           @click="toggleVote(candidate)"
-          aria-label="Vote"
         >
-          <component
-            :is="candidate.has_voted ? ChevronUp : ChevronUp"
-            aria-hidden="true"
-            class="text-lg transition-transform duration-150"
-            :style="{ transform: candidate.has_voted ? 'scale(1.1)' : 'scale(1)' }"
-          />
-          /> />
-          <span class="tabular-nums" :class="{ 'vote-pulse': candidate.vote_count > 0 }">
-            {{ candidate.vote_count }}
-          </span>
+          <ChevronUp class="h-4 w-4" aria-hidden="true" />
+          <span>{{ candidate.vote_count.toLocaleString('fa-IR') }}</span>
         </button>
       </div>
     </TransitionGroup>
@@ -90,6 +78,8 @@
 import { ChevronUp, Headphones, Music, Plus } from 'lucide-vue-next'
 
 import type { QueueCandidate } from '@/services/api/social/room-queue'
+
+import { onImgError } from '@/utils/helpers'
 
 defineProps<{
   candidates: readonly QueueCandidate[]
@@ -111,42 +101,27 @@ function toggleVote(candidate: QueueCandidate) {
 </script>
 
 <style scoped>
-.vote-pulse {
-  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
+.queue-promote-enter-active,
 .queue-promote-leave-active {
   transition:
-    transform 200ms cubic-bezier(0.4, 0, 0.2, 1),
-    color 200ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.queue-promote-enter-active {
-  transition:
-    transform 200ms cubic-bezier(0.4, 0, 0.2, 1),
-    color 200ms cubic-bezier(0.4, 0, 0.2, 1);
-  transition-delay: 100ms;
+    opacity 200ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .queue-promote-leave-to {
   opacity: 0;
-  transform: translateY(-10px);
+  transform: translateY(-8px);
 }
 
 .queue-promote-enter-from {
   opacity: 0;
-  transform: translateY(20px);
+  transform: translateY(10px);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .queue-promote-enter-active,
   .queue-promote-leave-active {
     transition: none !important;
-  }
-  .queue-promote-enter-from,
-  .queue-promote-leave-to {
-    opacity: 1 !important;
-    transform: none !important;
   }
 }
 </style>

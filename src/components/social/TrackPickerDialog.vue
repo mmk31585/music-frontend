@@ -3,122 +3,127 @@
     <Transition name="track-picker-fade">
       <div
         v-if="visible"
-        class="surface-card fixed inset-0 z-[100] flex items-start justify-center bg-black/60 pt-16 md:pt-24"
+        dir="rtl"
+        class="fixed inset-0 z-[100] flex items-start justify-center bg-black/60 p-4 pt-16 backdrop-blur-sm md:pt-24"
         @click.self="close"
       >
         <div
-          class="from-surface-overlay to-surface-raised ring-border-default mx-4 w-full max-w-xl overflow-hidden rounded-2xl bg-linear-to-b shadow-2xl ring-1"
+          class="bg-surface-1 border-border-default w-full max-w-xl overflow-hidden rounded-3xl border shadow-2xl"
         >
-          <div class="border-border-default flex items-center justify-between border-b px-4 py-3">
-            <h2 class="text-primary text-sm font-bold">{{ title }}</h2>
+          <!-- Header -->
+          <div class="border-border-subtle flex items-center justify-between border-b px-5 py-3.5">
+            <h2 class="text-primary text-sm font-bold">{{ title || 'انتخاب آهنگ' }}</h2>
             <button
               type="button"
-              class="bg-surface-active text-secondary hover:bg-surface-hover flex h-7 w-7 items-center justify-center rounded-full text-xs transition"
+              class="bg-surface-2 text-secondary hover:bg-surface-3 hover:text-primary flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition"
+              aria-label="بستن"
               @click="close"
-              aria-label="Close"
             >
-              <X aria-hidden="true" class="" />
+              <X class="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 
-          <div class="border-border-default relative flex items-center border-b px-4">
-            <Search aria-hidden="true" class="text-secondary text-sm" />
+          <!-- Search Input -->
+          <div class="border-border-subtle relative flex items-center border-b px-4">
+            <Search class="text-tertiary h-4 w-4 shrink-0" aria-hidden="true" />
             <input
               ref="inputRef"
               v-model="query"
-              type="text"
-              placeholder="Search tracks…"
-              aria-label="Search tracks"
+              type="search"
+              placeholder="جستجوی نام آهنگ یا خواننده..."
+              aria-label="جستجوی آهنگ"
               autofocus
-              class="text-primary placeholder:text-tertiary flex-1 bg-transparent px-3 py-3 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-primary-400)]/50"
+              class="text-primary placeholder:text-tertiary min-h-[48px] flex-1 bg-transparent px-3 py-3 text-sm outline-none"
               @input="onInput"
               @keydown="onKeydown"
             />
             <Loader2
-              aria-hidden="true"
               v-if="searching"
-              class="text-secondary animate-spin text-xs"
+              class="text-accent h-4 w-4 shrink-0 animate-spin"
+              aria-hidden="true"
             />
           </div>
 
-          <div class="max-h-72 overflow-y-auto p-2">
-            <div v-if="!query" class="text-tertiary flex items-center justify-center py-12 text-xs">
-              <Headphones aria-hidden="true" class="mr-2" /> Type to search for tracks
+          <!-- Results -->
+          <div class="max-h-80 overflow-y-auto p-2">
+            <div
+              v-if="!query.trim()"
+              class="text-tertiary flex flex-col items-center justify-center gap-2 py-12 text-xs"
+            >
+              <Headphones class="h-7 w-7 opacity-40" aria-hidden="true" />
+              <span>برای پیدا کردن آهنگ تایپ کنید</span>
             </div>
 
             <div
               v-else-if="searching"
-              class="text-secondary flex items-center justify-center py-12 text-xs"
+              class="text-secondary flex flex-col items-center justify-center gap-2 py-12 text-xs"
             >
-              <div class="flex flex-col items-center gap-2">
-                <div class="flex gap-1">
-                  <div
-                    class="h-2 w-2 animate-bounce rounded-full bg-slate-500 [animation-delay:0ms]"
-                  />
-                  <div
-                    class="h-2 w-2 animate-bounce rounded-full bg-slate-500 [animation-delay:150ms]"
-                  />
-                  <div
-                    class="h-2 w-2 animate-bounce rounded-full bg-slate-500 [animation-delay:300ms]"
-                  />
-                </div>
-                <span>Searching...</span>
-              </div>
+              <Loader2 class="text-accent h-5 w-5 animate-spin" aria-hidden="true" />
+              <span>در حال جستجو...</span>
             </div>
 
             <div
               v-else-if="!results.length"
-              class="text-tertiary flex items-center justify-center py-12 text-xs"
+              class="text-tertiary flex flex-col items-center justify-center gap-2 py-12 text-xs"
             >
-              <Info aria-hidden="true" class="mr-2" /> No tracks found for "{{ query }}"
+              <Info class="h-6 w-6 opacity-40" aria-hidden="true" />
+              <span>آهنگی برای «{{ query }}» پیدا نشد</span>
             </div>
 
             <div v-else class="space-y-1">
-              <div
+              <button
                 v-for="(track, i) in results"
                 :key="track.id"
+                type="button"
                 role="option"
                 :aria-selected="focusedIdx === i"
-                tabindex="0"
-                class="group flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-transform outline-none focus-visible:ring-2 focus-visible:ring-white/30"
-                :class="focusedIdx === i ? 'bg-white/12 ring-1 ring-white/20' : 'hover:bg-white/8'"
+                class="group flex w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 text-start transition outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]/50"
+                :class="
+                  focusedIdx === i
+                    ? 'bg-surface-3 ring-border-default ring-1'
+                    : 'hover:bg-surface-2'
+                "
                 @click="selectTrack(track)"
                 @mouseenter="focusedIdx = i"
-                @keydown.enter="selectTrack(track)"
-                @keydown.space.prevent="selectTrack(track)"
               >
                 <div
-                  class="bg-surface-active relative h-10 w-10 shrink-0 overflow-hidden rounded-lg"
+                  class="bg-surface-3 border-border-subtle relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border"
                 >
                   <img
-                    v-if="track.cover_url"
-                    :src="track.cover_url"
+                    v-if="trackCover(track)"
+                    :src="trackCover(track)"
                     :alt="track.title"
                     loading="lazy"
                     class="h-full w-full object-cover"
+                    @error="onImgError"
                   />
                   <div v-else class="flex h-full items-center justify-center">
-                    <Headphones aria-hidden="true" class="text-tertiary text-xs" />
+                    <Music class="text-tertiary h-4 w-4" aria-hidden="true" />
                   </div>
                   <div
-                    class="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition group-hover:opacity-100"
+                    class="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition group-hover:opacity-100"
                   >
-                    <Plus aria-hidden="true" class="text-primary text-xs" />
+                    <Plus class="h-4 w-4 text-white" aria-hidden="true" />
                   </div>
                 </div>
+
                 <div class="min-w-0 flex-1">
-                  <p class="text-primary truncate text-sm font-medium">{{ track.title }}</p>
+                  <p class="text-primary truncate text-sm font-semibold">
+                    <bdi>{{ track.title }}</bdi>
+                  </p>
                   <p class="text-secondary truncate text-xs">
-                    {{ track.artist_name || 'Unknown' }}
+                    <bdi>{{ trackArtist(track) }}</bdi>
                   </p>
                 </div>
+
                 <span
                   v-if="track.duration_seconds"
                   class="text-tertiary shrink-0 text-xs tabular-nums"
+                  dir="ltr"
                 >
                   {{ fmtDuration(track.duration_seconds) }}
                 </span>
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -128,12 +133,13 @@
 </template>
 
 <script setup lang="ts">
-import { Headphones, Info, Loader2, Plus, Search, X } from 'lucide-vue-next'
+import { Headphones, Info, Loader2, Music, Plus, Search, X } from 'lucide-vue-next'
 import { nextTick, onUnmounted, ref, watch } from 'vue'
 
 import type { Track } from '@/services/api/catalog/tracks'
 
 import { useSearchApi } from '@/services/api/catalog/search'
+import { onImgError } from '@/utils/helpers'
 
 const props = defineProps<{
   title?: string
@@ -154,6 +160,17 @@ let debounceTimer: null | ReturnType<typeof setTimeout> = null
 let abortController: AbortController | null = null
 const inputRef = ref<HTMLInputElement | null>(null)
 const focusedIdx = ref(-1)
+
+function trackCover(track: Track): string {
+  const t = track as unknown as Record<string, unknown>
+  const url = t.cover_url || t.cover_small || t.coverUrl || t.album_cover_url || t.image_url
+  return typeof url === 'string' ? url : ''
+}
+
+function trackArtist(track: Track): string {
+  const t = track as unknown as Record<string, unknown>
+  return String(t.artist_name || t.artistName || 'هنرمند ناشناس')
+}
 
 watch(
   () => props.visible,
@@ -184,7 +201,7 @@ async function doSearch() {
 
   searching.value = true
   try {
-    const res = await searchApi.searchCatalog({ limit: 10, query: term, type: 'tracks' }, {
+    const res = await searchApi.searchCatalog({ limit: 12, query: term, type: 'tracks' }, {
       signal: abortController.signal,
     } as Record<string, unknown>)
     results.value = (res.tracks ?? []) as unknown as Track[]
@@ -192,8 +209,9 @@ async function doSearch() {
     if (
       (err as Record<string, unknown>)?.name === 'AbortError' ||
       (err as Record<string, unknown>)?.code === 'ERR_CANCELED'
-    )
+    ) {
       return
+    }
     results.value = []
   } finally {
     searching.value = false
@@ -230,6 +248,7 @@ function selectTrack(track: Track) {
 
 onUnmounted(() => {
   abortController?.abort()
+  if (debounceTimer) clearTimeout(debounceTimer)
 })
 
 function close() {
@@ -244,22 +263,13 @@ function fmtDuration(s: number) {
 </script>
 
 <style scoped>
-.track-picker-fade-enter-active {
-  transition:
-    opacity 160ms ease,
-    transform 160ms ease;
-}
+.track-picker-fade-enter-active,
 .track-picker-fade-leave-active {
-  transition:
-    opacity 120ms ease,
-    transform 120ms ease;
+  transition: opacity 180ms ease;
 }
-.track-picker-fade-enter-from {
-  opacity: 0;
-  transform: translateY(-10px) scale(0.98);
-}
+
+.track-picker-fade-enter-from,
 .track-picker-fade-leave-to {
   opacity: 0;
-  transform: translateY(-10px) scale(0.98);
 }
 </style>
