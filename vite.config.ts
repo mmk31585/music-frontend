@@ -144,7 +144,6 @@ export default defineConfig({
     allowedHosts: true,
     hmr: {
       clientPort: 3000,
-      host: 'localhost',
     },
     host: '0.0.0.0',
     port: 3000,
@@ -153,6 +152,7 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
         target: 'http://localhost:8080',
+        ws: true,
       },
       '/uploads': {
         changeOrigin: true,

@@ -18,7 +18,7 @@ export const appRoutes: RouteRecordRaw[] = [
         path: 'search',
       },
       {
-        component: () => import(/* webpackChunkName: "app-browse" */ '@/pages/app/PageBrowse.vue'),
+        component: () => import(/* webpackChunkName: "app-search" */ '@/pages/app/PageSearch.vue'),
         meta: { title: 'Browse' },
         name: 'browse',
         path: 'browse',

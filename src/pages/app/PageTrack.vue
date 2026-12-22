@@ -26,7 +26,7 @@
 
         <RouterLink
           v-if="track && isAdmin"
-          :to="`/admin/catalog/tracks/${trackId}`"
+          :to="{ name: 'admin.track.detail', params: { id: trackId } }"
           class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-500/10 px-4 text-xs font-bold text-amber-300 backdrop-blur-md transition-colors hover:bg-amber-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 motion-reduce:transition-none"
         >
           <Pencil aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />

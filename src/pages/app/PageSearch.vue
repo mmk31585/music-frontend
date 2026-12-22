@@ -574,6 +574,85 @@
             </div>
           </section>
 
+          <!-- ── New Albums (from unified Browse) ── -->
+          <section v-if="browseAlbums.length" class="mt-12">
+            <div class="mb-5 flex items-end justify-between gap-4">
+              <div>
+                <p class="search-eyebrow text-[11px] font-bold tracking-wide">انتشارهای اخیر</p>
+                <h2 class="search-heading mt-0.5 text-xl font-black md:text-2xl">آلبوم‌های تازه</h2>
+              </div>
+              <span class="search-subtle-text text-xs tabular-nums">
+                {{ toPersianDigits(browseAlbums.length) }} آلبوم
+              </span>
+            </div>
+            <HomeCarousel>
+              <RouterLink
+                v-for="album in browseAlbums"
+                :key="album.id"
+                :to="`/album/${album.id}`"
+                class="group block w-40 shrink-0 rounded-2xl p-2 transition-colors hover:bg-surface-2/80 sm:w-44"
+              >
+                <div class="search-media-frame relative aspect-square overflow-hidden rounded-xl">
+                  <img
+                    v-if="hasCover('album', album.id, album.cover_url)"
+                    :src="resolveUrl(album.cover_url)"
+                    :alt="album.title"
+                    loading="lazy"
+                    class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    @error="markCoverFailed('album', album.id)"
+                  />
+                  <div v-else class="flex h-full items-center justify-center">
+                    <Disc3 aria-hidden="true" class="search-subtle-text h-8 w-8" />
+                  </div>
+                </div>
+                <p class="search-heading mt-2.5 truncate text-sm font-bold" dir="auto">
+                  {{ album.title }}
+                </p>
+                <p class="search-subtitle truncate text-xs" dir="auto">
+                  {{ album.artist_name || 'هنرمند ناشناس' }}
+                </p>
+              </RouterLink>
+            </HomeCarousel>
+          </section>
+
+          <!-- ── Popular Artists (from unified Browse) ── -->
+          <section v-if="browseArtists.length" class="mt-12">
+            <div class="mb-5">
+              <p class="search-eyebrow text-[11px] font-bold tracking-wide">چهره‌های شاخص</p>
+              <h2 class="search-heading mt-0.5 text-xl font-black md:text-2xl">هنرمندان محبوب</h2>
+            </div>
+            <HomeCarousel>
+              <RouterLink
+                v-for="artist in browseArtists"
+                :key="artist.id"
+                :to="`/artist/${artist.id}`"
+                class="group flex w-36 shrink-0 flex-col items-center rounded-2xl p-3 text-center transition-colors hover:bg-surface-2/80 sm:w-40"
+              >
+                <div class="search-avatar-frame relative h-28 w-28 overflow-hidden rounded-full ring-1 sm:h-32 sm:w-32">
+                  <img
+                    v-if="hasCover('artist', artist.id, artist.image_url)"
+                    :src="resolveUrl(artist.image_url)"
+                    :alt="artist.name"
+                    loading="lazy"
+                    class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    @error="markCoverFailed('artist', artist.id)"
+                  />
+                  <div v-else class="flex h-full items-center justify-center">
+                    <User aria-hidden="true" class="search-subtle-text h-8 w-8" />
+                  </div>
+                </div>
+                <div class="mt-3 flex max-w-full items-center justify-center gap-1">
+                  <p class="search-heading truncate text-sm font-bold" dir="auto">{{ artist.name }}</p>
+                  <BadgeCheck
+                    v-if="artist.is_verified"
+                    aria-label="تأیید شده"
+                    class="text-accent h-4 w-4 shrink-0"
+                  />
+                </div>
+              </RouterLink>
+            </HomeCarousel>
+          </section>
+
           <!-- ── Genre Worlds ── -->
           <section class="mt-12">
             <div class="mb-5">
@@ -638,6 +717,7 @@
 
 <script setup lang="ts">
 import {
+  BadgeCheck,
   ChevronLeft,
   Disc3,
   History,
@@ -657,6 +737,7 @@ import { useRoute, useRouter } from 'vue-router'
 import type { ActivityItemData } from '@/components/music/ActivityItem.vue'
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
 import type { UseRequestConfig } from '@/plugins/client/types'
+import type { BrowseAlbum, BrowseArtist } from '@/services/api/browse'
 import type { SearchResult } from '@/services/api/catalog/search'
 import type { HistoryItem } from '@/services/api/history/types'
 import type { RecommendationTrack } from '@/services/api/recommendation/types'
@@ -671,6 +752,7 @@ import { useRecentSearches } from '@/composables/search/useRecentSearches'
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
 import { MOOD_OPTIONS } from '@/services/api/ai/types'
+import { useBrowseApi } from '@/services/api/browse'
 import { useSearchApi } from '@/services/api/catalog/search'
 import { useHistoryApi } from '@/services/api/history'
 import { useRecommendationsApi } from '@/services/api/recommendation'
@@ -736,6 +818,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || ''
 
 // ── Composables ──
 const auth = useUserAuthStore()
+const browseApi = useBrowseApi()
 const historyApi = useHistoryApi()
 const player = usePlayer()
 const recsApi = useRecommendationsApi()
@@ -743,6 +826,8 @@ const route = useRoute()
 const router = useRouter()
 const searchApi = useSearchApi()
 const socialApi = useSocialApi()
+const browseAlbums = ref<BrowseAlbum[]>([])
+const browseArtists = ref<BrowseArtist[]>([])
 const { addRecentSearch, clearRecentSearches, recentSearches, removeRecentSearch } =
   useRecentSearches()
 
@@ -1090,8 +1175,15 @@ async function executeSearch(
 async function fetchDiscover() {
   discoverLoading.value = true
   try {
-    const popularData = await recsApi.getPopular({ limit: 10 }).catch(() => ({ items: null }))
+    const [popularData, browseOverview] = await Promise.all([
+      recsApi.getPopular({ limit: 10 }).catch(() => ({ items: null })),
+      browseApi.getOverview().catch(() => null),
+    ])
     if (popularData?.items) popular.value = popularData.items
+    if (browseOverview) {
+      browseAlbums.value = browseOverview.albums ?? []
+      browseArtists.value = browseOverview.artists ?? []
+    }
 
     if (auth.isAuthenticated) {
       const [forYouData, recentData, feedData, historyData] = await Promise.all([
@@ -1392,25 +1484,21 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--accent, var(--c-primary, #10b981)) 22%, transparent);
 }
 
-/* Frosted surfaces */
+/* Soft borderless surfaces */
 .search-surface-card {
-  background: color-mix(in srgb, var(--surface-1, var(--c-surface, #0e0f14)) 78%, transparent);
-  border: 1px solid var(--border-subtle, var(--c-border, rgba(255, 255, 255, 0.07)));
-  box-shadow: var(--shadow-card, 0 8px 28px rgba(0, 0, 0, 0.28));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-.search-grid-card {
-  background: color-mix(in srgb, var(--surface-1, var(--c-surface, #0e0f14)) 78%, transparent);
-  border: 1px solid var(--border-subtle, var(--c-border, rgba(255, 255, 255, 0.07)));
+  background: color-mix(in srgb, var(--surface-1, var(--c-surface, #0e0f14)) 68%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
+.search-grid-card {
+  background: color-mix(in srgb, var(--surface-1, var(--c-surface, #0e0f14)) 60%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
 .search-grid-card:hover {
-  background: color-mix(in srgb, var(--surface-2, var(--c-surface-container, #14151c)) 90%, transparent);
-  border-color: var(--border-strong, rgba(255, 255, 255, 0.14));
+  background: color-mix(in srgb, var(--surface-2, var(--c-surface-container, #14151c)) 88%, transparent);
   transform: translateY(-2px);
 }
 
