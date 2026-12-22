@@ -267,18 +267,18 @@ async function refreshProfile() {
 onMounted(async () => {
   profileTimer = setInterval(refreshProfile, PROFILE_POLL_MS)
   try {
-    const [profileRes, badgesRes, challengesRes, leaderboardRes, historyRes] = await Promise.all([
+    const [profileRes, badgesRes, challengesRes, leaderboardRes, historyRes] = await Promise.allSettled([
       api.getProfile(),
       api.getBadges(),
       api.getChallenges(),
       api.getLeaderboard({ limit: 50, type: 'xp_weekly' }),
       api.getHistory({ limit: 30, offset: 0 }),
     ])
-    if (profileRes) profile.value = profileRes
-    if (badgesRes) badgesData.value = badgesRes
-    if (challengesRes) challengesData.value = challengesRes
-    if (leaderboardRes) leaderboardData.value = leaderboardRes.entries
-    if (historyRes) historyData.value = historyRes
+    if (profileRes.status === 'fulfilled' && profileRes.value) profile.value = profileRes.value
+    if (badgesRes.status === 'fulfilled' && badgesRes.value) badgesData.value = badgesRes.value
+    if (challengesRes.status === 'fulfilled' && challengesRes.value) challengesData.value = challengesRes.value
+    if (leaderboardRes.status === 'fulfilled' && leaderboardRes.value) leaderboardData.value = leaderboardRes.value.entries
+    if (historyRes.status === 'fulfilled' && historyRes.value) historyData.value = historyRes.value
   } catch (err) {
     console.error('Failed to load gamification data:', err)
   } finally {

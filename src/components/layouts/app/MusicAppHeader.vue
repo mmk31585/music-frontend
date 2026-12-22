@@ -96,16 +96,14 @@
               :class="isRTL ? '-left-0.5' : '-right-0.5'"
             />
 
-            <Transition name="menu-pop">
-              <ProfileMenu
-                v-if="showUserMenu"
-                :user="user"
-                :display-name="displayName"
-                :initials="initials"
-                :unread-count="unreadCount"
-                @close="showUserMenu = false"
-              />
-            </Transition>
+            <ProfileMenu
+              v-if="showUserMenu"
+              :user="user"
+              :display-name="displayName"
+              :initials="initials"
+              :unread-count="unreadCount"
+              @close="showUserMenu = false"
+            />
           </div>
         </template>
 
