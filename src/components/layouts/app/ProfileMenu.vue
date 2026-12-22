@@ -103,8 +103,22 @@
           <AppearancePanel />
         </div>
 
+        <!-- Help & Shortcuts -->
+        <div class="border-border-default border-t px-2 pt-2">
+          <button
+            type="button"
+            role="menuitem"
+            class="text-secondary hover:bg-surface-hover hover:text-primary focus-visible:ring-accent/60 group flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none md:min-h-0"
+            @click="openHelp"
+          >
+            <HelpCircle aria-hidden="true" class="text-tertiary group-hover:text-primary h-4 w-4 shrink-0" />
+            <span class="flex-1 truncate text-start">راهنما و میانبرها</span>
+            <kbd class="bg-surface-2 text-tertiary rounded px-1.5 py-0.5 font-mono text-[10px]">?</kbd>
+          </button>
+        </div>
+
         <!-- Sign Out -->
-        <div class="border-border-default border-t p-2">
+        <div class="p-2">
           <button
             type="button"
             role="menuitem"
@@ -124,7 +138,7 @@
 </template>
 
 <script setup lang="ts">
-import { Bell, Bookmark, Flag, Heart, LogOut, Radio, Settings, Shield, Trophy, User, X } from 'lucide-vue-next'
+import { Bell, Bookmark, Flag, Heart, HelpCircle, LogOut, Radio, Settings, Shield, Trophy, User, X } from 'lucide-vue-next'
 import { type Component, computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import { useRTL } from '@/composables'
@@ -240,6 +254,11 @@ const navItems = computed<NavItem[]>(() => {
 
   return items
 })
+
+function openHelp() {
+  emit('close')
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))
+}
 
 function handleLogout() {
   emit('close')

@@ -1,50 +1,62 @@
 <template>
-  <div :style="rootStyle">
-    <!-- Background image + gradient overlay (same as FullscreenPlayer) -->
-    <div :style="bgImageStyle" />
-    <div :style="bgOverlay" />
+  <div dir="rtl" :style="rootStyle">
+    <!-- Blurred album artwork backdrop -->
+    <div :style="bgImageStyle" aria-hidden="true" />
+    <div :style="bgOverlay" aria-hidden="true" />
 
     <div :style="contentStyle">
-      <!-- Top: Cover + Title/Artist -->
+      <!-- Top Row: Cover + Track Info + Close -->
       <div :style="topSectionStyle">
         <div :style="coverWrapStyle">
           <img
             v-if="coverUrl"
             :src="coverUrl"
-            :alt="title"
+            :alt="title || 'کاور آهنگ'"
             :style="{ width: '100%', height: '100%', objectFit: 'cover' }"
             @error="onImgError"
           />
           <div v-else :style="coverFallbackStyle">
-            <span style="font-size: 22px; opacity: 0.4">♪</span>
+            <Music :size="20" :style="{ opacity: 0.45 }" aria-hidden="true" />
           </div>
         </div>
+
         <div :style="metaStyle">
-          <div :style="titleStyle">{{ title || 'No track' }}</div>
-          <div :style="artistStyle">{{ artistName || '—' }}</div>
+          <div :style="titleStyle">
+            <bdi>{{ title || 'آهنگی در حال پخش نیست' }}</bdi>
+          </div>
+          <div :style="artistStyle">
+            <bdi>{{ artistName || '—' }}</bdi>
+          </div>
         </div>
+
+        <button
+          type="button"
+          :style="closeBtnStyle"
+          aria-label="بستن پنجره شناور"
+          title="بستن"
+          @click="close"
+        >
+          <X :size="14" aria-hidden="true" />
+        </button>
       </div>
 
-      <!-- Progress: Matches FullscreenPlayer style (glow + shadow + thumb) -->
-      <div :style="progressSectionStyle">
+      <!-- Progress Bar (always LTR for audio timeline) -->
+      <div dir="ltr" :style="progressSectionStyle">
         <div
           ref="progressRef"
           :style="progressTrackStyle"
           role="slider"
           tabindex="0"
-          aria-label="Seek"
+          aria-label="جستجو در زمان پخش"
           :aria-valuemin="0"
-          :aria-valuemax="pc.duration.value || 0"
+          :aria-valuemax="totalDuration"
           :aria-valuenow="pc.currentTime.value"
           @click="seekFromEvent"
-          @keydown.enter="seekFromEvent"
-          @keydown.space.prevent="seekFromEvent"
+          @keydown.arrow-left.prevent="seekBy(-5)"
+          @keydown.arrow-right.prevent="seekBy(5)"
         >
-          <!-- Glow layer behind fill (like FullscreenPlayer's blur layer) -->
           <div v-if="isPlaying" :style="progressGlowStyle" />
-          <!-- Main fill with shadow (like FullscreenPlayer) -->
           <div :style="progressFillStyle" />
-          <!-- Thumb dot (always visible in PiP, smaller) -->
           <div :style="progressThumbStyle" />
         </div>
         <div :style="progressLabelsStyle">
@@ -53,46 +65,51 @@
         </div>
       </div>
 
-      <!-- Controls -->
-      <div :style="controlsStyle">
+      <!-- Controls (always LTR for universal transport direction) -->
+      <div dir="ltr" :style="controlsStyle">
         <button
-          :style="ctrlBtnStyle"
-          aria-label="Previous track"
+          type="button"
+          :style="{ ...ctrlBtnStyle, opacity: hasPrevious ? 1 : 0.32, cursor: hasPrevious ? 'pointer' : 'not-allowed' }"
+          aria-label="آهنگ قبلی"
+          :disabled="!hasPrevious"
           @click="playPrevious"
-          :disabled="hasPrevious!"
         >
-          ⏮
+          <SkipBack :size="15" aria-hidden="true" />
         </button>
+
         <button
+          type="button"
           :style="{
             ...playBtnBase,
             background: accentColor,
-            boxShadow: `0 0 0 3px ${accentColor}22, 0 4px 20px ${accentColor}44`,
+            boxShadow: `0 0 0 3px ${accentColor}26, 0 6px 20px ${accentColor}55`,
           }"
-          :aria-label="isPlaying ? 'Pause' : 'Play'"
+          :aria-label="isPlaying ? 'توقف' : 'پخش'"
           @click="togglePlayPause"
         >
-          <span :style="playIconStyle">{{ isPlaying ? '⏸' : '▶' }}</span>
+          <Pause v-if="isPlaying" :size="18" aria-hidden="true" />
+          <Play v-else :size="18" :style="{ marginLeft: '2px' }" aria-hidden="true" />
         </button>
+
         <button
-          :style="ctrlBtnStyle"
-          aria-label="Next track"
+          type="button"
+          :style="{ ...ctrlBtnStyle, opacity: hasNext ? 1 : 0.32, cursor: hasNext ? 'pointer' : 'not-allowed' }"
+          aria-label="آهنگ بعدی"
+          :disabled="!hasNext"
           @click="playNext"
-          :disabled="hasNext!"
         >
-          ⏭
+          <SkipForward :size="15" aria-hidden="true" />
         </button>
-        <div :style="{ flex: 1 }" />
-        <button :style="closeBtnStyle" aria-label="Close PiP player" @click="close">✕</button>
       </div>
     </div>
 
-    <!-- Live indicator -->
-    <div v-if="isPlaying" :style="liveDotStyle" />
+    <!-- Subtle live indicator dot -->
+    <div v-if="isPlaying" :style="liveDotStyle" aria-hidden="true" />
   </div>
 </template>
 
 <script setup lang="ts">
+import { Music, Pause, Play, SkipBack, SkipForward, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 
 import { usePlayerControls } from '@/composables/player'
@@ -111,26 +128,25 @@ const {
   progressPercent,
   togglePlayPause,
 } = pc
+
 const progressRef = ref<HTMLElement | null>(null)
 
 const title = computed(() => pc.currentTrack.value?.title || '')
 const artistName = computed(() => pc.currentTrack.value?.artistName || '')
 const coverUrl = computed(() => pc.currentTrack.value?.coverUrl || '')
+const totalDuration = computed(() => pc.duration.value || pc.currentTrack.value?.durationSeconds || 0)
 
 const { palette } = useAlbumColors(computed(() => pc.currentTrack.value?.coverUrl || null))
-const accentColor = computed(() => palette.value.vibrant || 'var(--accent)')
-const bgDark = computed(() => palette.value.dark || '#1a1a2e')
-const bgDominant = computed(() => palette.value.dominant || '#121212')
-const bgMuted = computed(() => palette.value.muted || '#0a0a0a')
-
-// ─── Root / Background ──────────────────────────────────────
+const accentColor = computed(() => palette.value.vibrant || '#1db954')
+const bgDark = computed(() => palette.value.dark || '#111827')
+const bgDominant = computed(() => palette.value.dominant || '#0b0f17')
 
 const rootStyle = computed(() => ({
-  background: `linear-gradient(135deg, ${bgDark.value} 0%, ${bgDominant.value} 60%, ${bgMuted.value} 100%)`,
-  color: '#fff',
+  background: `linear-gradient(145deg, ${bgDark.value} 0%, ${bgDominant.value} 100%)`,
+  color: '#ffffff',
   display: 'flex' as const,
   flexDirection: 'column' as const,
-  fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif',
+  fontFamily: 'Vazirmatn, -apple-system, BlinkMacSystemFont, sans-serif',
   height: '100vh',
   margin: 0,
   overflow: 'hidden',
@@ -144,53 +160,50 @@ const bgImageStyle = computed(() => ({
   backgroundImage: coverUrl.value ? `url(${coverUrl.value})` : 'none',
   backgroundPosition: 'center',
   backgroundSize: 'cover' as const,
-  inset: 0,
-  opacity: 0.15,
+  filter: 'blur(28px) saturate(1.4)',
+  inset: '-16px',
+  opacity: 0.34,
   position: 'absolute' as const,
-  transition: 'opacity 0.5s',
+  transition: 'opacity 0.4s ease',
 }))
 
 const bgOverlay = {
-  background: 'linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 55%, rgba(0,0,0,0.3) 100%)',
+  background: 'linear-gradient(180deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.58) 100%)',
   inset: 0,
   position: 'absolute' as const,
 }
-
-// ─── Content Layout ─────────────────────────────────────────
 
 const contentStyle = {
   boxSizing: 'border-box' as const,
   display: 'flex' as const,
   flexDirection: 'column' as const,
   height: '100%',
-  padding: '10px 12px 10px',
+  justifyContent: 'space-between' as const,
+  padding: '12px 14px',
   position: 'relative' as const,
   zIndex: 1,
 }
 
-// ─── Top: Cover + Meta ──────────────────────────────────────
-
 const topSectionStyle = {
   alignItems: 'center',
   display: 'flex' as const,
-  flex: 1,
   gap: '10px',
   minHeight: 0,
 }
 
 const coverWrapStyle = {
+  border: '1px solid rgba(255,255,255,0.16)',
   borderRadius: '12px',
-  boxShadow: '0 3px 16px rgba(0,0,0,0.5)',
+  boxShadow: '0 6px 20px rgba(0,0,0,0.45)',
   flexShrink: 0,
-  height: '60px',
+  height: '52px',
   overflow: 'hidden',
-  width: '60px',
+  width: '52px',
 }
 
 const coverFallbackStyle = {
   alignItems: 'center',
-  background: 'rgba(255,255,255,0.06)',
-  borderRadius: '12px',
+  background: 'rgba(255,255,255,0.08)',
   display: 'flex' as const,
   height: '100%',
   justifyContent: 'center',
@@ -200,188 +213,166 @@ const coverFallbackStyle = {
 const metaStyle = { flex: 1, minWidth: 0 }
 
 const titleStyle = {
-  fontSize: '14px',
+  fontSize: '13.5px',
   fontWeight: 700,
-  lineHeight: '1.2',
+  lineHeight: '1.3',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap' as const,
 }
 
 const artistStyle = {
-  color: 'rgba(255,255,255,0.5)',
-  fontSize: '12px',
-  marginTop: '3px',
+  color: 'rgba(255,255,255,0.68)',
+  fontSize: '11.5px',
+  marginTop: '2px',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap' as const,
 }
 
-// ─── Progress Bar (matches FullscreenPlayer style) ──────────
+const closeBtnStyle = {
+  alignItems: 'center' as const,
+  alignSelf: 'flex-start' as const,
+  background: 'rgba(255,255,255,0.1)',
+  border: '1px solid rgba(255,255,255,0.12)',
+  borderRadius: '50%',
+  color: 'rgba(255,255,255,0.78)',
+  cursor: 'pointer' as const,
+  display: 'flex' as const,
+  flexShrink: 0 as const,
+  height: '26px',
+  justifyContent: 'center' as const,
+  width: '26px',
+}
 
 const progressSectionStyle = {
   display: 'flex' as const,
   flexDirection: 'column' as const,
-  gap: '3px',
-  marginTop: '6px',
+  gap: '4px',
+  marginTop: '8px',
 }
 
 const progressTrackStyle = {
-  background: 'rgba(255,255,255,0.1)',
-  borderRadius: '3px',
+  background: 'rgba(255,255,255,0.18)',
+  borderRadius: '999px',
   cursor: 'pointer' as const,
   height: '4px',
-  overflow: 'visible' as const, // so thumb can overflow
+  overflow: 'visible' as const,
   position: 'relative' as const,
 }
 
-/** Glow layer behind the fill (matches FullscreenPlayer's .blur-[3px] layer) */
 const progressGlowStyle = computed(() => ({
   background: accentColor.value,
-  borderRadius: '3px',
-  filter: 'blur(3px)',
+  borderRadius: '999px',
+  filter: 'blur(4px)',
   height: '100%',
   left: 0,
-  opacity: 0.35,
+  opacity: 0.45,
   position: 'absolute' as const,
   top: 0,
-  transition: 'width 0.2s linear',
+  transition: 'width 0.18s linear',
   width: `${progressPercent.value}%`,
 }))
 
-/** Main fill bar with box-shadow glow (matches FullscreenPlayer) */
 const progressFillStyle = computed(() => ({
-  background: `linear-gradient(to right, ${accentColor.value}, ${accentColor.value}dd)`,
-  borderRadius: '3px',
-  boxShadow: `0 0 8px ${accentColor.value}66`,
+  background: accentColor.value,
+  borderRadius: '999px',
   height: '100%',
   left: 0,
   position: 'absolute' as const,
   top: 0,
-  transition: 'width 0.2s linear',
+  transition: 'width 0.18s linear',
   width: `${progressPercent.value}%`,
 }))
 
-/** Thumb dot at progress position (always visible in PiP) */
 const progressThumbStyle = computed(() => ({
-  background: accentColor.value,
+  background: '#ffffff',
   borderRadius: '50%',
-  boxShadow: `0 0 0 2px ${accentColor.value}22, 0 2px 6px rgba(0,0,0,0.5)`,
+  boxShadow: '0 2px 6px rgba(0,0,0,0.45)',
   height: '10px',
   left: `calc(${progressPercent.value}% - 5px)`,
   position: 'absolute' as const,
   top: '50%',
   transform: 'translateY(-50%)',
-  transition: 'left 0.2s linear',
+  transition: 'left 0.18s linear',
   width: '10px',
 }))
 
 const progressLabelsStyle = {
-  color: 'rgba(255,255,255,0.3)',
+  color: 'rgba(255,255,255,0.56)',
   display: 'flex' as const,
-  fontSize: '9px',
+  fontSize: '10px',
   fontVariantNumeric: 'tabular-nums' as const,
   justifyContent: 'space-between' as const,
 }
 
-// ─── Controls ───────────────────────────────────────────────
-
 const controlsStyle = {
   alignItems: 'center',
   display: 'flex' as const,
-  gap: '14px',
+  gap: '16px',
+  justifyContent: 'center' as const,
   marginTop: '6px',
 }
 
 const ctrlBtnStyle = {
   alignItems: 'center' as const,
-  backdropFilter: 'blur(4px)',
-  background: 'rgba(255,255,255,0.08)',
-  border: 'none',
+  background: 'rgba(255,255,255,0.1)',
+  border: '1px solid rgba(255,255,255,0.12)',
   borderRadius: '50%',
-  color: 'rgba(255,255,255,0.7)',
-  cursor: 'pointer' as const,
+  color: '#ffffff',
   display: 'flex' as const,
   flexShrink: 0 as const,
-  fontSize: '14px',
-  height: '36px',
+  height: '34px',
   justifyContent: 'center' as const,
-  transition: 'all 0.15s',
-  width: '36px',
+  width: '34px',
 }
 
 const playBtnBase = {
   alignItems: 'center' as const,
   border: 'none',
   borderRadius: '50%',
-  color: '#fff',
+  color: '#000000',
   cursor: 'pointer' as const,
   display: 'flex' as const,
   flexShrink: 0 as const,
-  fontSize: '14px',
-  height: '44px',
+  height: '42px',
   justifyContent: 'center' as const,
-  transition: 'all 0.15s',
-  width: '44px',
+  width: '42px',
 }
 
-const playIconStyle = {
-  left: '1px', // optical centering for ▶
-  position: 'relative' as const,
-}
-
-const closeBtnStyle = {
-  alignItems: 'center' as const,
-  background: 'rgba(255,255,255,0.08)',
-  border: 'none',
+const liveDotStyle = computed(() => ({
+  background: accentColor.value,
   borderRadius: '50%',
-  color: 'rgba(255,255,255,0.5)',
-  cursor: 'pointer' as const,
-  display: 'flex' as const,
-  flexShrink: 0 as const,
-  fontSize: '11px',
-  height: '28px',
-  justifyContent: 'center' as const,
-  transition: 'opacity 0.15s',
-  width: '28px',
-}
-
-const liveDotStyle = {
-  background: 'var(--accent)',
-  borderRadius: '50%',
-  boxShadow: '0 0 8px var(--accent-glow)',
+  boxShadow: `0 0 8px ${accentColor.value}`,
   height: '6px',
-  left: '6px',
+  left: '8px',
   position: 'absolute' as const,
-  top: '6px',
+  top: '8px',
   width: '6px',
-}
+}))
 
-const timeCache = new Map<number, string>()
 function fmtTime(s: number) {
   const total = Math.max(0, Math.floor(Number(s) || 0))
-  const cached = timeCache.get(total)
-  if (cached) return cached
-  const str = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
-  timeCache.set(total, str)
-  if (timeCache.size > 200) timeCache.clear()
-  return str
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
 const currentTimeLabel = computed(() => fmtTime(pc.currentTime.value))
-const durationLabel = computed(() =>
-  fmtTime(pc.duration.value || pc.currentTrack.value?.durationSeconds || 0),
-)
+const durationLabel = computed(() => fmtTime(totalDuration.value))
 
 function close() {
   emit('close')
 }
 
-function seekFromEvent(e: KeyboardEvent | MouseEvent) {
+function seekBy(delta: number) {
+  const next = Math.max(0, Math.min(totalDuration.value, pc.currentTime.value + delta))
+  pc.seek(next)
+}
+
+function seekFromEvent(e: MouseEvent) {
   const el = progressRef.value
   if (!el) return
   const rect = el.getBoundingClientRect()
-  const ratio = Math.max(0, Math.min(1, ((e as MouseEvent).clientX - rect.left) / rect.width))
-  pc.seek(ratio * (pc.duration.value || pc.currentTrack.value?.durationSeconds || 0))
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))
+  pc.seek(ratio * totalDuration.value)
 }
 </script>

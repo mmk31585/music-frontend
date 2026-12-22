@@ -44,10 +44,13 @@ export function useKeyboardShortcuts(options: KeyboardShortcutsOptions = {}) {
   const { toggleLike } = useTrackLike(trackId)
 
   function handleKeydown(e: KeyboardEvent) {
-    // Don't intercept when user is typing in an input or textarea
-    const tag = (e.target as HTMLElement)?.tagName?.toLowerCase()
+    // Don't intercept when user is typing in an input, textarea, or editable element
+    const target = e.target as HTMLElement | null
+    const tag = target?.tagName?.toLowerCase()
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return
-    if ((e.target as HTMLElement)?.isContentEditable) return
+    if (target?.isContentEditable) return
+    // Preserve native Space/Enter behavior on focused buttons and links
+    const isInteractiveEl = tag === 'button' || tag === 'a' || target?.getAttribute('role') === 'button'
 
     // ── Ctrl/Cmd combinations ──
     if (e.ctrlKey || e.metaKey) {
@@ -69,8 +72,13 @@ export function useKeyboardShortcuts(options: KeyboardShortcutsOptions = {}) {
     // ── Single-key shortcuts ──
     switch (e.key.toLowerCase()) {
       case ' ':
+        if (isInteractiveEl) return
         e.preventDefault()
-        store.resume().catch(() => {})
+        if (store.isPlaying) {
+          store.pause()
+        } else {
+          store.resume().catch(() => {})
+        }
         break
 
       case '?':
