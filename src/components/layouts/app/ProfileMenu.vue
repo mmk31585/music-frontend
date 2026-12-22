@@ -124,7 +124,7 @@
 </template>
 
 <script setup lang="ts">
-import { Bell, Bookmark, Flag, Heart, LogOut, Settings, Shield, Trophy, User, X } from 'lucide-vue-next'
+import { Bell, Bookmark, Flag, Heart, LogOut, Radio, Settings, Shield, Trophy, User, X } from 'lucide-vue-next'
 import { type Component, computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import { useRTL } from '@/composables'
@@ -221,6 +221,7 @@ const navItems = computed<NavItem[]>(() => {
       to: '/notifications',
     },
     { icon: Trophy, iconClass: 'text-amber-400', label: 'دستاوردها و امتیازها', to: '/gamification' },
+    { icon: Radio, iconClass: 'text-spotify', label: 'شنیدن گروهی (Party)', to: '/social' },
     { icon: Bookmark, label: 'کتابخانه', to: '/library' },
     { icon: Heart, label: 'علاقه‌مندی‌ها', to: '/liked-tracks' },
     { icon: Flag, label: 'گزارش‌ها و بازخوردها', to: '/reports' },
