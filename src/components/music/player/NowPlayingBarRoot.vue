@@ -33,25 +33,17 @@
         <div class="h-full rounded-e-full" :style="progressStyle" />
       </div>
 
-      <!-- Optional subtle status strip for Radio / Remote playback so main grid stays centered -->
+      <!-- Optional subtle status strip for Radio only -->
       <div
-        v-if="!collapsed && ((radio.isRadioActive.value && radio.radioSeedLabel.value) || hasRemoteDevice)"
+        v-if="!collapsed && radio.isRadioActive.value && radio.radioSeedLabel.value"
         class="border-border-subtle bg-surface-2/60 relative z-10 flex items-center justify-center gap-2 border-b px-6 py-1"
       >
         <span
-          v-if="radio.isRadioActive.value && radio.radioSeedLabel.value"
           class="bg-accent-subtle text-accent border-accent/30 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium"
         >
           <span class="bg-accent h-1.5 w-1.5 animate-pulse rounded-full" aria-hidden="true" />
           <span>رادیو</span>
           <span class="opacity-80">· <bdi>{{ radio.radioSeedLabel.value }}</bdi></span>
-        </span>
-        <span
-          v-if="hasRemoteDevice"
-          class="bg-accent-subtle text-accent border-accent/30 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-medium"
-        >
-          <span class="bg-accent h-1.5 w-1.5 animate-pulse rounded-full" aria-hidden="true" />
-          <span>{{ $t('device.remote.active', { name: remoteDeviceName }) }}</span>
         </span>
       </div>
 
@@ -101,7 +93,7 @@
               type="button"
               class="focus-visible:ring-accent/60 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full shadow-lg transition-transform duration-150 hover:scale-105 focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:opacity-40"
               :style="playBtnStyle"
-              :disabled="!currentTrack || isLoadingTrack || hasRemoteDevice"
+              :disabled="!currentTrack || isLoadingTrack"
               :aria-label="playAriaLabel"
               :aria-busy="isLoadingTrack || isBuffering"
               @click="isPlaying ? togglePlayPause() : proceed()"
@@ -173,7 +165,6 @@
                 :play-previous="playPrevious"
                 :set-shuffle-mode="setShuffleMode"
                 :set-repeat-mode="setRepeatMode"
-                :disabled="hasRemoteDevice"
                 @seek="playerStore.seekPercent($event)"
               />
             </div>
@@ -211,17 +202,22 @@
                 @mute="toggleMute"
               />
 
-              <!-- Connect to device button (only shown on bar when another device exists) -->
+              <!-- Connect to device button with tiny active device name under icon -->
               <button
-                v-if="hasOtherDevice"
                 type="button"
-                class="hover:bg-surface-active focus-visible:ring-accent/60 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-95"
+                class="hover:bg-surface-active focus-visible:ring-accent/60 flex min-w-9 shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl px-1.5 py-1 transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-95"
                 :class="hasRemoteDevice ? 'text-accent' : 'text-secondary hover:text-primary'"
                 aria-label="اتصال به دستگاه"
-                title="اتصال به دستگاه"
+                :title="hasRemoteDevice ? remoteDeviceName : 'اتصال به دستگاه'"
                 @click="showDevicePicker = true"
               >
                 <MonitorSpeaker class="h-4 w-4" aria-hidden="true" />
+                <span
+                  v-if="hasRemoteDevice && remoteDeviceName"
+                  class="mt-0.5 max-w-[68px] truncate text-[9px] leading-none font-semibold"
+                >
+                  {{ remoteDeviceName }}
+                </span>
               </button>
 
               <button
@@ -293,6 +289,7 @@
     :progress-percent="progressPercent"
     :title="title"
     :artist-name="artistName"
+    :device-name="hasRemoteDevice ? remoteDeviceName : ''"
     :toggle-play-pause="togglePlayPause"
     @open-fullscreen="$emit('toggle-fullscreen')"
     @play-next="playNext"
@@ -398,11 +395,6 @@ const deviceStore = useDeviceStore()
 const showDevicePicker = ref(false)
 const remoteDeviceName = computed(() => deviceStore.remoteActiveDevice?.deviceName ?? '')
 const hasRemoteDevice = computed(() => Boolean(deviceStore.remoteActiveDevice))
-const hasOtherDevice = computed(
-  () =>
-    hasRemoteDevice.value ||
-    (Array.isArray(deviceStore.devices) && deviceStore.devices.some((d) => !d.isCurrent)),
-)
 
 // Player controls
 const pc = usePlayerControls()
@@ -633,7 +625,7 @@ const overflowSections = computed<ContextMenuSection[]>(() => {
             showDevicePicker.value = true
             showOverflow.value = false
           },
-          hidden: hasOtherDevice.value,
+          hidden: true,
           icon: 'MonitorSpeaker',
           id: 'add-device',
           label: 'افزودن دستگاه جدید',

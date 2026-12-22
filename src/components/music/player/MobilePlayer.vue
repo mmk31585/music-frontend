@@ -60,6 +60,13 @@
             <p class="mobile-track-artist text-secondary truncate text-xs">
               <bdi>{{ artistName }}</bdi>
             </p>
+            <p
+              v-if="deviceName"
+              class="text-accent mt-0.5 flex items-center gap-1 truncate text-[10px] leading-none font-medium"
+            >
+              <span class="bg-accent h-1.5 w-1.5 shrink-0 rounded-full" aria-hidden="true" />
+              <span class="truncate">{{ deviceName }}</span>
+            </p>
           </div>
         </button>
 
@@ -137,6 +144,7 @@ interface Props {
   artistName: string
   coverUrl: null | string
   currentTrack: null | PlaybackTrack
+  deviceName?: string
   hasNext: boolean
   isBuffering: boolean
   isLoadingTrack: boolean

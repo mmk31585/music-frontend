@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import {
-  Check,
   Laptop,
   Monitor,
-  Plus,
   RefreshCw,
   Smartphone,
   Speaker,
@@ -18,14 +16,12 @@ import Dialog from 'primevue/dialog'
 import { computed, ref, toRef, watch } from 'vue'
 
 import { useAppToast } from '@/composables/useAppToast'
-import { useAuthApi } from '@/services/api/auth'
 import { useDeviceStore, useUserAuthStore } from '@/stores'
 
 const visible = defineModel<boolean>('visible', { default: false })
 
 const store = useDeviceStore()
 const authStore = useUserAuthStore()
-const authApi = useAuthApi()
 const toast = useAppToast()
 
 const devices = computed(() => store.devices)
@@ -36,27 +32,12 @@ const wsPolling = toRef(store, 'wsPolling')
 
 const loading = ref(false)
 const revokingId = ref<null | string>(null)
-const showAddForm = ref(false)
-const adding = ref(false)
-const newDeviceName = ref('')
-const newDeviceType = ref<'desktop' | 'phone' | 'speaker' | 'tablet' | 'tv'>('speaker')
 
 const currentDevice = computed(() => devices.value.find((d) => d.isCurrent) ?? null)
 const otherDevices = computed(() => devices.value.filter((d) => !d.isCurrent))
 
-const deviceTypes: Array<{ label: string; value: 'desktop' | 'phone' | 'speaker' | 'tablet' | 'tv' }> = [
-  { label: 'اسپیکر', value: 'speaker' },
-  { label: 'دسکتاپ', value: 'desktop' },
-  { label: 'گوشی', value: 'phone' },
-  { label: 'تبلت', value: 'tablet' },
-  { label: 'تلویزیون', value: 'tv' },
-]
-
 watch(visible, async (isVisible) => {
-  if (!isVisible) {
-    showAddForm.value = false
-    return
-  }
+  if (!isVisible) return
   await loadDevices()
 })
 
@@ -137,51 +118,12 @@ const deviceTypeLabel = (type: string | undefined) => {
   }
 }
 
-async function addCustomDevice() {
-  const name = newDeviceName.value.trim()
-  if (!name || adding.value || !authStore.isAuthenticated) return
-  adding.value = true
-  try {
-    const id =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `dev-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    await authApi.registerDevice({
-      deviceId: id,
-      deviceName: name,
-      deviceType: newDeviceType.value,
-    })
-    await store.fetchDevices()
-    newDeviceName.value = ''
-    showAddForm.value = false
-    toast.success('دستگاه جدید اضافه شد')
-  } catch {
-    toast.error('افزودن دستگاه ناموفق بود')
-  } finally {
-    adding.value = false
-  }
-}
-
 function closePicker() {
   visible.value = false
 }
 
 async function refreshDevices() {
   await loadDevices()
-}
-
-async function registerThisDevice() {
-  if (!authStore.isAuthenticated || adding.value) return
-  adding.value = true
-  try {
-    const meta = detectCurrentDeviceMeta()
-    await store.registerDevice(meta.deviceId, meta.deviceName, meta.deviceType)
-    toast.success('این دستگاه با موفقیت ثبت شد')
-  } catch {
-    toast.error('ثبت دستگاه با خطا مواجه شد')
-  } finally {
-    adding.value = false
-  }
 }
 
 async function removeDevice(deviceId: string, name: null | string) {
@@ -241,7 +183,7 @@ async function selectDevice(deviceId: string) {
           </span>
           <div>
             <h3 class="text-primary text-sm font-bold">اتصال به دستگاه</h3>
-            <p class="text-tertiary text-[11px]">انتخاب، افزودن یا مدیریت دستگاه‌های پخش</p>
+            <p class="text-tertiary text-[11px]">دستگاه‌های واردشده به صورت خودکار شناسایی می‌شوند</p>
           </div>
         </div>
 
@@ -257,7 +199,7 @@ async function selectDevice(deviceId: string) {
     </template>
 
     <div dir="rtl" class="space-y-4 px-5 py-4">
-      <!-- Connection status + quick add toggle -->
+      <!-- Connection status -->
       <div class="flex items-center justify-between gap-2">
         <div
           class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-medium"
@@ -281,66 +223,7 @@ async function selectDevice(deviceId: string) {
             }}
           </span>
         </div>
-
-        <button
-          v-if="authStore.isAuthenticated"
-          type="button"
-          class="border-border-default bg-surface-2 text-secondary hover:bg-surface-active hover:text-primary focus-visible:ring-accent/60 inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
-          @click="showAddForm = !showAddForm"
-        >
-          <Plus class="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{{ showAddForm ? 'انصراف' : 'افزودن دستگاه' }}</span>
-        </button>
       </div>
-
-      <!-- Inline add device form -->
-      <Transition name="fade-slide">
-        <form
-          v-if="showAddForm && authStore.isAuthenticated"
-          class="border-border-default bg-surface-2 space-y-3 rounded-2xl border p-3.5"
-          @submit.prevent="addCustomDevice"
-        >
-          <div class="space-y-1.5">
-            <label for="new-device-name" class="text-secondary block text-[11px] font-medium">
-              نام دستگاه
-            </label>
-            <input
-              id="new-device-name"
-              v-model="newDeviceName"
-              type="text"
-              maxlength="60"
-              placeholder="مثلاً اسپیکر اتاق یا مک‌بوک"
-              class="border-border-default bg-surface-1 text-primary placeholder:text-tertiary focus:border-accent w-full rounded-xl border px-3 py-2 text-xs focus:outline-none"
-            />
-          </div>
-
-          <div class="flex flex-wrap gap-1.5">
-            <button
-              v-for="dt in deviceTypes"
-              :key="dt.value"
-              type="button"
-              class="cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors"
-              :class="
-                newDeviceType === dt.value
-                  ? 'border-accent/50 bg-accent-subtle text-accent'
-                  : 'border-border-default bg-surface-1 text-secondary hover:text-primary'
-              "
-              @click="newDeviceType = dt.value"
-            >
-              {{ dt.label }}
-            </button>
-          </div>
-
-          <button
-            type="submit"
-            :disabled="!newDeviceName.trim() || adding"
-            class="bg-accent text-accent-text hover:bg-accent-hover flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition-opacity disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <Check class="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{{ adding ? 'در حال ثبت...' : 'ثبت دستگاه' }}</span>
-          </button>
-        </form>
-      </Transition>
 
       <!-- Guest notice -->
       <div
@@ -384,16 +267,12 @@ async function selectDevice(deviceId: string) {
           </span>
         </div>
 
-        <button
+        <div
           v-else-if="!loading"
-          type="button"
-          :disabled="adding"
-          class="border-accent/40 bg-accent-subtle text-accent hover:bg-accent/15 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed py-3 text-xs font-medium transition-colors disabled:opacity-50"
-          @click="registerThisDevice"
+          class="border-border-subtle bg-surface-2 text-tertiary rounded-2xl border py-4 text-center text-xs"
         >
-          <Plus class="h-4 w-4" aria-hidden="true" />
-          <span>{{ adding ? 'در حال ثبت...' : 'افزودن این دستگاه به فهرست پخش' }}</span>
-        </button>
+          در حال شناسایی خودکار این دستگاه...
+        </div>
 
         <!-- Other devices -->
         <div v-if="otherDevices.length > 0" class="max-h-64 space-y-2 overflow-y-auto pe-1">
@@ -451,7 +330,7 @@ async function selectDevice(deviceId: string) {
           v-else-if="!loading"
           class="border-border-subtle bg-surface-2 text-tertiary rounded-2xl border py-5 text-center text-xs"
         >
-          دستگاه دیگری متصل نیست — از «افزودن دستگاه» می‌توانید دستگاه جدیدی ثبت کنید.
+          دستگاه دیگری آنلاین نیست. با ورود به حساب کاربری در گوشی یا مرورگر دیگر، به‌صورت خودکار اینجا نمایش داده می‌شود.
         </div>
       </template>
 
