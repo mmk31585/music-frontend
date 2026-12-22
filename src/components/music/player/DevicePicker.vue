@@ -466,6 +466,15 @@ async function selectDevice(deviceId: string) {
         <span class="text-accent text-xs">در حال انتقال پخش...</span>
       </div>
 
+      <!-- Transfer error -->
+      <div
+        v-if="transfer?.error"
+        role="alert"
+        class="border-danger/30 bg-danger-subtle text-danger flex items-center gap-2 rounded-xl border px-3 py-2 text-xs"
+      >
+        <span>{{ transfer.error }}</span>
+      </div>
+
       <!-- Refresh button -->
       <button
         v-if="authStore.isAuthenticated"
@@ -477,6 +486,24 @@ async function selectDevice(deviceId: string) {
         <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': loading }" aria-hidden="true" />
         <span>{{ loading ? 'در حال به‌روزرسانی...' : 'به‌روزرسانی فهرست دستگاه‌ها' }}</span>
       </button>
+
+      <!-- Quick navigation: Manage Devices & Listening Rooms (Jam) -->
+      <div v-if="authStore.isAuthenticated" class="grid grid-cols-2 gap-2 pt-1">
+        <RouterLink
+          to="/settings"
+          class="border-border-subtle bg-surface-2 text-secondary hover:bg-surface-active hover:text-primary flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-semibold transition-colors"
+          @click="visible = false"
+        >
+          <span>مدیریت دستگاه‌ها</span>
+        </RouterLink>
+        <RouterLink
+          to="/social"
+          class="border-accent/25 bg-accent-subtle text-accent hover:opacity-90 flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-semibold transition-opacity"
+          @click="visible = false"
+        >
+          <span>شنیدن گروهی (Jam)</span>
+        </RouterLink>
+      </div>
     </div>
   </Dialog>
 </template>

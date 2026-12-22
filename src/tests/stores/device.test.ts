@@ -143,7 +143,7 @@ describe('device store', () => {
     expect(mockAuthApi.listDevices).toHaveBeenCalled()
   })
 
-  it('transferPlayback sets optimistic state and clears on success', async () => {
+  it('transferPlayback sends transferId and snapshot and stays inProgress until ACK', async () => {
     const authStore = useUserAuthStore()
     authStore.setAuthStatus('authenticated')
 
@@ -156,13 +156,17 @@ describe('device store', () => {
 
     await store.transferPlayback('d-target')
 
-    expect(store.transfer.inProgress).toBe(false)
-    expect(store.transfer.targetDeviceId).toBeNull()
-    expect(store.currentDeviceId).toBe('d-target')
+    expect(store.transfer.inProgress).toBe(true)
+    expect(store.transfer.targetDeviceId).toBe('d-target')
+    expect(store.transfer.transferId).toEqual(expect.any(String))
+    // Local currentDeviceId must NOT change optimistically before target ACK
+    expect(store.currentDeviceId).toBe('d-current')
     expect(wsClient.send).toHaveBeenCalledWith('device.transfer', {
+      snapshot: null,
       sourceDeviceId: 'd-current',
       targetDeviceId: 'd-target',
       timestamp: expect.any(Number),
+      transferId: expect.any(String),
       version: expect.any(Number),
     })
   })

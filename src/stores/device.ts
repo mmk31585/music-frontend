@@ -22,10 +22,37 @@ interface DeviceState {
   online: boolean
 }
 
+export interface PlaybackSnapshot {
+  activeDeviceId?: null | string
+  artist?: null | string
+  coverUrl?: null | string
+  durationMs?: number
+  isPlaying: boolean
+  positionMs: number
+  repeatMode?: string
+  shuffle?: boolean
+  title?: null | string
+  trackId: null | string
+  updatedAt?: number
+  version?: number
+}
+
+export type RemotePlaybackCommand =
+  | 'NEXT'
+  | 'PAUSE'
+  | 'PLAY'
+  | 'PREVIOUS'
+  | 'RESUME'
+  | 'SEEK'
+  | 'SET_REPEAT'
+  | 'SET_SHUFFLE'
+  | 'SET_VOLUME'
+
 interface TransferState {
   error: null | string
   inProgress: boolean
   targetDeviceId: null | string
+  transferId: null | string
   version: number
 }
 
@@ -48,10 +75,16 @@ export const useDeviceStore = defineStore('device', () => {
     error: null,
     inProgress: false,
     targetDeviceId: null,
+    transferId: null,
     version: 0,
   })
   const remoteActiveDevice = ref<DeviceState | null>(null)
+  const remotePlaybackState = ref<PlaybackSnapshot | null>(null)
   const leadershipTimer = ref<null | ReturnType<typeof setInterval>>(null)
+  let transferAckTimer: null | ReturnType<typeof setTimeout> = null
+  const wsUnsubs: Array<() => void> = []
+  let remoteCommandHandler: ((cmd: { command: RemotePlaybackCommand; payload?: Record<string, unknown> }) => void) | null = null
+  let transferRequestHandler: ((req: { snapshot?: PlaybackSnapshot; sourceDeviceId?: string; transferId?: string }) => void) | null = null
 
   const isAuthenticated = computed(() => auth.isAuthenticated)
   const otherDevices = computed(() =>
@@ -230,45 +263,182 @@ export const useDeviceStore = defineStore('device', () => {
     }
   }
 
-  // ── Playback transfer ─────────────────────────────────────────────
+  // ── Playback transfer & remote control ────────────────────────────
 
-  async function transferPlayback(targetDeviceId: string): Promise<void> {
+  function clearTransferTimer() {
+    if (transferAckTimer) {
+      clearTimeout(transferAckTimer)
+      transferAckTimer = null
+    }
+  }
+
+  function registerRemoteCommandHandler(
+    handler: ((cmd: { command: RemotePlaybackCommand; payload?: Record<string, unknown> }) => void) | null,
+  ) {
+    remoteCommandHandler = handler
+  }
+
+  function registerTransferRequestHandler(
+    handler: ((req: { snapshot?: PlaybackSnapshot; sourceDeviceId?: string; transferId?: string }) => void) | null,
+  ) {
+    transferRequestHandler = handler
+  }
+
+  function sendRemoteCommand(
+    command: RemotePlaybackCommand,
+    payload?: Record<string, unknown>,
+    targetDeviceId?: string,
+  ): void {
+    if (!auth.isAuthenticated) return
+    wsClient.send('playback.command', {
+      command,
+      commandId: crypto.randomUUID(),
+      sourceDeviceId: currentDeviceId.value,
+      targetDeviceId: targetDeviceId ?? remoteActiveDevice.value?.deviceId ?? null,
+      timestamp: Date.now(),
+      ...(payload ?? {}),
+    })
+  }
+
+  function broadcastPlaybackState(snapshot: PlaybackSnapshot): void {
+    if (!auth.isAuthenticated) return
+    wsClient.send('playback.state', {
+      ...snapshot,
+      activeDeviceId: currentDeviceId.value,
+      updatedAt: Date.now(),
+    })
+  }
+
+  function sendTransferAck(ok: boolean, transferId?: string, error?: string): void {
+    if (!auth.isAuthenticated) return
+    wsClient.send('device.transfer_ack', {
+      activeDeviceId: ok ? currentDeviceId.value : null,
+      error: error ?? null,
+      ok,
+      transferId: transferId ?? null,
+    })
+  }
+
+  async function transferPlayback(
+    targetDeviceId: string,
+    snapshot?: PlaybackSnapshot,
+  ): Promise<void> {
     if (transfer.value.inProgress) return
     if (!currentDeviceId.value) return
 
+    const transferId = crypto.randomUUID()
     transfer.value.inProgress = true
     transfer.value.targetDeviceId = targetDeviceId
+    transfer.value.transferId = transferId
     transfer.value.version = Date.now()
     transfer.value.error = null
 
-    // Broadcast intent to other tabs
     broadcast('device.transfer-initiated', {
       targetDeviceId,
       version: transfer.value.version,
     })
 
+    clearTransferTimer()
+    transferAckTimer = setTimeout(() => {
+      if (transfer.value.inProgress && transfer.value.transferId === transferId) {
+        transfer.value.inProgress = false
+        transfer.value.targetDeviceId = null
+        transfer.value.transferId = null
+        transfer.value.error = 'پاسخی از دستگاه مقصد دریافت نشد'
+      }
+    }, 6000)
+
     try {
-      // Notify the target device via WS to start playback
       wsClient.send('device.transfer', {
+        snapshot: snapshot ?? null,
         sourceDeviceId: currentDeviceId.value,
         targetDeviceId,
         timestamp: Date.now(),
+        transferId,
         version: transfer.value.version,
       })
-
-      // Update local state optimistically
-      currentDeviceId.value = targetDeviceId
-      transfer.value.inProgress = false
-      transfer.value.targetDeviceId = null
-
-      broadcast('device.transfer-completed', { deviceId: targetDeviceId })
     } catch (err: any) {
+      clearTransferTimer()
       transfer.value.inProgress = false
       transfer.value.targetDeviceId = null
-      transfer.value.error =
-        err?.message || 'خطای انتقال پخش به دستگاه هدف'
+      transfer.value.transferId = null
+      transfer.value.error = err?.message || 'خطای انتقال پخش به دستگاه هدف'
       throw err
     }
+  }
+
+  function bindWsListeners() {
+    if (wsUnsubs.length > 0) return
+
+    const on = (event: string, fn: (msg: any) => void) => {
+      const unsub = wsClient.on(event, fn)
+      if (typeof unsub === 'function') wsUnsubs.push(unsub)
+    }
+
+    on('device.connected', () => {
+      if (auth.isAuthenticated) void fetchDevices()
+    })
+
+    on('device.disconnected', () => {
+      if (auth.isAuthenticated) void fetchDevices()
+    })
+
+    on('playback.state', (msg: any) => {
+      const payload = msg?.payload as PlaybackSnapshot | undefined
+      if (!payload) return
+      if (payload.activeDeviceId && payload.activeDeviceId === currentDeviceId.value) return
+      remotePlaybackState.value = payload
+      if (payload.activeDeviceId) {
+        const dev = devices.value.find((d) => d.deviceId === payload.activeDeviceId)
+        if (dev) remoteActiveDevice.value = dev
+      }
+    })
+
+    on('playback.command', (msg: any) => {
+      const payload = msg?.payload as {
+        command?: RemotePlaybackCommand
+        targetDeviceId?: null | string
+      } & Record<string, unknown>
+      if (!payload?.command) return
+      if (payload.targetDeviceId && currentDeviceId.value && payload.targetDeviceId !== currentDeviceId.value) {
+        return
+      }
+      remoteCommandHandler?.({ command: payload.command, payload })
+    })
+
+    on('device.transfer', (msg: any) => {
+      const payload = msg?.payload as {
+        snapshot?: PlaybackSnapshot
+        sourceDeviceId?: string
+        targetDeviceId?: string
+        transferId?: string
+      }
+      if (!payload?.targetDeviceId) return
+      if (currentDeviceId.value && payload.targetDeviceId !== currentDeviceId.value) return
+      transferRequestHandler?.(payload)
+    })
+
+    on('device.transfer_ack', (msg: any) => {
+      const payload = msg?.payload as {
+        activeDeviceId?: null | string
+        error?: null | string
+        ok?: boolean
+        transferId?: null | string
+      }
+      if (!payload) return
+      clearTransferTimer()
+      transfer.value.inProgress = false
+      transfer.value.targetDeviceId = null
+      transfer.value.transferId = null
+      if (payload.ok && payload.activeDeviceId) {
+        transfer.value.error = null
+        broadcast('device.transfer-completed', { deviceId: payload.activeDeviceId })
+        const nextActive = devices.value.find((d) => d.deviceId === payload.activeDeviceId)
+        if (nextActive) remoteActiveDevice.value = nextActive
+      } else {
+        transfer.value.error = payload.error || 'انتقال پخش ناموفق بود'
+      }
+    })
   }
 
   // ── WS connection state ───────────────────────────────────────────
@@ -281,14 +451,21 @@ export const useDeviceStore = defineStore('device', () => {
   // ── Cleanup ───────────────────────────────────────────────────────
 
   function cleanup() {
+    clearTransferTimer()
+    while (wsUnsubs.length > 0) {
+      const unsub = wsUnsubs.pop()
+      unsub?.()
+    }
     releaseLeadership()
     devices.value = []
     currentDeviceId.value = null
     remoteActiveDevice.value = null
+    remotePlaybackState.value = null
     transfer.value = {
       error: null,
       inProgress: false,
       targetDeviceId: null,
+      transferId: null,
       version: 0,
     }
     wsConnected.value = false
@@ -314,8 +491,10 @@ export const useDeviceStore = defineStore('device', () => {
   )
 
   initLeadershipChannel()
+  bindWsListeners()
 
   return {
+    broadcastPlaybackState,
     claimLeadership,
     cleanup,
     currentDeviceId,
@@ -327,10 +506,15 @@ export const useDeviceStore = defineStore('device', () => {
     isLeader,
     otherDevices,
     registerDevice,
+    registerRemoteCommandHandler,
+    registerTransferRequestHandler,
     releaseLeadership,
     remoteActiveDevice,
+    remotePlaybackState,
     revokeAllDevices,
     revokeDevice,
+    sendRemoteCommand,
+    sendTransferAck,
     transfer,
     transferPlayback,
     updateWsState,
