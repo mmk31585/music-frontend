@@ -1,103 +1,96 @@
 <template>
-  <div class="mx-auto max-w-5xl space-y-6 px-4 pt-16 pb-24 md:px-8" dir="rtl">
+  <div class="mx-auto max-w-5xl space-y-6 px-4 pt-10 pb-24 md:px-8 md:pt-14" dir="rtl">
     <!-- Header -->
-    <div class="text-center">
-      <h1 class="text-primary text-3xl font-black md:text-4xl">مسیر موسیقایی و دستاوردها</h1>
+    <div class="gamif-header text-center">
+      <div
+        class="bg-spotify/15 text-spotify border-spotify/25 mb-3 inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-bold"
+      >
+        <Trophy class="h-3.5 w-3.5" aria-hidden="true" />
+        باشگاه شنوندگان MUSE
+      </div>
+      <h1 class="text-primary text-3xl font-black tracking-tight md:text-4xl">
+        مسیر موسیقایی و دستاوردها
+      </h1>
       <p class="text-secondary mt-2 text-sm">
         موسیقی‌های تازه کشف کنید، نشان‌ها را باز کنید و پیشرفت خود را دنبال کنید.
       </p>
     </div>
 
-    <!-- Profile & Stats -->
-    <div class="surface-card rounded-2xl p-6 md:p-8">
-      <div class="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-        <!-- User Profile -->
-        <div class="flex flex-1 items-center gap-4">
-          <div class="relative">
-            <div class="from-spotify to-spotify/60 h-16 w-16 rounded-full bg-gradient-to-br p-0.5">
-              <div
-                class="bg-surface-2 flex h-full w-full items-center justify-center rounded-full"
-              >
-                <span class="text-primary text-xl font-bold">{{
-                  profile?.username?.charAt(0) || 'ک'
-                }}</span>
-              </div>
-            </div>
-            <div
-              class="absolute -bottom-1 -left-1 flex h-5 w-5 items-center justify-center rounded-full bg-green-500 text-white ring-2 ring-[var(--surface-2)]"
-            >
-              <span class="text-[10px]">✓</span>
-            </div>
-          </div>
-          <div class="min-w-0 flex-1">
-            <h2 class="text-primary truncate text-lg font-bold">
-              {{ profile?.username || 'مهمان' }}
-            </h2>
-            <p class="text-secondary text-sm">
-              سطح {{ (profile?.level || 1).toLocaleString('fa-IR') }}
-              <span v-if="profile?.title_persian">• {{ profile.title_persian }}</span>
-              • رتبه #{{ profile?.rank ? profile.rank.toLocaleString('fa-IR') : '—' }}
-            </p>
-          </div>
-        </div>
+    <!-- Single Hero XP Bar (avatar, level, title, rank, shimmer bar) -->
+    <GamificationXPBar :profile="profile" />
 
-        <!-- Stats Grid -->
-        <div class="grid flex-1 grid-cols-3 gap-3 text-center">
-          <!-- XP -->
-          <div class="bg-surface-2 border-border-subtle rounded-xl border p-3">
-            <div class="text-tertiary text-[11px] font-medium">امتیاز کل</div>
-            <div class="text-primary mt-1 text-lg font-bold" dir="ltr">
-              {{ formatXP(profile?.total_xp ?? 0) }}
-            </div>
-          </div>
-          <!-- Badges -->
-          <div class="bg-surface-2 border-border-subtle rounded-xl border p-3">
-            <div class="text-tertiary text-[11px] font-medium">نشان‌ها</div>
-            <div class="text-primary mt-1 text-lg font-bold">
-              {{ (profile?.badges?.length || 0).toLocaleString('fa-IR') }}
-            </div>
-          </div>
-          <!-- Challenges -->
-          <div class="bg-surface-2 border-border-subtle rounded-xl border p-3">
-            <div class="text-tertiary text-[11px] font-medium">مأموریت‌ها</div>
-            <div class="text-primary mt-1 text-lg font-bold">
-              {{ completedChallenges.toLocaleString('fa-IR') }}/{{
-                (challengesData.challenges?.length || 0).toLocaleString('fa-IR')
-              }}
-            </div>
-          </div>
+    <!-- Animated Stats Row -->
+    <div class="grid grid-cols-3 gap-3 text-center md:gap-4">
+      <div
+        class="gamif-stat bg-surface-2 border-border-subtle rounded-2xl border p-4 transition-transform duration-300 hover:-translate-y-0.5"
+        style="--stagger: 60ms"
+      >
+        <div class="text-tertiary flex items-center justify-center gap-1 text-[11px] font-medium">
+          <Sparkles class="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+          امتیاز کل
+        </div>
+        <div class="text-primary mt-1.5 text-xl font-black tabular-nums md:text-2xl" dir="ltr">
+          {{ formatXP(profile?.total_xp ?? 0) }}
+        </div>
+      </div>
+
+      <div
+        class="gamif-stat bg-surface-2 border-border-subtle rounded-2xl border p-4 transition-transform duration-300 hover:-translate-y-0.5"
+        style="--stagger: 120ms"
+      >
+        <div class="text-tertiary flex items-center justify-center gap-1 text-[11px] font-medium">
+          <Award class="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+          نشان‌ها
+        </div>
+        <div class="text-primary mt-1.5 text-xl font-black tabular-nums md:text-2xl">
+          {{ earnedBadgeCount.toLocaleString('fa-IR') }}
+        </div>
+      </div>
+
+      <div
+        class="gamif-stat bg-surface-2 border-border-subtle rounded-2xl border p-4 transition-transform duration-300 hover:-translate-y-0.5"
+        style="--stagger: 180ms"
+      >
+        <div class="text-tertiary flex items-center justify-center gap-1 text-[11px] font-medium">
+          <Target class="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+          مأموریت‌ها
+        </div>
+        <div class="text-primary mt-1.5 text-xl font-black tabular-nums md:text-2xl">
+          {{ completedChallenges.toLocaleString('fa-IR') }}/{{
+            (challengesData.challenges?.length || 0).toLocaleString('fa-IR')
+          }}
         </div>
       </div>
     </div>
 
-    <!-- XP Bar -->
-    <GamificationXPBar :profile="profile" />
-
     <!-- Tabs -->
-    <div class="bg-surface-2 border-border-subtle flex gap-1 rounded-xl border p-1">
+    <div class="bg-surface-2 border-border-subtle flex gap-1 rounded-2xl border p-1.5">
       <button
         v-for="tab in tabs"
         :key="tab.key"
         type="button"
-        class="flex-1 cursor-pointer rounded-lg py-2.5 text-xs font-semibold transition-colors sm:text-sm"
+        class="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold transition-all duration-200 sm:text-sm"
         :class="
           activeTab === tab.key
-            ? 'bg-spotify text-black shadow-sm'
-            : 'text-secondary hover:text-primary'
+            ? 'bg-spotify text-black shadow-md'
+            : 'text-secondary hover:text-primary hover:bg-surface-3/60'
         "
         @click="activeTab = tab.key"
       >
+        <component :is="tab.icon" class="hidden h-4 w-4 sm:block" aria-hidden="true" />
         {{ tab.label }}
       </button>
     </div>
 
-    <KeepAlive>
-      <component :is="activeComponent" v-bind="activeProps as any" :key="activeTab" />
-    </KeepAlive>
+    <!-- Smooth Tab Transition -->
+    <Transition v-if="!loading" name="gamif-tab" mode="out-in">
+      <KeepAlive>
+        <component :is="activeComponent" v-bind="activeProps as any" :key="activeTab" />
+      </KeepAlive>
+    </Transition>
 
     <!-- Loading state -->
-    <div v-if="loading" class="space-y-4">
-      <SkeletonLoader variant="card" class="mx-auto max-w-md" />
+    <div v-else class="space-y-4">
       <SkeletonLoader variant="card" />
       <SkeletonLoader variant="card" />
     </div>
@@ -105,6 +98,7 @@
 </template>
 
 <script setup lang="ts">
+import { Award, History, Sparkles, Target, Trophy } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import type {
@@ -136,16 +130,20 @@ const completedChallenges = computed(
   () => challengesData.value.progress.filter((p) => p.is_completed).length,
 )
 
+const earnedBadgeCount = computed(
+  () => badgesData.value.mine?.length || profile.value?.badges?.length || 0,
+)
+
 function formatXP(xp: number): string {
   if (xp >= 1000) return `${(xp / 1000).toFixed(1)}k`
   return xp.toLocaleString('fa-IR')
 }
 
 const tabs = [
-  { key: 'challenges', label: 'مأموریت‌ها' },
-  { key: 'badges', label: 'نشان‌ها' },
-  { key: 'leaderboard', label: 'رتبه‌بندی' },
-  { key: 'history', label: 'تاریخچه امتیاز' },
+  { icon: Target, key: 'challenges', label: 'مأموریت‌ها' },
+  { icon: Award, key: 'badges', label: 'نشان‌ها' },
+  { icon: Trophy, key: 'leaderboard', label: 'رتبه‌بندی' },
+  { icon: History, key: 'history', label: 'تاریخچه امتیاز' },
 ]
 
 const activeTab = ref('challenges')
@@ -167,7 +165,6 @@ const activeComponent = computed(() => {
 
 const leaderboardType = ref('weekly')
 
-/** Map frontend leaderboard tab keys to backend API types. */
 const LEADERBOARD_TYPE_MAP: Record<string, string> = {
   all: 'all',
   friends: 'friends',
@@ -243,10 +240,6 @@ function onLeaderboardTypeChange(type: string) {
   })
 }
 
-// ─── Live polling for challenges ─────────────────────────────
-// Challenges progress is updated in the backend as the user
-// performs actions (playing tracks, liking songs, etc.). Poll
-// every 12 seconds so the user sees their progress update live.
 const CHALLENGE_POLL_MS = 12_000
 let pollTimer: ReturnType<typeof setInterval> | undefined
 
@@ -255,18 +248,14 @@ async function refreshChallenges() {
   if (res) challengesData.value = res
 }
 
-// Poll only when the challenges tab is visible
 watch(activeTab, (tab) => {
   clearInterval(pollTimer)
   if (tab === 'challenges') {
-    refreshChallenges() // immediate refresh on tab switch
+    refreshChallenges()
     pollTimer = setInterval(refreshChallenges, CHALLENGE_POLL_MS)
   }
 })
 
-onUnmounted(() => clearInterval(pollTimer))
-
-// ─── Profile auto-refresh (XP/level updates after plays) ────
 const PROFILE_POLL_MS = 30_000
 let profileTimer: ReturnType<typeof setInterval> | undefined
 
@@ -275,14 +264,8 @@ async function refreshProfile() {
   if (res) profile.value = res
 }
 
-onMounted(() => {
-  profileTimer = setInterval(refreshProfile, PROFILE_POLL_MS)
-})
-
-onUnmounted(() => clearInterval(profileTimer))
-
-// ─── Initial load ────────────────────────────────────────────
 onMounted(async () => {
+  profileTimer = setInterval(refreshProfile, PROFILE_POLL_MS)
   try {
     const [profileRes, badgesRes, challengesRes, leaderboardRes, historyRes] = await Promise.all([
       api.getProfile(),
@@ -302,4 +285,58 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+onUnmounted(() => {
+  clearInterval(pollTimer)
+  clearInterval(profileTimer)
+})
 </script>
+
+<style scoped>
+.gamif-header {
+  animation: gamifFadeDown 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gamif-stat {
+  animation: gamifRiseIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--stagger, 0ms);
+}
+
+.gamif-tab-enter-active,
+.gamif-tab-leave-active {
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gamif-tab-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.gamif-tab-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+@keyframes gamifFadeDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes gamifRiseIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gamif-header,
+  .gamif-stat {
+    animation: none !important;
+  }
+  .gamif-tab-enter-active,
+  .gamif-tab-leave-active {
+    transition: none !important;
+  }
+}
+</style>

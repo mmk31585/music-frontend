@@ -72,10 +72,8 @@
           :is-own-profile="isOwnProfile"
           :is-profile-public="effectiveProfilePublic"
           :join-date="profileJoinDate"
-          :location="profileLocation"
           :music-status="musicStatus"
           :show-now-playing="effectiveShowNowPlaying"
-          :website="profileWebsite"
           @toggle-follow="toggleFollow"
           @show-followers="activeTab = 'followers'"
           @show-following="activeTab = 'following'"
@@ -116,6 +114,43 @@
             label="آهنگ‌های پسندیده"
           />
         </div>
+
+        <!-- ── Gamification Progress Strip (own profile) ── -->
+        <RouterLink
+          v-if="isOwnProfile && gamificationProfile"
+          to="/gamification"
+          class="group surface-card mt-4 flex flex-col gap-3 rounded-2xl border border-[var(--border-subtle)] p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--accent-primary)]/40 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+        >
+          <div class="flex min-w-0 flex-1 items-center gap-3.5">
+            <div
+              class="bg-spotify/15 text-spotify flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg font-black transition-transform duration-300 group-hover:scale-105"
+            >
+              {{ toPersianDigits(gamificationProfile.level || 1) }}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="text-primary text-sm font-bold">
+                  سطح {{ toPersianDigits(gamificationProfile.level || 1) }}
+                  <span v-if="xpTitle" class="text-secondary font-medium">• {{ xpTitle }}</span>
+                </p>
+                <span class="bg-spotify/15 text-spotify rounded-full px-2 py-0.5 text-[10px] font-bold">
+                  {{ toPersianDigits(badgeCount) }} نشان
+                </span>
+              </div>
+              <div class="bg-surface-3 mt-2 h-2 w-full max-w-sm overflow-hidden rounded-full">
+                <div
+                  class="from-spotify to-aurora-blue h-full rounded-full bg-linear-to-r transition-all duration-700 ease-out"
+                  :style="{ width: `${gamificationProgressPercent}%` }"
+                />
+              </div>
+            </div>
+          </div>
+          <span
+            class="text-spotify inline-flex shrink-0 items-center gap-1.5 text-xs font-bold transition-transform duration-200 group-hover:-translate-x-1"
+          >
+            مشاهده دستاوردها و مأموریت‌ها ←
+          </span>
+        </RouterLink>
 
         <!-- ── Tabs ── -->
         <div class="mt-8">
@@ -640,10 +675,6 @@
               <p v-if="editForm.username.trim()" class="customize-preview-handle truncate text-xs" dir="ltr">
                 @{{ editForm.username.trim() }}
               </p>
-              <p v-if="editForm.location.trim()" class="customize-preview-meta mt-0.5 flex items-center gap-1 truncate text-[11px]">
-                <MapPin aria-hidden="true" class="h-3 w-3 shrink-0" />
-                {{ editForm.location.trim() }}
-              </p>
             </div>
             <span
               class="customize-preview-pill shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold"
@@ -760,37 +791,6 @@
             placeholder="چند جمله درباره سلیقه موسیقی یا خودتان بنویسید..."
             class="customize-input w-full resize-none rounded-xl px-3.5 py-2.5 text-base leading-relaxed sm:text-sm"
           />
-        </div>
-
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label for="customize-location" class="customize-field-label mb-1.5 block text-xs font-semibold">
-              موقعیت مکانی
-            </label>
-            <input
-              id="customize-location"
-              v-model="editForm.location"
-              type="text"
-              maxlength="100"
-              placeholder="مثلاً: تهران، ایران"
-              class="customize-input min-h-[44px] w-full rounded-xl px-3.5 py-2.5 text-base sm:min-h-0 sm:text-sm"
-            />
-          </div>
-
-          <div>
-            <label for="customize-website" class="customize-field-label mb-1.5 block text-xs font-semibold">
-              وب‌سایت
-            </label>
-            <input
-              id="customize-website"
-              v-model="editForm.website"
-              type="url"
-              dir="ltr"
-              maxlength="200"
-              placeholder="https://example.com"
-              class="customize-input min-h-[44px] w-full rounded-xl px-3.5 py-2.5 text-base sm:min-h-0 sm:text-sm"
-            />
-          </div>
         </div>
 
         <!-- Privacy Toggles -->
@@ -952,9 +952,7 @@ interface ExtendedProfileData extends Partial<UserProps> {
   handle?: null | string
   is_creator?: boolean
   isCreator?: boolean
-  location?: null | string
   preferences?: null | string
-  website?: null | string
 }
 
 interface ExtendedUser {
@@ -963,11 +961,9 @@ interface ExtendedUser {
   displayName?: null | string
   handle?: null | string
   id?: number | string
-  location?: null | string
   name?: null | string
   preferences?: null | string
   username?: null | string
-  website?: null | string
 }
 
 interface FollowUser {
@@ -1026,11 +1022,9 @@ interface ProfileCustomizationState {
   bannerTheme: ProfileThemeId
   bio: string
   displayName: string
-  location: string
   profilePublic: boolean
   showNowPlaying: boolean
   username: string
-  website: string
 }
 
 interface RawLikedAlbum {
@@ -1107,21 +1101,17 @@ const customizeError = ref('')
 const savedPreferences = reactive({
   bannerTheme: DEFAULT_PROFILE_THEME as ProfileThemeId,
   bio: '' as string,
-  location: '' as string,
   profilePublic: true,
   showNowPlaying: true,
-  website: '' as string,
 })
 
 const editForm = reactive<ProfileCustomizationState>({
   bannerTheme: DEFAULT_PROFILE_THEME,
   bio: '',
   displayName: '',
-  location: '',
   profilePublic: true,
   showNowPlaying: true,
   username: '',
-  website: '',
 })
 
 function getPrefsStorageKey(id: string): string {
@@ -1154,8 +1144,6 @@ function hydratePreferencesFromSources() {
 
   if (own) {
     savedPreferences.bio = user?.bio ?? local?.bio ?? ''
-    savedPreferences.location = user?.location ?? local?.location ?? ''
-    savedPreferences.website = user?.website ?? local?.website ?? ''
   }
 }
 
@@ -1206,20 +1194,6 @@ const profileBio = computed(() => {
     return currentAuthUser.value?.bio || savedPreferences.bio || null
   }
   return profileData.value?.bio || null
-})
-
-const profileLocation = computed(() => {
-  if (isOwnProfile.value) {
-    return currentAuthUser.value?.location || savedPreferences.location || null
-  }
-  return profileData.value?.location || null
-})
-
-const profileWebsite = computed(() => {
-  if (isOwnProfile.value) {
-    return currentAuthUser.value?.website || savedPreferences.website || null
-  }
-  return profileData.value?.website || null
 })
 
 const activeBannerTheme = computed<ProfileThemeId>(() => {
@@ -1274,6 +1248,11 @@ const xpSubLabel = computed(() => {
   if (xpTitle.value) return xpTitle.value
   if (!isOwnProfile.value) return ''
   return `${toPersianDigits(badgeCount.value)} نشان`
+})
+const gamificationProgressPercent = computed(() => {
+  const gp = gamificationProfile.value
+  if (!gp || !gp.next_level_xp || gp.next_level_xp <= 0) return 0
+  return Math.max(4, Math.min(100, Math.round((gp.current_xp / gp.next_level_xp) * 100)))
 })
 
 const tabs = computed(() => [
@@ -1493,8 +1472,6 @@ function openCustomizeDialog() {
   editForm.displayName = user?.displayName || user?.name || ''
   editForm.username = user?.username || user?.handle || ''
   editForm.bio = user?.bio ?? savedPreferences.bio ?? ''
-  editForm.location = user?.location ?? savedPreferences.location ?? ''
-  editForm.website = user?.website ?? savedPreferences.website ?? ''
   editForm.bannerTheme = savedPreferences.bannerTheme
   editForm.profilePublic = savedPreferences.profilePublic
   editForm.showNowPlaying = savedPreferences.showNowPlaying
@@ -1521,15 +1498,8 @@ async function saveCustomizedProfile() {
     return
   }
 
-  const normalizedWebsite = normalizeWebsite(editForm.website)
-  if (normalizedWebsite === null) {
-    customizeError.value = 'آدرس وب‌سایت معتبر نیست. مثال: https://example.com'
-    return
-  }
-
   const trimmedDisplayName = editForm.displayName.trim()
   const trimmedBio = editForm.bio.trim()
-  const trimmedLocation = editForm.location.trim()
 
   const existingPrefs = parsePreferencesJson(currentAuthUser.value?.preferences)
   const mergedPrefs = {
@@ -1546,10 +1516,8 @@ async function saveCustomizedProfile() {
       data: {
         bio: trimmedBio,
         displayName: trimmedDisplayName || undefined,
-        location: trimmedLocation,
         preferences: prefsJson,
         username: trimmedUsername || undefined,
-        website: normalizedWebsite,
       },
       method: 'PUT',
     })
@@ -1557,10 +1525,8 @@ async function saveCustomizedProfile() {
     // Keep local state immediately synchronized (backend /auth/me may omit extended fields)
     savedPreferences.bannerTheme = editForm.bannerTheme
     savedPreferences.bio = trimmedBio
-    savedPreferences.location = trimmedLocation
     savedPreferences.profilePublic = editForm.profilePublic
     savedPreferences.showNowPlaying = editForm.showNowPlaying
-    savedPreferences.website = normalizedWebsite
 
     const uid = targetUserId.value
     if (uid) {
@@ -1568,11 +1534,9 @@ async function saveCustomizedProfile() {
         bannerTheme: editForm.bannerTheme,
         bio: trimmedBio,
         displayName: trimmedDisplayName,
-        location: trimmedLocation,
         profilePublic: editForm.profilePublic,
         showNowPlaying: editForm.showNowPlaying,
         username: trimmedUsername,
-        website: normalizedWebsite,
       })
     }
 
@@ -1584,10 +1548,8 @@ async function saveCustomizedProfile() {
         ...baseUser,
         bio: trimmedBio || null,
         displayName: trimmedDisplayName || baseUser.displayName || baseUser.username || null,
-        location: trimmedLocation || null,
         preferences: prefsJson,
         username: trimmedUsername || baseUser.username || null,
-        website: normalizedWebsite || null,
       }
       auth.user = nextUser as typeof auth.user
       safeLocalStorage.setItem('user_auth', nextUser)
