@@ -292,8 +292,10 @@
                     class="h-full w-full object-cover"
                     @error="markCoverFailed('artist', artist.id)"
                   />
-                  <div v-else class="flex h-full items-center justify-center">
-                    <User aria-hidden="true" class="search-subtle-text h-6 w-6" />
+                  <div v-else class="search-cover-fallback flex h-full w-full items-center justify-center" aria-hidden="true">
+                    <div class="search-cover-fallback-ring flex h-12 w-12 items-center justify-center rounded-full">
+                      <User class="h-5 w-5 opacity-75" />
+                    </div>
                   </div>
                 </div>
                 <p class="search-heading mt-3 truncate text-sm font-semibold" dir="auto">{{ artist.name }}</p>
@@ -329,8 +331,10 @@
                     class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     @error="markCoverFailed('album', album.id)"
                   />
-                  <div v-else class="flex h-full items-center justify-center">
-                    <Disc3 aria-hidden="true" class="search-subtle-text h-8 w-8" />
+                  <div v-else class="search-cover-fallback flex h-full w-full items-center justify-center" aria-hidden="true">
+                    <div class="search-cover-fallback-ring flex h-16 w-16 items-center justify-center rounded-full">
+                      <Disc3 class="h-6 w-6 opacity-75" />
+                    </div>
                   </div>
                   <div class="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                     <span class="search-play-fab flex h-11 w-11 items-center justify-center rounded-full shadow-xl transition-transform group-hover:scale-105">
@@ -371,8 +375,10 @@
                     class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     @error="markCoverFailed('playlist', playlist.id)"
                   />
-                  <div v-else class="flex h-full items-center justify-center">
-                    <ListMusic aria-hidden="true" class="search-subtle-text h-8 w-8" />
+                  <div v-else class="search-cover-fallback flex h-full w-full items-center justify-center" aria-hidden="true">
+                    <div class="search-cover-fallback-ring flex h-16 w-16 items-center justify-center rounded-full">
+                      <ListMusic class="h-6 w-6 opacity-75" />
+                    </div>
                   </div>
                 </div>
                 <p class="search-heading mt-2.5 truncate text-sm font-semibold" dir="auto">{{ playlist.name }}</p>
@@ -545,8 +551,10 @@
                     class="h-full w-full object-cover"
                     @error="markCoverFailed('popular', track.id)"
                   />
-                  <div v-else class="flex h-full items-center justify-center">
-                    <Music aria-hidden="true" class="search-subtle-text h-4 w-4" />
+                  <div v-else class="search-cover-fallback flex h-full w-full items-center justify-center" aria-hidden="true">
+                    <div class="search-cover-fallback-ring flex h-8 w-8 items-center justify-center rounded-full">
+                      <Music class="h-4 w-4 opacity-75" />
+                    </div>
                   </div>
                 </div>
                 <div class="min-w-0 flex-1">
@@ -590,8 +598,10 @@
                     class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     @error="markCoverFailed('album', album.id)"
                   />
-                  <div v-else class="flex h-full items-center justify-center">
-                    <Disc3 aria-hidden="true" class="search-subtle-text h-8 w-8" />
+                  <div v-else class="search-cover-fallback flex h-full w-full items-center justify-center" aria-hidden="true">
+                    <div class="search-cover-fallback-ring flex h-16 w-16 items-center justify-center rounded-full">
+                      <Disc3 class="h-6 w-6 opacity-75" />
+                    </div>
                   </div>
                 </div>
                 <p class="search-heading mt-2.5 truncate text-sm font-bold" dir="auto">
@@ -626,8 +636,10 @@
                     class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                     @error="markCoverFailed('artist', artist.id)"
                   />
-                  <div v-else class="flex h-full items-center justify-center">
-                    <User aria-hidden="true" class="search-subtle-text h-8 w-8" />
+                  <div v-else class="search-cover-fallback flex h-full w-full items-center justify-center" aria-hidden="true">
+                    <div class="search-cover-fallback-ring flex h-16 w-16 items-center justify-center rounded-full">
+                      <User class="h-6 w-6 opacity-75" />
+                    </div>
                   </div>
                 </div>
                 <div class="mt-3 flex max-w-full items-center justify-center gap-1">
@@ -1498,6 +1510,20 @@ onBeforeUnmount(() => {
 .search-media-frame {
   background: var(--surface-2, var(--c-surface-container, #14151c));
   box-shadow: inset 0 0 0 1px var(--border-subtle, rgba(255, 255, 255, 0.06));
+}
+
+.search-cover-fallback {
+  background: radial-gradient(
+    circle at 30% 25%,
+    color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 20%, var(--surface-2, #14151c)),
+    var(--c-surface-container, var(--surface-2, #14151c)) 70%
+  );
+  color: var(--c-primary, var(--accent, #10b981));
+}
+
+.search-cover-fallback-ring {
+  border: 1px solid color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 28%, transparent);
+  background: color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 10%, transparent);
 }
 
 .search-avatar-frame {
