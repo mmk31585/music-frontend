@@ -10,15 +10,15 @@
 
       <!-- Featured / Starter Picks (hidden automatically when empty) -->
       <FeaturedSection />
-
-      <!-- Recently Played (auth history or guest local lookup) -->
-      <RecentlyPlayedSection />
-
-      <!-- Personalized Recommendations (authenticated only, non-blocking) -->
-      <PersonalizedSection />
-
+      
       <!-- New Releases -->
       <NewReleasesSection />
+      
+      <!-- Personalized Recommendations (authenticated only, non-blocking) -->
+      <PersonalizedSection />
+      
+      <!-- Recently Played (auth history or guest local lookup) -->
+      <RecentlyPlayedSection />
 
       <!-- Popular -->
       <PopularSection />
