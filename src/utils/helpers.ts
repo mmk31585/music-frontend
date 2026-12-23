@@ -83,11 +83,20 @@ export function normalizeMediaUrl(url: null | string | undefined): null | string
   return url
 }
 
+const DEFAULT_COVER_PLACEHOLDER =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">' +
+      '<rect width="200" height="200" rx="16" fill="#1c1c1f"/>' +
+      '<path d="M126 62v58.5a16.5 16.5 0 1 1-8-14.1V78l-36 9.6v40.9a16.5 16.5 0 1 1-8-14.1V79.8a6 6 0 0 1 4.4-5.8l40-10.7A6 6 0 0 1 126 62Z" fill="#52525b"/>' +
+      '</svg>',
+  )
+
 export function onImgError(e: Event) {
   const img = e.currentTarget as HTMLImageElement
-  if (!img) return
+  if (!img || img.dataset?.fallbackApplied === 'true') return
 
-  // If the failed URL is absolute pointing to localhost, retry with relative path
+  // If the failed URL is absolute pointing to localhost, retry with relative path once.
   if (!img.dataset?.retried && img.src.includes('localhost:8080')) {
     img.dataset.retried = 'true'
     try {
@@ -99,9 +108,6 @@ export function onImgError(e: Event) {
     }
   }
 
-  img.src =
-    'data:image/svg+xml,' +
-    encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" fill="%231a1a1a"><rect width="200" height="200"/><text x="50%" y="50%" dominant-anchor="central" text-anchor="middle" fill="%23666" font-size="14">No Image</text></svg>',
-    )
+  img.dataset.fallbackApplied = 'true'
+  img.src = DEFAULT_COVER_PLACEHOLDER
 }

@@ -64,6 +64,27 @@ function loadCache(): PersistedHomeCache {
   }
 }
 
+function isExpiredPresignedUrl(raw: unknown): boolean {
+  if (typeof raw !== 'string' || !raw) return false
+  const lower = raw.toLowerCase()
+  return lower.includes('x-amz-expires=') || lower.includes('x-amz-signature=')
+}
+
+function stripExpiredCovers(items: HomeSectionItem[]): HomeSectionItem[] {
+  return items.map((item) => {
+    const coverSmall = item.cover_small
+    const coverUrl = item.cover_url
+    const clearSmall = isExpiredPresignedUrl(coverSmall)
+    const clearUrl = isExpiredPresignedUrl(coverUrl)
+    if (!clearSmall && !clearUrl) return item
+    return {
+      ...item,
+      ...(clearSmall ? { cover_small: null } : {}),
+      ...(clearUrl ? { cover_url: null } : {}),
+    }
+  })
+}
+
 function saveCache(cache: PersistedHomeCache): void {
   if (typeof window === 'undefined' || !window.localStorage) return
   try {
@@ -127,19 +148,23 @@ export const useHomeStore = defineStore('home', () => {
     featuredKind.value = 'featured'
     identity.value = id
 
-    // Load sections for the new identity from persisted cache
+    // Load sections for the new identity from persisted cache,
+    // dropping expired presigned S3 cover URLs so they never render dead 403s.
     const cache = loadCache()[id]
+    const now = Date.now()
     for (const [key, data] of Object.entries(cache)) {
       if (!data || !Array.isArray(data.items) || data.items.length === 0) continue
+      const isExpired = !data.lastFetched || now - data.lastFetched > HOME_CACHE_TTL
+      if (isExpired) continue
       sections.value.set(key, {
         cursor: data.cursor ?? null,
         error: null,
         hasMore: Boolean(data.hasMore),
         isRefreshing: false,
-        items: data.items,
+        items: stripExpiredCovers(data.items),
         lastFetched: data.lastFetched ?? null,
         sectionId: key,
-        state: 'success',
+        state: 'stale',
       })
     }
   }
