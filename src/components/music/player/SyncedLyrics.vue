@@ -525,7 +525,7 @@ function withAlpha(color: string | undefined, alpha: number): string {
 const transitionCss = computed(() =>
   prefersReducedMotion.value
     ? 'opacity 0.15s ease'
-    : 'opacity 0.42s ease, color 0.38s ease, text-shadow 0.45s ease',
+    : 'color 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), filter 0.72s cubic-bezier(0.22, 1, 0.36, 1), text-shadow 0.72s cubic-bezier(0.22, 1, 0.36, 1)',
 )
 
 function activeGlowStyle(isRtlLine: boolean): Record<string, string> {
@@ -542,24 +542,25 @@ function innerSpanStyle(idx: number, isRtlLine: boolean): Record<string, string>
   return {
     backfaceVisibility: 'hidden',
     fontSize: baseFontSize.value,
-    letterSpacing: isRtlLine ? '0em' : isActive ? '-0.01em' : '0em',
-    transform: isActive ? 'translate3d(0, 0, 0) scale(1.03)' : 'translate3d(0, 0, 0) scale(1)',
+    letterSpacing: isRtlLine ? '0em' : isActive ? '-0.02em' : '-0.01em',
+    transform: isActive ? 'translate3d(0, 0, 0) scale(1.03)' : 'translate3d(0, 0, 0) scale(0.985)',
     transformOrigin: isRtlLine ? 'right center' : 'left center',
     transition: prefersReducedMotion.value
       ? 'none'
-      : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+      : 'transform 0.72s cubic-bezier(0.22, 1, 0.36, 1)',
     willChange: isActive ? 'transform' : 'auto',
   }
 }
 
-// ── Line opacity/style (cinematic hierarchy, no heavy blur) ──
+// ── Line opacity/style (cinematic silky hierarchy matching desktop reference) ──
 function lineStyle(idx: number): Record<string, string> {
   const active = activeIdx.value
 
   if (active < 0) {
     return {
       color: tintWhite(props.mutedColor, 0.18, 0.92),
-      opacity: '0.52',
+      filter: prefersReducedMotion.value ? 'none' : 'blur(0.4px)',
+      opacity: '0.58',
       textShadow: '0 2px 10px rgba(0, 0, 0, 0.34)',
       transition: transitionCss.value,
     }
@@ -567,36 +568,39 @@ function lineStyle(idx: number): Record<string, string> {
 
   const dist = Math.abs(idx - active)
 
-  // Active line — bold, bright, crisp with layered depth + ambient glow
+  // Active line — crisp, warm off-white, zero blur with soft glow
   if (dist === 0) {
     const outerShadow = props.mutedColor
       ? `, 0 0 54px ${withAlpha(props.mutedColor, 0.22)}`
       : ''
     return {
-      color: '#fff',
+      color: '#f7f4ec',
+      filter: 'blur(0px)',
       opacity: '1',
-      textShadow: `0 2px 14px rgba(0, 0, 0, 0.55), 0 0 22px ${withAlpha(props.activeColor, 0.42)}, 0 0 42px ${withAlpha(props.activeColor, 0.2)}${outerShadow}`,
+      textShadow: `0 2px 24px rgba(247, 244, 236, 0.16), 0 0 22px ${withAlpha(props.activeColor, 0.38)}${outerShadow}`,
       transition: transitionCss.value,
     }
   }
 
-  // Past lines (already sung) — gentle fade, still comfortably readable
+  // Past lines (already sung) — gentle soft fade + hairline blur
   if (idx < active) {
-    const fade = dist === 1 ? 0.54 : dist === 2 ? 0.48 : Math.max(0.36, 0.56 - dist * 0.05)
+    const fade = dist === 1 ? 0.56 : dist === 2 ? 0.48 : Math.max(0.32, 0.54 - dist * 0.05)
     return {
-      color: tintWhite(props.mutedColor, 0.22, 0.9),
+      color: 'rgba(247, 244, 236, 0.46)',
+      filter: prefersReducedMotion.value ? 'none' : 'blur(0.4px)',
       opacity: String(fade),
-      textShadow: '0 1px 8px rgba(0, 0, 0, 0.3)',
+      textShadow: '0 1px 8px rgba(0, 0, 0, 0.28)',
       transition: transitionCss.value,
     }
   }
 
-  // Upcoming lines — readable anticipation
-  const fade = dist === 1 ? 0.62 : dist === 2 ? 0.56 : Math.max(0.4, 0.64 - dist * 0.05)
+  // Upcoming lines — calm anticipation + soft depth blur
+  const fade = dist === 1 ? 0.65 : dist === 2 ? 0.56 : Math.max(0.36, 0.62 - dist * 0.05)
   return {
-    color: tintWhite(props.mutedColor, 0.14, 0.95),
+    color: 'rgba(247, 244, 236, 0.52)',
+    filter: prefersReducedMotion.value ? 'none' : 'blur(0.6px)',
     opacity: String(fade),
-    textShadow: '0 2px 10px rgba(0, 0, 0, 0.34)',
+    textShadow: '0 2px 10px rgba(0, 0, 0, 0.32)',
     transition: transitionCss.value,
   }
 }
@@ -667,7 +671,12 @@ function wordStyle(line: ParsedLine, lineIdx: number, wordIdx: number): Record<s
   backface-visibility: hidden;
   contain: layout style;
   transform: translateZ(0);
-  will-change: opacity;
+  will-change: opacity, filter;
+}
+
+.lyric-row:hover {
+  filter: blur(0px) !important;
+  opacity: 0.92 !important;
 }
 
 .scrollbar-none {

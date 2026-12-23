@@ -723,10 +723,10 @@
               </p>
             </div>
 
-            <!-- 3-Line Synced Lyric Preview (Mobile — only shown when loading or lyrics exist) -->
+            <!-- 3-Line Synced Lyric Preview (Mobile — borderless, directly on atmospheric canvas) -->
             <div
               v-if="lyricsLoading || hasLyrics"
-              class="mt-4 flex min-h-24 w-full flex-col items-center justify-center px-2"
+              class="mt-3 flex min-h-20 w-full flex-col items-center justify-center px-3"
             >
               <div
                 v-if="lyricsLoading"
@@ -739,12 +739,12 @@
               <button
                 v-else
                 type="button"
-                class="mobile-lyric-preview relative flex w-full max-w-sm flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/8 bg-white/4 px-4 py-3 text-center backdrop-blur-md transition-colors active:scale-[0.985] hover:bg-white/7 focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:outline-none"
+                class="mobile-lyric-preview relative flex w-full cursor-pointer flex-col items-center justify-center overflow-hidden bg-transparent px-2 py-1 text-center transition-transform duration-200 active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:outline-none"
                 :dir="lyricsDirection"
                 aria-label="باز کردن متن کامل آهنگ"
                 @click="mobileTab = 'lyrics'"
               >
-                <div class="mobile-lyric-viewport relative flex min-h-18 w-full items-center justify-center overflow-hidden">
+                <div class="mobile-lyric-viewport relative flex min-h-20 w-full items-center justify-center overflow-hidden">
                   <Transition name="lyric-line">
                     <div
                       :key="activeLineIdx"
@@ -752,19 +752,21 @@
                     >
                       <p
                         v-if="prevLineText"
-                        class="line-clamp-1 max-w-full text-[11px] leading-relaxed text-white/35"
+                        class="line-clamp-1 max-w-full text-xs leading-relaxed text-white/35"
+                        style="filter: blur(0.35px)"
                       >
                         <bdi>{{ prevLineText }}</bdi>
                       </p>
                       <p
-                        class="line-clamp-2 max-w-full text-[15px] leading-relaxed font-bold text-white"
-                        :style="{ textShadow: `0 0 22px color-mix(in srgb, ${progressColor} 45%, transparent)` }"
+                        class="line-clamp-2 max-w-full text-[15.5px] leading-relaxed font-bold text-[#f7f4ec]"
+                        :style="{ textShadow: `0 2px 24px color-mix(in srgb, ${progressColor} 42%, transparent)` }"
                       >
                         <bdi>{{ activeLineText || parsedLines[0]?.text }}</bdi>
                       </p>
                       <p
                         v-if="nextLineText"
-                        class="line-clamp-1 max-w-full text-[11px] leading-relaxed text-white/40"
+                        class="line-clamp-1 max-w-full text-xs leading-relaxed text-white/40"
+                        style="filter: blur(0.35px)"
                       >
                         <bdi>{{ nextLineText }}</bdi>
                       </p>
@@ -1861,9 +1863,10 @@ function isPersianText(text?: null | string): boolean {
 .lyric-line-enter-active,
 .lyric-line-leave-active {
   transition:
-    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
+    opacity 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 680ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity, filter;
 }
 .lyric-line-leave-active {
   position: absolute;
@@ -1872,11 +1875,13 @@ function isPersianText(text?: null | string): boolean {
 }
 .lyric-line-enter-from {
   opacity: 0;
-  transform: translate3d(0, 14px, 0) scale(0.97);
+  filter: blur(0.8px);
+  transform: translate3d(0, 14px, 0) scale(0.975);
 }
 .lyric-line-leave-to {
   opacity: 0;
-  transform: translate3d(0, -14px, 0) scale(0.97);
+  filter: blur(0.8px);
+  transform: translate3d(0, -14px, 0) scale(0.975);
 }
 
 @keyframes eq-bar {
