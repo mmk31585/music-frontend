@@ -354,6 +354,15 @@ export class PlayerEngine {
     this.unsubs.push(
       this.audio.on('play', () => {
         setMediaSessionPlaybackState('playing')
+        if (this.currentTrack) {
+          updateMediaSession(this.currentTrack, {
+            next: () => this.next(),
+            pause: () => this.pause(),
+            play: () => this.resume(),
+            previous: () => this.previous(),
+            seek: (t) => this.seek(t),
+          })
+        }
         this.emit('playstate', 'playing')
       }),
     )

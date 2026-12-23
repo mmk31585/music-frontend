@@ -1,5 +1,7 @@
 import type { PlaybackTrack } from '@/services/api/player'
 
+let currentCoverProbeSeq = 0
+
 export function setMediaSessionPlaybackState(state: MediaSessionPlaybackState) {
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
   try {
@@ -81,12 +83,27 @@ function getFallbackArtwork(): MediaImage[] {
   ]
 }
 
-function inferImageMimeType(url: string): string {
+function inferImageMimeType(url: string): string | undefined {
   const clean = url.split('?')[0]?.toLowerCase() ?? ''
   if (clean.endsWith('.png')) return 'image/png'
   if (clean.endsWith('.webp')) return 'image/webp'
   if (clean.endsWith('.avif')) return 'image/avif'
-  return 'image/jpeg'
+  if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg'
+  // Omit type when unknown so Chromium/Safari sniff the actual Content-Type header.
+  return undefined
+}
+
+function applyMetadata(track: PlaybackTrack, artwork: MediaImage[]) {
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      album: track.albumTitle || '',
+      artist: track.artistName || 'MUSE',
+      artwork,
+      title: track.title || 'MUSE',
+    })
+  } catch {
+    // Ignore MediaMetadata errors
+  }
 }
 
 export function updateMediaSession(
@@ -103,33 +120,47 @@ export function updateMediaSession(
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
 
   const absoluteCover = resolveArtworkUrl(track.coverUrl)
-  const mimeType = absoluteCover ? inferImageMimeType(absoluteCover) : 'image/jpeg'
-  const artworkSizes = ['96x96', '128x128', '192x192', '256x256', '384x384', '512x512']
+  const mimeType = absoluteCover ? inferImageMimeType(absoluteCover) : undefined
+  const fallbackArtwork = getFallbackArtwork()
 
-  const artwork: MediaImage[] = absoluteCover
-    ? artworkSizes.map((sizes) => ({
-        sizes,
-        src: absoluteCover,
-        type: mimeType,
-      }))
-    : getFallbackArtwork()
+  // Set cover artwork immediately (include sizes only for known raster icon fallbacks;
+  // let mobile browsers fetch the real cover without wrong MIME rejection).
+  const initialArtwork: MediaImage[] = absoluteCover
+    ? [
+        {
+          src: absoluteCover,
+          ...(mimeType ? { type: mimeType } : {}),
+        },
+        ...fallbackArtwork,
+      ]
+    : fallbackArtwork
 
-  try {
-    navigator.mediaSession.metadata = new MediaMetadata({
-      album: track.albumTitle || '',
-      artist: track.artistName || '',
-      artwork,
-      title: track.title || 'MUSE',
-    })
-  } catch {
-    // Ignore MediaMetadata errors
+  applyMetadata(track, initialArtwork)
+
+  // Probe the cover URL asynchronously: if it returns 403/404 or fails to load on mobile,
+  // swap MediaMetadata artwork cleanly to the MUSE app icon instead of a blank box.
+  const seq = ++currentCoverProbeSeq
+  if (absoluteCover && typeof Image !== 'undefined') {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onerror = () => {
+      if (seq !== currentCoverProbeSeq) return
+      applyMetadata(track, fallbackArtwork)
+    }
+    img.src = absoluteCover
   }
 
+  // Register core music controls.
+  // Intentionally clear seekbackward/seekforward so mobile lock screens (Android Chrome / iOS)
+  // consistently render previous/next track buttons and the seek bar (seekto) instead of
+  // replacing skip controls with ±10s buttons.
   safeSetActionHandler('play', handlers.play)
   safeSetActionHandler('pause', handlers.pause)
   safeSetActionHandler('stop', handlers.pause)
-  safeSetActionHandler('nexttrack', handlers.next ?? null)
   safeSetActionHandler('previoustrack', handlers.previous ?? null)
+  safeSetActionHandler('nexttrack', handlers.next ?? null)
+  safeSetActionHandler('seekbackward', null)
+  safeSetActionHandler('seekforward', null)
 
   safeSetActionHandler(
     'seekto',
@@ -138,24 +169,6 @@ export function updateMediaSession(
           if (typeof details.seekTime === 'number') {
             handlers.seek?.(details.seekTime)
           }
-        }
-      : null,
-  )
-
-  safeSetActionHandler(
-    'seekbackward',
-    handlers.seekBy
-      ? (details) => {
-          handlers.seekBy?.(-(details.seekOffset ?? 10))
-        }
-      : null,
-  )
-
-  safeSetActionHandler(
-    'seekforward',
-    handlers.seekBy
-      ? (details) => {
-          handlers.seekBy?.(details.seekOffset ?? 10)
         }
       : null,
   )
