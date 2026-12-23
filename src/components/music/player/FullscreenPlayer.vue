@@ -777,7 +777,7 @@
             </div>
 
             <!-- Progress bar (mobile, LTR) -->
-            <div dir="ltr" class="mt-2 w-full px-3">
+            <div dir="ltr" class="mt-1 w-full px-6">
               <div
                 ref="progressRefMobile"
                 role="slider"
