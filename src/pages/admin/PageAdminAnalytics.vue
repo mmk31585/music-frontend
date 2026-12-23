@@ -409,7 +409,7 @@
         <div>
           <h2 class="text-primary text-base font-semibold">فرهنگ رویدادها (Event Dictionary)</h2>
           <p class="text-tertiary text-xs">
-            رویدادهای استاندارد MUSE در ۱۲ حوزه — ارسال به <code dir="ltr">POST /api/v1/analytics/events</code>
+            رویدادهای استاندارد MUSE در {{ toPersianDigits(eventDomains.length) }} حوزه — ارسال به <code dir="ltr">POST /api/v1/analytics/events</code>
           </p>
         </div>
         <span class="bg-accent-subtle text-accent rounded-full px-3 py-1 text-[11px] font-bold">
@@ -702,80 +702,283 @@ function shareOfPlaysPercent(playCount: number): number {
 }
 
 const eventDomains = [
-  { events: ['signup_started', 'otp_verified', 'onboarding_completed'], id: '01', label: 'ورود و آنبوردینگ' },
-  { events: ['page_viewed', 'modal_opened', 'tab_changed'], id: '02', label: 'ناوبری و UX' },
-  { events: ['play', 'completion', 'playback_skipped', 'playback_failed'], id: '03', label: 'پخش موسیقی' },
-  { events: ['search_submitted', 'search_result_clicked', 'search_no_results'], id: '04', label: 'جستجو و کشف' },
-  { events: ['track_liked', 'artist_followed', 'library_opened'], id: '05', label: 'کتابخانه و علاقه‌مندی' },
-  { events: ['playlist_created', 'playlist_track_added', 'playlist_shared'], id: '06', label: 'پلی‌لیست' },
-  { events: ['lyrics_opened', 'lyrics_mode_changed', 'lyrics_line_seeked'], id: '07', label: 'متن آهنگ (Lyrics)' },
-  { events: ['artist_page_viewed', 'album_page_viewed'], id: '08', label: 'هنرمند و آلبوم' },
-  { events: ['recommendation_impressed', 'recommendation_clicked'], id: '09', label: 'پیشنهاد هوشمند' },
-  { events: ['party_created', 'party_joined', 'party_queue_item_voted'], id: '10', label: 'MUSE Party' },
-  { events: ['device_connected', 'playback_transfer_requested', 'remote_command_sent'], id: '11', label: 'چند دستگاه' },
-  { events: ['shortcut_executed', 'shortcut_help_opened', 'api_request_failed'], id: '12', label: 'میانبرها و پایداری' },
+  { events: ['signup_started', 'otp_requested', 'otp_verified', 'onboarding_completed'], id: '01', label: 'ورود و آنبوردینگ' },
+  { events: ['page_viewed', 'modal_opened', 'tab_changed', 'ui_error_shown'], id: '02', label: 'ناوبری و UX' },
+  {
+    events: [
+      'playback_requested',
+      'playback_started',
+      'playback_paused',
+      'playback_resumed',
+      'playback_seeked',
+      'playback_skipped',
+      'playback_completed',
+      'playback_failed',
+    ],
+    id: '03',
+    label: 'پخش موسیقی',
+  },
+  { events: ['search_opened', 'search_submitted', 'search_result_clicked', 'search_no_results'], id: '04', label: 'جستجو و کشف' },
+  { events: ['library_opened', 'track_liked', 'track_unliked', 'artist_followed', 'artist_unfollowed'], id: '05', label: 'کتابخانه و علاقه‌مندی' },
+  { events: ['playlist_created', 'playlist_opened', 'playlist_track_added', 'playlist_track_removed', 'playlist_shared'], id: '06', label: 'پلی‌لیست' },
+  { events: ['lyrics_opened', 'lyrics_mode_changed', 'lyrics_line_seeked', 'lyrics_unavailable_shown'], id: '07', label: 'متن آهنگ (Lyrics)' },
+  { events: ['artist_page_viewed', 'album_page_viewed', 'album_play_started', 'album_completed'], id: '08', label: 'هنرمند و آلبوم' },
+  { events: ['recommendation_impressed', 'recommendation_clicked', 'recommendation_play_started', 'recommendation_dismissed'], id: '09', label: 'پیشنهاد هوشمند' },
+  { events: ['party_created', 'party_invitation_sent', 'party_joined', 'party_queue_item_added', 'party_queue_item_voted'], id: '10', label: 'MUSE Party' },
+  { events: ['device_registered', 'device_connected', 'playback_transfer_requested', 'playback_transfer_succeeded', 'remote_playback_command_sent'], id: '11', label: 'چند دستگاه' },
+  { events: ['share_opened', 'share_link_copied', 'share_card_generated', 'shared_link_opened'], id: '12', label: 'اشتراک‌گذاری و رشد' },
+  { events: ['notification_received', 'notification_opened', 'notification_dismissed'], id: '13', label: 'نوتیفیکیشن و بازگشت' },
+  { events: ['shortcut_executed', 'shortcut_help_opened', 'shortcut_tour_completed'], id: '14', label: 'میانبرهای کیبورد' },
+  { events: ['api_request_failed', 'audio_load_failed', 'websocket_disconnected'], id: '15', label: 'پایداری و خطاها' },
 ]
 
+function computeMedian(values: number[]): number {
+  if (values.length === 0) return 0
+  const sorted = [...values].sort((a, b) => a - b)
+  const mid = Math.floor(sorted.length / 2)
+  const upper = sorted[mid] ?? 0
+  if (sorted.length % 2 === 0) {
+    const lower = sorted[mid - 1] ?? 0
+    return Number(((lower + upper) / 2).toFixed(2))
+  }
+  return Number(upper.toFixed(2))
+}
+
 function exportAnalyticsBundle() {
+  const nowIso = new Date().toISOString()
   const totalPlays = overview.value.total_plays
   const completedPlays = overview.value.completed_plays ?? 0
+  const totalUsers = overview.value.total_users
+  const totalTracks = overview.value.total_tracks
+  const totalAlbums = overview.value.total_albums
+  const activeUsers24h = overview.value.active_users_last_24h
+  const activeUsers7d = overview.value.active_users_last_7d ?? 0
+  const activeUsers30d = overview.value.active_users_last_30d ?? 0
+  const totalLikes = overview.value.total_likes ?? 0
+  const totalPlaylists = overview.value.total_playlists ?? 0
+
   const completionRate = totalPlays > 0 ? Number(((completedPlays / totalPlays) * 100).toFixed(1)) : 0
+  const activeRatio24h = totalUsers > 0 ? Number(((activeUsers24h / totalUsers) * 100).toFixed(1)) : 0
+  const avgPlaysPerTrack = totalTracks > 0 ? Number((totalPlays / totalTracks).toFixed(2)) : 0
+  const avgTracksPerAlbum = totalAlbums > 0 ? Number((totalTracks / totalAlbums).toFixed(2)) : 0
+
+  const serverTopTracks = Array.isArray(overview.value.top_tracks) ? overview.value.top_tracks : []
   const sumTopTrackPlays = topTracks.value.reduce((acc, t) => acc + (t.play_count ?? 0), 0)
 
+  const playCountById = new Map<string, number>()
+  for (const t of topTracks.value) {
+    playCountById.set(String(t.id), t.play_count ?? 0)
+  }
+
+  const distributionCounts =
+    catalogTracks.value.length > 0
+      ? catalogTracks.value.map((t) => playCountById.get(String(t.id)) ?? t.play_count ?? 0)
+      : topTracks.value.map((t) => t.play_count ?? 0)
+
+  const medianPlaysPerTrack = computeMedian(distributionCounts)
+  const tracksWithZeroPlays = distributionCounts.filter((c) => c === 0).length
+  const zeroPlayRatio =
+    distributionCounts.length > 0
+      ? Number(((tracksWithZeroPlays / distributionCounts.length) * 100).toFixed(1))
+      : 0
+
+  const metricStatus = totalUsers < 10 ? 'provisional' : 'verified'
+
+  const topTracksCheckStatus: 'failed' | 'ok' | 'warning' =
+    totalPlays === 0
+      ? 'ok'
+      : sumTopTrackPlays === 0
+        ? serverTopTracks.length > 0
+          ? 'warning'
+          : 'failed'
+        : sumTopTrackPlays > totalPlays
+          ? 'failed'
+          : 'ok'
+
+  const dataQualityChecks = [
+    {
+      actual: sumTopTrackPlays,
+      check_id: 'top_tracks_consistency',
+      detail:
+        topTracksCheckStatus === 'ok'
+          ? 'مجموع پخش آهنگ‌های برتر با منبع اصلی listening_history سازگار است.'
+          : 'مجموع پخش top_tracks با total_plays هم‌خوانی ندارد؛ احتمال نیاز به بازآغاز سرویس یا بررسی کوئری.',
+      expected: totalPlays,
+      status: topTracksCheckStatus,
+    },
+    {
+      actual: totalUsers,
+      check_id: 'sample_size',
+      detail:
+        totalUsers < 10
+          ? 'حجم نمونه کاربران کوچک است (کمتر از ۱۰ کاربر)؛ شاخص‌ها موقتی (provisional) هستند.'
+          : 'حجم نمونه کاربران برای ارزیابی اولیه کافی است.',
+      status: totalUsers < 10 ? ('warning' as const) : ('ok' as const),
+      threshold: 10,
+    },
+    {
+      check_id: 'event_coverage',
+      completed_plays: completedPlays,
+      detail:
+        totalPlays > 0 && completedPlays === 0
+          ? 'رویداد تکمیل پخش (completion) ثبت نشده است؛ پوشش رویدادها را بررسی کنید.'
+          : 'پوشش رویدادهای تکمیل پخش در listening_history قابل اتکا است.',
+      status: totalPlays > 0 && completedPlays === 0 ? ('warning' as const) : ('ok' as const),
+      total_plays: totalPlays,
+    },
+  ]
+
+  const overallQualityStatus: 'failed' | 'ok' | 'warning' = dataQualityChecks.some(
+    (c) => c.status === 'failed',
+  )
+    ? 'failed'
+    : dataQualityChecks.some((c) => c.status === 'warning')
+      ? 'warning'
+      : 'ok'
+
   const payload = {
+    catalog_analytics: {
+      avg_plays_per_track: avgPlaysPerTrack,
+      avg_tracks_per_album: avgTracksPerAlbum,
+      median_plays_per_track: medianPlaysPerTrack,
+      total_albums: totalAlbums,
+      total_tracks: totalTracks,
+      total_tracks_observed: distributionCounts.length,
+      tracks_with_zero_plays: tracksWithZeroPlays,
+      zero_play_track_ratio_percent: zeroPlayRatio,
+    },
+    comparison: {
+      available: false,
+      reason: 'insufficient_historical_data',
+      type: 'previous_period',
+    },
     data_quality: {
+      checks: dataQualityChecks,
+      overall_status: overallQualityStatus,
+      sample_size_status: metricStatus,
       source_of_truth: 'listening_history',
       top_tracks_play_sum: sumTopTrackPlays,
-      total_plays_matches_tracks:
-        sumTopTrackPlays === totalPlays || (overview.value.top_tracks?.length ?? 0) > 0,
+      total_plays_matches_tracks: topTracksCheckStatus === 'ok',
     },
     event_dictionary: eventDomains,
-    generated_at: new Date().toISOString(),
-    metrics: {
-      active_users_24h: overview.value.active_users_last_24h,
-      active_users_30d: overview.value.active_users_last_30d ?? 0,
-      active_users_7d: overview.value.active_users_last_7d ?? 0,
-      avg_plays_per_track:
-        overview.value.total_tracks > 0
-          ? Number((totalPlays / overview.value.total_tracks).toFixed(2))
-          : 0,
-      avg_tracks_per_album:
-        overview.value.total_albums > 0
-          ? Number((overview.value.total_tracks / overview.value.total_albums).toFixed(2))
-          : 0,
-      completed_plays: completedPlays,
-      completion_rate_percent: completionRate,
-      storage_used_mb: Number(overview.value.storage_used_mb.toFixed(2)),
-      total_albums: overview.value.total_albums,
-      total_likes: overview.value.total_likes ?? 0,
-      total_plays: totalPlays,
-      total_playlists: overview.value.total_playlists ?? 0,
-      total_tracks: overview.value.total_tracks,
-      total_users: overview.value.total_users,
+    generated_at: nowIso,
+    period: {
+      end: nowIso,
+      label: 'all_time',
+      start: null,
+      timezone: 'UTC',
     },
     product: 'MUSE',
-    top_tracks: topTracks.value.map((t, idx) => ({
-      artist: t.artist_name || '',
-      completed_count: t.completed_count ?? 0,
-      completion_rate_percent:
-        t.play_count > 0 ? Number((((t.completed_count ?? 0) / t.play_count) * 100).toFixed(1)) : 0,
-      duration_seconds: t.duration_seconds ?? 0,
-      play_count: t.play_count ?? 0,
-      rank: idx + 1,
-      share_percent: shareOfPlaysPercent(t.play_count ?? 0),
-      title: t.title || '',
-      unique_listeners: t.unique_listeners ?? 0,
-    })),
+    product_analytics: {
+      active_users_24h: activeUsers24h,
+      active_users_30d: activeUsers30d,
+      active_users_7d: activeUsers7d,
+      completed_plays: completedPlays,
+      completion_rate_percent: completionRate,
+      top_tracks: topTracks.value.map((t, idx) => ({
+        artist: t.artist_name || '',
+        completed_count: t.completed_count ?? 0,
+        completion_rate_percent:
+          t.play_count > 0 ? Number((((t.completed_count ?? 0) / t.play_count) * 100).toFixed(1)) : 0,
+        duration_seconds: t.duration_seconds ?? 0,
+        play_count: t.play_count ?? 0,
+        rank: idx + 1,
+        share_percent: shareOfPlaysPercent(t.play_count ?? 0),
+        title: t.title || '',
+        unique_listeners: t.unique_listeners ?? 0,
+      })),
+      total_likes: totalLikes,
+      total_playlists: totalPlaylists,
+      total_plays: totalPlays,
+      total_users: totalUsers,
+    },
+    schema_version: '2.0',
+    summary_metrics: [
+      {
+        denominator: null,
+        label: 'کل پخش‌ها',
+        metric_id: 'total_plays',
+        numerator: totalPlays,
+        period: 'all_time',
+        status: metricStatus,
+        unit: 'count',
+        value: totalPlays,
+      },
+      {
+        denominator: totalPlays || null,
+        label: 'نرخ تکمیل پخش',
+        metric_id: 'completion_rate',
+        numerator: completedPlays,
+        period: 'all_time',
+        status: metricStatus,
+        unit: 'percent',
+        value: completionRate,
+      },
+      {
+        denominator: totalUsers || null,
+        label: 'نرخ کاربران فعال ۲۴ ساعت گذشته',
+        metric_id: 'active_user_ratio_24h',
+        numerator: activeUsers24h,
+        period: '24h',
+        status: metricStatus,
+        unit: 'percent',
+        value: activeRatio24h,
+      },
+      {
+        denominator: null,
+        label: 'کاربران فعال ۷ روز گذشته',
+        metric_id: 'active_users_7d',
+        numerator: activeUsers7d,
+        period: '7d',
+        status: metricStatus,
+        unit: 'count',
+        value: activeUsers7d,
+      },
+      {
+        denominator: null,
+        label: 'کاربران فعال ۳۰ روز گذشته',
+        metric_id: 'active_users_30d',
+        numerator: activeUsers30d,
+        period: '30d',
+        status: metricStatus,
+        unit: 'count',
+        value: activeUsers30d,
+      },
+      {
+        denominator: null,
+        label: 'میانه پخش به ازای هر آهنگ',
+        metric_id: 'median_plays_per_track',
+        numerator: null,
+        period: 'all_time',
+        status: metricStatus,
+        unit: 'plays_per_track',
+        value: medianPlaysPerTrack,
+      },
+      {
+        denominator: distributionCounts.length || null,
+        label: 'آهنگ‌های بدون پخش',
+        metric_id: 'tracks_with_zero_plays',
+        numerator: tracksWithZeroPlays,
+        period: 'all_time',
+        status: metricStatus,
+        unit: 'count',
+        value: tracksWithZeroPlays,
+      },
+    ],
+    system_analytics: {
+      storage_source: 'media_storage',
+      storage_used_mb: Number(overview.value.storage_used_mb.toFixed(2)),
+    },
   }
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `muse-analytics-${new Date().toISOString().slice(0, 10)}.json`
+  a.download = `muse-analytics-${nowIso.slice(0, 10)}.json`
   a.click()
   URL.revokeObjectURL(url)
   toast.add({
-    detail: 'بسته تحلیلی JSON برای بررسی با AI دانلود شد.',
+    detail: 'بسته تحلیلی JSON (نسخه ۲.۰) برای بررسی با AI دانلود شد.',
     life: 3000,
     severity: 'success',
     summary: 'خروجی آماده شد',
