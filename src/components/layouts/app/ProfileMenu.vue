@@ -103,6 +103,22 @@
           <AppearancePanel />
         </div>
 
+        <!-- Install App (shown whenever app is not already installed) -->
+        <div v-if="!isInstalled" class="border-border-default border-t px-2 pt-2">
+          <button
+            type="button"
+            role="menuitem"
+            class="text-accent hover:bg-accent-subtle focus-visible:ring-accent/60 group flex min-h-[44px] w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none md:min-h-0"
+            @click="handleInstallApp"
+          >
+            <Download aria-hidden="true" class="h-4 w-4 shrink-0" />
+            <span class="flex-1 truncate text-start">نصب اپلیکیشن MUSE</span>
+          </button>
+          <p v-if="showManualInstallHint" class="text-tertiary px-3 pt-1 pb-1.5 text-[11px] leading-relaxed">
+            از منوی مرورگر گزینه <span class="text-primary font-medium">Add to Home Screen</span> یا <span class="text-primary font-medium">Install app</span> را انتخاب کنید.
+          </p>
+        </div>
+
         <!-- Help & Shortcuts -->
         <div class="border-border-default border-t px-2 pt-2">
           <button
@@ -138,11 +154,12 @@
 </template>
 
 <script setup lang="ts">
-import { Bell, Bookmark, Flag, Heart, HelpCircle, LogOut, Radio, Settings, Shield, Trophy, User, X } from 'lucide-vue-next'
+import { Bell, Bookmark, Download, Flag, Heart, HelpCircle, LogOut, Radio, Settings, Shield, Trophy, User, X } from 'lucide-vue-next'
 import { type Component, computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import { useRTL } from '@/composables'
 import { useAuth } from '@/composables/auth/useAuth'
+import { usePwa } from '@/composables/usePwa'
 import { useUserAuthStore } from '@/stores'
 
 import AppearancePanel from './AppearancePanel.vue'
@@ -186,8 +203,21 @@ const emit = defineEmits<{
 const { isRTL } = useRTL()
 const { logout } = useAuth()
 const authStore = useUserAuthStore()
+const { isInstallable, isInstalled, promptInstall } = usePwa()
 
 const avatarFailed = ref(false)
+const showManualInstallHint = ref(false)
+
+async function handleInstallApp() {
+  if (isInstallable.value) {
+    const installed = await promptInstall()
+    if (installed) {
+      emit('close')
+    }
+    return
+  }
+  showManualInstallHint.value = !showManualInstallHint.value
+}
 const isMobile = ref(false)
 const mobileQuery = typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)') : null
 
