@@ -255,9 +255,7 @@ defineExpose({ focusInput })
       >
         {{ props.phone }}
       </p>
-      <p class="text-tertiary text-xs leading-5">
-        کد پیامک‌شده را وارد کنید تا وارد حسابتان شوید.
-      </p>
+
     </header>
 
     <!-- Username (required when creating a new account) -->
@@ -391,7 +389,7 @@ defineExpose({ focusInput })
       <button
         type="button"
         :disabled="props.resendDisabled || props.sending"
-        class="resend-btn inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg border-none bg-transparent px-1 font-[inherit] text-sm font-medium text-accent transition-colors duration-(--duration-fast) enabled:hover:text-(--accent-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:text-muted"
+        class="resend-btn inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-lg border-none bg-transparent px-1 font-[inherit] text-sm font-medium text-accent transition-colors duration-(--duration-fast) enabled:hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:text-muted"
         @click="onResend"
       >
         <span v-if="props.resendCountdown > 0">

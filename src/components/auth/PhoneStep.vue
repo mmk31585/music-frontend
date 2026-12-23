@@ -83,9 +83,6 @@ defineExpose({ focusInput, isValidPhone })
       <h2 class="auth-heading text-xl font-bold tracking-tight">
         شماره موبایلت رو وارد کن
       </h2>
-      <p class="auth-subtitle text-xs leading-5">
-        کد تأیید ۶ رقمی پیامک میشه؛ اگر حساب نداشته باشی، همین‌جا ساخته میشه.
-      </p>
     </header>
 
     <form class="phone-form w-full" @submit.prevent="onSubmit">

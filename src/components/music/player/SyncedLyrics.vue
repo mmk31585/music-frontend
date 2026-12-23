@@ -116,7 +116,7 @@
               :ref="(el) => setLineRef(line.id, el)"
               type="button"
               :dir="isLineRtl(line.text) ? 'rtl' : 'ltr'"
-              class="lyric-row w-full max-w-2xl cursor-pointer rounded-2xl px-6 py-2.5 select-none transition-colors hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:px-10"
+              class="lyric-row w-full max-w-2xl cursor-pointer rounded-2xl px-6 py-2.5 select-none transition-colors hover:bg-white/4 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:px-10"
               :class="isLineRtl(line.text) ? 'lyrics-font-fa text-right' : 'lyrics-font-latin text-left'"
               :style="lineStyle(idx)"
               @click="handleSeek(line.timeSeconds)"
@@ -359,13 +359,6 @@ const showFollowButton = computed(
 // ── Scroll positioning & animation ───────────────────────────
 let scrollRafId: null | number = null
 
-function cancelScrollAnimation() {
-  if (scrollRafId !== null) {
-    cancelAnimationFrame(scrollRafId)
-    scrollRafId = null
-  }
-}
-
 function animateScrollTo(container: HTMLElement, targetTop: number, durationMs: number) {
   cancelScrollAnimation()
   const startTop = container.scrollTop
@@ -390,6 +383,13 @@ function animateScrollTo(container: HTMLElement, targetTop: number, durationMs: 
   }
 
   scrollRafId = requestAnimationFrame(step)
+}
+
+function cancelScrollAnimation() {
+  if (scrollRafId !== null) {
+    cancelAnimationFrame(scrollRafId)
+    scrollRafId = null
+  }
 }
 
 function getScrollDuration(lineDistance: number, instant: boolean): number {

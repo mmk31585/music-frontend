@@ -7,7 +7,6 @@ import PhoneStep from '@/components/auth/PhoneStep.vue'
 import ProfileSetupStep from '@/components/auth/ProfileSetupStep.vue'
 import { useOnboardingApi } from '@/services/api/onboarding'
 import { useUserAuthStore } from '@/stores/user-auth'
-import { toPersianDigits } from '@/utils/persian'
 
 type AuthStep = 'otp' | 'phone' | 'profile'
 
@@ -41,26 +40,6 @@ const remainingAttempts = computed(() => store.otpError?.remainingAttempts ?? nu
 const inviteCodeRequired = computed(() => store.inviteCodeRequired)
 
 const deviceId = computed(() => store.deviceId || '')
-
-const progress = computed(() => {
-  const steps: AuthStep[] = ['phone', 'otp', 'profile']
-
-  return {
-    current: steps.indexOf(step.value) + 1,
-    total: steps.length,
-  }
-})
-
-const stepLabel = computed(() => {
-  if (step.value === 'phone') return 'ورود یا ساخت حساب'
-  if (step.value === 'otp') return 'تأیید شماره موبایل'
-  return 'تکمیل پروفایل جدید'
-})
-
-const progressValueText = computed(
-  () =>
-    `${stepLabel.value} — مرحله ${toPersianDigits(progress.value.current)} از ${toPersianDigits(progress.value.total)}`,
-)
 
 const accountStatusMessage = computed(() => {
   const raw = Array.isArray(route.query.status) ? route.query.status[0] : route.query.status
@@ -272,39 +251,10 @@ watch(
         </div>
 
         <h1 class="auth-wordmark text-lg font-extrabold tracking-[0.26em]">MUSE</h1>
-        <p class="auth-tagline mt-1 text-xs">دنیای موسیقی شخصی‌سازی‌شده تو</p>
       </header>
 
       <!-- Auth Card -->
       <section class="auth-card relative overflow-hidden rounded-3xl p-6 sm:p-8">
-        <span class="auth-card-sheen" aria-hidden="true" />
-
-        <!-- Step label + progress -->
-        <div class="mb-7 space-y-2.5 sm:mb-8">
-          <div class="flex items-center justify-between text-xs">
-            <span class="auth-step-label font-semibold">{{ stepLabel }}</span>
-            <span class="auth-muted tabular-nums">
-              مرحله {{ toPersianDigits(progress.current) }} از {{ toPersianDigits(progress.total) }}
-            </span>
-          </div>
-
-          <div
-            class="flex items-center gap-2"
-            role="progressbar"
-            aria-label="مراحل ورود"
-            :aria-valuenow="progress.current"
-            :aria-valuemin="1"
-            :aria-valuemax="progress.total"
-            :aria-valuetext="progressValueText"
-          >
-            <div
-              v-for="index in progress.total"
-              :key="index"
-              class="auth-progress-track h-1 flex-1 rounded-full transition-colors duration-300"
-              :class="index <= progress.current ? 'is-active' : 'is-inactive'"
-            />
-          </div>
-        </div>
 
         <!-- Account status alert -->
         <div
