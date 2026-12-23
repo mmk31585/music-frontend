@@ -21,7 +21,7 @@
     </div>
 
     <template v-else>
-      <!-- Top controls: reading mode switcher + font scale toggle (outside scroll mask) -->
+      <!-- Top controls: reading mode switcher (outside scroll mask) -->
       <div class="z-10 flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 pt-3 pb-2">
         <div
           role="group"
@@ -33,40 +33,16 @@
             v-for="mode in LYRICS_MODE_OPTIONS"
             :key="mode.key"
             type="button"
-            :aria-pressed="accessibilityStore.lyricsMode === mode.key"
+            :aria-pressed="effectiveLyricsMode === mode.key"
             class="min-h-8 cursor-pointer rounded-full px-3 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
             :class="
-              accessibilityStore.lyricsMode === mode.key
+              effectiveLyricsMode === mode.key
                 ? 'bg-white/20 text-white'
                 : 'text-white/70 hover:bg-white/10 hover:text-white'
             "
             @click="accessibilityStore.setLyricsMode(mode.key)"
           >
             {{ mode.label }}
-          </button>
-        </div>
-
-        <div
-          role="group"
-          aria-label="اندازه متن آهنگ"
-          dir="rtl"
-          class="inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-black/45 p-1 backdrop-blur-md"
-        >
-          <button
-            v-for="scale in FONT_SCALE_OPTIONS"
-            :key="scale.key"
-            type="button"
-            :aria-label="scale.ariaLabel"
-            :aria-pressed="accessibilityStore.fontScale === scale.key"
-            class="min-h-8 cursor-pointer rounded-full px-2.5 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
-            :class="
-              accessibilityStore.fontScale === scale.key
-                ? 'bg-white/20 text-white'
-                : 'text-white/70 hover:bg-white/10 hover:text-white'
-            "
-            @click="accessibilityStore.setFontScale(scale.key)"
-          >
-            {{ scale.label }}
           </button>
         </div>
       </div>
@@ -82,7 +58,7 @@
         >
           <!-- Plain non-interactive reading mode -->
           <article
-            v-if="accessibilityStore.lyricsMode === 'plain'"
+            v-if="effectiveLyricsMode === 'plain'"
             :dir="isContainerRtl ? 'rtl' : 'ltr'"
             aria-label="متن کامل آهنگ"
             class="mx-auto flex min-h-full max-w-2xl flex-col gap-3 px-6 pt-6 pb-24 md:px-10"
@@ -103,7 +79,7 @@
             </p>
           </article>
 
-          <!-- Synced / manual scrolling lyrics list -->
+          <!-- Synced scrolling lyrics list -->
           <div
             v-else
             ref="scrollRef"
@@ -125,15 +101,13 @@
                 class="relative inline-block leading-[2.05]"
                 :class="[
                   isLineRtl(line.text) ? 'lyrics-font-fa' : 'lyrics-font-latin',
-                  idx === activeIdx && accessibilityStore.lyricsMode !== 'manual'
-                    ? 'font-bold'
-                    : 'font-medium',
+                  idx === activeIdx ? 'font-bold' : 'font-medium',
                 ]"
                 :style="innerSpanStyle(idx, isLineRtl(line.text))"
               >
                 <!-- Active line: soft ambient glow pill -->
                 <span
-                  v-if="idx === activeIdx && accessibilityStore.lyricsMode !== 'manual'"
+                  v-if="idx === activeIdx"
                   aria-hidden="true"
                   class="pointer-events-none absolute -inset-x-6 -inset-y-2 rounded-3xl blur-md transition-opacity duration-500 ease-out"
                   :class="isLineRtl(line.text) ? 'glow-rtl' : 'glow-ltr'"
@@ -187,20 +161,13 @@ import { AlignLeft, LocateFixed } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import type { ParsedLine } from '@/composables/lyrics'
-import type { FontScale, LyricsMode } from '@/stores/accessibility'
+import type { LyricsMode } from '@/stores/accessibility'
 
 import { useAccessibilityStore } from '@/stores/accessibility'
 
-const LYRICS_MODE_OPTIONS: Array<{ key: LyricsMode; label: string }> = [
+const LYRICS_MODE_OPTIONS: Array<{ key: Extract<LyricsMode, 'plain' | 'synced'>; label: string }> = [
   { key: 'synced', label: 'هماهنگ با پخش' },
-  { key: 'manual', label: 'مطالعه متن' },
   { key: 'plain', label: 'متن کامل' },
-]
-
-const FONT_SCALE_OPTIONS: Array<{ ariaLabel: string; key: FontScale; label: string }> = [
-  { ariaLabel: 'اندازه متن کوچک', key: 'default', label: 'کوچک' },
-  { ariaLabel: 'اندازه متن متوسط', key: 'large', label: 'متوسط' },
-  { ariaLabel: 'اندازه متن بزرگ', key: 'xlarge', label: 'بزرگ' },
 ]
 
 const RTL_LANG_RE =
@@ -227,6 +194,9 @@ const emit = defineEmits<{
 }>()
 
 const accessibilityStore = useAccessibilityStore()
+const effectiveLyricsMode = computed<'plain' | 'synced'>(() =>
+  accessibilityStore.lyricsMode === 'plain' ? 'plain' : 'synced',
+)
 
 const containerRef = ref<HTMLElement | null>(null)
 const scrollRef = ref<HTMLElement | null>(null)
@@ -296,17 +266,8 @@ const isContainerRtl = computed(() => {
   return rtlCount > nonEmptyLines.length / 2
 })
 
-// Constant base font-size across active/inactive lines (prevents layout shift)
-const baseFontSize = computed(() => {
-  switch (accessibilityStore.fontScale) {
-    case 'large':
-      return isContainerRtl.value ? '1.4375rem' : '1.375rem'
-    case 'xlarge':
-      return isContainerRtl.value ? '1.625rem' : '1.5625rem'
-    default:
-      return isContainerRtl.value ? '1.25rem' : '1.2rem'
-  }
-})
+// Fixed medium base font-size across active/inactive lines (prevents layout shift)
+const baseFontSize = computed(() => (isContainerRtl.value ? '1.4375rem' : '1.375rem'))
 
 // ── Active line index (binary search for synced lines) ───────
 const hasSyncedTimestamps = computed(() =>
@@ -350,7 +311,7 @@ const activeIdx = computed(() => {
 
 const showFollowButton = computed(
   () =>
-    accessibilityStore.lyricsMode === 'synced' &&
+    effectiveLyricsMode.value === 'synced' &&
     autoFollowPaused.value &&
     activeIdx.value >= 0 &&
     props.lines.length > 0,
@@ -408,7 +369,7 @@ function getTargetScrollTop(container: HTMLElement, target: HTMLElement): number
 }
 
 function handleSeek(seconds: number) {
-  if (accessibilityStore.lyricsMode === 'synced') {
+  if (effectiveLyricsMode.value === 'synced') {
     autoFollowPaused.value = false
   }
   emit('seek', seconds)
@@ -416,7 +377,7 @@ function handleSeek(seconds: number) {
 
 function onUserScroll() {
   cancelScrollAnimation()
-  if (accessibilityStore.lyricsMode === 'synced' && props.lines.length > 0) {
+  if (effectiveLyricsMode.value === 'synced' && props.lines.length > 0) {
     autoFollowPaused.value = true
   }
 }
@@ -446,7 +407,7 @@ watch(
     lineRefs.clear()
     isNextScrollInstant = true
 
-    if (accessibilityStore.lyricsMode !== 'synced') return
+    if (effectiveLyricsMode.value !== 'synced') return
 
     const rafId = requestAnimationFrame(() => {
       const container = containerRef.value
@@ -467,7 +428,7 @@ watch(
 
 // Resume auto-follow when switching back to synced mode
 watch(
-  () => accessibilityStore.lyricsMode,
+  effectiveLyricsMode,
   (mode) => {
     if (mode === 'synced') {
       autoFollowPaused.value = false
@@ -478,7 +439,7 @@ watch(
 )
 
 // Auto-scroll to active line when synced and not paused by manual user scroll
-watch([activeIdx, () => accessibilityStore.lyricsMode], ([idx, mode], [oldIdx], onCleanup) => {
+watch([activeIdx, effectiveLyricsMode], ([idx, mode], [oldIdx], onCleanup) => {
   cancelScrollAnimation()
   if (mode !== 'synced' || autoFollowPaused.value) return
 
@@ -574,7 +535,7 @@ function activeGlowStyle(isRtlLine: boolean): Record<string, string> {
 }
 
 function innerSpanStyle(idx: number, isRtlLine: boolean): Record<string, string> {
-  const isActive = idx === activeIdx.value && accessibilityStore.lyricsMode !== 'manual'
+  const isActive = idx === activeIdx.value
   return {
     fontSize: baseFontSize.value,
     letterSpacing: isRtlLine ? '0em' : isActive ? '-0.01em' : '0em',
@@ -588,13 +549,12 @@ function innerSpanStyle(idx: number, isRtlLine: boolean): Record<string, string>
 
 // ── Line opacity/style (cinematic hierarchy, no heavy blur) ──
 function lineStyle(idx: number): Record<string, string> {
-  const isManual = accessibilityStore.lyricsMode === 'manual'
   const active = activeIdx.value
 
   if (active < 0) {
     return {
       color: tintWhite(props.mutedColor, 0.18, 0.92),
-      opacity: isManual ? '0.88' : '0.52',
+      opacity: '0.52',
       textShadow: '0 2px 10px rgba(0, 0, 0, 0.34)',
       transition: transitionCss.value,
     }
@@ -603,7 +563,7 @@ function lineStyle(idx: number): Record<string, string> {
   const dist = Math.abs(idx - active)
 
   // Active line — bold, bright, crisp with layered depth + ambient glow
-  if (dist === 0 && !isManual) {
+  if (dist === 0) {
     const outerShadow = props.mutedColor
       ? `, 0 0 54px ${withAlpha(props.mutedColor, 0.22)}`
       : ''
@@ -611,16 +571,6 @@ function lineStyle(idx: number): Record<string, string> {
       color: '#fff',
       opacity: '1',
       textShadow: `0 2px 14px rgba(0, 0, 0, 0.55), 0 0 22px ${withAlpha(props.activeColor, 0.42)}, 0 0 42px ${withAlpha(props.activeColor, 0.2)}${outerShadow}`,
-      transition: transitionCss.value,
-    }
-  }
-
-  // Manual reading mode — keep all lines crisp for effortless reading
-  if (isManual) {
-    return {
-      color: tintWhite(props.mutedColor, 0.12, 0.92),
-      opacity: '0.88',
-      textShadow: '0 2px 10px rgba(0, 0, 0, 0.34)',
       transition: transitionCss.value,
     }
   }
