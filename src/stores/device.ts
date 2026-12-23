@@ -12,16 +12,6 @@ const CHANNEL_NAME = 'muse-device-channel'
 
 let channel: BroadcastChannel | null = null
 
-interface DeviceState {
-  deviceId: string
-  deviceName: null | string
-  deviceType: string
-  id: string
-  isCurrent: boolean
-  lastSeenAt: null | string
-  online: boolean
-}
-
 export interface PlaybackSnapshot {
   activeDeviceId?: null | string
   artist?: null | string
@@ -47,6 +37,16 @@ export type RemotePlaybackCommand =
   | 'SET_REPEAT'
   | 'SET_SHUFFLE'
   | 'SET_VOLUME'
+
+interface DeviceState {
+  deviceId: string
+  deviceName: null | string
+  deviceType: string
+  id: string
+  isCurrent: boolean
+  lastSeenAt: null | string
+  online: boolean
+}
 
 interface TransferState {
   error: null | string
@@ -79,7 +79,7 @@ export const useDeviceStore = defineStore('device', () => {
     version: 0,
   })
   const remoteActiveDevice = ref<DeviceState | null>(null)
-  const remotePlaybackState = ref<PlaybackSnapshot | null>(null)
+  const remotePlaybackState = ref<null | PlaybackSnapshot>(null)
   const leadershipTimer = ref<null | ReturnType<typeof setInterval>>(null)
   let transferAckTimer: null | ReturnType<typeof setTimeout> = null
   const wsUnsubs: Array<() => void> = []
@@ -395,10 +395,10 @@ export const useDeviceStore = defineStore('device', () => {
     })
 
     on('playback.command', (msg: any) => {
-      const payload = msg?.payload as {
+      const payload = msg?.payload as Record<string, unknown> & {
         command?: RemotePlaybackCommand
         targetDeviceId?: null | string
-      } & Record<string, unknown>
+      }
       if (!payload?.command) return
       if (payload.targetDeviceId && currentDeviceId.value && payload.targetDeviceId !== currentDeviceId.value) {
         return

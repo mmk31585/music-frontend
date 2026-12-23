@@ -75,6 +75,8 @@ export class PlayerEngine {
 
   private listeners = new Map<EventName, Set<Listener<any>>>()
 
+  private playGen = 0
+
   private preload: PreloadManager
 
   private providers: PlayerEngineProviders
@@ -208,8 +210,6 @@ export class PlayerEngine {
     }
     return this.queue.getNext()
   }
-
-  private playGen = 0
 
   async play(track: PlaybackTrack) {
     const gen = ++this.playGen

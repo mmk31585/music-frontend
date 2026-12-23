@@ -184,7 +184,7 @@ import { formatRelativeTimeAgo } from '@/utils/persian'
 const props = defineProps<{
   activities: PlaylistActivity[]
   canManageMembers: boolean
-  currentUserRole?: string | null
+  currentUserRole?: null | string
   inviting?: boolean
   isOwner: boolean
   loadingActivities?: boolean
@@ -228,6 +228,42 @@ watch(activeTab, (tab) => {
   }
 })
 
+function formatActivity(act: PlaylistActivity): string {
+  let meta: Record<string, unknown> = {}
+  try {
+    meta = JSON.parse(act.metadata || '{}')
+  } catch {
+    meta = {}
+  }
+  const trackTitle = typeof meta.track_title === 'string' ? ` «${meta.track_title}»` : ''
+  switch (act.action) {
+    case 'collaboration.disabled':
+      return `${act.actor_name} حالت همکاری را غیرفعال کرد`
+    case 'collaboration.enabled':
+      return `${act.actor_name} حالت همکاری را فعال کرد`
+    case 'member.invited':
+      return `${act.actor_name} کاربر ${String(meta.invitee_username || '')} را دعوت کرد`
+    case 'member.joined':
+      return `${act.actor_name} به پلی‌لیست پیوست`
+    case 'member.left':
+      return `${act.actor_name} پلی‌لیست را ترک کرد`
+    case 'member.removed':
+      return `${act.actor_name} یک عضو را حذف کرد`
+    case 'member.role_changed':
+      return `${act.actor_name} نقش یک عضو را تغییر داد`
+    case 'ownership.transferred':
+      return `${act.actor_name} مالکیت پلی‌لیست را منتقل کرد`
+    case 'track.added':
+      return `${act.actor_name} آهنگ${trackTitle} را اضافه کرد`
+    case 'track.removed':
+      return `${act.actor_name} آهنگ${trackTitle} را حذف کرد`
+    case 'track.reordered':
+      return `${act.actor_name} ترتیب آهنگ${trackTitle} را تغییر داد`
+    default:
+      return `${act.actor_name} تغییری ثبت کرد`
+  }
+}
+
 function handleInvite() {
   const username = inviteUsername.value.trim()
   if (!username) return
@@ -241,50 +277,14 @@ function onRoleChange(userId: string, role: 'EDITOR' | 'VIEWER') {
 
 function roleLabel(role: string): string {
   switch (role) {
-    case 'OWNER':
-      return 'مالک'
     case 'EDITOR':
       return 'ویرایشگر'
+    case 'OWNER':
+      return 'مالک'
     case 'VIEWER':
       return 'مشاهده‌گر'
     default:
       return role
-  }
-}
-
-function formatActivity(act: PlaylistActivity): string {
-  let meta: Record<string, unknown> = {}
-  try {
-    meta = JSON.parse(act.metadata || '{}')
-  } catch {
-    meta = {}
-  }
-  const trackTitle = typeof meta.track_title === 'string' ? ` «${meta.track_title}»` : ''
-  switch (act.action) {
-    case 'track.added':
-      return `${act.actor_name} آهنگ${trackTitle} را اضافه کرد`
-    case 'track.removed':
-      return `${act.actor_name} آهنگ${trackTitle} را حذف کرد`
-    case 'track.reordered':
-      return `${act.actor_name} ترتیب آهنگ${trackTitle} را تغییر داد`
-    case 'member.invited':
-      return `${act.actor_name} کاربر ${String(meta.invitee_username || '')} را دعوت کرد`
-    case 'member.joined':
-      return `${act.actor_name} به پلی‌لیست پیوست`
-    case 'member.left':
-      return `${act.actor_name} پلی‌لیست را ترک کرد`
-    case 'member.removed':
-      return `${act.actor_name} یک عضو را حذف کرد`
-    case 'member.role_changed':
-      return `${act.actor_name} نقش یک عضو را تغییر داد`
-    case 'collaboration.enabled':
-      return `${act.actor_name} حالت همکاری را فعال کرد`
-    case 'collaboration.disabled':
-      return `${act.actor_name} حالت همکاری را غیرفعال کرد`
-    case 'ownership.transferred':
-      return `${act.actor_name} مالکیت پلی‌لیست را منتقل کرد`
-    default:
-      return `${act.actor_name} تغییری ثبت کرد`
   }
 }
 </script>

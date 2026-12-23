@@ -884,7 +884,7 @@ const recsApi = useRecommendationsApi()
 const videoApi = useVideoApi()
 const player = usePlayer()
 const authStore = useUserAuthStore()
-const { getShareText, getShareUrl } = useSocialShare()
+useSocialShare()
 
 const openRadio = inject<((trackId: string, seedLabel?: string) => void) | null>('openRadio', null)
 

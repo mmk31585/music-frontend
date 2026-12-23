@@ -178,7 +178,7 @@
 </template>
 
 <script setup lang="ts">
-import { BadgeCheck, Link2, Lock, MapPin, Play, Settings, Share2, Sparkles } from 'lucide-vue-next'
+import { BadgeCheck, Lock, Play, Settings, Share2, Sparkles } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 
 import { toPersianDigits } from '@/utils/persian'

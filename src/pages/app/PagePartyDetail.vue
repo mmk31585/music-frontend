@@ -244,10 +244,10 @@ const statusClass = computed(() => {
   switch (party.value?.status) {
     case 'active':
       return 'bg-emerald-500/15 text-emerald-400'
-    case 'paused':
-      return 'bg-amber-500/15 text-amber-400'
     case 'ended':
       return 'bg-surface-3 text-tertiary'
+    case 'paused':
+      return 'bg-amber-500/15 text-amber-400'
     default:
       return 'bg-surface-3 text-secondary'
   }
@@ -257,10 +257,10 @@ const statusLabel = computed(() => {
   switch (party.value?.status) {
     case 'active':
       return 'زنده'
-    case 'paused':
-      return 'متوقف'
     case 'ended':
       return 'پایان‌یافته'
+    case 'paused':
+      return 'متوقف'
     default:
       return 'در انتظار'
   }
@@ -370,14 +370,6 @@ function handleSuggest(track: Track) {
   roomQueue.suggest(String(track.id))
 }
 
-async function handleVote(candidateId: string) {
-  try {
-    await roomQueue.vote(candidateId)
-  } catch {
-    toast.error('ثبت رأی انجام نشد')
-  }
-}
-
 async function handleUnvote(candidateId: string) {
   try {
     await roomQueue.unvote(candidateId)
@@ -386,8 +378,12 @@ async function handleUnvote(candidateId: string) {
   }
 }
 
-function userName(userId: string): string {
-  return userNames.value[userId] || 'کاربر میوز'
+async function handleVote(candidateId: string) {
+  try {
+    await roomQueue.vote(candidateId)
+  } catch {
+    toast.error('ثبت رأی انجام نشد')
+  }
 }
 
 async function loadParty() {
@@ -417,6 +413,10 @@ async function updateStatus(status: string, trackId?: string) {
   } catch {
     toast.error('تغییر وضعیت Party انجام نشد')
   }
+}
+
+function userName(userId: string): string {
+  return userNames.value[userId] || 'کاربر میوز'
 }
 
 watch(partyStatus, (status) => {

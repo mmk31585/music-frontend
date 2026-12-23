@@ -286,7 +286,7 @@
                   v-for="(track, index) in group.tracks"
                   :key="String(track.id)"
                   role="button"
-                  :tabindex="isTrackPlayable(track) ? 0 : -1"
+                  tabindex="0"
                   :aria-disabled="!isTrackPlayable(track)"
                   class="group flex items-center gap-3 rounded-xl px-3 py-2.5 transition sm:gap-4 sm:rounded-2xl sm:px-4 sm:py-3"
                   :class="[

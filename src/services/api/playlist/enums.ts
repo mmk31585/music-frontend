@@ -15,7 +15,7 @@ export enum PlaylistApiRoutes {
   LIST_MY = '/playlists/me',
   LIST_PUBLIC = '/playlists/public',
   MEMBER_REMOVE = '/playlists/:playlistId/members/:userId',
-  MEMBER_ROLE = '/playlists/:playlistId/members/:userId',
+  MEMBER_ROLE = MEMBER_REMOVE,
   MEMBERS = '/playlists/:playlistId/members',
   REMOVE_TRACK = '/playlists/:playlistId/tracks/:trackId',
   REORDER_TRACKS = '/playlists/:playlistId/tracks/reorder',

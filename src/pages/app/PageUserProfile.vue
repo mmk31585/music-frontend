@@ -897,7 +897,6 @@ import {
   List,
   Loader2,
   Lock,
-  MapPin,
   MoreHorizontal,
   Music,
   Play,
@@ -1449,19 +1448,6 @@ async function loadMoreVideos() {
     }
   } catch {
     userVideosHasMore.value = false
-  }
-}
-
-function normalizeWebsite(raw: string): null | string {
-  const trimmed = raw.trim()
-  if (!trimmed) return ''
-  try {
-    const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
-    const parsed = new URL(candidate)
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null
-    return parsed.href
-  } catch {
-    return null
   }
 }
 

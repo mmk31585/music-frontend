@@ -22,7 +22,6 @@ import {
   type DeletionRequest,
   type DeletionRequestPayload,
   DeletionRequestSchema,
-  ListSessionsResponseSchema,
   type LoginPayload,
   type LogoutPayload,
   type OtpCompletePayload,

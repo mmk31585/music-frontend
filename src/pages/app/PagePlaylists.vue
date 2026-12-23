@@ -458,29 +458,6 @@ const newDescription = ref('')
 const newIsPublic = ref(false)
 const newCoverUrl = ref<null | string>(null)
 
-const COVER_PRESETS = [
-  {
-    id: 'emerald',
-    label: 'طرح زمردی',
-    url: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#064e3b"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><circle cx="150" cy="50" r="55" fill="rgba(255,255,255,0.12)"/><circle cx="55" cy="145" r="40" fill="rgba(255,255,255,0.08)"/></svg>')}`,
-  },
-  {
-    id: 'sunset',
-    label: 'طرح غروب',
-    url: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f97316"/><stop offset="100%" stop-color="#881337"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><circle cx="100" cy="100" r="60" fill="rgba(255,255,255,0.12)"/></svg>')}`,
-  },
-  {
-    id: 'violet',
-    label: 'طرح بنفش',
-    url: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><rect x="30" y="30" width="140" height="140" rx="32" fill="rgba(255,255,255,0.09)"/></svg>')}`,
-  },
-  {
-    id: 'ocean',
-    label: 'طرح اقیانوس',
-    url: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/><circle cx="60" cy="60" r="50" fill="rgba(255,255,255,0.1)"/></svg>')}`,
-  },
-]
-
 const filteredPlaylists = computed(() => {
   let list = [...playlists.value]
 
