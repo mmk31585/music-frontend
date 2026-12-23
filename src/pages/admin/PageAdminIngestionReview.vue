@@ -414,7 +414,12 @@ const albumValid = computed(
 )
 
 const canProceed = computed(() => {
-  if (step.value === 0) return (finalMetadata.artists[0]?.name?.trim().length ?? 0) > 0
+  if (step.value === 0) {
+    return (
+      (finalMetadata.artists[0]?.name?.trim().length ?? 0) > 0 &&
+      finalMetadata.artists.every((a) => a.action !== 'link' || Boolean(a.existingId))
+    )
+  }
   if (step.value === 1) return albumValid.value
   if (step.value === 2) return finalMetadata.track.title.trim().length > 0
   return true

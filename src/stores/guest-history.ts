@@ -132,16 +132,27 @@ export const useGuestHistoryStore = defineStore('guest-history', () => {
       return []
     }
 
-    // Keep only ok results with card payload and normalize to HomeSectionItem
+    // Keep only ok results with card payload and prune deleted/unavailable tracks from localStorage
     const validCards: HomeSectionItem[] = []
+    const deadTrackIds = new Set<string>()
     for (const entry of results) {
-      if (entry.status !== 'ok' || !entry.card) continue
+      if (entry.status !== 'ok' || !entry.card) {
+        if (entry.status === 'not_found' || entry.status === 'unavailable') {
+          deadTrackIds.add(entry.id)
+        }
+        continue
+      }
       const card = normalizeTrackCard(
         entry.card as Parameters<typeof normalizeTrackCard>[0],
         { assumePlayable: true, sourceSection: 'recently_played' },
       )
       if (!card.id || !card.title) continue
       validCards.push(card)
+    }
+
+    if (deadTrackIds.size > 0) {
+      entries.value = entries.value.filter((e) => !deadTrackIds.has(e.track_id))
+      save()
     }
 
     // Sort by last_played_at (newest first)
