@@ -6,22 +6,36 @@
       description="نمای کلی از عملکرد پلتفرم، وضعیت کاتالوگ، فضای ذخیره‌سازی و پرشنیده‌ترین آهنگ‌ها."
     >
       <template #actions>
-        <Button
-          type="button"
-          severity="secondary"
-          outlined
-          :loading="loading"
-          aria-label="بروزرسانی آمار و تحلیل"
-          class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! min-w-11! rounded-xl! px-3.5! motion-reduce:transition-none"
-          @click="fetchAnalytics"
-        >
-          <RefreshCw
-            aria-hidden="true"
-            class="h-4 w-4 shrink-0"
-            :class="{ 'animate-spin motion-reduce:animate-none': loading }"
-          />
-          <span class="hidden sm:inline">بروزرسانی</span>
-        </Button>
+        <div class="flex items-center gap-2">
+          <Button
+            type="button"
+            severity="secondary"
+            outlined
+            :disabled="loading"
+            aria-label="خروجی JSON برای تحلیل AI"
+            class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-3.5!"
+            @click="exportAnalyticsBundle"
+          >
+            <Download aria-hidden="true" class="h-4 w-4 shrink-0" />
+            <span class="hidden sm:inline">خروجی برای AI</span>
+          </Button>
+          <Button
+            type="button"
+            severity="secondary"
+            outlined
+            :loading="loading"
+            aria-label="بروزرسانی آمار و تحلیل"
+            class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! min-w-11! rounded-xl! px-3.5! motion-reduce:transition-none"
+            @click="fetchAnalytics"
+          >
+            <RefreshCw
+              aria-hidden="true"
+              class="h-4 w-4 shrink-0"
+              :class="{ 'animate-spin motion-reduce:animate-none': loading }"
+            />
+            <span class="hidden sm:inline">بروزرسانی</span>
+          </Button>
+        </div>
       </template>
     </AdminSectionHeader>
 
@@ -385,11 +399,51 @@
         </div>
       </template>
     </section>
+
+    <!-- MUSE Event Taxonomy & Tracking Map -->
+    <section
+      aria-label="فرهنگ رویدادهای تحلیلی"
+      class="glass-panel border-border-subtle mt-6 overflow-hidden rounded-2xl border sm:mt-8"
+    >
+      <div class="border-border-subtle flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 sm:px-5 sm:py-4">
+        <div>
+          <h2 class="text-primary text-base font-semibold">فرهنگ رویدادها (Event Dictionary)</h2>
+          <p class="text-tertiary text-xs">
+            رویدادهای استاندارد MUSE در ۱۲ حوزه — ارسال به <code dir="ltr">POST /api/v1/analytics/events</code>
+          </p>
+        </div>
+        <span class="bg-accent-subtle text-accent rounded-full px-3 py-1 text-[11px] font-bold">
+          {{ toPersianDigits(eventDomains.length) }} حوزه
+        </span>
+      </div>
+
+      <div class="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
+        <div
+          v-for="domain in eventDomains"
+          :key="domain.id"
+          class="bg-surface-2/70 border-border-subtle rounded-xl border p-3.5"
+        >
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <h3 class="text-primary text-xs font-bold">{{ domain.label }}</h3>
+            <span class="text-tertiary font-mono text-[10px]">{{ domain.id }}</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5" dir="ltr">
+            <code
+              v-for="ev in domain.events"
+              :key="ev"
+              class="bg-surface-3 text-secondary rounded-md px-1.5 py-0.5 font-mono text-[10px]"
+            >
+              {{ ev }}
+            </code>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { AlertTriangle, BarChart3, Info, Music, RefreshCw, Star, TrendingUp } from 'lucide-vue-next'
+import { AlertTriangle, BarChart3, Download, Info, Music, RefreshCw, Star, TrendingUp } from 'lucide-vue-next'
 import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, ref } from 'vue'
@@ -591,6 +645,52 @@ function markCoverFailed(trackId: string) {
 function shareOfPlaysPercent(playCount: number): number {
   if (totalCatalogPlays.value <= 0 || playCount <= 0) return 0
   return Math.round((playCount / totalCatalogPlays.value) * 100)
+}
+
+const eventDomains = [
+  { events: ['signup_started', 'otp_verified', 'onboarding_completed'], id: '01', label: 'ورود و آنبوردینگ' },
+  { events: ['page_viewed', 'modal_opened', 'tab_changed'], id: '02', label: 'ناوبری و UX' },
+  { events: ['play', 'completion', 'playback_skipped', 'playback_failed'], id: '03', label: 'پخش موسیقی' },
+  { events: ['search_submitted', 'search_result_clicked', 'search_no_results'], id: '04', label: 'جستجو و کشف' },
+  { events: ['track_liked', 'artist_followed', 'library_opened'], id: '05', label: 'کتابخانه و علاقه‌مندی' },
+  { events: ['playlist_created', 'playlist_track_added', 'playlist_shared'], id: '06', label: 'پلی‌لیست' },
+  { events: ['lyrics_opened', 'lyrics_mode_changed', 'lyrics_line_seeked'], id: '07', label: 'متن آهنگ (Lyrics)' },
+  { events: ['artist_page_viewed', 'album_page_viewed'], id: '08', label: 'هنرمند و آلبوم' },
+  { events: ['recommendation_impressed', 'recommendation_clicked'], id: '09', label: 'پیشنهاد هوشمند' },
+  { events: ['party_created', 'party_joined', 'party_queue_item_voted'], id: '10', label: 'MUSE Party' },
+  { events: ['device_connected', 'playback_transfer_requested', 'remote_command_sent'], id: '11', label: 'چند دستگاه' },
+  { events: ['shortcut_executed', 'shortcut_help_opened', 'api_request_failed'], id: '12', label: 'میانبرها و پایداری' },
+]
+
+function exportAnalyticsBundle() {
+  const payload = {
+    event_dictionary: eventDomains,
+    generated_at: new Date().toISOString(),
+    overview: overview.value,
+    platform_ratios: platformRatios.value.map((r) => ({ label: r.label, value: r.valueText })),
+    product: 'MUSE',
+    top_tracks: topTracks.value.map((t, idx) => ({
+      artist: t.artist_name || '',
+      duration_seconds: t.duration_seconds ?? 0,
+      play_count: t.play_count ?? 0,
+      rank: idx + 1,
+      share_percent: shareOfPlaysPercent(t.play_count ?? 0),
+      title: t.title || '',
+    })),
+  }
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `muse-analytics-${new Date().toISOString().slice(0, 10)}.json`
+  a.click()
+  URL.revokeObjectURL(url)
+  toast.add({
+    detail: 'بسته تحلیلی JSON برای بررسی با AI دانلود شد.',
+    life: 3000,
+    severity: 'success',
+    summary: 'خروجی آماده شد',
+  })
 }
 
 onMounted(() => {

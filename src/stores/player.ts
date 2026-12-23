@@ -121,7 +121,7 @@ const repeatMode = ref<RepeatMode>('off')
     })
   }
 
-  /** Report playback_started / qualified_play to POST /api/v1/events for recent tracks & personalization. */
+  /** Report playback_started / qualified_play to POST /api/v1/analytics/events. */
   function emitHomePlaybackEvent(
     eventType: 'playback_started' | 'qualified_play',
     trackId: string,
@@ -130,13 +130,16 @@ const repeatMode = ref<RepeatMode>('off')
   ) {
     if (!trackId || !sessionUuid) return
     useRequest(
-      '/events',
+      '/analytics/events',
       {
         data: {
-          anonymous_id: getAnonymousId(),
-          event_type: eventType,
-          listened_ms: listenedMs,
-          play_session_id: sessionUuid,
+          event_type: eventType === 'qualified_play' ? 'completion' : 'play',
+          metadata: {
+            anonymous_id: getAnonymousId(),
+            listened_ms: listenedMs,
+            play_session_id: sessionUuid,
+            raw_event: eventType,
+          },
           track_id: trackId,
         },
         method: 'POST',
