@@ -12,10 +12,26 @@ type MessageHandler = (data: any) => void
 // production deployments where frontend and API live on different origins.
 function wsOrigin(): string {
   const apiBase = import.meta.env.VITE_API_BASE_URL || ''
-  const m = apiBase.match(/^https?:\/\/[^/]+/)
-  if (m) return m[0]
+  const m = apiBase.match(/^(https?):\/\/([^/]+)/)
+  if (m) {
+    const wsProto = m[1] === 'https' ? 'wss' : 'ws'
+    return `${wsProto}://${m[2]}`
+  }
   const proto = location.protocol === 'https:' ? 'wss' : 'ws'
   return `${proto}://${location.host}`
+}
+
+// Vercel serverless deployments do not support persistent WebSocket upgrades.
+// When VITE_WS_URL is not explicitly configured for a dedicated WS server,
+// fall back cleanly to REST polling without spamming console errors.
+function isServerlessWsHost(wsUrl: string): boolean {
+  if (WS_URL) return false
+  try {
+    const parsed = new URL(wsUrl)
+    return parsed.hostname.endsWith('.vercel.app')
+  } catch {
+    return false
+  }
 }
 
 let socket: null | WebSocket = null
@@ -25,7 +41,9 @@ let pollTimer: null | ReturnType<typeof setInterval> = null
 let messageQueue: { payload?: any; type: string }[] = []
 let intentionalClose = false
 let reconnectAttempts = 0
+let hasEverOpened = false
 const maxReconnectAttempts = 20
+const maxNeverOpenedAttempts = 2
 // Base reconnect delay with jitter: 1s * 2^attempts, clamped to 30s, plus jitter.
 const baseReconnectDelay = 1000
 const maxReconnectDelay = 30000
@@ -61,6 +79,12 @@ function connectInner() {
   // from API base URL and append /realtime/ws for ticket-based endpoint
   // (matches backend route registered under /realtime group).
   const base = WS_URL || `${wsOrigin()}/api/v1/realtime/ws`
+  if (isServerlessWsHost(base)) {
+    isConnected.value = false
+    startPolling()
+    return
+  }
+
   const wsUrl = WS_URL
     ? `${WS_URL}?ticket=${encodeURIComponent(currentTicket ?? '')}`
     : `${base}?ticket=${encodeURIComponent(currentTicket ?? '')}`
@@ -74,6 +98,7 @@ function connectInner() {
   }
 
   socket.onopen = () => {
+    hasEverOpened = true
     isConnected.value = true
     isPolling.value = false
     stopPolling()
@@ -191,7 +216,8 @@ function resubscribeAll() {
 }
 
 function scheduleReconnect() {
-  if (reconnectTimer || reconnectAttempts >= maxReconnectAttempts) return
+  const cap = hasEverOpened ? maxReconnectAttempts : maxNeverOpenedAttempts
+  if (reconnectTimer || reconnectAttempts >= cap) return
   reconnectAttempts++
   const delay = jitteredDelay(reconnectAttempts)
   reconnectTimer = setTimeout(() => {

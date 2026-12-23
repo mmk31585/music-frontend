@@ -582,7 +582,19 @@ const repeatMode = ref<RepeatMode>('off')
     }
   }
 
-  /** Try to restore a previously persisted queue, falling back to cached metadata. */
+  function isHttp404(err: unknown): boolean {
+    if (!err || typeof err !== 'object') return false
+    const e = err as { response?: { status?: number }; status?: number }
+    return e.status === 404 || e.response?.status === 404
+  }
+
+  function isExpiredPresignedCover(url: unknown): boolean {
+    if (typeof url !== 'string' || !url) return false
+    const lower = url.toLowerCase()
+    return lower.includes('x-amz-expires=') || lower.includes('x-amz-signature=')
+  }
+
+  /** Try to restore a previously persisted queue, pruning deleted (404) tracks permanently. */
   async function restorePersistedQueue(): Promise<PlaybackTrack[]> {
     try {
       const raw = localStorage.getItem(QUEUE_STORAGE_KEY)
@@ -590,7 +602,7 @@ const repeatMode = ref<RepeatMode>('off')
       const data = JSON.parse(raw) as QueuePersistData
       if (!Array.isArray(data.trackIds) || data.trackIds.length === 0) return []
 
-      // Fetch fresh track data (handle missing tracks gracefully)
+      // Fetch fresh track data (handle missing/deleted tracks gracefully)
       const results = await Promise.allSettled(
         data.trackIds.map((id) => playerApi.getPlaybackTrack(id)),
       )
@@ -602,15 +614,48 @@ const repeatMode = ref<RepeatMode>('off')
         try { cache = JSON.parse(cacheRaw) as CachedTrackMeta[] } catch { /* ignore */ }
       }
 
+      let prunedAny = false
       for (let i = 0; i < results.length; i++) {
         const result = results[i]!
         if (result.status === 'fulfilled' && result.value) {
           restored.push(result.value)
+        } else if (result.status === 'rejected' && isHttp404(result.reason)) {
+          // Track no longer exists — prune permanently so it stops causing 404s on refresh.
+          prunedAny = true
         } else if (cache[i]) {
-          // Fall back to cached metadata when API fails
-          restored.push(cache[i] as PlaybackTrack)
+          // Transient/offline error — fall back to cached metadata, stripping dead presigned covers.
+          const cached = cache[i]!
+          restored.push({
+            ...cached,
+            coverUrl: isExpiredPresignedCover(cached.coverUrl) ? null : cached.coverUrl,
+          } as PlaybackTrack)
+        } else {
+          prunedAny = true
         }
-        // Silently skip tracks that no longer exist in either source
+      }
+
+      if (prunedAny) {
+        const nextIds = restored.map((t) => t.id)
+        const nextMeta: CachedTrackMeta[] = restored.map((t) => ({
+          albumId: t.albumId ?? null,
+          albumTitle: t.albumTitle ?? null,
+          artistId: t.artistId ?? null,
+          artistName: t.artistName,
+          coverUrl: isExpiredPresignedCover(t.coverUrl) ? null : (t.coverUrl ?? null),
+          durationSeconds: t.durationSeconds ?? 0,
+          id: t.id,
+          streamUrl: t.streamUrl,
+          title: t.title,
+        }))
+        try {
+          if (nextIds.length === 0) {
+            localStorage.removeItem(QUEUE_STORAGE_KEY)
+            localStorage.removeItem(QUEUE_META_KEY)
+          } else {
+            localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify({ ...data, trackIds: nextIds }))
+            localStorage.setItem(QUEUE_META_KEY, JSON.stringify(nextMeta))
+          }
+        } catch { /* ignore */ }
       }
 
       return restored
