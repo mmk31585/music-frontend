@@ -31,12 +31,11 @@ export default defineConfig({
         enabled: false,
         type: 'module',
       },
-      includeAssets: ['icons/icon.svg'],
+      includeAssets: ['icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'],
       manifest: {
-        background_color: '#050505',
+        background_color: '#090909',
         categories: ['music', 'entertainment', 'social'],
-        description:
-          'Discover and stream Persian music. Create playlists, follow artists, and connect with the community.',
+        description: 'کشف و پخش موسیقی فارسی و بین‌المللی، ساخت پلی‌لیست و گوش‌دادن آفلاین.',
         dir: 'rtl',
         display: 'standalone',
         icons: [
@@ -65,35 +64,37 @@ export default defineConfig({
             type: 'image/svg+xml',
           },
         ],
+        id: '/',
         lang: 'fa-IR',
-        name: 'Muse — Persian Music Platform',
-        orientation: 'portrait',
+        name: 'MUSE — پلتفرم موسیقی',
+        orientation: 'any',
         scope: '/',
-        short_name: 'Muse',
+        short_name: 'MUSE',
         shortcuts: [
           {
-            description: 'View your profile',
-            icons: [{ sizes: 'any', src: 'icons/icon.svg' }],
-            name: 'My Profile',
-            short_name: 'Profile',
-            url: '/profile',
+            description: 'مشاهده کتابخانه و آهنگ‌های پسندیده',
+            icons: [{ sizes: '192x192', src: 'icons/icon-192.png', type: 'image/png' }],
+            name: 'کتابخانه من',
+            short_name: 'کتابخانه',
+            url: '/library',
           },
           {
-            description: 'View your liked tracks',
-            icons: [{ sizes: 'any', src: 'icons/icon.svg' }],
-            name: 'Liked Tracks',
-            short_name: 'Tracks',
-            url: '/library',
+            description: 'جستجو و کشف موسیقی جدید',
+            icons: [{ sizes: '192x192', src: 'icons/icon-192.png', type: 'image/png' }],
+            name: 'جستجو',
+            short_name: 'جستجو',
+            url: '/search',
           },
         ],
         start_url: '/',
-        theme_color: '#050505',
+        theme_color: '#090909',
       },
       registerType: 'prompt',
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2}'],
+        cleanupOutdatedCaches: true,
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\/v1\//, /^\/uploads\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//],
         runtimeCaching: [
           {
             handler: 'CacheFirst',
@@ -107,29 +108,22 @@ export default defineConfig({
                 maxEntries: 200,
               },
             },
-            urlPattern: /\.(?:png|jpg|jpeg|gif|webp|avif|svg)$/,
+            urlPattern: /\.(?:png|jpg|jpeg|gif|webp|avif|svg)(?:\?.*)?$/i,
           },
           {
+            // Only cache public read-only catalog metadata & lyrics.
+            // Private user APIs (profile, library, playlists, sessions) stay network-only.
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'muse-api',
+              cacheName: 'muse-public-catalog',
               expiration: {
-                maxAgeSeconds: 24 * 60 * 60,
-                maxEntries: 100,
+                maxAgeSeconds: 12 * 60 * 60,
+                maxEntries: 80,
               },
               networkTimeoutSeconds: 4,
             },
-            urlPattern: /^\/api\/v1\/(?!.*(?:stream|audio|hls|m3u8|ts|mp3|aac|flac|ogg|wav|auth\/me|home)).*$/,
-          },
-          {
-            handler: 'StaleWhileRevalidate',
-            options: {
-              cacheName: 'muse-stats',
-              expiration: {
-                maxAgeSeconds: 60 * 60,
-              },
-            },
-            urlPattern: /^\/api\/v1\/(?:gamification|recommendations\/stats)/,
+            urlPattern:
+              /^\/api\/v1\/(?:catalog|tracks|albums|artists|genres|browse|lyrics)(?:\/|\?|$)(?!.*(?:stream|audio|hls|m3u8|mp3|aac|flac|ogg|wav))/i,
           },
         ],
       },

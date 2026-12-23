@@ -1,163 +1,136 @@
 <template>
-  <!-- Android/Chrome install banner -->
-  <div
-    v-if="showInstall"
-    role="alert"
-    class="surface-card border-border-default motion-safe:animate-fade-in-up fixed inset-x-0 bottom-0 z-50 flex items-center gap-3 border-t px-4 py-3"
-    style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem))"
-  >
-    <div class="bg-spotify/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-      <Download aria-hidden="true" class="text-spotify text-sm" />
-    </div>
-    <div class="min-w-0 flex-1">
-      <p class="text-sm font-semibold text-white">Install Muse</p>
-      <p class="text-xs text-white/40">Get the best experience with our app</p>
-    </div>
-    <button
-      class="bg-spotify hover:bg-spotify-hover rounded-full px-4 py-2 text-xs font-bold text-black transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-white active:scale-95"
-      @click="install"
+  <!-- Android / Desktop native install banner -->
+  <Transition name="pwa-slide">
+    <div
+      v-if="showBanner"
+      dir="rtl"
+      role="status"
+      class="glass-panel border-border-default fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border px-3.5 py-3 shadow-2xl md:inset-x-auto md:end-5 md:bottom-24 md:w-[360px]"
+      style="margin-bottom: env(safe-area-inset-bottom, 0px)"
     >
-      Install
-    </button>
-    <button
-      aria-label="Dismiss"
-      class="focus-visible:outline-accent flex h-8 w-8 items-center justify-center rounded-full text-white/30 transition hover:bg-white/10 hover:text-white focus-visible:outline-2"
-      @click="dismiss"
-    >
-      <X aria-hidden="true" class="text-xs" />
-    </button>
-  </div>
+      <div class="bg-accent-subtle text-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+        <Download aria-hidden="true" class="h-5 w-5" />
+      </div>
 
-  <!-- iOS instructions -->
-  <div
-    v-if="showIOS"
-    role="alert"
-    class="surface-card border-border-default motion-safe:animate-fade-in-up fixed inset-x-0 bottom-0 z-50 flex items-start gap-3 border-t px-4 py-4"
-    style="padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem))"
-  >
-    <div class="bg-aurora-blue/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-      <Apple aria-hidden="true" class="text-aurora-blue text-sm" />
+      <div class="min-w-0 flex-1">
+        <p class="text-primary truncate text-sm font-bold">نصب اپلیکیشن MUSE</p>
+        <p class="text-tertiary mt-0.5 truncate text-xs">
+          دسترسی سریع‌تر، پنجره مستقل و تجربه روان‌تر
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="bg-accent text-accent-text hover:bg-accent-hover min-h-9 shrink-0 cursor-pointer rounded-full px-3.5 text-xs font-bold transition-transform duration-150 active:scale-95 motion-reduce:transition-none"
+        @click="onInstall"
+      >
+        نصب
+      </button>
+
+      <button
+        type="button"
+        aria-label="بستن پیشنهاد نصب"
+        class="text-tertiary hover:bg-surface-hover hover:text-primary flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors motion-reduce:transition-none"
+        @click="dismissInstall"
+      >
+        <X aria-hidden="true" class="h-4 w-4" />
+      </button>
     </div>
-    <div class="min-w-0 flex-1">
-      <p class="text-sm font-semibold text-white">Add Muse to Home Screen</p>
-      <p class="text-xs leading-relaxed text-white/40">
-        Tap
-        <span
-          class="inline-flex items-center gap-0.5 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/70"
-          ><Share2 aria-hidden="true" class="text-[8px]" /> Share</span
-        >
-        then
-        <span
-          class="inline-flex items-center gap-0.5 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/70"
-          >Add to Home Screen</span
-        >
-      </p>
-    </div>
-    <button
-      aria-label="Dismiss"
-      class="focus-visible:outline-accent flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/30 transition hover:bg-white/10 hover:text-white focus-visible:outline-2"
-      @click="dismissIOS"
+  </Transition>
+
+  <!-- iOS Safari manual Add to Home Screen guide -->
+  <Transition name="pwa-slide">
+    <div
+      v-if="showIOS"
+      dir="rtl"
+      role="status"
+      class="glass-panel border-border-default fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-md items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-2xl"
+      style="margin-bottom: env(safe-area-inset-bottom, 0px)"
     >
-      <X aria-hidden="true" class="text-xs" />
-    </button>
-  </div>
+      <div class="bg-info-subtle text-info flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+        <Share2 aria-hidden="true" class="h-4 w-4" />
+      </div>
+
+      <div class="min-w-0 flex-1">
+        <p class="text-primary text-sm font-bold">افزودن MUSE به صفحه اصلی</p>
+        <p class="text-secondary mt-1 text-xs leading-relaxed">
+          روی دکمه
+          <span class="bg-surface-hover text-primary mx-0.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium">
+            <Share2 aria-hidden="true" class="h-3 w-3" />
+            اشتراک‌گذاری
+          </span>
+          بزنید و سپس گزینه
+          <span class="bg-surface-hover text-primary mx-0.5 inline-flex rounded px-1.5 py-0.5 text-[11px] font-medium">
+            Add to Home Screen
+          </span>
+          را انتخاب کنید.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        aria-label="بستن راهنمای نصب"
+        class="text-tertiary hover:bg-surface-hover hover:text-primary flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors motion-reduce:transition-none"
+        @click="dismissIOSInstructions"
+      >
+        <X aria-hidden="true" class="h-4 w-4" />
+      </button>
+    </div>
+  </Transition>
 </template>
 
 <script setup lang="ts">
-import { Apple, Download, Share2, X } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import { Download, Share2, X } from 'lucide-vue-next'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
-const isInstallable = ref(false)
-const showIOSInstructions = ref(false)
-const installDismissed = ref(false)
-const iosDismissed = ref(false)
+import { usePwa } from '@/composables/usePwa'
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
-}
+const {
+  dismissInstall,
+  dismissIOSInstructions,
+  promptInstall,
+  showInstallBanner,
+  showIOSBanner,
+} = usePwa()
 
-let deferredPrompt: BeforeInstallPromptEvent | null = null
+// Delay prompt slightly so it never interrupts the very first second of app load.
+const readyToShow = ref(false)
+let delayTimer: null | ReturnType<typeof setTimeout> = null
 
-// Capture the install prompt immediately at module load (before mount)
-// so we don't miss the one-time event if it fires during page load.
-function handleBeforeInstallPrompt(e: Event) {
-  e.preventDefault()
-  deferredPrompt = e as BeforeInstallPromptEvent
-  isInstallable.value = true
-}
+const showBanner = computed(() => readyToShow.value && showInstallBanner.value)
+const showIOS = computed(() => readyToShow.value && showIOSBanner.value)
 
-if (typeof window !== 'undefined') {
-  window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
-  window.addEventListener('appinstalled', () => {
-    isInstallable.value = false
-    deferredPrompt = null
-  })
+async function onInstall() {
+  await promptInstall()
 }
 
 onMounted(() => {
-  const dismissedTime = localStorage.getItem('pwa-install-dismissed')
-  if (dismissedTime) {
-    const elapsed = Date.now() - Number(dismissedTime)
-    if (elapsed < 7 * 24 * 60 * 60 * 1000) {
-      installDismissed.value = true
-    }
-  }
-  const iosTime = localStorage.getItem('pwa-ios-dismissed')
-  if (iosTime) {
-    const elapsed = Date.now() - Number(iosTime)
-    if (elapsed < 7 * 24 * 60 * 60 * 1000) {
-      iosDismissed.value = true
-    }
-  }
-
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream
-  const isStandalone =
-    window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone
-  if (isIOS && !isStandalone) {
-    showIOSInstructions.value = true
-  }
+  delayTimer = setTimeout(() => {
+    readyToShow.value = true
+  }, 4500)
 })
 
-const showInstall = computed(() => isInstallable.value && !installDismissed.value)
-const showIOS = computed(() => showIOSInstructions.value && !iosDismissed.value)
-
-function dismiss() {
-  installDismissed.value = true
-  localStorage.setItem('pwa-install-dismissed', String(Date.now()))
-}
-
-function dismissIOS() {
-  iosDismissed.value = true
-  localStorage.setItem('pwa-ios-dismissed', String(Date.now()))
-}
-
-async function install() {
-  if (!deferredPrompt) return
-  deferredPrompt.prompt()
-  const { outcome } = await deferredPrompt.userChoice
-  if (outcome === 'accepted') {
-    isInstallable.value = false
-  }
-  deferredPrompt = null
-}
+onUnmounted(() => {
+  if (delayTimer) clearTimeout(delayTimer)
+})
 </script>
 
 <style scoped>
-@keyframes slide-up {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
+.pwa-slide-enter-active,
+.pwa-slide-leave-active {
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.motion-safe\:animate-slide-up {
-  animation: slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+.pwa-slide-enter-from,
+.pwa-slide-leave-to {
+  opacity: 0;
+  transform: translateY(12px);
 }
 @media (prefers-reduced-motion: reduce) {
-  .motion-safe\:animate-slide-up {
-    animation: none;
+  .pwa-slide-enter-active,
+  .pwa-slide-leave-active {
+    transition: none;
   }
 }
 </style>
