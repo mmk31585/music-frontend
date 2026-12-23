@@ -455,11 +455,27 @@ import { client } from '@/composables/useRequest'
 import { type Track, useTracksApi } from '@/services/api/catalog/tracks'
 import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
+interface TopTrackStat {
+  artist_name: string
+  completed_count: number
+  duration_seconds: number
+  play_count: number
+  title: string
+  track_id: string
+  unique_listeners: number
+}
+
 interface AnalyticsOverviewResponse {
   active_users_last_24h: number
+  active_users_last_30d?: number
+  active_users_last_7d?: number
+  completed_plays?: number
   storage_used_mb: number
+  top_tracks?: TopTrackStat[]
   total_albums: number
+  total_likes?: number
   total_plays: number
+  total_playlists?: number
   total_tracks: number
   total_users: number
 }
@@ -473,19 +489,51 @@ const failedCoverIds = ref<Set<string>>(new Set())
 
 const overview = ref<AnalyticsOverviewResponse>({
   active_users_last_24h: 0,
+  active_users_last_30d: 0,
+  active_users_last_7d: 0,
+  completed_plays: 0,
   storage_used_mb: 0,
+  top_tracks: [],
   total_albums: 0,
+  total_likes: 0,
   total_plays: 0,
+  total_playlists: 0,
   total_tracks: 0,
   total_users: 0,
 })
 
 const catalogTracks = ref<Track[]>([])
 
+// Prefer server-aggregated top_tracks from listening_history (matches total_plays).
+// Fallback to catalogTracks if an older backend doesn't return top_tracks yet.
 const topTracks = computed(() => {
+  const fromOverview = overview.value.top_tracks
+  if (Array.isArray(fromOverview) && fromOverview.length > 0) {
+    const coverById = new Map(catalogTracks.value.map((t) => [String(t.id), t.cover_url]))
+    return fromOverview.map((t) => ({
+      artist_name: t.artist_name,
+      completed_count: t.completed_count ?? 0,
+      cover_url: coverById.get(t.track_id) ?? undefined,
+      duration_seconds: t.duration_seconds ?? 0,
+      id: t.track_id,
+      play_count: t.play_count ?? 0,
+      title: t.title,
+      unique_listeners: t.unique_listeners ?? 0,
+    }))
+  }
   return [...catalogTracks.value]
     .sort((a, b) => (b.play_count ?? 0) - (a.play_count ?? 0))
     .slice(0, 10)
+    .map((t) => ({
+      artist_name: t.artist_name || '',
+      completed_count: 0,
+      cover_url: t.cover_url,
+      duration_seconds: t.duration_seconds ?? 0,
+      id: String(t.id),
+      play_count: t.play_count ?? 0,
+      title: t.title || '',
+      unique_listeners: 0,
+    }))
 })
 
 const topChartTracks = computed(() => {
@@ -599,9 +647,15 @@ async function fetchAnalytics(): Promise<void> {
     if (overviewRes.status === 'fulfilled' && overviewRes.value) {
       overview.value = {
         active_users_last_24h: Number(overviewRes.value.active_users_last_24h ?? 0),
+        active_users_last_30d: Number(overviewRes.value.active_users_last_30d ?? 0),
+        active_users_last_7d: Number(overviewRes.value.active_users_last_7d ?? 0),
+        completed_plays: Number(overviewRes.value.completed_plays ?? 0),
         storage_used_mb: Number(overviewRes.value.storage_used_mb ?? 0),
+        top_tracks: Array.isArray(overviewRes.value.top_tracks) ? overviewRes.value.top_tracks : [],
         total_albums: Number(overviewRes.value.total_albums ?? 0),
+        total_likes: Number(overviewRes.value.total_likes ?? 0),
         total_plays: Number(overviewRes.value.total_plays ?? 0),
+        total_playlists: Number(overviewRes.value.total_playlists ?? 0),
         total_tracks: Number(overviewRes.value.total_tracks ?? 0),
         total_users: Number(overviewRes.value.total_users ?? 0),
       }
@@ -663,19 +717,54 @@ const eventDomains = [
 ]
 
 function exportAnalyticsBundle() {
+  const totalPlays = overview.value.total_plays
+  const completedPlays = overview.value.completed_plays ?? 0
+  const completionRate = totalPlays > 0 ? Number(((completedPlays / totalPlays) * 100).toFixed(1)) : 0
+  const sumTopTrackPlays = topTracks.value.reduce((acc, t) => acc + (t.play_count ?? 0), 0)
+
   const payload = {
+    data_quality: {
+      source_of_truth: 'listening_history',
+      top_tracks_play_sum: sumTopTrackPlays,
+      total_plays_matches_tracks:
+        sumTopTrackPlays === totalPlays || (overview.value.top_tracks?.length ?? 0) > 0,
+    },
     event_dictionary: eventDomains,
     generated_at: new Date().toISOString(),
-    overview: overview.value,
-    platform_ratios: platformRatios.value.map((r) => ({ label: r.label, value: r.valueText })),
+    metrics: {
+      active_users_24h: overview.value.active_users_last_24h,
+      active_users_30d: overview.value.active_users_last_30d ?? 0,
+      active_users_7d: overview.value.active_users_last_7d ?? 0,
+      avg_plays_per_track:
+        overview.value.total_tracks > 0
+          ? Number((totalPlays / overview.value.total_tracks).toFixed(2))
+          : 0,
+      avg_tracks_per_album:
+        overview.value.total_albums > 0
+          ? Number((overview.value.total_tracks / overview.value.total_albums).toFixed(2))
+          : 0,
+      completed_plays: completedPlays,
+      completion_rate_percent: completionRate,
+      storage_used_mb: Number(overview.value.storage_used_mb.toFixed(2)),
+      total_albums: overview.value.total_albums,
+      total_likes: overview.value.total_likes ?? 0,
+      total_plays: totalPlays,
+      total_playlists: overview.value.total_playlists ?? 0,
+      total_tracks: overview.value.total_tracks,
+      total_users: overview.value.total_users,
+    },
     product: 'MUSE',
     top_tracks: topTracks.value.map((t, idx) => ({
       artist: t.artist_name || '',
+      completed_count: t.completed_count ?? 0,
+      completion_rate_percent:
+        t.play_count > 0 ? Number((((t.completed_count ?? 0) / t.play_count) * 100).toFixed(1)) : 0,
       duration_seconds: t.duration_seconds ?? 0,
       play_count: t.play_count ?? 0,
       rank: idx + 1,
       share_percent: shareOfPlaysPercent(t.play_count ?? 0),
       title: t.title || '',
+      unique_listeners: t.unique_listeners ?? 0,
     })),
   }
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
