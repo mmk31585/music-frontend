@@ -247,40 +247,21 @@
                 <span>پخش همه</span>
               </button>
             </div>
-            <div class="search-surface-card overflow-hidden rounded-2xl">
-              <button
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+              <HomeTrackCard
                 v-for="(track, i) in filteredResults.tracks"
                 :key="track.id"
-                type="button"
-                class="search-track-row group flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-start transition-colors"
-                @click="playSearchTrack(track)"
-                @contextmenu.prevent="openTrackContextMenu($event, track)"
-              >
-                <span class="search-subtle-text relative flex w-6 shrink-0 items-center justify-center text-xs tabular-nums">
-                  <span class="group-hover:hidden">{{ toPersianDigits(i + 1) }}</span>
-                  <Play aria-hidden="true" class="search-accent-text hidden h-3.5 w-3.5 fill-current group-hover:block" />
-                </span>
-                <div class="search-media-frame h-11 w-11 shrink-0 overflow-hidden rounded-xl">
-                  <img
-                    v-if="hasCover('track', track.id, track.coverUrl)"
-                    :src="resolveUrl(track.coverUrl)"
-                    :alt="track.title"
-                    loading="lazy"
-                    class="h-full w-full object-cover"
-                    @error="markCoverFailed('track', track.id)"
-                  />
-                  <div v-else class="flex h-full items-center justify-center">
-                    <Music aria-hidden="true" class="search-subtle-text h-4 w-4" />
-                  </div>
-                </div>
-                <div class="min-w-0 flex-1">
-                  <p class="search-heading truncate text-sm font-semibold" dir="auto">{{ track.title }}</p>
-                  <p class="search-subtitle truncate text-xs" dir="auto">{{ getTrackArtists(track) }}</p>
-                </div>
-                <span class="search-subtle-text shrink-0 text-xs tabular-nums">
-                  {{ formatTimePersian(track.durationSeconds) }}
-                </span>
-              </button>
+                :item="{
+                  ...track,
+                  artist_name: getTrackArtists(track),
+                  cover_url: track.coverUrl,
+                  duration_seconds: track.durationSeconds,
+                }"
+                :delay="i * 25"
+                :is-playing="player.currentTrack.value?.id === String(track.id)"
+                :is-audio-playing="player.isPlaying.value"
+                @play="playSearchTrack(track)"
+              />
             </div>
           </section>
 
@@ -436,6 +417,8 @@
                 :key="track.id"
                 :item="track"
                 :delay="i * 30"
+                :is-playing="player.currentTrack.value?.id === String(track.id)"
+                :is-audio-playing="player.isPlaying.value"
                 badge="داغ"
                 @play="playDiscoverTrack"
               />
@@ -451,6 +434,8 @@
                 :key="track.id"
                 :item="track"
                 :delay="i * 30"
+                :is-playing="player.currentTrack.value?.id === String(track.id)"
+                :is-audio-playing="player.isPlaying.value"
                 @play="playDiscoverTrack"
               />
             </HomeCarousel>
@@ -469,6 +454,8 @@
                 :key="track.id"
                 :item="track"
                 :delay="i * 30"
+                :is-playing="player.currentTrack.value?.id === String(track.id)"
+                :is-audio-playing="player.isPlaying.value"
                 @play="playDiscoverTrack"
               />
             </HomeCarousel>
@@ -487,6 +474,8 @@
                 :key="item.id"
                 :item="item"
                 :delay="i * 30"
+                :is-playing="player.currentTrack.value?.id === String(item.id)"
+                :is-audio-playing="player.isPlaying.value"
                 @play="playDiscoverTrack"
               />
             </HomeCarousel>
@@ -522,7 +511,7 @@
                 >
                   <i aria-hidden="true" :class="mood.icon" :style="{ color: mood.fg }" />
                 </div>
-                <span class="search-subtitle max-w-full truncate text-xs font-bold group-hover:text-white">
+                <span class="search-subtitle group-hover:text-primary max-w-full truncate text-xs font-bold transition-colors">
                   {{ mood.label }}
                 </span>
               </RouterLink>
@@ -1492,13 +1481,17 @@ onBeforeUnmount(() => {
 }
 
 .search-grid-card {
-  background: color-mix(in srgb, var(--surface-1, var(--c-surface, #0e0f14)) 60%, transparent);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: transparent;
+  border: 1px solid transparent;
+  transition:
+    background-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .search-grid-card:hover {
-  background: color-mix(in srgb, var(--surface-2, var(--c-surface-container, #14151c)) 88%, transparent);
+  background: color-mix(in srgb, var(--c-surface-container, var(--surface-2, #14151c)) 72%, transparent);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
   transform: translateY(-2px);
 }
 
