@@ -726,7 +726,7 @@
             <!-- 3-Line Synced Lyric Preview (Mobile — only shown when loading or lyrics exist) -->
             <div
               v-if="lyricsLoading || hasLyrics"
-              class="mt-4 flex min-h-20 w-full flex-col items-center justify-center px-2"
+              class="mt-4 flex min-h-24 w-full flex-col items-center justify-center px-2"
             >
               <div
                 v-if="lyricsLoading"
@@ -739,38 +739,43 @@
               <button
                 v-else
                 type="button"
-                class="flex w-full max-w-sm flex-col items-center gap-1 rounded-2xl px-3 py-2 text-center transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:outline-none"
+                class="mobile-lyric-preview relative flex w-full max-w-sm flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/8 bg-white/4 px-4 py-3 text-center backdrop-blur-md transition-colors active:scale-[0.985] hover:bg-white/7 focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:outline-none"
                 :dir="lyricsDirection"
                 aria-label="باز کردن متن کامل آهنگ"
                 @click="mobileTab = 'lyrics'"
               >
-                <Transition name="lyric-line" mode="out-in">
-                  <div :key="activeLineIdx" class="flex w-full flex-col items-center gap-1">
-                    <p
-                      v-if="prevLineText"
-                      class="line-clamp-1 max-w-full text-xs leading-relaxed text-white/38 transition-opacity duration-300"
+                <div class="mobile-lyric-viewport relative flex min-h-18 w-full items-center justify-center overflow-hidden">
+                  <Transition name="lyric-line">
+                    <div
+                      :key="activeLineIdx"
+                      class="mobile-lyric-stack flex w-full flex-col items-center justify-center gap-1"
                     >
-                      <bdi>{{ prevLineText }}</bdi>
-                    </p>
-                    <p
-                      class="line-clamp-2 max-w-full text-sm leading-relaxed font-semibold text-white transition-all duration-300"
-                      :style="{ textShadow: `0 0 24px color-mix(in srgb, ${progressColor} 40%, transparent)` }"
-                    >
-                      <bdi>{{ activeLineText || parsedLines[0]?.text }}</bdi>
-                    </p>
-                    <p
-                      v-if="nextLineText"
-                      class="line-clamp-1 max-w-full text-xs leading-relaxed text-white/42 transition-opacity duration-300"
-                    >
-                      <bdi>{{ nextLineText }}</bdi>
-                    </p>
-                  </div>
-                </Transition>
+                      <p
+                        v-if="prevLineText"
+                        class="line-clamp-1 max-w-full text-[11px] leading-relaxed text-white/35"
+                      >
+                        <bdi>{{ prevLineText }}</bdi>
+                      </p>
+                      <p
+                        class="line-clamp-2 max-w-full text-[15px] leading-relaxed font-bold text-white"
+                        :style="{ textShadow: `0 0 22px color-mix(in srgb, ${progressColor} 45%, transparent)` }"
+                      >
+                        <bdi>{{ activeLineText || parsedLines[0]?.text }}</bdi>
+                      </p>
+                      <p
+                        v-if="nextLineText"
+                        class="line-clamp-1 max-w-full text-[11px] leading-relaxed text-white/40"
+                      >
+                        <bdi>{{ nextLineText }}</bdi>
+                      </p>
+                    </div>
+                  </Transition>
+                </div>
               </button>
             </div>
 
             <!-- Progress bar (mobile, LTR) -->
-            <div dir="ltr" class="mt-4 w-full px-1">
+            <div dir="ltr" class="mt-2 w-full px-3">
               <div
                 ref="progressRefMobile"
                 role="slider"
@@ -1821,23 +1826,57 @@ function isPersianText(text?: null | string): boolean {
   opacity: 0;
 }
 
-.lyric-line-enter-active {
-  transition:
-    opacity 240ms ease,
-    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+.mobile-lyric-preview {
+  contain: layout style paint;
+  transform: translateZ(0);
 }
+
+.mobile-lyric-viewport {
+  contain: layout style paint;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.7) 14%,
+    black 30%,
+    black 70%,
+    rgba(0, 0, 0, 0.7) 86%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.7) 14%,
+    black 30%,
+    black 70%,
+    rgba(0, 0, 0, 0.7) 86%,
+    transparent 100%
+  );
+}
+
+.mobile-lyric-stack {
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.lyric-line-enter-active,
 .lyric-line-leave-active {
   transition:
-    opacity 160ms ease,
-    transform 160ms ease;
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+.lyric-line-leave-active {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 .lyric-line-enter-from {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translate3d(0, 14px, 0) scale(0.97);
 }
 .lyric-line-leave-to {
   opacity: 0;
-  transform: translateY(-6px);
+  transform: translate3d(0, -14px, 0) scale(0.97);
 }
 
 @keyframes eq-bar {

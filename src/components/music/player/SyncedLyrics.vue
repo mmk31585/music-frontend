@@ -537,13 +537,15 @@ function activeGlowStyle(isRtlLine: boolean): Record<string, string> {
 function innerSpanStyle(idx: number, isRtlLine: boolean): Record<string, string> {
   const isActive = idx === activeIdx.value
   return {
+    backfaceVisibility: 'hidden',
     fontSize: baseFontSize.value,
     letterSpacing: isRtlLine ? '0em' : isActive ? '-0.01em' : '0em',
     transform: isActive ? 'translate3d(0, 0, 0) scale(1.03)' : 'translate3d(0, 0, 0) scale(1)',
     transformOrigin: isRtlLine ? 'right center' : 'left center',
     transition: prefersReducedMotion.value
       ? 'none'
-      : 'transform 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+      : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+    willChange: isActive ? 'transform' : 'auto',
   }
 }
 
@@ -636,6 +638,8 @@ function wordStyle(line: ParsedLine, lineIdx: number, wordIdx: number): Record<s
 }
 
 .lyrics-scroll-mask {
+  contain: layout style paint;
+  transform: translateZ(0);
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0%,
@@ -654,6 +658,13 @@ function wordStyle(line: ParsedLine, lineIdx: number, wordIdx: number): Record<s
     rgba(0, 0, 0, 0.45) 93%,
     transparent 100%
   );
+}
+
+.lyric-row {
+  backface-visibility: hidden;
+  contain: layout style;
+  transform: translateZ(0);
+  will-change: opacity;
 }
 
 .scrollbar-none {
