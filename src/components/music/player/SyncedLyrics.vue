@@ -47,8 +47,11 @@
         </div>
       </div>
 
-      <!-- Masked scroll viewport -->
-      <div class="lyrics-scroll-mask relative min-h-0 flex-1 overflow-hidden">
+      <!-- Masked scroll viewport (mask only in synced mode so plain mode stays crisp at the top) -->
+      <div
+        class="relative min-h-0 flex-1 overflow-hidden"
+        :class="{ 'lyrics-scroll-mask': effectiveLyricsMode === 'synced' }"
+      >
         <div
           ref="containerRef"
           class="scrollbar-none relative h-full w-full overflow-y-auto"
@@ -61,7 +64,7 @@
             v-if="effectiveLyricsMode === 'plain'"
             :dir="isContainerRtl ? 'rtl' : 'ltr'"
             aria-label="متن کامل آهنگ"
-            class="mx-auto flex min-h-full max-w-2xl flex-col gap-3 px-6 pt-6 pb-24 md:px-10"
+            class="mx-auto flex min-h-full max-w-2xl flex-col gap-3 px-6 pt-4 pb-16 md:px-10"
             :class="isContainerRtl ? 'lyrics-font-fa' : 'lyrics-font-latin'"
           >
             <p
