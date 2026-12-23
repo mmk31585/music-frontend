@@ -83,7 +83,7 @@
           <label for="playlists-search" class="sr-only">جستجو در پلی‌لیست‌ها</label>
           <Search
             aria-hidden="true"
-            class="text-tertiary pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2"
+            class="text-tertiary pointer-events-none absolute inset-s-3 top-1/2 h-4 w-4 -translate-y-1/2"
           />
           <input
             id="playlists-search"
@@ -132,7 +132,7 @@
             </select>
             <ChevronDown
               aria-hidden="true"
-              class="text-tertiary pointer-events-none absolute end-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+              class="text-tertiary pointer-events-none absolute inset-e-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
             />
           </div>
         </div>
@@ -245,7 +245,7 @@
               </RouterLink>
 
               <span
-                class="visibility-badge absolute start-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                class="visibility-badge absolute inset-s-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
               >
                 <Globe v-if="playlist.is_public" aria-hidden="true" class="h-3 w-3" />
                 <Lock v-else aria-hidden="true" class="h-3 w-3" />

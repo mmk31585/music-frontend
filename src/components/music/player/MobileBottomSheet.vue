@@ -132,7 +132,7 @@
               <span class="text-[8px] font-medium">پخش تصادفی</span>
               <span
                 v-if="shuffleMode !== 'off'"
-                class="bg-aurora-purple text-primary absolute -top-0.5 -end-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold"
+                class="bg-aurora-purple text-primary absolute -top-0.5 -inset-e-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold"
                 >{{ shuffleMode === 'queue' ? 'ص' : shuffleMode === 'catalog' ? 'ک' : 'م' }}</span
               >
             </button>

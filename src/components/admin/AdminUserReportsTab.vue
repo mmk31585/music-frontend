@@ -309,7 +309,7 @@
             <li v-for="(entry, idx) in activeTimeline" :key="entry.id || idx" class="relative text-xs">
               <span
                 aria-hidden="true"
-                class="bg-accent border-surface-dialog absolute -start-[21px] top-1 h-2.5 w-2.5 rounded-full border-2"
+                class="bg-accent border-surface-dialog absolute -inset-s-[21px] top-1 h-2.5 w-2.5 rounded-full border-2"
               />
               <div class="flex flex-wrap items-center gap-2">
                 <span

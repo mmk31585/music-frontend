@@ -5,7 +5,7 @@
       dir="rtl"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed inset-x-3 top-4 z-50 flex justify-center sm:inset-x-auto sm:end-5 sm:top-auto sm:bottom-24"
+      class="pointer-events-none fixed inset-x-3 top-4 z-50 flex justify-center sm:inset-x-auto sm:inset-e-5 sm:top-auto sm:bottom-24"
     >
       <div
         class="glass-panel border-border-default pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border px-3.5 py-2.5 shadow-2xl"

@@ -624,7 +624,7 @@ onMounted(() => {
               <div class="relative flex items-center">
                 <Search
                   aria-hidden="true"
-                  class="onboarding-muted pointer-events-none absolute start-3.5 h-4 w-4"
+                  class="onboarding-muted pointer-events-none absolute inset-s-3.5 h-4 w-4"
                 />
                 <input
                   id="onboarding-artist-search"
@@ -638,7 +638,7 @@ onMounted(() => {
                   v-if="hasActiveArtistSearch"
                   type="button"
                   aria-label="پاک کردن جستجوی هنرمند"
-                  class="onboarding-clear-btn absolute end-2.5 grid h-7 w-7 cursor-pointer place-items-center rounded-lg"
+                  class="onboarding-clear-btn absolute inset-e-2.5 grid h-7 w-7 cursor-pointer place-items-center rounded-lg"
                   @click="clearArtistSearch"
                 >
                   <X aria-hidden="true" class="h-3.5 w-3.5" />
@@ -770,7 +770,7 @@ onMounted(() => {
                           <span
                             v-if="isArtistSelected(getArtistId(artist))"
                             aria-hidden="true"
-                            class="artist-check-badge absolute end-0 bottom-0 grid h-6 w-6 place-items-center rounded-full"
+                            class="artist-check-badge absolute inset-e-0 bottom-0 grid h-6 w-6 place-items-center rounded-full"
                           >
                             <Check class="h-3.5 w-3.5" :stroke-width="3.2" />
                           </span>
@@ -844,7 +844,7 @@ onMounted(() => {
               <div class="relative flex items-center">
                 <Search
                   aria-hidden="true"
-                  class="onboarding-muted pointer-events-none absolute start-3.5 h-4 w-4"
+                  class="onboarding-muted pointer-events-none absolute inset-s-3.5 h-4 w-4"
                 />
                 <input
                   id="onboarding-genre-search"
@@ -858,7 +858,7 @@ onMounted(() => {
                   v-if="hasActiveGenreSearch"
                   type="button"
                   aria-label="پاک کردن جستجوی سبک"
-                  class="onboarding-clear-btn absolute end-2.5 grid h-7 w-7 cursor-pointer place-items-center rounded-lg"
+                  class="onboarding-clear-btn absolute inset-e-2.5 grid h-7 w-7 cursor-pointer place-items-center rounded-lg"
                   @click="clearGenreSearch"
                 >
                   <X aria-hidden="true" class="h-3.5 w-3.5" />

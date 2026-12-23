@@ -6,11 +6,11 @@
     >
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute -top-20 -start-20 h-64 w-64 rounded-full bg-pink-500/15 blur-3xl"
+        class="pointer-events-none absolute -top-20 -inset-s-20 h-64 w-64 rounded-full bg-pink-500/15 blur-3xl"
       />
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute -end-20 -bottom-24 h-64 w-64 rounded-full bg-purple-500/15 blur-3xl"
+        class="pointer-events-none absolute -inset-e-20 -bottom-24 h-64 w-64 rounded-full bg-purple-500/15 blur-3xl"
       />
 
       <div class="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -197,7 +197,7 @@
 
             <span
               v-if="track.genre"
-              class="absolute top-2 end-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100"
+              class="absolute top-2 inset-e-2 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100"
             >
               {{ track.genre }}
             </span>

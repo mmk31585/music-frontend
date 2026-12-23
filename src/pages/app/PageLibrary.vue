@@ -224,7 +224,7 @@
                     </RouterLink>
 
                     <span
-                      class="visibility-badge absolute start-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                      class="visibility-badge absolute inset-s-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
                     >
                       <Globe v-if="playlist.is_public" aria-hidden="true" class="h-3 w-3" />
                       <Lock v-else aria-hidden="true" class="h-3 w-3" />
@@ -550,7 +550,7 @@
                   <label for="library-track-filter" class="sr-only">جستجو در آهنگ‌های پسندیده</label>
                   <Search
                     aria-hidden="true"
-                    class="text-tertiary pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                    class="text-tertiary pointer-events-none absolute inset-s-3 top-1/2 h-4 w-4 -translate-y-1/2"
                   />
                   <input
                     id="library-track-filter"
@@ -578,7 +578,7 @@
                   </select>
                   <ChevronDown
                     aria-hidden="true"
-                    class="text-tertiary pointer-events-none absolute end-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+                    class="text-tertiary pointer-events-none absolute inset-e-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
                   />
                 </div>
 
@@ -666,7 +666,7 @@
 
                 <button
                   type="button"
-                  class="remove-btn absolute end-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full opacity-100 sm:h-7 sm:w-7 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+                  class="remove-btn absolute inset-e-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full opacity-100 sm:h-7 sm:w-7 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
                   :aria-label="`حذف ${item.title} از پسندیده‌ها`"
                   @click.prevent.stop="removeTrack(item.track_id)"
                 >
@@ -815,7 +815,7 @@
                   </RouterLink>
 
                   <span
-                    class="visibility-badge absolute start-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                    class="visibility-badge absolute inset-s-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
                   >
                     <Globe v-if="playlist.is_public" aria-hidden="true" class="h-3 w-3" />
                     <Lock v-else aria-hidden="true" class="h-3 w-3" />
@@ -847,7 +847,7 @@
 
                 <button
                   type="button"
-                  class="remove-btn absolute end-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full opacity-100 sm:h-7 sm:w-7 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+                  class="remove-btn absolute inset-e-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full opacity-100 sm:h-7 sm:w-7 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
                   :aria-label="`حذف پلی‌لیست ${playlist.name}`"
                   @click.prevent.stop="requestDeletePlaylist(playlist)"
                 >
@@ -955,7 +955,7 @@
 
                 <button
                   type="button"
-                  class="remove-btn absolute end-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full opacity-100 sm:h-7 sm:w-7 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+                  class="remove-btn absolute inset-e-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full opacity-100 sm:h-7 sm:w-7 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
                   :aria-label="`لغو دنبال کردن ${artist.name}`"
                   @click.prevent.stop="unfollowArtist(artist.artist_id)"
                 >
@@ -1143,7 +1143,7 @@
 
                 <button
                   type="button"
-                  class="remove-btn absolute end-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full opacity-100 sm:h-7 sm:w-7 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+                  class="remove-btn absolute inset-e-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full opacity-100 sm:h-7 sm:w-7 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
                   :aria-label="`حذف آلبوم ${album.title}`"
                   @click.prevent.stop="removeAlbum(album.album_id)"
                 >

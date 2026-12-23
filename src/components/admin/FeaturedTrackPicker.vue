@@ -42,7 +42,7 @@
         <div class="relative">
           <Search
             aria-hidden="true"
-            class="text-tertiary pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2"
+            class="text-tertiary pointer-events-none absolute top-1/2 inset-s-3 h-4 w-4 -translate-y-1/2"
           />
           <InputText
             id="featured-track-search"

@@ -531,7 +531,7 @@
             type="checkbox"
             :checked="isSelected(track.id)"
             :aria-label="`انتخاب ${track.title}`"
-            class="accent-accent absolute start-4 top-4 z-10 h-4 w-4 cursor-pointer rounded"
+            class="accent-accent absolute inset-s-4 top-4 z-10 h-4 w-4 cursor-pointer rounded"
             @change="toggleItem(track.id)"
           />
           <div
@@ -550,7 +550,7 @@
               <Headphones aria-hidden="true" class="text-tertiary h-8 w-8" />
             </div>
 
-            <div class="absolute top-2 start-2 flex flex-wrap gap-1">
+            <div class="absolute top-2 inset-s-2 flex flex-wrap gap-1">
               <span
                 class="rounded-full border px-2 py-0.5 text-[10px] font-medium backdrop-blur-sm"
                 :class="getTrackStatusMeta(track).className"

@@ -5,7 +5,7 @@
       v-if="showBanner"
       dir="rtl"
       role="status"
-      class="glass-panel border-border-default fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border px-3.5 py-3 shadow-2xl md:inset-x-auto md:end-5 md:bottom-24 md:w-[360px]"
+      class="glass-panel border-border-default fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border px-3.5 py-3 shadow-2xl md:inset-x-auto md:inset-e-5 md:bottom-24 md:w-[360px]"
       style="margin-bottom: env(safe-area-inset-bottom, 0px)"
     >
       <div class="bg-accent-subtle text-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">

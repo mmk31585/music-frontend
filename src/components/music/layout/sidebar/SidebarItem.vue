@@ -21,7 +21,7 @@
     >
       <div
         v-if="isActive"
-        class="nav-active-indicator bg-accent absolute start-0 top-1/2 -translate-y-1/2 rounded-full"
+        class="nav-active-indicator bg-accent absolute inset-s-0 top-1/2 -translate-y-1/2 rounded-full"
         :class="nested ? 'h-4 w-0.5' : 'h-5 w-0.5'"
       />
       <component :is="item.icon" :size="nested ? 15 : 18" class="shrink-0" :class="iconClass" />

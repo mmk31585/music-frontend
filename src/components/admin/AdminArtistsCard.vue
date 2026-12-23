@@ -10,7 +10,7 @@
         <div class="relative w-full sm:w-64">
           <Search
             aria-hidden="true"
-            class="text-tertiary pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2"
+            class="text-tertiary pointer-events-none absolute top-1/2 inset-s-3 h-4 w-4 -translate-y-1/2"
           />
           <InputText
             v-model="searchQuery"

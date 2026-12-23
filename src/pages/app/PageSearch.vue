@@ -669,7 +669,7 @@
               >
                 <span
                   aria-hidden="true"
-                  class="pointer-events-none absolute top-3 end-3 text-2xl opacity-45 transition-transform duration-300 group-hover:scale-125 group-hover:opacity-75"
+                  class="pointer-events-none absolute top-3 inset-e-3 text-2xl opacity-45 transition-transform duration-300 group-hover:scale-125 group-hover:opacity-75"
                 >
                   {{ genre.icon }}
                 </span>

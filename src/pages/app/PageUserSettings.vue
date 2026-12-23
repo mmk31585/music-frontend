@@ -69,7 +69,7 @@
               <button
                 type="button"
                 aria-label="تغییر تصویر پروفایل"
-                class="avatar-edit-btn absolute -end-1 -bottom-1 flex h-10 w-10 items-center justify-center rounded-full before:absolute before:-inset-0.5 before:content-[''] sm:h-8 sm:w-8 sm:before:hidden"
+                class="avatar-edit-btn absolute -inset-e-1 -bottom-1 flex h-10 w-10 items-center justify-center rounded-full before:absolute before:-inset-0.5 before:content-[''] sm:h-8 sm:w-8 sm:before:hidden"
                 @click="triggerAvatarUpload"
               >
                 <Pencil aria-hidden="true" class="h-3.5 w-3.5" />

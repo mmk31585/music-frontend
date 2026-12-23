@@ -62,7 +62,7 @@
                 <User aria-hidden="true" class="h-5 w-5" />
               </div>
               <span
-                class="bg-surface-1 border-border-subtle text-secondary absolute -end-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-bold tabular-nums"
+                class="bg-surface-1 border-border-subtle text-secondary absolute -inset-e-1 -bottom-1 flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-bold tabular-nums"
               >
                 {{ toPersianDigits(aIdx + 1) }}
               </span>

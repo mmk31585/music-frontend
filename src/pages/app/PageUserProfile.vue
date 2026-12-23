@@ -241,7 +241,7 @@
                   <button
                     v-if="isOwnProfile"
                     type="button"
-                    class="visibility-pill absolute start-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] sm:h-7 sm:w-7 sm:before:hidden"
+                    class="visibility-pill absolute inset-s-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full before:absolute before:-inset-1.5 before:content-[''] sm:h-7 sm:w-7 sm:before:hidden"
                     :class="isTrackPublic(track) ? '' : 'visibility-pill--private'"
                     :title="isTrackPublic(track) ? 'عمومی — کلیک برای خصوصی کردن' : 'خصوصی — کلیک برای عمومی کردن'"
                     :aria-label="isTrackPublic(track) ? `خصوصی کردن ${track.track_title}` : `عمومی کردن ${track.track_title}`"
@@ -257,7 +257,7 @@
                   <!-- More actions button -->
                   <button
                     type="button"
-                    class="more-pill absolute end-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full opacity-100 before:absolute before:-inset-1.5 before:content-[''] sm:h-7 sm:w-7 sm:opacity-0 sm:before:hidden sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+                    class="more-pill absolute inset-e-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full opacity-100 before:absolute before:-inset-1.5 before:content-[''] sm:h-7 sm:w-7 sm:opacity-0 sm:before:hidden sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
                     :aria-label="`گزینه‌های بیشتر برای ${track.track_title}`"
                     @click.stop="openContextMenu($event, track)"
                   >
@@ -723,7 +723,7 @@
               >
                 <span
                   v-if="editForm.bannerTheme === theme.id"
-                  class="absolute end-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs"
+                  class="absolute inset-e-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-xs"
                 >
                   <Check aria-hidden="true" class="h-3 w-3" />
                 </span>

@@ -45,7 +45,7 @@
         <!-- Creator badge -->
         <div
           v-if="isCreator"
-          class="creator-badge absolute -end-0.5 -bottom-0.5 flex h-7 w-7 items-center justify-center rounded-full"
+          class="creator-badge absolute -inset-e-0.5 -bottom-0.5 flex h-7 w-7 items-center justify-center rounded-full"
           title="تولیدکننده تأییدشده"
           aria-label="تولیدکننده تأییدشده"
         >

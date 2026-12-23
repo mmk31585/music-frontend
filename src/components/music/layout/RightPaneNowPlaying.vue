@@ -38,7 +38,7 @@
           </div>
           <div
             v-if="isPlaying"
-            class="bg-primary absolute -end-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full shadow-lg"
+            class="bg-primary absolute -inset-e-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full shadow-lg"
           >
             <Music :size="10" aria-hidden="true" class="text-black" />
           </div>

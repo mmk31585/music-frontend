@@ -45,7 +45,7 @@
       <!-- Top start badge (Featured / New / Starter Pick) -->
       <span
         v-if="badge && !unavailable"
-        class="card-badge absolute top-2 start-2 z-10 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-sm backdrop-blur-md"
+        class="card-badge absolute top-2 inset-s-2 z-10 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-sm backdrop-blur-md"
       >
         {{ badge }}
       </span>
@@ -53,7 +53,7 @@
       <!-- Optional rank indicator (Popular shelf) -->
       <span
         v-if="rank && !badge && !unavailable"
-        class="rank-badge absolute top-2 start-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold tabular-nums backdrop-blur-md"
+        class="rank-badge absolute top-2 inset-s-2 z-10 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold tabular-nums backdrop-blur-md"
       >
         {{ rank }}
       </span>
@@ -61,7 +61,7 @@
       <!-- Duration pill -->
       <span
         v-if="formattedDuration && !unavailable"
-        class="duration-pill absolute start-2 bottom-2 z-10 rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums backdrop-blur-md"
+        class="duration-pill absolute inset-s-2 bottom-2 z-10 rounded-full px-2 py-0.5 text-[10px] font-medium tabular-nums backdrop-blur-md"
       >
         {{ formattedDuration }}
       </span>
@@ -69,7 +69,7 @@
       <!-- Floating Play / Pause pill -->
       <span
         v-if="!unavailable"
-        class="play-fab absolute end-2.5 bottom-2.5 z-10 flex h-10 w-10 items-center justify-center rounded-full shadow-xl transition-all duration-300"
+        class="play-fab absolute inset-e-2.5 bottom-2.5 z-10 flex h-10 w-10 items-center justify-center rounded-full shadow-xl transition-all duration-300"
         :class="
           isPlaying
             ? 'translate-y-0 scale-100 opacity-100'
@@ -84,7 +84,7 @@
       <!-- Playing equalizer overlay on mobile/corner when active -->
       <div
         v-if="isPlaying"
-        class="eq-badge absolute top-2 end-2 z-10 flex h-5 items-end gap-0.5 rounded-full px-1.5 py-1 backdrop-blur-md"
+        class="eq-badge absolute top-2 inset-e-2 z-10 flex h-5 items-end gap-0.5 rounded-full px-1.5 py-1 backdrop-blur-md"
         aria-hidden="true"
       >
         <span class="animate-eq eq-bar-el h-1.5 w-0.5 rounded-full" style="animation-delay: 0ms" />

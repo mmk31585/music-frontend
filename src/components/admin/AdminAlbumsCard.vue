@@ -136,7 +136,7 @@
             type="checkbox"
             :checked="isSelected(album.id)"
             :aria-label="`انتخاب ${album.title}`"
-            class="accent-accent absolute start-4 top-4 z-10 h-4 w-4 cursor-pointer rounded"
+            class="accent-accent absolute inset-s-4 top-4 z-10 h-4 w-4 cursor-pointer rounded"
             @change="toggleItem(album.id)"
           />
           <!-- Cover -->

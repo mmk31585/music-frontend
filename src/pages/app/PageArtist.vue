@@ -50,11 +50,11 @@
       >
         <div
           aria-hidden="true"
-          class="bg-accent/15 pointer-events-none absolute -start-24 -top-28 h-64 w-64 rounded-full blur-3xl sm:h-80 sm:w-80"
+          class="bg-accent/15 pointer-events-none absolute -inset-s-24 -top-28 h-64 w-64 rounded-full blur-3xl sm:h-80 sm:w-80"
         />
         <div
           aria-hidden="true"
-          class="bg-accent/10 pointer-events-none absolute -end-24 -bottom-28 h-64 w-64 rounded-full blur-3xl sm:h-80 sm:w-80"
+          class="bg-accent/10 pointer-events-none absolute -inset-e-24 -bottom-28 h-64 w-64 rounded-full blur-3xl sm:h-80 sm:w-80"
         />
         <div class="relative z-10">
           <ArtistHero

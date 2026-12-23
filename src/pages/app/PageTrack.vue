@@ -546,7 +546,7 @@
                 />
 
                 <span
-                  class="absolute top-2.5 end-2.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md"
+                  class="absolute top-2.5 inset-e-2.5 rounded-full border px-2.5 py-0.5 text-[10px] font-bold backdrop-blur-md"
                   :class="
                     video.type === 'official_mv'
                       ? 'border-accent/35 bg-accent/20 text-accent'

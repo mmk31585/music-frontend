@@ -71,7 +71,7 @@
             <div class="px-5 pt-3 pb-2">
               <div class="relative">
                 <Search
-                  class="text-tertiary pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2"
+                  class="text-tertiary pointer-events-none absolute inset-s-3 top-1/2 h-4 w-4 -translate-y-1/2"
                   aria-hidden="true"
                 />
                 <input

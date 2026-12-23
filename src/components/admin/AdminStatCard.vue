@@ -5,7 +5,7 @@
   >
     <!-- Subtle hover glow anchored at logical end edge -->
     <div
-      class="pointer-events-none absolute -top-6 -end-6 h-24 w-24 rounded-full opacity-0 blur-xl transition-opacity duration-500 group-hover:opacity-100 motion-reduce:transition-none"
+      class="pointer-events-none absolute -top-6 -inset-e-6 h-24 w-24 rounded-full opacity-0 blur-xl transition-opacity duration-500 group-hover:opacity-100 motion-reduce:transition-none"
       :class="glowColor"
       aria-hidden="true"
     />

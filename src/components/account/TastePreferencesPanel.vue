@@ -398,7 +398,7 @@ onMounted(() => {
           <div class="relative flex items-center">
             <Search
               aria-hidden="true"
-              class="taste-muted pointer-events-none absolute start-3 h-3.5 w-3.5"
+              class="taste-muted pointer-events-none absolute inset-s-3 h-3.5 w-3.5"
             />
             <input
               v-model="artistSearchQuery"

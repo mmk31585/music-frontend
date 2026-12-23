@@ -6,12 +6,12 @@
     >
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute -top-20 -start-20 h-60 w-60 rounded-full blur-3xl"
+        class="pointer-events-none absolute -top-20 -inset-s-20 h-60 w-60 rounded-full blur-3xl"
         :class="accentGlowClass"
       />
       <div
         aria-hidden="true"
-        class="bg-accent/15 pointer-events-none absolute -end-16 -bottom-20 h-56 w-56 rounded-full blur-3xl"
+        class="bg-accent/15 pointer-events-none absolute -inset-e-16 -bottom-20 h-56 w-56 rounded-full blur-3xl"
       />
 
       <div class="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">

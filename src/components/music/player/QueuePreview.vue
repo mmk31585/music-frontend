@@ -20,7 +20,7 @@
       <ListMusic class="h-4 w-4" aria-hidden="true" />
       <span
         v-if="upcomingCount > 0"
-        class="bg-accent text-accent-text absolute -top-0.5 -end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold"
+        class="bg-accent text-accent-text absolute -top-0.5 -inset-e-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold"
         aria-hidden="true"
       >
         {{ upcomingCount > 9 ? '9+' : upcomingCount }}
@@ -33,7 +33,7 @@
         v-if="showQueuePreview"
         role="dialog"
         aria-label="پیش‌نمایش صف پخش"
-        class="border-border-default bg-surface-popover absolute end-0 bottom-full z-9999 mb-2 w-72 rounded-2xl border p-2.5 shadow-2xl"
+        class="border-border-default bg-surface-popover absolute inset-e-0 bottom-full z-9999 mb-2 w-72 rounded-2xl border p-2.5 shadow-2xl"
       >
         <!-- Now Playing -->
         <div class="mb-2 px-1.5 pt-0.5">

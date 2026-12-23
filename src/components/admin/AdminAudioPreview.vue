@@ -25,7 +25,7 @@
           @keydown.right.prevent="skip(5)"
         >
           <div
-            class="bg-accent absolute inset-y-0 start-0 h-full rounded-full transition-[width] duration-150 motion-reduce:transition-none"
+            class="bg-accent absolute inset-y-0 inset-s-0 h-full rounded-full transition-[width] duration-150 motion-reduce:transition-none"
             :style="{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }"
           />
         </div>

@@ -9,11 +9,11 @@
     >
       <div
         aria-hidden="true"
-        class="bg-accent/14 pointer-events-none absolute -top-24 -start-16 h-60 w-60 rounded-full blur-3xl"
+        class="bg-accent/14 pointer-events-none absolute -top-24 -inset-s-16 h-60 w-60 rounded-full blur-3xl"
       />
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute -end-16 -bottom-24 h-56 w-56 rounded-full bg-violet-500/12 blur-3xl"
+        class="pointer-events-none absolute -inset-e-16 -bottom-24 h-56 w-56 rounded-full bg-violet-500/12 blur-3xl"
       />
 
       <div class="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -123,7 +123,7 @@
                 <Disc3 aria-hidden="true" class="text-tertiary h-8 w-8" />
               </div>
               <span
-                class="bg-accent text-accent-text absolute start-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold shadow"
+                class="bg-accent text-accent-text absolute inset-s-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold shadow"
               >
                 تازه
               </span>
@@ -181,7 +181,7 @@
 
             <Disc3
               aria-hidden="true"
-              class="pointer-events-none absolute -end-3 -bottom-3 h-16 w-16 rotate-12 text-white/20 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-45"
+              class="pointer-events-none absolute -inset-e-3 -bottom-3 h-16 w-16 rotate-12 text-white/20 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-45"
             />
           </RouterLink>
         </div>
