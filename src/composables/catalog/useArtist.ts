@@ -116,6 +116,9 @@ export function useArtist(id: MaybeRefOrGetter<number | string>) {
         await libraryApi.followArtist({ artist_id: currentId })
         isFollowing.value = true
       }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('library-updated'))
+      }
     } catch {
       // silent
     }
