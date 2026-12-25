@@ -77,10 +77,5 @@ export function mapToPlaybackTracks(items: PlaybackTrackInput[]): PlaybackTrack[
 }
 
 function getTrackStreamUrl(id: string) {
-  const streamMode =
-    (import.meta.env as Record<string, string | undefined>).VITE_STREAM_MODE || 'proxy'
-  if (streamMode === 'redirect') {
-    return `${API_BASE}/player/tracks/${id}/stream`
-  }
-  return `${API_BASE}/public/media/audio/${id}`
+  return `${API_BASE}/player/tracks/${id}/stream`
 }

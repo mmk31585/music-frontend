@@ -152,7 +152,7 @@
 
             <!-- Audio preview -->
             <div v-if="track.audio_url" class="mt-5 max-w-xl">
-              <AdminAudioPreview :src="track.audio_url" />
+              <AdminAudioPreview :src="previewAudioUrl" />
             </div>
 
             <!-- Actions -->
@@ -373,6 +373,7 @@ import { useArtistsApi } from '@/services/api/catalog/artists'
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useLyricsApi } from '@/services/api/lyrics'
 import { LyricsApiRoutes } from '@/services/api/lyrics/enums'
+import { useUserAuthStore } from '@/stores/user-auth'
 import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
 type CatalogId = number | string
@@ -431,7 +432,16 @@ const lyricsLanguageOptions = [
   { label: 'ترکی (tr)', value: 'tr' },
 ]
 
+const authStore = useUserAuthStore()
 const track = ref<null | Track>(null)
+const previewAudioUrl = computed<null | string>(() => {
+  const t = track.value
+  if (!t?.id) return null
+  const apiBase = String(import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '')
+  const streamUrl = `${apiBase}/admin/player/tracks/${encodeURIComponent(String(t.id))}/stream`
+  const token = authStore.token
+  return token ? `${streamUrl}?token=${encodeURIComponent(token)}` : (t.audio_url ?? streamUrl)
+})
 const artist = ref<Artist | null>(null)
 const parentAlbum = ref<Album | null>(null)
 const trackLyrics = ref<Lyrics | null>(null)

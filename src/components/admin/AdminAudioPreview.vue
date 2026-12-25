@@ -2,8 +2,9 @@
   <div class="border-border-subtle bg-surface-2 rounded-xl border p-3" dir="ltr">
     <div class="flex items-center gap-3">
       <Button
-        :icon="playing ? 'pi pi-pause' : 'pi pi-play'"
+        :icon="loading ? 'pi pi-spin pi-spinner' : playing ? 'pi pi-pause' : 'pi pi-play'"
         :severity="playing ? 'secondary' : 'primary'"
+        :disabled="!src"
         rounded
         size="small"
         class="min-h-11! min-w-11! shrink-0"
@@ -34,6 +35,9 @@
         {{ formatTime(currentTime) }} / {{ formatTime(duration) }}
       </span>
     </div>
+    <p v-if="errorMsg" dir="rtl" class="text-danger mt-2 text-xs leading-relaxed">
+      {{ errorMsg }}
+    </p>
   </div>
 </template>
 
@@ -53,8 +57,9 @@ const emit = defineEmits<{
 
 /** Exposed for external seek control (e.g. synced lyrics) */
 function setCurrentTime(seconds: number) {
-  audio.currentTime = seconds
-  currentTime.value = seconds
+  if (!Number.isFinite(seconds)) return
+  audio.currentTime = Math.max(0, seconds)
+  currentTime.value = audio.currentTime
 }
 
 defineExpose({ setCurrentTime })
@@ -63,6 +68,8 @@ const audio = new Audio()
 audio.preload = 'metadata'
 
 const playing = ref(false)
+const loading = ref(false)
+const errorMsg = ref<null | string>(null)
 const currentTime = ref(0)
 const duration = ref(0)
 const seekBar = ref<HTMLElement | null>(null)
@@ -71,16 +78,19 @@ let animFrameId = 0
 watch(
   () => props.src,
   (url) => {
+    cancelAnimationFrame(animFrameId)
+    errorMsg.value = null
+    loading.value = false
+    playing.value = false
+    currentTime.value = 0
+    duration.value = 0
     if (url) {
       audio.src = url
       audio.load()
     } else {
       audio.pause()
-      audio.src = ''
       audio.removeAttribute('src')
-      currentTime.value = 0
-      duration.value = 0
-      playing.value = false
+      audio.load()
     }
   },
   { immediate: true },
@@ -93,35 +103,61 @@ function formatTime(seconds: number): string {
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
+function onAudioCanPlay() {
+  loading.value = false
+  errorMsg.value = null
+}
+
 function onAudioEnded() {
   playing.value = false
+  loading.value = false
   currentTime.value = 0
   cancelAnimationFrame(animFrameId)
   emit('playstate', false)
   emit('timeupdate', 0)
 }
 
+function onAudioError() {
+  playing.value = false
+  loading.value = false
+  cancelAnimationFrame(animFrameId)
+  errorMsg.value = 'پخش این فایل صوتی ممکن نیست یا فرمت آن پشتیبانی نمی‌شود.'
+  emit('playstate', false)
+}
+
 function onAudioLoaded() {
-  duration.value = audio.duration
-  emit('loaded', audio.duration)
+  if (Number.isFinite(audio.duration)) {
+    duration.value = audio.duration
+    emit('loaded', audio.duration)
+  }
 }
 
 function onAudioPause() {
   playing.value = false
+  loading.value = false
   emit('playstate', false)
   cancelAnimationFrame(animFrameId)
 }
 
 function onAudioPlay() {
   playing.value = true
+  loading.value = false
+  errorMsg.value = null
   emit('playstate', true)
+  cancelAnimationFrame(animFrameId)
   animFrameId = requestAnimationFrame(onAudioTime)
 }
 
 function onAudioTime() {
   currentTime.value = audio.currentTime
   emit('timeupdate', audio.currentTime)
-  animFrameId = requestAnimationFrame(onAudioTime)
+  if (playing.value) {
+    animFrameId = requestAnimationFrame(onAudioTime)
+  }
+}
+
+function onAudioWaiting() {
+  if (playing.value) loading.value = true
 }
 
 function seek(e: MouseEvent) {
@@ -134,35 +170,47 @@ function seek(e: MouseEvent) {
 }
 
 function skip(seconds: number) {
+  if (!duration.value) return
   audio.currentTime = Math.max(0, Math.min(audio.currentTime + seconds, duration.value))
   currentTime.value = audio.currentTime
 }
 
 function toggle() {
+  if (!props.src) return
   if (playing.value) {
     audio.pause()
   } else {
+    errorMsg.value = null
+    loading.value = true
     void audio.play().catch(() => {
       playing.value = false
+      loading.value = false
+      errorMsg.value = 'پخش این فایل صوتی ممکن نیست یا فرمت آن پشتیبانی نمی‌شود.'
     })
   }
 }
 
 onMounted(() => {
   audio.addEventListener('loadedmetadata', onAudioLoaded)
+  audio.addEventListener('canplay', onAudioCanPlay)
+  audio.addEventListener('waiting', onAudioWaiting)
   audio.addEventListener('play', onAudioPlay)
   audio.addEventListener('pause', onAudioPause)
   audio.addEventListener('ended', onAudioEnded)
+  audio.addEventListener('error', onAudioError)
 })
 
 onUnmounted(() => {
   cancelAnimationFrame(animFrameId)
   audio.removeEventListener('loadedmetadata', onAudioLoaded)
+  audio.removeEventListener('canplay', onAudioCanPlay)
+  audio.removeEventListener('waiting', onAudioWaiting)
   audio.removeEventListener('play', onAudioPlay)
   audio.removeEventListener('pause', onAudioPause)
   audio.removeEventListener('ended', onAudioEnded)
+  audio.removeEventListener('error', onAudioError)
   audio.pause()
-  audio.src = ''
   audio.removeAttribute('src')
+  audio.load()
 })
 </script>

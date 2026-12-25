@@ -111,7 +111,7 @@
             <Headphones aria-hidden="true" class="text-accent h-4 w-4 shrink-0" />
             <span class="truncate">پیش‌نمایش صوتی — {{ selectedTrack.title }}</span>
           </div>
-          <AdminAudioPreview :src="selectedTrack.audio_url" />
+          <AdminAudioPreview :src="previewAudioUrl" />
         </div>
       </Transition>
     </section>
@@ -376,6 +376,7 @@ import AdminAudioPreview from '@/components/admin/AdminAudioPreview.vue'
 import { useRequest } from '@/composables/useRequest'
 import { useTracksApi } from '@/services/api/catalog/tracks/routes'
 import { useMediaApi } from '@/services/api/media/routes'
+import { useUserAuthStore } from '@/stores/user-auth'
 import { toPersianDigits } from '@/utils/persian'
 
 // Matches backend/internal/modules/media/handler.go hardLimit = 60 << 20
@@ -386,6 +387,16 @@ const ALLOWED_VIDEO_TYPES = new Set(['video/mp4', 'video/quicktime', 'video/webm
 const tracksApi = useTracksApi()
 const mediaApi = useMediaApi()
 const router = useRouter()
+const authStore = useUserAuthStore()
+const previewAudioUrl = computed<null | string>(() => {
+  const t = selectedTrack.value
+  if (!t?.id) return null
+  const apiBase = String(import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '')
+  const streamUrl = `${apiBase}/admin/player/tracks/${encodeURIComponent(String(t.id))}/stream`
+  const token = authStore.token
+  return token ? `${streamUrl}?token=${encodeURIComponent(token)}` : (t.audio_url ?? streamUrl)
+})
+
 const toast = useToast()
 
 // ── Steps ──
