@@ -25,6 +25,9 @@ interface BeforeInstallPromptEvent extends Event {
 const INSTALL_DISMISSED_KEY = 'pwa-install-dismissed'
 const IOS_DISMISSED_KEY = 'pwa-ios-dismissed'
 const PLAYBACK_RESTORE_KEY = 'muse_playback_restore_v1'
+const LAST_RELOAD_KEY = 'muse_pwa_last_reload_at'
+const RELOAD_COOLDOWN_MS = 15 * 1000
+const RELOAD_FALLBACK_MS = 2500
 const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000
 const SW_CHECK_INTERVAL_MS = 15 * 60 * 1000
 const AUTO_UPDATE_DELAY_MS = 1400
@@ -262,13 +265,46 @@ export function usePwa() {
       return
     }
 
+    // Anti-loop guard: avoid spinning/reloading repeatedly if SW reports needRefresh right after reload.
+    try {
+      const lastReload = Number(sessionStorage.getItem(LAST_RELOAD_KEY) || 0)
+      if (Number.isFinite(lastReload) && lastReload > 0 && Date.now() - lastReload < RELOAD_COOLDOWN_MS) {
+        isApplyingUpdate.value = false
+        deferredUntilPause.value = false
+        needRefresh.value = false
+        updateDismissed.value = true
+        return
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
     isApplyingUpdate.value = true
     deferredUntilPause.value = false
     savePlaybackRestoreState()
 
     try {
+      sessionStorage.setItem(LAST_RELOAD_KEY, String(Date.now()))
+    } catch {
+      // Ignore storage errors
+    }
+
+    // If waiting SW doesn't emit controllerchange, updateServiceWorker(true) can resolve
+    // without reloading, leaving the toast stuck on "در حال اعمال نسخه جدید…".
+    const fallbackTimer = window.setTimeout(() => {
+      if (!isApplyingUpdate.value) return
+      if (navigator.onLine) {
+        window.location.reload()
+      } else {
+        isApplyingUpdate.value = false
+        deferredUntilPause.value = true
+      }
+    }, RELOAD_FALLBACK_MS)
+
+    try {
       await swInstance.updateServiceWorker(true)
     } catch (err) {
+      window.clearTimeout(fallbackTimer)
       isApplyingUpdate.value = false
       console.error('SW update failed:', err)
     }

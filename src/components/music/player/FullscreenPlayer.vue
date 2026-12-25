@@ -128,8 +128,11 @@
               <!-- Track info -->
               <div class="w-full max-w-sm text-center">
                 <h2
-                  class="mx-auto max-w-72 truncate text-xl font-bold text-white lg:text-2xl"
-                  :class="isPersianText(currentTrack?.title) ? 'fs-font-fa' : 'fs-font-latin'"
+                  class="mx-auto line-clamp-2 max-w-sm leading-snug font-bold text-white"
+                  :class="[
+                    isPersianText(currentTrack?.title) ? 'fs-font-fa' : 'fs-font-latin',
+                    desktopTitleSizeClass,
+                  ]"
                 >
                   <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
                 </h2>
@@ -737,8 +740,11 @@
                 <!-- Track info -->
                 <div class="w-full px-2 text-center">
                   <h2
-                    class="mx-auto max-w-xs truncate text-xl font-bold tracking-tight text-white"
-                    :class="isPersianText(currentTrack?.title) ? 'fs-font-fa' : 'fs-font-latin'"
+                    class="mx-auto line-clamp-2 max-w-sm leading-snug font-bold tracking-tight text-white"
+                    :class="[
+                      isPersianText(currentTrack?.title) ? 'fs-font-fa' : 'fs-font-latin',
+                      mobileTitleSizeClass,
+                    ]"
                   >
                     <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
                   </h2>
@@ -1366,6 +1372,18 @@ watch(coverUrl, () => {
 })
 
 const { palette } = useAlbumColors(coverUrl, computed(() => currentTrack.value?.id))
+
+const titleLength = computed(() => (currentTrack.value?.title ?? '').length)
+const desktopTitleSizeClass = computed(() => {
+  if (titleLength.value > 36) return 'text-sm lg:text-base'
+  if (titleLength.value > 22) return 'text-base lg:text-lg'
+  return 'text-xl lg:text-2xl'
+})
+const mobileTitleSizeClass = computed(() => {
+  if (titleLength.value > 36) return 'text-sm'
+  if (titleLength.value > 22) return 'text-base'
+  return 'text-xl'
+})
 
 const progressColor = computed(() => {
   return coverUrl.value && palette.value.vibrant

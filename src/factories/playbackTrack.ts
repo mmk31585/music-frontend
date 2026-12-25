@@ -24,6 +24,14 @@ export interface PlaybackTrackInput {
   artist_name?: null | string
   artistId?: null | number | string
   artistName?: null | string
+  artists?: Array<{
+    artist_id?: null | number | string
+    artistId?: null | number | string
+    id?: null | number | string
+    name?: null | string
+    position?: null | number
+    role?: null | string
+  }>
   /** Common aliases: audio_url, streamUrl */
   audio_url?: null | string
   /** Common aliases: cover_url, coverUrl */
@@ -36,6 +44,46 @@ export interface PlaybackTrackInput {
   id: number | string
   streamUrl?: null | string
   title?: null | string
+}
+
+function formatArtists(
+  artists: PlaybackTrackInput['artists'],
+  fallback: string,
+): string {
+  if (!Array.isArray(artists) || artists.length === 0) return fallback
+  const valid = artists
+    .filter((a) => a && typeof a.name === 'string' && a.name.trim().length > 0)
+    .slice()
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+  if (valid.length === 0) return fallback
+
+  const unique = (list: typeof valid) => [...new Set(list.map((a) => a.name!.trim()))]
+  const primary = unique(
+    valid.filter((a) => {
+      const r = (a.role ?? '').trim().toLowerCase()
+      return !r || r === 'primary' || r === 'main'
+    }),
+  )
+  const featured = unique(
+    valid.filter((a) => {
+      const r = (a.role ?? '').trim().toLowerCase()
+      return r === 'featured' || r === 'feat'
+    }),
+  )
+  const others = unique(
+    valid.filter((a) => {
+      const r = (a.role ?? '').trim().toLowerCase()
+      return r && r !== 'primary' && r !== 'main' && r !== 'featured' && r !== 'feat'
+    }),
+  )
+  const mainNames = primary.length > 0 ? [...primary, ...others] : others
+
+  if (mainNames.length > 0 && featured.length > 0) {
+    return `${mainNames.join(', ')} feat. ${featured.join(', ')}`
+  }
+  if (mainNames.length > 0) return mainNames.join(', ')
+  if (featured.length > 0) return featured.join(', ')
+  return fallback
 }
 
 /**
@@ -54,13 +102,21 @@ export function buildPlaybackTrack(input: PlaybackTrackInput): PlaybackTrack {
   const coverUrl = normalizeMediaUrl(input.coverUrl || input.cover_url || null)
 
   const rawAlbumId = input.albumId ?? input.album_id
-  const rawArtistId = input.artistId ?? input.artist_id
+  const firstArtistId = Array.isArray(input.artists)
+    ? input.artists
+        .slice()
+        .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+        .map((a) => a.artist_id ?? a.artistId ?? a.id)
+        .find((v) => v != null && v !== '')
+    : null
+  const rawArtistId = input.artistId ?? input.artist_id ?? firstArtistId
+  const fallbackArtist = input.artistName || input.artist_name || input.artist || 'Unknown artist'
 
   return {
     albumId: rawAlbumId != null && rawAlbumId !== '' ? String(rawAlbumId) : null,
     albumTitle: input.albumTitle || input.album_title || null,
     artistId: rawArtistId != null && rawArtistId !== '' ? String(rawArtistId) : null,
-    artistName: input.artistName || input.artist_name || input.artist || 'Unknown artist',
+    artistName: formatArtists(input.artists, fallbackArtist),
     coverUrl,
     durationSeconds: input.durationSeconds ?? input.duration_seconds ?? input.duration ?? null,
     id,

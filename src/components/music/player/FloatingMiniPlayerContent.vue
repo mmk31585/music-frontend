@@ -220,7 +220,10 @@ const title = computed(() => currentTrack.value?.title || '')
 const artistName = computed(() => currentTrack.value?.artistName || '')
 const coverUrl = computed(() => currentTrack.value?.coverUrl || '')
 
-const { palette } = useAlbumColors(computed(() => currentTrack.value?.coverUrl || null))
+const { palette } = useAlbumColors(
+  computed(() => currentTrack.value?.coverUrl || null),
+  computed(() => currentTrack.value?.id),
+)
 const accentColor = computed(() => palette.value.vibrant || 'var(--accent)')
 
 const backdropStyle = computed(() => {

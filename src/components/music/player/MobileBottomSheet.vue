@@ -336,7 +336,7 @@ const title = computed(() => currentTrack.value?.title || '')
 const artistName = computed(() => currentTrack.value?.artistName || '')
 const coverUrl = computed(() => currentTrack.value?.coverUrl || '')
 
-const { palette } = useAlbumColors(coverUrl)
+const { palette } = useAlbumColors(coverUrl, computed(() => currentTrack.value?.id))
 const accentColor = computed(() => palette.value.vibrant || 'var(--accent)')
 
 const bgGradient = computed(() => {

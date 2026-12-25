@@ -1,25 +1,25 @@
 <template>
   <nav
     aria-label="ناوبری اصلی"
-    class="mobile-bottom-nav border-border-subtle fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-xl md:hidden"
+    class="mobile-bottom-nav fixed inset-x-4 z-40 rounded-full border shadow-[0_14px_38px_rgba(0,0,0,0.58)] backdrop-blur-2xl md:hidden"
     style="
-      padding-bottom: max(0.375rem, env(safe-area-inset-bottom, 0px));
+      bottom: max(0.625rem, env(safe-area-inset-bottom, 0px));
       padding-left: env(safe-area-inset-left, 0px);
       padding-right: env(safe-area-inset-right, 0px);
     "
   >
-    <div class="relative flex h-12 items-center px-3">
+    <div class="relative flex h-14 items-center px-2">
       <!-- Sliding active pill indicator (synced strictly to Vue Router state) -->
       <div
         v-if="activeIndex >= 0"
         aria-hidden="true"
-        class="pointer-events-none absolute inset-y-1 inset-x-3 flex"
+        class="pointer-events-none absolute inset-y-1.5 inset-x-2 flex"
       >
         <div
           class="active-pill-track flex h-full items-center justify-center"
           :style="indicatorStyle"
         >
-          <span class="active-pill bg-accent/14 border-accent/20 h-9 w-14 rounded-full border" />
+          <span class="active-pill bg-accent/16 border-accent/25 h-full w-full max-w-[92px] rounded-full border" />
         </div>
       </div>
 
@@ -30,17 +30,20 @@
         :aria-label="tab.label"
         :title="tab.label"
         :aria-current="isActive(tab.to) ? 'page' : undefined"
-        class="bottom-nav-tab relative z-10 flex min-h-[44px] flex-1 items-center justify-center rounded-xl"
+        class="bottom-nav-tab relative z-10 flex min-h-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-full"
         :class="{ 'bottom-nav-tab--active': isActive(tab.to) }"
         @click="onTabClick(tab.to)"
       >
-        <span class="bottom-nav-icon relative flex h-9 w-14 items-center justify-center rounded-full">
+        <span class="bottom-nav-icon relative flex items-center justify-center">
           <component
             :is="tab.icon"
-            :size="22"
-            :stroke-width="isActive(tab.to) ? 2.35 : 1.85"
+            :size="20"
+            :stroke-width="isActive(tab.to) ? 2.4 : 1.85"
             aria-hidden="true"
           />
+        </span>
+        <span class="text-[10px] leading-none font-semibold">
+          {{ tab.label }}
         </span>
       </RouterLink>
     </div>
@@ -102,8 +105,8 @@ function onTabClick(to: string) {
 
 <style scoped>
 .mobile-bottom-nav {
-  background: color-mix(in srgb, var(--surface-1, var(--c-surface, #0e0f14)) 90%, transparent);
-  border-top-color: var(--border-subtle, var(--c-border, rgba(255, 255, 255, 0.06)));
+  background: color-mix(in srgb, var(--surface-2, var(--c-surface, #141720)) 88%, transparent);
+  border-color: var(--border-default, rgba(255, 255, 255, 0.1));
 }
 
 .active-pill-track {

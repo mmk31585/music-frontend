@@ -29,7 +29,8 @@ const defaultPalette: AlbumColorPalette = {
  * Hydrated from sessionStorage so palettes survive page refreshes with zero green flash.
  */
 const paletteCache = new Map<string, AlbumColorPalette>()
-const failedUrls = new Set<string>()
+const failedUrls = new Map<string, number>()
+const FAILED_RETRY_MS = 30_000
 const inFlightExtractions = new Map<string, Promise<AlbumColorPalette | null>>()
 
 function loadPersistedCache() {
@@ -151,7 +152,8 @@ function resolveCorsSafeCoverUrl(url: string, trackId?: null | string): null | s
 }
 
 function loadAndExtract(url: string, cacheKey = url): Promise<AlbumColorPalette | null> {
-  if (failedUrls.has(cacheKey)) {
+  const failedAt = failedUrls.get(cacheKey)
+  if (failedAt && Date.now() - failedAt < FAILED_RETRY_MS) {
     return Promise.resolve(null)
   }
 
@@ -180,11 +182,12 @@ function loadAndExtract(url: string, cacheKey = url): Promise<AlbumColorPalette 
       const imageData = ctx.getImageData(0, 0, size, size)
 
       const extracted = extractPalette(imageData)
+      failedUrls.delete(cacheKey)
       paletteCache.set(cacheKey, extracted)
       persistCache()
       return extracted
     } catch {
-      failedUrls.add(cacheKey)
+      failedUrls.set(cacheKey, Date.now())
       return null
     } finally {
       inFlightExtractions.delete(cacheKey)
@@ -195,7 +198,14 @@ function loadAndExtract(url: string, cacheKey = url): Promise<AlbumColorPalette 
   return promise
 }
 
-function getInitialPalette(rawUrl: null | string | undefined): AlbumColorPalette {
+function getInitialPalette(
+  rawUrl: null | string | undefined,
+  rawTrackId?: null | string | undefined,
+): AlbumColorPalette {
+  if (rawTrackId) {
+    const cachedByTrack = paletteCache.get(`track:${rawTrackId}`)
+    if (cachedByTrack) return cachedByTrack
+  }
   const url = rawUrl ? normalizeMediaUrl(rawUrl) : ''
   if (url) {
     const cached = paletteCache.get(url)
@@ -208,8 +218,15 @@ export function useAlbumColors(
   coverUrl: Ref<null | string | undefined>,
   trackId?: Ref<null | string | undefined>,
 ) {
+  let authStore: ReturnType<typeof useUserAuthStore> | undefined
+  try {
+    authStore = useUserAuthStore()
+  } catch {
+    authStore = undefined
+  }
+
   // Initialize synchronously from cache so freshly mounted/refreshed components have 0ms flash.
-  const palette = ref<AlbumColorPalette>(getInitialPalette(coverUrl.value))
+  const palette = ref<AlbumColorPalette>(getInitialPalette(coverUrl.value, trackId?.value))
   const loading = ref(false)
   let extractGeneration = 0
 
@@ -247,8 +264,9 @@ export function useAlbumColors(
   // Immediate watch with zero artificial debounce:
   // - cached palettes apply synchronously (0ms)
   // - uncached covers start decoding immediately and deduplicate across all components
+  // - re-runs automatically if trackId or auth token becomes available after mount
   watch(
-    [coverUrl, () => trackId?.value],
+    [coverUrl, () => trackId?.value, () => authStore?.token],
     ([rawUrl]) => {
       if (!rawUrl) {
         ++extractGeneration

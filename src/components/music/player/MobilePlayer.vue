@@ -7,7 +7,7 @@
       aria-label="پخش‌کننده کوچک موسیقی"
       class="fixed inset-x-2 z-45 select-none md:hidden"
       style="
-        bottom: calc(3.35rem + max(0.375rem, env(safe-area-inset-bottom, 0px)));
+        bottom: calc(4.55rem + max(0.625rem, env(safe-area-inset-bottom, 0px)));
         padding-left: env(safe-area-inset-left, 0px);
         padding-right: env(safe-area-inset-right, 0px);
       "
