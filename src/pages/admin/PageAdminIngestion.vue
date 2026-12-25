@@ -31,17 +31,17 @@
             <CloudUpload aria-hidden="true" class="text-tertiary h-8 w-8" />
           </div>
           <div>
-            <p class="text-primary text-sm font-semibold">فایل صوتی را اینجا بکشید و رها کنید</p>
+            <p class="text-primary text-sm font-semibold">فایل‌های صوتی را اینجا بکشید و رها کنید</p>
             <p class="text-tertiary mt-1.5 text-xs leading-relaxed">
-              یا برای انتخاب فایل کلیک کنید —
+              امکان انتخاب چند فایل هم‌زمان —
               <span dir="ltr">MP3, FLAC, OGG, M4A, AAC</span>
-              (حداکثر {{ toPersianDigits(200) }} مگابایت)
+              (حداکثر {{ toPersianDigits(200) }} مگابایت برای هر فایل)
             </p>
           </div>
           <Button
             class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
             icon="pi pi-folder-open"
-            label="انتخاب فایل"
+            label="انتخاب فایل‌ها"
             outlined
             severity="secondary"
             size="small"
@@ -77,12 +77,67 @@
         <input
           ref="fileInputRef"
           accept=".mp3,.flac,.ogg,.m4a,.aac,audio/mpeg,audio/flac,audio/ogg,audio/mp4,audio/aac"
-          aria-label="انتخاب فایل صوتی"
+          aria-label="انتخاب فایل‌های صوتی"
           class="hidden"
+          multiple
           type="file"
           @change="handleFileSelect"
         />
       </div>
+
+      <!-- Batch Upload Queue -->
+      <Transition name="fade">
+        <div v-if="batchQueue.length > 0" class="mt-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-secondary text-xs font-semibold">
+              صف بارگذاری دسته‌ای:
+              {{ toPersianDigits(batchCompletedCount) }} از {{ toPersianDigits(batchQueue.length) }} فایل
+              <span v-if="batchErrorCount > 0" class="text-danger ms-1">
+                ({{ toPersianDigits(batchErrorCount) }} خطا)
+              </span>
+            </p>
+            <Button
+              v-if="!uploading"
+              class="text-tertiary! hover:text-primary! min-h-8! rounded-lg! px-2.5! text-xs!"
+              icon="pi pi-trash"
+              label="پاک کردن لیست"
+              severity="secondary"
+              size="small"
+              text
+              type="button"
+              @click="clearBatchQueue"
+            />
+          </div>
+
+          <ul class="border-border-subtle bg-surface-1/60 max-h-64 divide-y divide-white/5 overflow-y-auto rounded-xl border">
+            <li
+              v-for="item in batchQueue"
+              :key="item.localId"
+              class="flex flex-col gap-1.5 px-3.5 py-2.5"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-primary min-w-0 flex-1 truncate text-xs font-medium" dir="ltr">
+                  {{ item.file.name }}
+                </span>
+                <Badge
+                  :severity="batchItemSeverity(item.status)"
+                  :value="batchItemLabel(item.status)"
+                  class="shrink-0 text-[10px]!"
+                />
+              </div>
+              <ProgressBar
+                v-if="item.status === 'uploading'"
+                :show-value="false"
+                :value="item.progress"
+                class="h-1"
+              />
+              <p v-if="item.error" class="text-danger text-[11px] leading-relaxed">
+                {{ item.error }}
+              </p>
+            </li>
+          </ul>
+        </div>
+      </Transition>
 
       <Transition name="fade">
         <div v-if="uploadError" class="mt-4">
@@ -287,6 +342,17 @@
         </h2>
 
         <div class="flex flex-wrap items-center gap-2.5">
+          <Button
+            v-if="enrichableDrafts.length > 0"
+            class="border-accent/30! text-accent! hover:bg-accent-subtle! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
+            icon="pi pi-sparkles"
+            :label="`غنی‌سازی همه (${toPersianDigits(enrichableDrafts.length)})`"
+            :loading="enrichingAll"
+            outlined
+            size="small"
+            type="button"
+            @click="enrichAllPending"
+          />
           <Button
             v-if="bulkReviewHint"
             class="border-info/30! text-info! hover:bg-info-subtle! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
@@ -619,6 +685,28 @@ const ingestionApi = useIngestionApi()
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const isDragOver = ref(false)
+type BatchItemStatus = 'done' | 'enriching' | 'error' | 'queued' | 'uploading'
+
+interface BatchUploadItem {
+  draftId?: string
+  error?: string
+  file: File
+  localId: string
+  progress: number
+  status: BatchItemStatus
+}
+
+const batchQueue = ref<BatchUploadItem[]>([])
+const enrichingAll = ref(false)
+
+const batchCompletedCount = computed(
+  () => batchQueue.value.filter((i) => i.status === 'done' || i.status === 'enriching').length,
+)
+const batchErrorCount = computed(() => batchQueue.value.filter((i) => i.status === 'error').length)
+const enrichableDrafts = computed(() =>
+  drafts.value.filter((d) => d.status === 'pending' || d.status === 'enrichment_failed'),
+)
+
 const uploading = ref(false)
 let uploadAbort: AbortController | null = null
 const uploadProgress = ref('')
@@ -900,16 +988,16 @@ function handleDrop(e: DragEvent) {
   isDragOver.value = false
   if (uploading.value) return
   const files = e.dataTransfer?.files
-  if (files && files.length > 0 && files[0]) {
-    uploadFile(files[0])
+  if (files && files.length > 0) {
+    uploadFiles(Array.from(files))
   }
 }
 
 function handleFileSelect(e: Event) {
   const target = e.target as HTMLInputElement
-  const file = target.files?.[0]
-  if (file) {
-    uploadFile(file)
+  const files = target.files
+  if (files && files.length > 0) {
+    uploadFiles(Array.from(files))
   }
   if (fileInputRef.value) {
     fileInputRef.value.value = ''
@@ -1100,7 +1188,151 @@ function triggerFileInput() {
   }
 }
 
-async function uploadFile(file: File) {
+function batchItemLabel(status: BatchItemStatus): string {
+  switch (status) {
+    case 'done':
+      return 'انجام شد'
+    case 'enriching':
+      return 'در حال غنی‌سازی'
+    case 'error':
+      return 'خطا'
+    case 'queued':
+      return 'در صف'
+    case 'uploading':
+      return 'در حال بارگذاری'
+  }
+}
+
+function batchItemSeverity(status: BatchItemStatus) {
+  switch (status) {
+    case 'done':
+      return 'success'
+    case 'enriching':
+    case 'uploading':
+      return 'info'
+    case 'error':
+      return 'danger'
+    case 'queued':
+      return 'warn'
+  }
+}
+
+function clearBatchQueue() {
+  batchQueue.value = []
+}
+
+async function enrichAllPending() {
+  const targets = enrichableDrafts.value
+  if (targets.length === 0 || enrichingAll.value) return
+  enrichingAll.value = true
+  let started = 0
+  let failed = 0
+  try {
+    for (const draft of targets) {
+      try {
+        await ingestionApi.enrichDraft(draft.id)
+        started++
+      } catch {
+        failed++
+      }
+    }
+    if (started > 0) {
+      toast.add({
+        detail: `${toPersianDigits(started)} پیش‌نویس برای غنی‌سازی ارسال شد.`,
+        life: 3500,
+        severity: 'success',
+        summary: 'غنی‌سازی دسته‌ای شروع شد',
+      })
+    }
+    if (failed > 0) {
+      toast.add({
+        detail: `شروع غنی‌سازی برای ${toPersianDigits(failed)} پیش‌نویس با خطا مواجه شد.`,
+        life: 4500,
+        severity: 'warn',
+        summary: 'خطای جزئی در غنی‌سازی',
+      })
+    }
+    await loadDrafts()
+  } finally {
+    enrichingAll.value = false
+  }
+}
+
+function isSupportedAudioFile(file: File): boolean {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+  return (
+    ['aac', 'flac', 'm4a', 'mp3', 'ogg'].includes(ext) ||
+    file.type.startsWith('audio/')
+  )
+}
+
+async function uploadSingleAudioFile(
+  file: File,
+  onProgress: (pct: number, loadedBytes: number, totalBytes: number) => void,
+  signal: AbortSignal,
+): Promise<UploadResponse> {
+  const contentType = inferAudioMimeType(file)
+  const LARGE_FILE_THRESHOLD = 4 * 1024 * 1024
+
+  const onUploadProgress = (progressEvent: { loaded: number; total?: number }) => {
+    if (progressEvent.total) {
+      const pct = Math.round((progressEvent.loaded / progressEvent.total) * 100)
+      onProgress(pct, progressEvent.loaded, progressEvent.total)
+    }
+  }
+
+  if (file.size > LARGE_FILE_THRESHOLD) {
+    const prepared = await ingestionApi.prepareUpload(
+      file.name,
+      contentType,
+      file.size,
+      undefined,
+      { signal },
+    )
+
+    let directPutSucceeded = false
+    try {
+      const putRes = await fetch(prepared.uploadUrl, {
+        body: file,
+        headers: { 'Content-Type': contentType },
+        method: 'PUT',
+        signal,
+      })
+      if (!putRes.ok) {
+        throw new Error(`Direct upload failed: ${putRes.statusText}`)
+      }
+      directPutSucceeded = true
+    } catch (putErr) {
+      if (signal.aborted) {
+        throw putErr
+      }
+      uploadProgress.value = 'بارگذاری مستقیم در دسترس نیست؛ در حال انتقال از طریق سرور…'
+    }
+
+    if (directPutSucceeded) {
+      return ingestionApi.completeUpload(prepared.draftId, prepared.key, undefined, { signal })
+    }
+  }
+
+  return ingestionApi.uploadAudio(file, undefined, {
+    onUploadProgress,
+    signal,
+  })
+}
+
+async function uploadFiles(rawFiles: File[]) {
+  const audioFiles = rawFiles.filter(isSupportedAudioFile)
+  const skipped = rawFiles.length - audioFiles.length
+  if (skipped > 0) {
+    toast.add({
+      detail: `${toPersianDigits(skipped)} فایل پشتیبانی‌نشده نادیده گرفته شد.`,
+      life: 4000,
+      severity: 'warn',
+      summary: 'فرمت نامعتبر',
+    })
+  }
+  if (audioFiles.length === 0) return
+
   uploading.value = true
   enrichPollingStop()
   uploadError.value = null
@@ -1108,78 +1340,91 @@ async function uploadFile(file: File) {
   enrichmentResult.value = null
   uploadProgress.value = ''
 
+  const items: BatchUploadItem[] = audioFiles.map((file, idx) => ({
+    file,
+    localId: `${Date.now()}-${idx}-${file.name}`,
+    progress: 0,
+    status: 'queued',
+  }))
+  batchQueue.value = items
   uploadAbort = new AbortController()
-  const contentType = inferAudioMimeType(file)
+  const signal = uploadAbort.signal
 
-  // Use presigned direct S3 upload for large files (>4MB) to avoid
-  // serverless body limits. Smaller files use the multipart route.
-  const LARGE_FILE_THRESHOLD = 4 * 1024 * 1024
-
-  const onUploadProgress = (progressEvent: { loaded: number; total?: number }) => {
-    if (progressEvent.total) {
-      const pct = Math.round((progressEvent.loaded / progressEvent.total) * 100)
-      const mbLoaded = (progressEvent.loaded / 1024 / 1024).toFixed(1)
-      const mbTotal = (progressEvent.total / 1024 / 1024).toFixed(1)
-      uploadProgress.value = `${toPersianDigits(pct)}٪ (${toPersianDigits(mbLoaded)} از ${toPersianDigits(mbTotal)} مگابایت)`
-    }
-  }
+  let successCount = 0
+  let failCount = 0
 
   try {
-    let result: UploadResponse
-    if (file.size > LARGE_FILE_THRESHOLD) {
-      const prepared = await ingestionApi.prepareUpload(
-        file.name,
-        contentType,
-        file.size,
-        undefined,
-        { signal: uploadAbort.signal },
-      )
+    for (let i = 0; i < items.length; i++) {
+      if (signal.aborted) break
+      const item = items[i]!
+      item.status = 'uploading'
+      item.progress = 0
+      uploadProgress.value = `فایل ${toPersianDigits(i + 1)} از ${toPersianDigits(items.length)}: ${item.file.name}`
 
-      let directPutSucceeded = false
       try {
-        const putRes = await fetch(prepared.uploadUrl, {
-          body: file,
-          headers: { 'Content-Type': contentType },
-          method: 'PUT',
-          signal: uploadAbort.signal,
-        })
-        if (!putRes.ok) {
-          throw new Error(`Direct upload failed: ${putRes.statusText}`)
-        }
-        directPutSucceeded = true
-      } catch (putErr) {
-        if (uploadAbort.signal.aborted) {
-          throw putErr
-        }
-        uploadProgress.value = 'بارگذاری مستقیم در دسترس نیست؛ در حال انتقال از طریق سرور…'
-      }
+        const result = await uploadSingleAudioFile(
+          item.file,
+          (pct, loaded, total) => {
+            item.progress = pct
+            const mbLoaded = (loaded / 1024 / 1024).toFixed(1)
+            const mbTotal = (total / 1024 / 1024).toFixed(1)
+            uploadProgress.value = `فایل ${toPersianDigits(i + 1)} از ${toPersianDigits(items.length)} — ${toPersianDigits(pct)}٪ (${toPersianDigits(mbLoaded)} از ${toPersianDigits(mbTotal)} مگابایت)`
+          },
+          signal,
+        )
 
-      if (directPutSucceeded) {
-        result = await ingestionApi.completeUpload(prepared.draftId, prepared.key, undefined, {
-          signal: uploadAbort.signal,
-        })
-      } else {
-        result = await ingestionApi.uploadAudio(file, undefined, {
-          onUploadProgress,
-          signal: uploadAbort.signal,
-        })
+        item.draftId = result.draftId
+        item.progress = 100
+        successCount++
+
+        if (audioFiles.length === 1) {
+          uploadResult.value = result
+        }
+
+        // Automatically trigger enrichment if not already running
+        if (result.status === 'pending' || result.status === 'enrichment_failed') {
+          item.status = 'enriching'
+          try {
+            await ingestionApi.enrichDraft(result.draftId)
+            item.status = 'done'
+            if (audioFiles.length === 1) {
+              enrichPollingStart(result.draftId)
+            }
+          } catch {
+            // Upload succeeded even if auto-enrich could not be queued immediately
+            item.status = 'done'
+          }
+        } else {
+          item.status = result.status === 'enriching' || result.status === 'refetching' ? 'enriching' : 'done'
+          if (audioFiles.length === 1 && (result.status === 'enriching' || result.status === 'refetching')) {
+            enrichPollingStart(result.draftId)
+          }
+        }
+      } catch (err) {
+        const errObj = err as null | { code?: string; message?: string }
+        if (errObj?.code === 'ERR_CANCELED' || errObj?.message === 'canceled' || signal.aborted) {
+          break
+        }
+        failCount++
+        item.status = 'error'
+        item.error = errObj?.message || 'بارگذاری فایل ناموفق بود.'
       }
-    } else {
-      result = await ingestionApi.uploadAudio(file, undefined, {
-        onUploadProgress,
-        signal: uploadAbort.signal,
-      })
     }
 
-    uploadResult.value = result
-    if (result.status === 'enriching' || result.status === 'refetching') {
-      enrichPollingStart(result.draftId)
-    }
     await loadDrafts()
-  } catch (err) {
-    const errObj = err as null | { code?: string; message?: string }
-    if (errObj?.code !== 'ERR_CANCELED' && errObj?.message !== 'canceled') {
-      uploadError.value = errObj?.message || 'بارگذاری فایل ناموفق بود. لطفاً دوباره تلاش کنید.'
+
+    if (audioFiles.length > 1 && successCount > 0) {
+      toast.add({
+        detail:
+          failCount > 0
+            ? `${toPersianDigits(successCount)} فایل با موفقیت بارگذاری و برای غنی‌سازی ارسال شد (${toPersianDigits(failCount)} خطا).`
+            : `${toPersianDigits(successCount)} فایل با موفقیت بارگذاری و برای غنی‌سازی ارسال شد.`,
+        life: 4500,
+        severity: failCount > 0 ? 'warn' : 'success',
+        summary: 'بارگذاری دسته‌ای انجام شد',
+      })
+    } else if (failCount > 0 && audioFiles.length === 1) {
+      uploadError.value = items[0]?.error || 'بارگذاری فایل ناموفق بود. لطفاً دوباره تلاش کنید.'
     }
   } finally {
     uploading.value = false
