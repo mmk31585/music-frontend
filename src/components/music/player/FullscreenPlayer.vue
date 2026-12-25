@@ -60,39 +60,6 @@
           </p>
 
           <div class="flex items-center gap-1">
-            <!-- Lyrics toggle -->
-            <button
-              type="button"
-              class="flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:h-10 md:w-10"
-              :class="
-                isLyricsTabActive
-                  ? 'bg-white/15 text-white'
-                  : 'text-white/60 hover:bg-white/10 hover:text-white'
-              "
-              aria-label="نمایش متن آهنگ"
-              :aria-pressed="isLyricsTabActive"
-              title="متن آهنگ"
-              @click="toggleTab('lyrics')"
-            >
-              <AlignLeft aria-hidden="true" class="h-5 w-5" />
-            </button>
-
-            <!-- Queue toggle -->
-            <button
-              type="button"
-              class="flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none md:h-10 md:w-10"
-              :class="
-                isQueueTabActive
-                  ? 'bg-white/15 text-white'
-                  : 'text-white/60 hover:bg-white/10 hover:text-white'
-              "
-              aria-label="نمایش صف پخش"
-              :aria-pressed="isQueueTabActive"
-              title="صف پخش"
-              @click="toggleTab('queue')"
-            >
-              <List aria-hidden="true" class="h-5 w-5" />
-            </button>
 
             <!-- Pop out to Picture-in-Picture -->
             <button
