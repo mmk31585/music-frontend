@@ -1,5 +1,6 @@
 import { ref, type Ref, watch } from 'vue'
 
+import { useUserAuthStore } from '@/stores/user-auth'
 import { normalizeMediaUrl } from '@/utils/helpers'
 
 export interface AlbumColorPalette {
@@ -131,19 +132,30 @@ function extractPalette(imageData: ImageData): AlbumColorPalette {
   }
 }
 
-function loadAndExtract(url: string): Promise<AlbumColorPalette | null> {
-  if (failedUrls.has(url)) {
+const S3_URL_RE = /\.s3[.-][a-z0-9-]+\.amazonaws\.com/i
+
+function resolveCorsSafeCoverUrl(url: string, trackId?: null | string): null | string {
+  if (!S3_URL_RE.test(url)) return url
+  if (!trackId) return null
+  const apiBase = import.meta.env.VITE_API_BASE_URL || ''
+  if (!apiBase) return null
+  try {
+    const auth = useUserAuthStore()
+    const token = auth.token
+    if (!token) return null
+    const base = apiBase.replace(/\/+$/, '')
+    return `${base}/player/tracks/${encodeURIComponent(trackId)}/cover?token=${encodeURIComponent(token)}`
+  } catch {
+    return null
+  }
+}
+
+function loadAndExtract(url: string, cacheKey = url): Promise<AlbumColorPalette | null> {
+  if (failedUrls.has(cacheKey)) {
     return Promise.resolve(null)
   }
 
-  // Presigned S3 URLs without bucket CORS headers fail when fetched with
-  // crossOrigin='anonymous' and spam console CORS errors on every card.
-  if (/\.s3[.-][a-z0-9-]+\.amazonaws\.com/i.test(url)) {
-    failedUrls.add(url)
-    return Promise.resolve(null)
-  }
-
-  const existing = inFlightExtractions.get(url)
+  const existing = inFlightExtractions.get(cacheKey)
   if (existing) return existing
 
   const promise = (async (): Promise<AlbumColorPalette | null> => {
@@ -168,18 +180,18 @@ function loadAndExtract(url: string): Promise<AlbumColorPalette | null> {
       const imageData = ctx.getImageData(0, 0, size, size)
 
       const extracted = extractPalette(imageData)
-      paletteCache.set(url, extracted)
+      paletteCache.set(cacheKey, extracted)
       persistCache()
       return extracted
     } catch {
-      failedUrls.add(url)
+      failedUrls.add(cacheKey)
       return null
     } finally {
-      inFlightExtractions.delete(url)
+      inFlightExtractions.delete(cacheKey)
     }
   })()
 
-  inFlightExtractions.set(url, promise)
+  inFlightExtractions.set(cacheKey, promise)
   return promise
 }
 
@@ -192,7 +204,10 @@ function getInitialPalette(rawUrl: null | string | undefined): AlbumColorPalette
   return { ...defaultPalette }
 }
 
-export function useAlbumColors(coverUrl: Ref<null | string | undefined>) {
+export function useAlbumColors(
+  coverUrl: Ref<null | string | undefined>,
+  trackId?: Ref<null | string | undefined>,
+) {
   // Initialize synchronously from cache so freshly mounted/refreshed components have 0ms flash.
   const palette = ref<AlbumColorPalette>(getInitialPalette(coverUrl.value))
   const loading = ref(false)
@@ -206,15 +221,23 @@ export function useAlbumColors(coverUrl: Ref<null | string | undefined>) {
     }
 
     const gen = ++extractGeneration
-    const cached = paletteCache.get(url)
+    const cacheKey = trackId?.value ? `track:${trackId.value}` : url
+    const cached = paletteCache.get(cacheKey) ?? paletteCache.get(url)
     if (cached) {
       palette.value = cached
       loading.value = false
       return
     }
 
+    const fetchUrl = resolveCorsSafeCoverUrl(url, trackId?.value)
+    if (!fetchUrl) {
+      palette.value = { ...defaultPalette }
+      loading.value = false
+      return
+    }
+
     loading.value = true
-    const result = await loadAndExtract(url)
+    const result = await loadAndExtract(fetchUrl, cacheKey)
     if (gen !== extractGeneration) return
 
     palette.value = result ?? { ...defaultPalette }
@@ -225,8 +248,8 @@ export function useAlbumColors(coverUrl: Ref<null | string | undefined>) {
   // - cached palettes apply synchronously (0ms)
   // - uncached covers start decoding immediately and deduplicate across all components
   watch(
-    coverUrl,
-    (rawUrl) => {
+    [coverUrl, () => trackId?.value],
+    ([rawUrl]) => {
       if (!rawUrl) {
         ++extractGeneration
         palette.value = { ...defaultPalette }

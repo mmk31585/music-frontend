@@ -489,7 +489,7 @@ const coverUrl = computed(() => currentTrack.value?.coverUrl || null)
 watch(coverUrl, () => {
   coverFailed.value = false
 })
-const { palette } = useAlbumColors(coverUrl)
+const { palette } = useAlbumColors(coverUrl, computed(() => currentTrack.value?.id))
 
 const progressColor = computed(() => {
   return coverUrl.value && palette.value.vibrant

@@ -47,7 +47,9 @@ export interface PlaybackTrackInput {
 export function buildPlaybackTrack(input: PlaybackTrackInput): PlaybackTrack {
   const id = String(input.id)
 
-  const rawStreamUrl = input.audio_url || input.streamUrl || getTrackStreamUrl(id)
+  const candidateStream = input.audio_url || input.streamUrl || ''
+  const isPresignedS3 = /x-amz-(expires|signature)=/i.test(candidateStream)
+  const rawStreamUrl = candidateStream && !isPresignedS3 ? candidateStream : getTrackStreamUrl(id)
   const streamUrl = normalizeMediaUrl(rawStreamUrl) || rawStreamUrl
   const coverUrl = normalizeMediaUrl(input.coverUrl || input.cover_url || null)
 
