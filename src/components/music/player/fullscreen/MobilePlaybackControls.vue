@@ -119,13 +119,13 @@
       </button>
 
       <button
-        v-if="hasLyricsOrLoading"
         type="button"
-        class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-colors active:scale-90 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
-        :class="isLyricsActive ? 'bg-accent/18 text-accent' : 'text-white/65 hover:text-white'"
+        class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-90 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:text-white/65"
+        :class="isLyricsActive && hasLyricsOrLoading ? 'bg-accent/18 text-accent' : 'text-white/65 hover:text-white'"
+        :disabled="!hasLyricsOrLoading"
         aria-label="نمایش متن آهنگ"
-        :aria-pressed="isLyricsActive"
-        title="متن آهنگ"
+        :aria-pressed="isLyricsActive && hasLyricsOrLoading"
+        :title="hasLyricsOrLoading ? 'متن آهنگ' : 'متن این آهنگ در دسترس نیست'"
         @click="$emit('toggle-lyrics')"
       >
         <AlignLeft aria-hidden="true" class="h-5.5 w-5.5" />

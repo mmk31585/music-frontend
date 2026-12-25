@@ -315,11 +315,12 @@
 
                   <button
                     type="button"
-                    class="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-92"
-                    :class="desktopPanel === 'lyrics' ? 'bg-accent/18 text-accent' : 'text-white/60 hover:text-white'"
+                    class="flex h-10 w-10 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-92 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-white/60"
+                    :class="desktopPanel === 'lyrics' && hasLyrics ? 'bg-accent/18 text-accent' : 'text-white/60 hover:bg-white/10 hover:text-white'"
+                    :disabled="!lyricsLoading && !hasLyrics"
                     aria-label="نمایش متن آهنگ"
-                    :aria-pressed="desktopPanel === 'lyrics'"
-                    title="متن آهنگ"
+                    :aria-pressed="desktopPanel === 'lyrics' && hasLyrics"
+                    :title="!lyricsLoading && !hasLyrics ? 'متن این آهنگ در دسترس نیست' : 'متن آهنگ'"
                     @click="toggleTab('lyrics')"
                   >
                     <AlignLeft aria-hidden="true" class="h-5 w-5" />
@@ -377,6 +378,7 @@
               <SyncedLyrics
                 v-else-if="parsedLines.length > 0"
                 :lines="parsedLines"
+                :lyrics-type="lyricsType"
                 :current-time="currentTime"
                 :duration="duration"
                 :active-color="palette.vibrant"
@@ -602,6 +604,7 @@
                 <SyncedLyrics
                   v-else-if="parsedLines.length > 0"
                   :lines="parsedLines"
+                  :lyrics-type="lyricsType"
                   :current-time="currentTime"
                   :duration="duration"
                   :active-color="palette.vibrant"
@@ -1695,14 +1698,11 @@ const isRtlLyrics = computed(() => {
 })
 
 const activeLineIdx = computed(() => {
+  if (lyricsType.value !== 'lrc') return -1
   const t = currentTime.value
   const lines = parsedLines.value
   for (let i = lines.length - 1; i >= 0; i--) {
     if (t >= lines[i]!.timeSeconds) return i
-  }
-  if (lines.length > 0 && duration.value > 0 && lines[0]!.timeSeconds === 0) {
-    const progress = t / duration.value
-    return Math.min(Math.floor(progress * lines.length), lines.length - 1)
   }
   return -1
 })
@@ -1737,10 +1737,12 @@ async function fetchLyrics(id: number | string | undefined) {
     if (gen !== lyricsFetchGen) return
     if (data?.content) {
       lyricsContent.value = data.content
-      lyricsType.value = data.type === 'lrc' ? 'lrc' : 'plain'
+      const hasTimestamps = /\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]/.test(data.content)
+      lyricsType.value = data.type === 'lrc' && hasTimestamps ? 'lrc' : 'plain'
       lyricsLanguage.value = data.language || 'fa'
     } else {
       lyricsContent.value = null
+      lyricsType.value = 'plain'
       lyricsLanguage.value = 'fa'
     }
   } catch {

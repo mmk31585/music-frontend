@@ -212,6 +212,23 @@ const internalVisible = computed({
 
 const isEditMode = computed(() => props.mode === 'edit')
 
+function stripLRCTimestamps(text: string): string {
+  return text
+    .split(/\r?\n/)
+    .map((line) =>
+      line
+        // Drop LRC metadata headers like [ar:...], [ti:...], [al:...], [by:...], [offset:...]
+        .replace(/^\s*\[(ar|ti|al|by|offset|length|re|ve):[^\]]*\]\s*$/i, '')
+        // Strip line timestamps [mm:ss.xx] / [mm:ss] and word-level <mm:ss.xx>
+        .replace(/\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]/g, '')
+        .replace(/<\d{1,2}:\d{2}(?:[.:]\d{1,3})?>/g, '')
+        .trimEnd(),
+    )
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
 const form = reactive({
   audio_url: null as null | string,
   /** Selected audio file (uploaded on submit, not sent in JSON payload) */
@@ -243,6 +260,18 @@ const form = reactive({
 
   year: null as null | number,
 })
+
+watch(
+  () => form.lyrics_type,
+  (nextType, prevType) => {
+    if (nextType === 'plain' && prevType === 'synced' && form.lyrics) {
+      const stripped = stripLRCTimestamps(form.lyrics)
+      if (stripped !== form.lyrics.trim()) {
+        form.lyrics = stripped
+      }
+    }
+  },
+)
 
 const primaryArtistModels = ref<CatalogOption[]>([])
 const featuredArtistModels = ref<CatalogOption[]>([])
@@ -1632,7 +1661,10 @@ async function submitForm() {
     label: form.label?.trim() || null,
     language: form.language?.trim() || null,
 
-    lyrics: form.lyrics?.trim() || null,
+    lyrics:
+      form.lyrics_type === 'plain' && form.lyrics
+        ? stripLRCTimestamps(form.lyrics) || null
+        : form.lyrics?.trim() || null,
     lyrics_language: form.lyrics_language?.trim() || 'fa',
     lyrics_type: form.lyrics_type ?? 'plain',
     release_date: form.release_date?.trim() || null,

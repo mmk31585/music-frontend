@@ -85,6 +85,8 @@ export class PlayerEngine {
 
   private repeatMode: RepeatMode = 'off'
 
+  private recentlyPlayedIds: string[] = []
+
   private shuffleMode: ShuffleMode = 'off'
 
   private shuffleOrder: number[] = []
@@ -314,6 +316,7 @@ export class PlayerEngine {
     if (mode === 'queue') {
       this.buildShuffleOrder()
     }
+    this.emit('queuechange', this.queue.all())
   }
 
   setVolume(value: number) {
@@ -450,13 +453,36 @@ export class PlayerEngine {
 
   private buildShuffleOrder() {
     const q = this.queue.all()
-    const indices = q.map((_, i) => i)
+    const currentId = this._currentTrack?.id
+    const indices = q
+      .map((_, i) => i)
+      .filter((i) => !currentId || q[i]?.id !== currentId)
     for (let i = indices.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1))
       ;[indices[i]!, indices[j]!] = [indices[j]!, indices[i]!]
     }
     this.shuffleOrder = indices
     this.shufflePosition = -1
+  }
+
+  private pickUnplayedTrack(candidates: PlaybackTrack[]): null | PlaybackTrack {
+    if (!candidates.length) return null
+    const currentId = this._currentTrack?.id
+    const recentSet = new Set(this.recentlyPlayedIds)
+    const fresh = candidates.filter((t) => t.id !== currentId && !recentSet.has(t.id))
+    const pool =
+      fresh.length > 0
+        ? fresh
+        : candidates.filter((t) => t.id !== currentId)
+    const finalPool = pool.length > 0 ? pool : candidates
+    return finalPool[Math.floor(Math.random() * finalPool.length)] ?? null
+  }
+
+  private recordPlayed(trackId: string) {
+    this.recentlyPlayedIds = [
+      trackId,
+      ...this.recentlyPlayedIds.filter((id) => id !== trackId),
+    ].slice(0, 30)
   }
 
   private async doPlay(track: PlaybackTrack, gen = ++this.playGen) {
@@ -476,6 +502,7 @@ export class PlayerEngine {
       coverUrl: track.coverUrl ?? undefined,
     })
 
+    this.recordPlayed(track.id)
     this.queue.setCurrent(track)
     this.emit('queuechange', this.queue.all())
 
@@ -570,9 +597,10 @@ export class PlayerEngine {
     if (!this.providers.fetchRandomTracks) return
     try {
       const randomTracks = await this.providers.fetchRandomTracks(20)
-      if (randomTracks && randomTracks.length > 0) {
-        const pick = randomTracks[Math.floor(Math.random() * randomTracks.length)]!
-        await this.playById(pick.id)
+      const pick = this.pickUnplayedTrack(randomTracks || [])
+      if (pick) {
+        this.queue.playNext(pick)
+        await this.doPlay(pick)
         return
       }
     } catch {
@@ -616,7 +644,6 @@ export class PlayerEngine {
       const nextRealIdx: number = this.shuffleOrder[this.shufflePosition]!
       const nextTrack = q[nextRealIdx]
       if (nextTrack) {
-        this.queue.setCurrent(nextTrack)
         await this.doPlay(nextTrack)
         return
       }
@@ -629,7 +656,6 @@ export class PlayerEngine {
         const nextRealIdx = this.shuffleOrder[0]!
         const nextTrack = q[nextRealIdx]
         if (nextTrack) {
-          this.queue.setCurrent(nextTrack)
           await this.doPlay(nextTrack)
           return
         }
@@ -643,9 +669,10 @@ export class PlayerEngine {
     if (!this.providers.fetchSimilarTracks || !this._currentTrack) return
     try {
       const similar = await this.providers.fetchSimilarTracks(this._currentTrack.id, 10)
-      if (similar && similar.length > 0) {
-        const pick = similar[Math.floor(Math.random() * similar.length)]!
-        await this.playById(pick.id)
+      const pick = this.pickUnplayedTrack(similar || [])
+      if (pick) {
+        this.queue.playNext(pick)
+        await this.doPlay(pick)
         return
       }
     } catch {

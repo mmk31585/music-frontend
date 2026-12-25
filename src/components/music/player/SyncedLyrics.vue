@@ -21,8 +21,11 @@
     </div>
 
     <template v-else>
-      <!-- Top controls: reading mode switcher (outside scroll mask) -->
-      <div class="z-10 flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 pt-3 pb-2">
+      <!-- Top controls: reading mode switcher (only shown for synced LRC lyrics) -->
+      <div
+        v-if="isSyncedAvailable"
+        class="z-10 flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 pt-3 pb-2"
+      >
         <div
           role="group"
           aria-label="حالت نمایش متن آهنگ"
@@ -185,10 +188,12 @@ const props = withDefaults(
     duration: number
     language?: string
     lines: ParsedLine[]
+    lyricsType?: 'lrc' | 'plain'
     mutedColor?: string
   }>(),
   {
     language: 'en',
+    lyricsType: 'lrc',
   },
 )
 
@@ -197,9 +202,11 @@ const emit = defineEmits<{
 }>()
 
 const accessibilityStore = useAccessibilityStore()
-const effectiveLyricsMode = computed<'plain' | 'synced'>(() =>
-  accessibilityStore.lyricsMode === 'plain' ? 'plain' : 'synced',
-)
+const isSyncedAvailable = computed(() => props.lyricsType === 'lrc')
+const effectiveLyricsMode = computed<'plain' | 'synced'>(() => {
+  if (!isSyncedAvailable.value) return 'plain'
+  return accessibilityStore.lyricsMode === 'plain' ? 'plain' : 'synced'
+})
 
 const containerRef = ref<HTMLElement | null>(null)
 const scrollRef = ref<HTMLElement | null>(null)
