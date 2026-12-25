@@ -6,7 +6,7 @@ import OTPStep from '@/components/auth/OTPStep.vue'
 import PhoneStep from '@/components/auth/PhoneStep.vue'
 import ProfileSetupStep from '@/components/auth/ProfileSetupStep.vue'
 import { DEFAULT_AVATAR_URL } from '@/constants/avatars'
-import { useRequest } from '@/plugins'
+import { useRequest } from '@/composables'
 import { useOnboardingApi } from '@/services/api/onboarding'
 import { useUserAuthStore } from '@/stores/user-auth'
 
