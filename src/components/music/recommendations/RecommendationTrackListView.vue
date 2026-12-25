@@ -1,53 +1,50 @@
 <template>
-  <div dir="rtl" class="mx-auto w-full max-w-6xl px-3 pt-5 pb-32 sm:px-4 md:px-6 lg:px-8 lg:pt-6">
-    <!-- Hero Header -->
+  <div dir="rtl" class="mx-auto w-full max-w-6xl px-3 pt-4 pb-32 sm:px-4 md:px-6 lg:px-8 lg:pt-6">
+    <!-- Compact Minimal Hero Header -->
     <section
-      class="border-border-subtle glass-panel relative overflow-hidden rounded-3xl border p-5 sm:p-7 md:p-8"
+      class="border-border-subtle relative overflow-hidden rounded-2xl border p-4 sm:rounded-3xl sm:p-6 md:p-7"
+      :class="heroSurfaceClass"
     >
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute -top-20 -inset-s-20 h-60 w-60 rounded-full blur-3xl"
+        class="pointer-events-none absolute -top-20 -inset-s-16 h-56 w-56 rounded-full blur-3xl"
         :class="accentGlowClass"
       />
-      <div
-        aria-hidden="true"
-        class="bg-accent/15 pointer-events-none absolute -inset-e-16 -bottom-20 h-56 w-56 rounded-full blur-3xl"
-      />
 
-      <div class="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div class="flex items-start gap-4">
+      <div class="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div class="flex items-center gap-3.5 sm:items-start sm:gap-4">
           <div
-            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ring-1 sm:h-16 sm:w-16"
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ring-1 sm:h-16 sm:w-16"
             :class="iconBoxClass"
           >
-            <component :is="icon" aria-hidden="true" class="h-7 w-7 sm:h-8 sm:w-8" />
+            <component :is="icon" aria-hidden="true" class="h-6 w-6 sm:h-8 sm:w-8" />
           </div>
 
           <div class="min-w-0">
-            <p class="text-xs font-bold" :class="eyebrowClass">{{ eyebrow }}</p>
-            <h1 class="text-primary mt-1 text-2xl font-black sm:text-3xl md:text-4xl">
+            <p class="text-[11px] font-bold" :class="eyebrowClass">{{ eyebrow }}</p>
+            <h1 class="text-primary mt-0.5 text-xl font-black sm:text-3xl md:text-4xl">
               {{ title }}
             </h1>
-            <p class="text-secondary mt-1.5 max-w-xl text-xs leading-relaxed sm:text-sm">
+            <p class="text-secondary mt-1 hidden max-w-xl text-sm leading-relaxed sm:block">
               {{ description }}
             </p>
             <div
               v-if="!loading && items.length > 0"
-              class="text-tertiary mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums"
+              class="text-tertiary mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs tabular-nums sm:mt-2"
             >
               <span>{{ toPersianDigits(items.length) }} آهنگ</span>
               <span aria-hidden="true">•</span>
-              <span>مجموع {{ totalDurationLabel }}</span>
+              <span>{{ totalDurationLabel }}</span>
             </div>
           </div>
         </div>
 
-        <!-- Primary Actions -->
-        <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Actions -->
+        <div class="flex flex-wrap items-center gap-2">
           <button
             v-if="items.length > 0"
             type="button"
-            class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-5 text-xs font-bold shadow-sm transition-transform duration-150 active:scale-95 motion-reduce:transition-none sm:text-sm"
+            class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-5 text-xs font-bold shadow-sm transition-transform duration-150 active:scale-95 motion-reduce:transition-none sm:min-h-11 sm:text-sm"
             @click="playAll"
           >
             <Play aria-hidden="true" class="h-4 w-4 fill-current" />
@@ -57,18 +54,18 @@
           <button
             v-if="items.length > 1"
             type="button"
-            class="border-border-default bg-surface-1/80 text-primary hover:bg-surface-hover inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-xs font-semibold transition-colors motion-reduce:transition-none sm:text-sm"
+            class="border-border-default bg-surface-1/80 text-primary hover:bg-surface-hover inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-xs font-semibold transition-colors motion-reduce:transition-none sm:min-h-11 sm:text-sm"
             @click="shufflePlay"
           >
             <Shuffle aria-hidden="true" class="h-4 w-4" />
-            <span>پخش تصادفی</span>
+            <span>تصادفی</span>
           </button>
 
           <button
             type="button"
             :disabled="loading"
             :aria-label="`بروزرسانی ${title}`"
-            class="border-border-default bg-surface-1/80 text-secondary hover:bg-surface-hover hover:text-primary inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border transition-colors disabled:opacity-50 motion-reduce:transition-none"
+            class="border-border-default bg-surface-1/80 text-secondary hover:bg-surface-hover hover:text-primary inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-colors disabled:opacity-50 motion-reduce:transition-none sm:h-11 sm:w-11"
             @click="emit('refresh')"
           >
             <RefreshCw
@@ -82,15 +79,14 @@
     </section>
 
     <!-- Tracklist Section -->
-    <section class="mt-6 sm:mt-8" :aria-label="`فهرست ${title}`">
+    <section class="mt-4 sm:mt-6" :aria-label="`فهرست ${title}`">
       <!-- Loading skeleton -->
-      <div v-if="loading" class="space-y-2.5">
+      <div v-if="loading" class="space-y-2">
         <div
           v-for="i in 8"
           :key="i"
-          class="bg-surface-1 border-border-subtle flex items-center gap-3 rounded-2xl border p-3"
+          class="bg-surface-1/70 flex items-center gap-3 rounded-2xl p-2.5"
         >
-          <div class="bg-surface-active h-4 w-5 animate-pulse rounded motion-reduce:animate-none" />
           <div class="bg-surface-active h-12 w-12 shrink-0 animate-pulse rounded-xl motion-reduce:animate-none" />
           <div class="flex-1 space-y-2">
             <div class="bg-surface-active h-3.5 w-40 animate-pulse rounded motion-reduce:animate-none" />
@@ -104,18 +100,18 @@
       <div
         v-else-if="error"
         role="alert"
-        class="glass-panel border-danger/25 bg-danger-subtle rounded-3xl border px-6 py-12 text-center"
+        class="bg-danger-subtle border-danger/25 rounded-2xl border px-5 py-10 text-center"
       >
         <div
-          class="bg-danger/15 text-danger mx-auto flex h-14 w-14 items-center justify-center rounded-full"
+          class="bg-danger/15 text-danger mx-auto flex h-12 w-12 items-center justify-center rounded-full"
         >
-          <AlertTriangle aria-hidden="true" class="h-6 w-6" />
+          <AlertTriangle aria-hidden="true" class="h-5 w-5" />
         </div>
-        <h2 class="text-primary mt-4 text-lg font-bold">دریافت فهرست ناموفق بود</h2>
-        <p class="text-secondary mt-1.5 text-sm">{{ error }}</p>
+        <h2 class="text-primary mt-3 text-base font-bold">دریافت فهرست ناموفق بود</h2>
+        <p class="text-secondary mt-1 text-xs sm:text-sm">{{ error }}</p>
         <button
           type="button"
-          class="bg-accent text-accent-text hover:bg-accent-hover mt-5 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-bold transition-transform duration-150 active:scale-95 motion-reduce:transition-none"
+          class="bg-accent text-accent-text hover:bg-accent-hover mt-4 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-5 text-xs font-bold transition-transform duration-150 active:scale-95 motion-reduce:transition-none sm:text-sm"
           @click="emit('refresh')"
         >
           <RefreshCw aria-hidden="true" class="h-4 w-4" />
@@ -126,31 +122,32 @@
       <!-- Empty state -->
       <div
         v-else-if="items.length === 0"
-        class="glass-panel border-border-subtle rounded-3xl border px-6 py-16 text-center"
+        class="bg-surface-1/60 border-border-subtle rounded-2xl border px-5 py-12 text-center"
       >
         <div
-          class="bg-surface-active text-tertiary mx-auto flex h-16 w-16 items-center justify-center rounded-full"
+          class="bg-surface-active text-tertiary mx-auto flex h-14 w-14 items-center justify-center rounded-full"
         >
-          <component :is="icon" aria-hidden="true" class="h-7 w-7" />
+          <component :is="icon" aria-hidden="true" class="h-6 w-6" />
         </div>
-        <h2 class="text-primary mt-5 text-xl font-black">{{ emptyTitle }}</h2>
-        <p class="text-tertiary mt-2 text-sm">{{ emptyDescription }}</p>
+        <h2 class="text-primary mt-4 text-lg font-bold">{{ emptyTitle }}</h2>
+        <p class="text-tertiary mt-1.5 text-xs sm:text-sm">{{ emptyDescription }}</p>
       </div>
 
-      <!-- Interactive track rows -->
-      <div v-else class="glass-panel border-border-subtle overflow-hidden rounded-3xl border p-1.5 sm:p-2">
+      <!-- Borderless Spotify-style Interactive Tracklist -->
+      <div v-else>
         <!-- Desktop column header -->
         <div
-          class="text-tertiary border-border-subtle hidden grid-cols-[2.5rem_minmax(0,1.6fr)_minmax(0,1fr)_5.5rem_4.5rem] items-center gap-3 border-b px-3.5 py-2.5 text-xs font-medium md:grid"
+          class="text-tertiary border-border-subtle/70 hidden grid-cols-[2.5rem_minmax(0,1.7fr)_minmax(0,1fr)_5.5rem_4rem_2.5rem] items-center gap-3 border-b px-3.5 py-2 text-xs font-medium md:grid"
         >
           <span class="text-center">#</span>
           <span>عنوان</span>
           <span>آلبوم</span>
           <span class="text-center">{{ showScore ? 'امتیاز' : 'سبک' }}</span>
           <span class="text-end">مدت</span>
+          <span />
         </div>
 
-        <ul class="divide-border-subtle/50 divide-y md:divide-y-0">
+        <ul class="mt-1 space-y-0.5">
           <li
             v-for="(track, index) in items"
             :key="track.id"
@@ -161,7 +158,7 @@
                 ? `توقف ${track.title}`
                 : `پخش ${track.title}`
             "
-            class="group flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl px-2.5 py-2 transition-colors motion-reduce:transition-none sm:px-3.5 md:grid md:grid-cols-[2.5rem_minmax(0,1.6fr)_minmax(0,1fr)_5.5rem_4.5rem]"
+            class="group flex min-h-[60px] cursor-pointer items-center gap-2.5 rounded-2xl px-2 py-1.5 transition-colors motion-reduce:transition-none sm:gap-3 sm:px-3.5 md:grid md:grid-cols-[2.5rem_minmax(0,1.7fr)_minmax(0,1fr)_5.5rem_4rem_2.5rem]"
             :class="
               isCurrentTrack(track.id)
                 ? 'bg-accent-subtle'
@@ -172,10 +169,15 @@
             @keydown.space.prevent="playAtIndex(index)"
             @contextmenu.prevent="openContextMenu($event, track)"
           >
-            <!-- Rank / Play toggle -->
+            <!-- Rank / Play / Active Equalizer (md+) -->
             <div class="hidden h-8 w-8 shrink-0 items-center justify-center md:flex">
               <template v-if="isCurrentTrack(track.id) && player.isPlaying">
-                <Pause aria-hidden="true" class="text-accent h-4 w-4 fill-current" />
+                <div class="flex h-4 items-end gap-0.5 group-hover:hidden" aria-hidden="true">
+                  <span class="bg-accent animate-eq h-1.5 w-0.5 rounded-full" style="animation-delay: 0ms" />
+                  <span class="bg-accent animate-eq h-3.5 w-0.5 rounded-full" style="animation-delay: 140ms" />
+                  <span class="bg-accent animate-eq h-2 w-0.5 rounded-full" style="animation-delay: 280ms" />
+                </div>
+                <Pause aria-hidden="true" class="text-accent hidden h-4 w-4 fill-current group-hover:block" />
               </template>
               <template v-else>
                 <span
@@ -193,22 +195,27 @@
 
             <!-- Cover + Title + Artist -->
             <div class="flex min-w-0 flex-1 items-center gap-3">
-              <div
-                class="bg-surface-active relative h-12 w-12 shrink-0 overflow-hidden rounded-xl ring-1 ring-black/5"
-              >
+              <div class="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl">
                 <img
-                  v-if="track.cover_url && !failedCovers.has(track.id)"
-                  :src="track.cover_url"
+                  v-if="resolvedCover(track) && !failedCovers.has(track.id)"
+                  :src="resolvedCover(track)"
                   :alt="track.title"
                   class="h-full w-full object-cover"
                   loading="lazy"
+                  decoding="async"
                   @error="markCoverFailed(track.id)"
                 />
-                <div v-else class="text-tertiary flex h-full w-full items-center justify-center">
-                  <Music aria-hidden="true" class="h-5 w-5" />
+                <div
+                  v-else
+                  class="rec-cover-fallback flex h-full w-full items-center justify-center"
+                  aria-hidden="true"
+                >
+                  <div class="rec-cover-fallback-ring flex h-8 w-8 items-center justify-center rounded-full">
+                    <Music2 class="h-4 w-4 opacity-80" />
+                  </div>
                 </div>
 
-                <!-- Mobile play/pause overlay on active track -->
+                <!-- Mobile active overlay -->
                 <div
                   v-if="isCurrentTrack(track.id)"
                   class="absolute inset-0 flex items-center justify-center bg-black/45 text-white md:hidden"
@@ -222,6 +229,7 @@
                 <p
                   class="truncate text-sm font-semibold"
                   :class="isCurrentTrack(track.id) ? 'text-accent' : 'text-primary'"
+                  dir="auto"
                 >
                   {{ track.title || 'آهنگ بدون عنوان' }}
                 </p>
@@ -230,11 +238,12 @@
                     v-if="track.artist_id"
                     :to="{ name: 'artist.detail', params: { id: track.artist_id } }"
                     class="text-secondary hover:text-primary truncate hover:underline"
+                    dir="auto"
                     @click.stop
                   >
                     {{ track.artist_name || 'هنرمند ناشناس' }}
                   </RouterLink>
-                  <span v-else class="text-secondary truncate">
+                  <span v-else class="text-secondary truncate" dir="auto">
                     {{ track.artist_name || 'هنرمند ناشناس' }}
                   </span>
                 </div>
@@ -247,11 +256,12 @@
                 v-if="track.album_id && track.album_title"
                 :to="{ name: 'album.detail', params: { id: track.album_id } }"
                 class="text-tertiary hover:text-primary block truncate text-xs hover:underline"
+                dir="auto"
                 @click.stop
               >
                 {{ track.album_title }}
               </RouterLink>
-              <span v-else-if="track.album_title" class="text-tertiary block truncate text-xs">
+              <span v-else-if="track.album_title" class="text-tertiary block truncate text-xs" dir="auto">
                 {{ track.album_title }}
               </span>
               <span v-else class="text-tertiary/60 text-xs">—</span>
@@ -279,6 +289,16 @@
             <span class="text-tertiary shrink-0 text-end text-xs tabular-nums">
               {{ track.duration_seconds ? formatTimePersian(track.duration_seconds) : '—' }}
             </span>
+
+            <!-- 3-dot Context Menu Button (works on mobile & desktop) -->
+            <button
+              type="button"
+              :aria-label="`گزینه‌های بیشتر برای ${track.title}`"
+              class="text-tertiary hover:bg-surface-active hover:text-primary flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-75 transition-colors md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+              @click.stop="openContextMenu($event, track)"
+            >
+              <MoreHorizontal aria-hidden="true" class="h-4 w-4" />
+            </button>
           </li>
         </ul>
       </div>
@@ -297,8 +317,17 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 
-import { AlertTriangle, Music, Pause, Play, RefreshCw, Shuffle, Star } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import {
+  AlertTriangle,
+  MoreHorizontal,
+  Music2,
+  Pause,
+  Play,
+  RefreshCw,
+  Shuffle,
+  Star,
+} from 'lucide-vue-next'
+import { computed, ref, watch } from 'vue'
 
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
 import type { PlaybackTrack } from '@/services/api/player/types'
@@ -307,6 +336,7 @@ import type { RecommendationTrack } from '@/services/api/recommendation'
 import ContextMenu from '@/components/common/ContextMenu.vue'
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { usePlayerStore } from '@/stores/player'
+import { normalizeMediaUrl } from '@/utils/helpers'
 import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
 const props = withDefaults(
@@ -335,10 +365,23 @@ const emit = defineEmits<{ refresh: [] }>()
 const player = usePlayerStore()
 const failedCovers = ref<Set<string>>(new Set())
 
+watch(
+  () => props.items,
+  () => {
+    failedCovers.value = new Set()
+  },
+)
+
+const heroSurfaceClass = computed(() => {
+  if (props.accent === 'amber') return 'bg-linear-to-bl from-amber-500/12 via-surface-1/90 to-surface-1'
+  if (props.accent === 'sky') return 'bg-linear-to-bl from-sky-500/12 via-surface-1/90 to-surface-1'
+  return 'bg-linear-to-bl from-emerald-500/12 via-surface-1/90 to-surface-1'
+})
+
 const accentGlowClass = computed(() => {
-  if (props.accent === 'amber') return 'bg-amber-500/15'
-  if (props.accent === 'sky') return 'bg-sky-500/15'
-  return 'bg-emerald-500/15'
+  if (props.accent === 'amber') return 'bg-amber-500/18'
+  if (props.accent === 'sky') return 'bg-sky-500/18'
+  return 'bg-emerald-500/18'
 })
 
 const iconBoxClass = computed(() => {
@@ -366,6 +409,11 @@ const totalDurationLabel = computed(() => {
   return `${toPersianDigits(mins)} دقیقه`
 })
 
+function resolvedCover(track: RecommendationTrack): string {
+  if (!track.cover_url) return ''
+  return normalizeMediaUrl(track.cover_url) ?? ''
+}
+
 function isCurrentTrack(trackId: string): boolean {
   return player.currentTrack?.id === trackId
 }
@@ -382,7 +430,7 @@ function toPlaybackTrack(track: RecommendationTrack): PlaybackTrack {
     albumTitle: track.album_title ?? null,
     artistId: track.artist_id ?? null,
     artistName: track.artist_name || 'هنرمند ناشناس',
-    coverUrl: track.cover_url ?? null,
+    coverUrl: resolvedCover(track) || null,
     durationSeconds: track.duration_seconds ?? 0,
     id: track.id,
     streamUrl: track.audio_url || `/api/v1/player/tracks/${track.id}/stream`,
@@ -426,9 +474,50 @@ const contextTrack = ref<null | TrackContextItem>(null)
 function openContextMenu(e: MouseEvent, track: RecommendationTrack) {
   menuX.value = e.clientX
   menuY.value = e.clientY
-  contextTrack.value = track as TrackContextItem
+  contextTrack.value = {
+    ...track,
+    cover_url: resolvedCover(track) || track.cover_url,
+  } as TrackContextItem
   menuVisible.value = true
 }
 
 const { accentColor, header, sections } = useTrackContextMenu(computed(() => contextTrack.value))
 </script>
+
+<style scoped>
+.rec-cover-fallback {
+  background: radial-gradient(
+    circle at 30% 25%,
+    color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 20%, var(--surface-2, #14151c)),
+    var(--c-surface-container, var(--surface-2, #14151c)) 70%
+  );
+  color: var(--c-primary, var(--accent, #10b981));
+}
+
+.rec-cover-fallback-ring {
+  border: 1px solid color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 28%, transparent);
+  background: color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 10%, transparent);
+}
+
+.animate-eq {
+  animation: recEqBeat 600ms ease-in-out infinite alternate;
+  transform-origin: bottom;
+}
+
+@keyframes recEqBeat {
+  from {
+    transform: scaleY(0.35);
+    opacity: 0.55;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-eq {
+    animation: none;
+  }
+}
+</style>
