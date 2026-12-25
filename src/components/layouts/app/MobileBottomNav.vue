@@ -8,7 +8,21 @@
       padding-right: env(safe-area-inset-right, 0px);
     "
   >
-    <div class="flex h-12 items-center justify-around px-3">
+    <div class="relative flex h-12 items-center px-3">
+      <!-- Sliding active pill indicator (synced strictly to Vue Router state) -->
+      <div
+        v-if="activeIndex >= 0"
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-y-1 inset-x-3 flex"
+      >
+        <div
+          class="active-pill-track flex h-full items-center justify-center"
+          :style="indicatorStyle"
+        >
+          <span class="active-pill bg-accent/14 border-accent/20 h-9 w-14 rounded-full border" />
+        </div>
+      </div>
+
       <RouterLink
         v-for="tab in tabs"
         :key="tab.to"
@@ -16,20 +30,16 @@
         :aria-label="tab.label"
         :title="tab.label"
         :aria-current="isActive(tab.to) ? 'page' : undefined"
-        class="bottom-nav-tab flex min-h-[44px] flex-1 items-center justify-center rounded-xl"
+        class="bottom-nav-tab relative z-10 flex min-h-[44px] flex-1 items-center justify-center rounded-xl"
         :class="{ 'bottom-nav-tab--active': isActive(tab.to) }"
+        @click="onTabClick(tab.to)"
       >
         <span class="bottom-nav-icon relative flex h-9 w-14 items-center justify-center rounded-full">
           <component
             :is="tab.icon"
             :size="22"
-            :stroke-width="isActive(tab.to) ? 2.4 : 1.9"
+            :stroke-width="isActive(tab.to) ? 2.35 : 1.85"
             aria-hidden="true"
-          />
-          <span
-            v-if="isActive(tab.to)"
-            aria-hidden="true"
-            class="bg-accent absolute bottom-0.5 h-1 w-1 rounded-full"
           />
         </span>
       </RouterLink>
@@ -41,7 +51,10 @@
 import type { Component } from 'vue'
 
 import { Home, Library, Search } from 'lucide-vue-next'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+
+import { getMainTabIndex, useRTL } from '@/composables'
 
 interface NavTab {
   icon: Component
@@ -50,6 +63,7 @@ interface NavTab {
 }
 
 const route = useRoute()
+const { dir } = useRTL()
 
 const tabs: NavTab[] = [
   { icon: Home, label: 'خانه', to: '/' },
@@ -57,9 +71,32 @@ const tabs: NavTab[] = [
   { icon: Library, label: 'کتابخانه', to: '/library' },
 ]
 
-function isActive(to: string) {
-  if (to === '/') return route.path === '/'
+const activeIndex = computed(() => getMainTabIndex(route.path))
+
+const indicatorStyle = computed(() => {
+  const index = activeIndex.value
+  if (index < 0) return { opacity: 0 }
+  const sign = dir.value === 'rtl' ? -1 : 1
+  return {
+    transform: `translate3d(${sign * index * 100}%, 0, 0)`,
+    width: `${100 / tabs.length}%`,
+  }
+})
+
+function isActive(to: string): boolean {
+  if (to === '/') return activeIndex.value === 0
+  if (to === '/search') return activeIndex.value === 1
+  if (to === '/library') return activeIndex.value === 2
   return route.path.startsWith(to)
+}
+
+function onTabClick(to: string) {
+  if (!isActive(to)) return
+  const main = document.getElementById('main-content')
+  if (main && main.scrollTop > 20) {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    main.scrollTo({ behavior: prefersReducedMotion ? 'auto' : 'smooth', top: 0 })
+  }
 }
 </script>
 
@@ -69,16 +106,25 @@ function isActive(to: string) {
   border-top-color: var(--border-subtle, var(--c-border, rgba(255, 255, 255, 0.06)));
 }
 
+.active-pill-track {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.active-pill {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent, #2dd4bf) 18%, transparent);
+}
+
 .bottom-nav-tab {
   color: var(--text-tertiary, var(--c-text-muted, rgba(255, 255, 255, 0.48)));
   -webkit-tap-highlight-color: transparent;
   transition:
-    color 180ms ease,
+    color 200ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bottom-nav-tab:focus-visible {
-  outline: 2px solid var(--accent, var(--c-primary, #10b981));
+  outline: 2px solid var(--accent, #2dd4bf);
   outline-offset: -2px;
 }
 
@@ -91,21 +137,19 @@ function isActive(to: string) {
 }
 
 .bottom-nav-icon {
-  transition:
-    background-color 180ms ease,
-    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .bottom-nav-tab--active {
-  color: var(--accent, var(--c-primary, #10b981));
+  color: var(--accent, #2dd4bf);
 }
 
 .bottom-nav-tab--active .bottom-nav-icon {
-  background: var(--accent-subtle, color-mix(in srgb, var(--c-primary, #10b981) 14%, transparent));
-  transform: scale(1.04);
+  transform: scale(1.05);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .active-pill-track,
   .bottom-nav-tab,
   .bottom-nav-icon {
     animation: none !important;

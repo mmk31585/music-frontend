@@ -3,7 +3,14 @@ export { useContextMenuPosition } from './useContextMenuPosition'
 export { closeAllContextMenus, useContextMenuState } from './useContextMenuState'
 export * from './useLoading'
 export { useLongPress } from './useLongPress'
-export * from './useMaintenance'
+export { useMaintenance } from './useMaintenance'
+export {
+  getMainTabIndex,
+  getMainTabKey,
+  MAIN_TAB_ROUTES,
+  shouldIgnoreSwipeTarget,
+  useMobileTabSwipe,
+} from './useMobileTabSwipe'
 export { useNotificationCount } from './useNotificationCount'
 export * from './useOnlineStatus'
 export { usePageMeta } from './usePageMeta'

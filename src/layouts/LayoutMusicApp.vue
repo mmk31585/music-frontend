@@ -30,18 +30,21 @@
 
         <main
           id="main-content"
-          class="scroll-bar flex-1 overflow-y-auto scroll-pt-20 scroll-pb-28 motion-safe:scroll-smooth"
+          ref="mainRef"
+          class="scroll-bar main-scroll-area flex-1 overflow-x-hidden overflow-y-auto scroll-pt-20 scroll-pb-28 motion-safe:scroll-smooth"
           :class="mainPadding"
         >
-          <ErrorBoundary>
-            <RouterView v-slot="{ Component }">
-              <Transition name="page" mode="out-in">
-                <KeepAlive :max="3">
-                  <component :is="Component" />
-                </KeepAlive>
-              </Transition>
-            </RouterView>
-          </ErrorBoundary>
+          <div class="min-h-full" :style="dragStyle">
+            <ErrorBoundary>
+              <RouterView v-slot="{ Component }">
+                <Transition :name="transitionName" mode="out-in" @after-enter="restoreTabScroll">
+                  <KeepAlive :max="4">
+                    <component :is="Component" />
+                  </KeepAlive>
+                </Transition>
+              </RouterView>
+            </ErrorBoundary>
+          </div>
         </main>
       </div>
 
@@ -75,7 +78,14 @@ import ErrorBoundary from '@/components/common/ErrorBoundary.vue'
 import { MobileBottomNav, MusicAppHeader } from '@/components/layouts'
 import { MusicSidebar, PlayerRegion, RadioMode, ReportIssueDialog, SearchOverlay } from '@/components/music'
 import MusicRightPane from '@/components/music/layout/MusicRightPane.vue'
-import { useNotificationCount, useOnlineStatus, usePageMeta, useRTL } from '@/composables'
+import {
+  getMainTabKey,
+  useMobileTabSwipe,
+  useNotificationCount,
+  useOnlineStatus,
+  usePageMeta,
+  useRTL,
+} from '@/composables'
 import { usePlayerStore } from '@/stores'
 
 const route = useRoute()
@@ -100,6 +110,37 @@ const { dir: rtlDir } = useRTL()
 const { isOnline } = useOnlineStatus()
 const { pageTitle } = usePageMeta(route)
 const { unreadCount } = useNotificationCount()
+
+const mainRef = ref<HTMLElement | null>(null)
+const swipeDisabled = computed(
+  () => fullscreenOpen.value || searchOpen.value || radioVisible.value || showQueue.value,
+)
+const { dragStyle, transitionName } = useMobileTabSwipe({
+  container: mainRef,
+  disabled: swipeDisabled,
+})
+
+const tabScrollPositions = new Map<string, number>()
+
+watch(
+  () => route.path,
+  (_nextPath, prevPath) => {
+    const prevKey = prevPath ? getMainTabKey(prevPath) : null
+    if (prevKey && mainRef.value) {
+      tabScrollPositions.set(prevKey, mainRef.value.scrollTop)
+    }
+  },
+  { flush: 'pre' },
+)
+
+function restoreTabScroll() {
+  const key = getMainTabKey(route.path)
+  if (!key || !mainRef.value) return
+  const saved = tabScrollPositions.get(key)
+  if (saved !== undefined) {
+    mainRef.value.scrollTo({ behavior: 'auto', top: saved })
+  }
+}
 
 const trackAnnouncement = ref('')
 const lastAnnouncedTrackId = ref<null | string>(null)
@@ -165,9 +206,50 @@ const mainPadding = computed(() => {
   }
 }
 
+.main-scroll-area {
+  overscroll-behavior-x: contain;
+}
+
+.tab-slide-next-enter-active,
+.tab-slide-prev-enter-active {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease-out;
+}
+
+.tab-slide-next-leave-active,
+.tab-slide-prev-leave-active {
+  transition:
+    transform 150ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 130ms ease-in;
+}
+
+.tab-slide-next-enter-from {
+  opacity: 0;
+  transform: translate3d(28px, 0, 0);
+}
+.tab-slide-next-leave-to {
+  opacity: 0;
+  transform: translate3d(-20px, 0, 0);
+}
+
+.tab-slide-prev-enter-from {
+  opacity: 0;
+  transform: translate3d(-28px, 0, 0);
+}
+.tab-slide-prev-leave-to {
+  opacity: 0;
+  transform: translate3d(20px, 0, 0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page-enter-active,
-  .page-leave-active {
+  .page-leave-active,
+  .tab-slide-next-enter-active,
+  .tab-slide-next-leave-active,
+  .tab-slide-prev-enter-active,
+  .tab-slide-prev-leave-active {
+    animation: none !important;
     transition: none !important;
   }
 }
