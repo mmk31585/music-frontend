@@ -376,7 +376,7 @@ function readCollapsedState(): boolean {
 
 const barRef = ref<HTMLElement | null>(null)
 const overflowAnchorEl = ref<HTMLElement | null>(null)
-const overflowPosition = ref<{ x: number; y: number } | undefined>(undefined)
+const overflowPosition = ref<undefined | { x: number; y: number }>(undefined)
 const showOverflow = ref(false)
 
 function openBarContextMenu(e: MouseEvent) {

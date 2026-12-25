@@ -158,8 +158,6 @@ export const BrowseArtistSchema = ArtistSchema.extend({
   track_count: z.number().optional().default(0),
 })
 
-export type BrowseArtist = z.infer<typeof BrowseArtistSchema>
-
 export type BrowseAlbumSort = 'newest' | 'oldest' | 'popular' | 'title'
 
 export interface BrowseAlbumsParams {
@@ -171,6 +169,8 @@ export interface BrowseAlbumsParams {
   sort?: BrowseAlbumSort
   year?: number | string
 }
+
+export type BrowseArtist = z.infer<typeof BrowseArtistSchema>
 
 export interface BrowseArtistsParams {
   genre?: string

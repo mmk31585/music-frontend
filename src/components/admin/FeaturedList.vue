@@ -454,11 +454,6 @@ onMounted(() => {
   })
 })
 
-function getCoverUrl(item: FeaturedListItem): null | string {
-  const card = item.card
-  return card?.cover_medium || card?.cover_large || card?.cover_small || card?.cover_url || null
-}
-
 async function confirmDelete() {
   if (!deleteTarget.value) return
   try {
@@ -471,21 +466,9 @@ async function confirmDelete() {
   }
 }
 
-function statusBadgeClass(status: DerivedFeaturedStatus): string {
-  switch (status) {
-    case 'disabled':
-      return 'bg-danger-subtle text-danger'
-    case 'draft':
-      return 'bg-info-subtle text-info'
-    case 'expired':
-      return 'bg-surface-active text-tertiary'
-    case 'published':
-      return 'bg-accent-subtle text-accent'
-    case 'scheduled':
-      return 'bg-warning-subtle text-warning'
-    default:
-      return 'bg-surface-active text-tertiary'
-  }
+function getCoverUrl(item: FeaturedListItem): null | string {
+  const card = item.card
+  return card?.cover_medium || card?.cover_large || card?.cover_small || card?.cover_url || null
 }
 
 async function handleFormSave(payload: CreateFeaturedRequest | UpdateFeaturedRequest) {
@@ -543,6 +526,23 @@ function prevPage() {
   if (offset.value > 0) {
     setPage(Math.max(1, Math.floor(offset.value / limit.value)))
     void fetchFeatured()
+  }
+}
+
+function statusBadgeClass(status: DerivedFeaturedStatus): string {
+  switch (status) {
+    case 'disabled':
+      return 'bg-danger-subtle text-danger'
+    case 'draft':
+      return 'bg-info-subtle text-info'
+    case 'expired':
+      return 'bg-surface-active text-tertiary'
+    case 'published':
+      return 'bg-accent-subtle text-accent'
+    case 'scheduled':
+      return 'bg-warning-subtle text-warning'
+    default:
+      return 'bg-surface-active text-tertiary'
   }
 }
 

@@ -840,12 +840,56 @@ const lastFmInfo = computed(() => {
   return parts.join(' \u00B7 ')
 })
 
+function batchItemLabel(status: BatchItemStatus): string {
+  switch (status) {
+    case 'done':
+      return 'انجام شد'
+    case 'enriching':
+      return 'در حال غنی‌سازی'
+    case 'error':
+      return 'خطا'
+    case 'queued':
+      return 'در صف'
+    case 'uploading':
+      return 'در حال بارگذاری'
+  }
+}
+
+function batchItemSeverity(status: BatchItemStatus) {
+  switch (status) {
+    case 'done':
+      return 'success'
+    case 'enriching':
+    case 'uploading':
+      return 'info'
+    case 'error':
+      return 'danger'
+    case 'queued':
+      return 'warn'
+  }
+}
+
 function cancelUpload() {
   uploadAbort?.abort()
   uploadAbort = null
   uploading.value = false
   uploadProgress.value = ''
   enrichPollingStop()
+}
+
+function canReviewDraft(status: string): boolean {
+  return (
+    status === 'pending' ||
+    status === 'review' ||
+    status === 'needs_review' ||
+    status === 'enrichment_failed' ||
+    status === 'accepted' ||
+    status === 'approved'
+  )
+}
+
+function clearBatchQueue() {
+  batchQueue.value = []
 }
 
 function confidenceLabel(confidence: string): string {
@@ -877,6 +921,43 @@ function confidenceSeverity(confidence: string) {
 function confirmDelete(draftId: string) {
   deleteTargetId.value = draftId
   deleteDialogVisible.value = true
+}
+
+async function enrichAllPending() {
+  const targets = enrichableDrafts.value
+  if (targets.length === 0 || enrichingAll.value) return
+  enrichingAll.value = true
+  let started = 0
+  let failed = 0
+  try {
+    for (const draft of targets) {
+      try {
+        await ingestionApi.enrichDraft(draft.id)
+        started++
+      } catch {
+        failed++
+      }
+    }
+    if (started > 0) {
+      toast.add({
+        detail: `${toPersianDigits(started)} پیش‌نویس برای غنی‌سازی ارسال شد.`,
+        life: 3500,
+        severity: 'success',
+        summary: 'غنی‌سازی دسته‌ای شروع شد',
+      })
+    }
+    if (failed > 0) {
+      toast.add({
+        detail: `شروع غنی‌سازی برای ${toPersianDigits(failed)} پیش‌نویس با خطا مواجه شد.`,
+        life: 4500,
+        severity: 'warn',
+        summary: 'خطای جزئی در غنی‌سازی',
+      })
+    }
+    await loadDrafts()
+  } finally {
+    enrichingAll.value = false
+  }
 }
 
 function enrichPollingStart(draftId: string) {
@@ -923,25 +1004,6 @@ function formatTrack(num?: number, total?: number): string {
   if (num && total) return `${toPersianDigits(num)} از ${toPersianDigits(total)}`
   if (num) return toPersianDigits(num)
   return ''
-}
-
-function canReviewDraft(status: string): boolean {
-  return (
-    status === 'pending' ||
-    status === 'review' ||
-    status === 'needs_review' ||
-    status === 'enrichment_failed' ||
-    status === 'accepted' ||
-    status === 'approved'
-  )
-}
-
-function reviewActionIcon(status: string): string {
-  return status === 'accepted' || status === 'approved' ? 'pi pi-check-circle' : 'pi pi-eye'
-}
-
-function reviewActionLabel(status: string): string {
-  return status === 'accepted' || status === 'approved' ? 'بررسی و انتشار' : 'بررسی'
 }
 
 function goBulkReview() {
@@ -1039,6 +1101,14 @@ function inferAudioMimeType(file: File): string {
   }
 }
 
+function isSupportedAudioFile(file: File): boolean {
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+  return (
+    ['aac', 'flac', 'm4a', 'mp3', 'ogg'].includes(ext) ||
+    file.type.startsWith('audio/')
+  )
+}
+
 async function loadDrafts() {
   loadingDrafts.value = true
   draftsError.value = null
@@ -1067,6 +1137,14 @@ function onFilterChange() {
 
 function openReview(id: string) {
   router.push({ name: 'admin.ingestion.review', params: { id } })
+}
+
+function reviewActionIcon(status: string): string {
+  return status === 'accepted' || status === 'approved' ? 'pi pi-check-circle' : 'pi pi-eye'
+}
+
+function reviewActionLabel(status: string): string {
+  return status === 'accepted' || status === 'approved' ? 'بررسی و انتشار' : 'بررسی'
 }
 
 function sourceLabel(source: string): string {
@@ -1188,138 +1266,6 @@ function triggerFileInput() {
   }
 }
 
-function batchItemLabel(status: BatchItemStatus): string {
-  switch (status) {
-    case 'done':
-      return 'انجام شد'
-    case 'enriching':
-      return 'در حال غنی‌سازی'
-    case 'error':
-      return 'خطا'
-    case 'queued':
-      return 'در صف'
-    case 'uploading':
-      return 'در حال بارگذاری'
-  }
-}
-
-function batchItemSeverity(status: BatchItemStatus) {
-  switch (status) {
-    case 'done':
-      return 'success'
-    case 'enriching':
-    case 'uploading':
-      return 'info'
-    case 'error':
-      return 'danger'
-    case 'queued':
-      return 'warn'
-  }
-}
-
-function clearBatchQueue() {
-  batchQueue.value = []
-}
-
-async function enrichAllPending() {
-  const targets = enrichableDrafts.value
-  if (targets.length === 0 || enrichingAll.value) return
-  enrichingAll.value = true
-  let started = 0
-  let failed = 0
-  try {
-    for (const draft of targets) {
-      try {
-        await ingestionApi.enrichDraft(draft.id)
-        started++
-      } catch {
-        failed++
-      }
-    }
-    if (started > 0) {
-      toast.add({
-        detail: `${toPersianDigits(started)} پیش‌نویس برای غنی‌سازی ارسال شد.`,
-        life: 3500,
-        severity: 'success',
-        summary: 'غنی‌سازی دسته‌ای شروع شد',
-      })
-    }
-    if (failed > 0) {
-      toast.add({
-        detail: `شروع غنی‌سازی برای ${toPersianDigits(failed)} پیش‌نویس با خطا مواجه شد.`,
-        life: 4500,
-        severity: 'warn',
-        summary: 'خطای جزئی در غنی‌سازی',
-      })
-    }
-    await loadDrafts()
-  } finally {
-    enrichingAll.value = false
-  }
-}
-
-function isSupportedAudioFile(file: File): boolean {
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
-  return (
-    ['aac', 'flac', 'm4a', 'mp3', 'ogg'].includes(ext) ||
-    file.type.startsWith('audio/')
-  )
-}
-
-async function uploadSingleAudioFile(
-  file: File,
-  onProgress: (pct: number, loadedBytes: number, totalBytes: number) => void,
-  signal: AbortSignal,
-): Promise<UploadResponse> {
-  const contentType = inferAudioMimeType(file)
-  const LARGE_FILE_THRESHOLD = 4 * 1024 * 1024
-
-  const onUploadProgress = (progressEvent: { loaded: number; total?: number }) => {
-    if (progressEvent.total) {
-      const pct = Math.round((progressEvent.loaded / progressEvent.total) * 100)
-      onProgress(pct, progressEvent.loaded, progressEvent.total)
-    }
-  }
-
-  if (file.size > LARGE_FILE_THRESHOLD) {
-    const prepared = await ingestionApi.prepareUpload(
-      file.name,
-      contentType,
-      file.size,
-      undefined,
-      { signal },
-    )
-
-    let directPutSucceeded = false
-    try {
-      const putRes = await fetch(prepared.uploadUrl, {
-        body: file,
-        headers: { 'Content-Type': contentType },
-        method: 'PUT',
-        signal,
-      })
-      if (!putRes.ok) {
-        throw new Error(`Direct upload failed: ${putRes.statusText}`)
-      }
-      directPutSucceeded = true
-    } catch (putErr) {
-      if (signal.aborted) {
-        throw putErr
-      }
-      uploadProgress.value = 'بارگذاری مستقیم در دسترس نیست؛ در حال انتقال از طریق سرور…'
-    }
-
-    if (directPutSucceeded) {
-      return ingestionApi.completeUpload(prepared.draftId, prepared.key, undefined, { signal })
-    }
-  }
-
-  return ingestionApi.uploadAudio(file, undefined, {
-    onUploadProgress,
-    signal,
-  })
-}
-
 async function uploadFiles(rawFiles: File[]) {
   const audioFiles = rawFiles.filter(isSupportedAudioFile)
   const skipped = rawFiles.length - audioFiles.length
@@ -1431,6 +1377,60 @@ async function uploadFiles(rawFiles: File[]) {
     uploadProgress.value = ''
     uploadAbort = null
   }
+}
+
+async function uploadSingleAudioFile(
+  file: File,
+  onProgress: (pct: number, loadedBytes: number, totalBytes: number) => void,
+  signal: AbortSignal,
+): Promise<UploadResponse> {
+  const contentType = inferAudioMimeType(file)
+  const LARGE_FILE_THRESHOLD = 4 * 1024 * 1024
+
+  const onUploadProgress = (progressEvent: { loaded: number; total?: number }) => {
+    if (progressEvent.total) {
+      const pct = Math.round((progressEvent.loaded / progressEvent.total) * 100)
+      onProgress(pct, progressEvent.loaded, progressEvent.total)
+    }
+  }
+
+  if (file.size > LARGE_FILE_THRESHOLD) {
+    const prepared = await ingestionApi.prepareUpload(
+      file.name,
+      contentType,
+      file.size,
+      undefined,
+      { signal },
+    )
+
+    let directPutSucceeded = false
+    try {
+      const putRes = await fetch(prepared.uploadUrl, {
+        body: file,
+        headers: { 'Content-Type': contentType },
+        method: 'PUT',
+        signal,
+      })
+      if (!putRes.ok) {
+        throw new Error(`Direct upload failed: ${putRes.statusText}`)
+      }
+      directPutSucceeded = true
+    } catch (putErr) {
+      if (signal.aborted) {
+        throw putErr
+      }
+      uploadProgress.value = 'بارگذاری مستقیم در دسترس نیست؛ در حال انتقال از طریق سرور…'
+    }
+
+    if (directPutSucceeded) {
+      return ingestionApi.completeUpload(prepared.draftId, prepared.key, undefined, { signal })
+    }
+  }
+
+  return ingestionApi.uploadAudio(file, undefined, {
+    onUploadProgress,
+    signal,
+  })
 }
 
 onMounted(() => {

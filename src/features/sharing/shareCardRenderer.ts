@@ -2,9 +2,6 @@ import { normalizeMediaUrl } from '@/utils/helpers'
 
 import { encodeQRMatrix, generateMuseCodeBars } from './qrEncoder'
 
-export type ShareFormat = 'post' | 'story'
-export type ShareTemplateId = 'cinematic' | 'classic' | 'lyrics' | 'moment' | 'soundwave' | 'typography'
-
 export interface ShareCardRenderOptions {
   accentColor?: string
   artistName?: null | string
@@ -21,104 +18,9 @@ export interface ShareCardRenderOptions {
   template: ShareTemplateId
   title: string
 }
+export type ShareFormat = 'post' | 'story'
 
-function loadImage(url: string): Promise<HTMLImageElement | null> {
-  const src = normalizeMediaUrl(url) || url
-  const lower = src.toLowerCase()
-  const isCrossOriginS3 =
-    typeof window !== 'undefined' &&
-    (lower.includes('.amazonaws.com') || lower.includes('x-amz-signature=')) &&
-    !src.startsWith(window.location.origin)
-  if (isCrossOriginS3) return Promise.resolve(null)
-
-  return new Promise((resolve) => {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => resolve(img)
-    img.onerror = () => resolve(null)
-    img.src = src
-  })
-}
-
-function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  ctx.beginPath()
-  ctx.moveTo(x + r, y)
-  ctx.arcTo(x + w, y, x + w, y + h, r)
-  ctx.arcTo(x + w, y + h, x, y + h, r)
-  ctx.arcTo(x, y + h, x, y, r)
-  ctx.arcTo(x, y, x + w, y, r)
-  ctx.closePath()
-}
-
-function drawWrappedText(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  maxWidth: number,
-  lineHeight: number,
-  maxLines = 3,
-): number {
-  const words = text.trim().split(/\s+/)
-  const lines: string[] = []
-  let current = ''
-
-  for (const word of words) {
-    const test = current ? `${current} ${word}` : word
-    if (ctx.measureText(test).width <= maxWidth) {
-      current = test
-    } else {
-      if (current) lines.push(current)
-      current = word
-    }
-  }
-  if (current) lines.push(current)
-
-  const visible = lines.slice(0, maxLines)
-  if (lines.length > maxLines && visible.length > 0) {
-    visible[visible.length - 1] = `${visible[visible.length - 1]!.slice(0, -1)}…`
-  }
-
-  for (let i = 0; i < visible.length; i++) {
-    ctx.fillText(visible[i]!, x, y + i * lineHeight)
-  }
-  return visible.length * lineHeight
-}
-
-function drawQrOnCanvas(
-  ctx: CanvasRenderingContext2D,
-  url: string,
-  x: number,
-  y: number,
-  boxSize: number,
-) {
-  const matrix = encodeQRMatrix(url)
-  const n = matrix.length
-  const pad = 10
-  const cell = (boxSize - pad * 2) / n
-
-  ctx.save()
-  drawRoundedRect(ctx, x, y, boxSize, boxSize, 16)
-  ctx.fillStyle = '#ffffff'
-  ctx.fill()
-
-  ctx.fillStyle = '#090a0f'
-  for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) {
-      if (matrix[r]![c]) {
-        ctx.fillRect(x + pad + c * cell, y + pad + r * cell, Math.ceil(cell), Math.ceil(cell))
-      }
-    }
-  }
-  ctx.restore()
-}
+export type ShareTemplateId = 'cinematic' | 'classic' | 'lyrics' | 'moment' | 'soundwave' | 'typography'
 
 export async function renderShareCardBlob(opts: ShareCardRenderOptions): Promise<Blob> {
   const width = 1080
@@ -295,5 +197,103 @@ export async function renderShareCardBlob(opts: ShareCardRenderOptions): Promise
       if (blob) resolve(blob)
       else reject(new Error('Failed to export PNG'))
     }, 'image/png')
+  })
+}
+
+function drawQrOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  url: string,
+  x: number,
+  y: number,
+  boxSize: number,
+) {
+  const matrix = encodeQRMatrix(url)
+  const n = matrix.length
+  const pad = 10
+  const cell = (boxSize - pad * 2) / n
+
+  ctx.save()
+  drawRoundedRect(ctx, x, y, boxSize, boxSize, 16)
+  ctx.fillStyle = '#ffffff'
+  ctx.fill()
+
+  ctx.fillStyle = '#090a0f'
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (matrix[r]![c]) {
+        ctx.fillRect(x + pad + c * cell, y + pad + r * cell, Math.ceil(cell), Math.ceil(cell))
+      }
+    }
+  }
+  ctx.restore()
+}
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.arcTo(x + w, y, x + w, y + h, r)
+  ctx.arcTo(x + w, y + h, x, y + h, r)
+  ctx.arcTo(x, y + h, x, y, r)
+  ctx.arcTo(x, y, x + w, y, r)
+  ctx.closePath()
+}
+
+function drawWrappedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+  maxLines = 3,
+): number {
+  const words = text.trim().split(/\s+/)
+  const lines: string[] = []
+  let current = ''
+
+  for (const word of words) {
+    const test = current ? `${current} ${word}` : word
+    if (ctx.measureText(test).width <= maxWidth) {
+      current = test
+    } else {
+      if (current) lines.push(current)
+      current = word
+    }
+  }
+  if (current) lines.push(current)
+
+  const visible = lines.slice(0, maxLines)
+  if (lines.length > maxLines && visible.length > 0) {
+    visible[visible.length - 1] = `${visible[visible.length - 1]!.slice(0, -1)}…`
+  }
+
+  for (let i = 0; i < visible.length; i++) {
+    ctx.fillText(visible[i]!, x, y + i * lineHeight)
+  }
+  return visible.length * lineHeight
+}
+
+function loadImage(url: string): Promise<HTMLImageElement | null> {
+  const src = normalizeMediaUrl(url) || url
+  const lower = src.toLowerCase()
+  const isCrossOriginS3 =
+    typeof window !== 'undefined' &&
+    (lower.includes('.amazonaws.com') || lower.includes('x-amz-signature=')) &&
+    !src.startsWith(window.location.origin)
+  if (isCrossOriginS3) return Promise.resolve(null)
+
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = src
   })
 }

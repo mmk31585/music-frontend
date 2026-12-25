@@ -184,23 +184,6 @@ const steps = computed(() => [
 
 const currentStep = computed(() => steps.value[stepIndex.value] ?? steps.value[0]!)
 
-function openTour() {
-  stepIndex.value = 0
-  visible.value = true
-}
-
-function nextStep() {
-  if (stepIndex.value < steps.value.length - 1) {
-    stepIndex.value++
-  }
-}
-
-function prevStep() {
-  if (stepIndex.value > 0) {
-    stepIndex.value--
-  }
-}
-
 function finishTour() {
   visible.value = false
   try {
@@ -210,8 +193,25 @@ function finishTour() {
   }
 }
 
+function nextStep() {
+  if (stepIndex.value < steps.value.length - 1) {
+    stepIndex.value++
+  }
+}
+
 function onOpenTourEvent() {
   openTour()
+}
+
+function openTour() {
+  stepIndex.value = 0
+  visible.value = true
+}
+
+function prevStep() {
+  if (stepIndex.value > 0) {
+    stepIndex.value--
+  }
 }
 
 let autoOpenTimer: null | ReturnType<typeof setTimeout> = null

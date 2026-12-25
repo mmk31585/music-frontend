@@ -64,14 +64,6 @@ function persistCache() {
 
 loadPersistedCache()
 
-function rgbToHex(r: number, g: number, b: number) {
-  const toHex = (n: number) =>
-    Math.max(0, Math.min(255, Math.round(n)))
-      .toString(16)
-      .padStart(2, '0')
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`
-}
-
 function extractPalette(imageData: ImageData): AlbumColorPalette {
   const pixels = imageData.data
   const colorBuckets = new Map<string, number>()
@@ -133,86 +125,15 @@ function extractPalette(imageData: ImageData): AlbumColorPalette {
   }
 }
 
+function rgbToHex(r: number, g: number, b: number) {
+  const toHex = (n: number) =>
+    Math.max(0, Math.min(255, Math.round(n)))
+      .toString(16)
+      .padStart(2, '0')
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`
+}
+
 const S3_URL_RE = /\.s3[.-][a-z0-9-]+\.amazonaws\.com/i
-
-function resolveCorsSafeCoverUrl(url: string, trackId?: null | string): null | string {
-  if (!S3_URL_RE.test(url)) return url
-  if (!trackId) return null
-  const apiBase = import.meta.env.VITE_API_BASE_URL || ''
-  if (!apiBase) return null
-  try {
-    const auth = useUserAuthStore()
-    const token = auth.token
-    if (!token) return null
-    const base = apiBase.replace(/\/+$/, '')
-    return `${base}/player/tracks/${encodeURIComponent(trackId)}/cover?token=${encodeURIComponent(token)}`
-  } catch {
-    return null
-  }
-}
-
-function loadAndExtract(url: string, cacheKey = url): Promise<AlbumColorPalette | null> {
-  const failedAt = failedUrls.get(cacheKey)
-  if (failedAt && Date.now() - failedAt < FAILED_RETRY_MS) {
-    return Promise.resolve(null)
-  }
-
-  const existing = inFlightExtractions.get(cacheKey)
-  if (existing) return existing
-
-  const promise = (async (): Promise<AlbumColorPalette | null> => {
-    try {
-      const img = new Image()
-      img.crossOrigin = 'anonymous'
-
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve()
-        img.onerror = () => reject(new Error('Failed to load image'))
-        img.src = url
-      })
-
-      const canvas = document.createElement('canvas')
-      const size = 64
-      canvas.width = size
-      canvas.height = size
-      const ctx = canvas.getContext('2d', { willReadFrequently: true })
-      if (!ctx) return null
-
-      ctx.drawImage(img, 0, 0, size, size)
-      const imageData = ctx.getImageData(0, 0, size, size)
-
-      const extracted = extractPalette(imageData)
-      failedUrls.delete(cacheKey)
-      paletteCache.set(cacheKey, extracted)
-      persistCache()
-      return extracted
-    } catch {
-      failedUrls.set(cacheKey, Date.now())
-      return null
-    } finally {
-      inFlightExtractions.delete(cacheKey)
-    }
-  })()
-
-  inFlightExtractions.set(cacheKey, promise)
-  return promise
-}
-
-function getInitialPalette(
-  rawUrl: null | string | undefined,
-  rawTrackId?: null | string | undefined,
-): AlbumColorPalette {
-  if (rawTrackId) {
-    const cachedByTrack = paletteCache.get(`track:${rawTrackId}`)
-    if (cachedByTrack) return cachedByTrack
-  }
-  const url = rawUrl ? normalizeMediaUrl(rawUrl) : ''
-  if (url) {
-    const cached = paletteCache.get(url)
-    if (cached) return cached
-  }
-  return { ...defaultPalette }
-}
 
 export function useAlbumColors(
   coverUrl: Ref<null | string | undefined>,
@@ -283,5 +204,84 @@ export function useAlbumColors(
     extract,
     loading,
     palette,
+  }
+}
+
+function getInitialPalette(
+  rawUrl: null | string | undefined,
+  rawTrackId?: null | string | undefined,
+): AlbumColorPalette {
+  if (rawTrackId) {
+    const cachedByTrack = paletteCache.get(`track:${rawTrackId}`)
+    if (cachedByTrack) return cachedByTrack
+  }
+  const url = rawUrl ? normalizeMediaUrl(rawUrl) : ''
+  if (url) {
+    const cached = paletteCache.get(url)
+    if (cached) return cached
+  }
+  return { ...defaultPalette }
+}
+
+function loadAndExtract(url: string, cacheKey = url): Promise<AlbumColorPalette | null> {
+  const failedAt = failedUrls.get(cacheKey)
+  if (failedAt && Date.now() - failedAt < FAILED_RETRY_MS) {
+    return Promise.resolve(null)
+  }
+
+  const existing = inFlightExtractions.get(cacheKey)
+  if (existing) return existing
+
+  const promise = (async (): Promise<AlbumColorPalette | null> => {
+    try {
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve()
+        img.onerror = () => reject(new Error('Failed to load image'))
+        img.src = url
+      })
+
+      const canvas = document.createElement('canvas')
+      const size = 64
+      canvas.width = size
+      canvas.height = size
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      if (!ctx) return null
+
+      ctx.drawImage(img, 0, 0, size, size)
+      const imageData = ctx.getImageData(0, 0, size, size)
+
+      const extracted = extractPalette(imageData)
+      failedUrls.delete(cacheKey)
+      paletteCache.set(cacheKey, extracted)
+      persistCache()
+      return extracted
+    } catch {
+      failedUrls.set(cacheKey, Date.now())
+      return null
+    } finally {
+      inFlightExtractions.delete(cacheKey)
+    }
+  })()
+
+  inFlightExtractions.set(cacheKey, promise)
+  return promise
+}
+
+function resolveCorsSafeCoverUrl(url: string, trackId?: null | string): null | string {
+  if (!S3_URL_RE.test(url)) return url
+  if (!trackId) return null
+  const apiBase = import.meta.env.VITE_API_BASE_URL || ''
+  if (!apiBase) return null
+  try {
+    const auth = useUserAuthStore()
+    const token = auth.token
+    if (!token) return null
+    const base = apiBase.replace(/\/+$/, '')
+    return `${base}/player/tracks/${encodeURIComponent(trackId)}/cover?token=${encodeURIComponent(token)}`
+  } catch {
+    return null
   }
 }

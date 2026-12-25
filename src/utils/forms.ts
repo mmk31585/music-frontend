@@ -1,10 +1,10 @@
-export function buildFormData(formData: FormData, data: any, prefix: string = '') {
+export function buildFormData(formData: FormData, data: unknown, prefix: string = '') {
   if (data === null || data === undefined) return
 
-  const isFile = (v: any) => v instanceof File || v instanceof Blob
+  const isFile = (v: unknown): v is Blob | File => v instanceof File || v instanceof Blob
 
   if (isFile(data)) {
-    if (prefix.trim() !== '') formData.append(prefix, data as Blob | File)
+    if (prefix.trim() !== '') formData.append(prefix, data)
     return
   }
 
@@ -16,7 +16,7 @@ export function buildFormData(formData: FormData, data: any, prefix: string = ''
       }
     } else if (data !== null) {
       for (const key of Object.keys(data)) {
-        const value = (data as Record<string, any>)[key]
+        const value = (data as Record<string, unknown>)[key]
         const formKey = prefix ? `${prefix}[${key}]` : key
         buildFormData(formData, value, formKey)
       }

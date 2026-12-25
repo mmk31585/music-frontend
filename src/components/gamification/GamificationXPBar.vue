@@ -171,6 +171,16 @@ function animateNumber(from: number, to: number, duration = 900) {
   rafId = requestAnimationFrame(step)
 }
 
+function sparkStyle(n: number) {
+  const angle = (n / 10) * Math.PI * 2
+  const dist = 44 + (n % 3) * 18
+  return {
+    '--dx': `${Math.cos(angle) * dist}px`,
+    '--dy': `${Math.sin(angle) * dist}px`,
+    animationDelay: `${(n % 4) * 40}ms`,
+  } as Record<string, string>
+}
+
 function triggerBurst() {
   showBurst.value = false
   clearTimeout(burstTimer)
@@ -180,16 +190,6 @@ function triggerBurst() {
       showBurst.value = false
     }, 900)
   })
-}
-
-function sparkStyle(n: number) {
-  const angle = (n / 10) * Math.PI * 2
-  const dist = 44 + (n % 3) * 18
-  return {
-    '--dx': `${Math.cos(angle) * dist}px`,
-    '--dy': `${Math.sin(angle) * dist}px`,
-    animationDelay: `${(n % 4) * 40}ms`,
-  } as Record<string, string>
 }
 
 watch(

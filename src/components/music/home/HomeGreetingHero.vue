@@ -321,12 +321,6 @@ const {
 const spotlightMenuVisible = ref(false)
 const spotlightMenuPos = ref({ x: 0, y: 0 })
 
-function openSpotlightMenu(e: MouseEvent) {
-  if (!spotlightTrack.value) return
-  spotlightMenuPos.value = { x: e.clientX, y: e.clientY }
-  spotlightMenuVisible.value = true
-}
-
 function onPlayNow() {
   if (!spotlightTrack.value) return
   playHomeTrack(player, spotlightTrack.value, playableQueue.value)
@@ -345,6 +339,12 @@ function onShufflePlay() {
   const first = shuffled[0]
   if (!first) return
   playHomeTrack(player, first, shuffled)
+}
+
+function openSpotlightMenu(e: MouseEvent) {
+  if (!spotlightTrack.value) return
+  spotlightMenuPos.value = { x: e.clientX, y: e.clientY }
+  spotlightMenuVisible.value = true
 }
 </script>
 

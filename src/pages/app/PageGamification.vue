@@ -207,17 +207,12 @@ const activeProps = computed(() => {
   }
 })
 
-async function onUpdateFeaturedBadges(badgeIds: string[]) {
-  const prev = badgesData.value.mine.map((b) => ({ ...b }))
-  badgesData.value.mine = badgesData.value.mine.map((b) => ({
-    ...b,
-    is_displayed: badgeIds.includes(b.badge_id),
-  }))
-  try {
-    await api.setFeaturedBadges(badgeIds)
-  } catch {
-    badgesData.value.mine = prev
-  }
+function onLeaderboardTypeChange(type: string) {
+  leaderboardType.value = type
+  const apiType = LEADERBOARD_TYPE_MAP[type] ?? type
+  api.getLeaderboard({ limit: 50, type: apiType }).then((res) => {
+    if (res) leaderboardData.value = res.entries
+  })
 }
 
 async function onToggleLeaderboardOptOut(optOut: boolean) {
@@ -232,12 +227,17 @@ async function onToggleLeaderboardOptOut(optOut: boolean) {
   }
 }
 
-function onLeaderboardTypeChange(type: string) {
-  leaderboardType.value = type
-  const apiType = LEADERBOARD_TYPE_MAP[type] ?? type
-  api.getLeaderboard({ limit: 50, type: apiType }).then((res) => {
-    if (res) leaderboardData.value = res.entries
-  })
+async function onUpdateFeaturedBadges(badgeIds: string[]) {
+  const prev = badgesData.value.mine.map((b) => ({ ...b }))
+  badgesData.value.mine = badgesData.value.mine.map((b) => ({
+    ...b,
+    is_displayed: badgeIds.includes(b.badge_id),
+  }))
+  try {
+    await api.setFeaturedBadges(badgeIds)
+  } catch {
+    badgesData.value.mine = prev
+  }
 }
 
 const CHALLENGE_POLL_MS = 12_000

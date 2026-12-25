@@ -1021,43 +1021,33 @@ const canNativeShare = computed(
   () => typeof navigator !== 'undefined' && typeof navigator.share === 'function',
 )
 
-function notifyLibraryUpdated() {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('library-updated'))
+async function copyShareLink() {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(shareUrl.value)
+    } else {
+      const textarea = document.createElement('textarea')
+      textarea.value = shareUrl.value
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      document.execCommand('copy')
+      document.body.removeChild(textarea)
+    }
+    copiedShareLink.value = true
+    toast.success('لینک پلی‌لیست کپی شد.', 'موفق')
+    if (copyResetTimer) clearTimeout(copyResetTimer)
+    copyResetTimer = setTimeout(() => {
+      copiedShareLink.value = false
+    }, 2000)
+  } catch {
+    toast.error('کپی لینک انجام نشد.', 'خطا')
   }
 }
 
 function getSearchTrackArtist(track: SearchTrackItem): string {
   return track.artists?.[0]?.name || 'هنرمند ناشناس'
-}
-
-// ── Drag & Drop ──
-function onDragEnd() {
-  dragIndex.value = -1
-  dropTargetIndex.value = -1
-}
-
-function onDragLeave(index: number) {
-  if (dropTargetIndex.value === index) dropTargetIndex.value = -1
-}
-
-function onDragOver(index: number) {
-  if (dragIndex.value === index) return
-  dropTargetIndex.value = index
-}
-
-function onDragStart(index: number) {
-  dragIndex.value = index
-}
-
-async function onDrop(targetIndex: number) {
-  if (dragIndex.value < 0 || dragIndex.value === targetIndex) {
-    onDragEnd()
-    return
-  }
-
-  await moveTrack(dragIndex.value, targetIndex)
-  onDragEnd()
 }
 
 async function moveTrack(fromIndex: number, toIndex: number) {
@@ -1091,19 +1081,22 @@ async function moveTrack(fromIndex: number, toIndex: number) {
   }
 }
 
-async function resetDefaultCover() {
-  if (!playlist.value) return
+async function nativeShare() {
+  if (!playlist.value || !canNativeShare.value) return
   try {
-    await playlistsApi.updatePlaylist(playlistId, {
-      cover_url: null,
-      is_public: playlist.value.is_public,
-      name: playlist.value.name,
+    await navigator.share({
+      text: playlist.value.description || `پلی‌لیست ${playlist.value.name} در موز`,
+      title: playlist.value.name,
+      url: shareUrl.value,
     })
-    playlist.value.cover_url = null
-    notifyLibraryUpdated()
-    toast.success('کاور به حالت پیش‌فرض (موزاییک آهنگ‌ها) بازگشت.', 'موفق')
   } catch {
-    toast.error('تغییر کاور انجام نشد.', 'خطا')
+    // User cancelled share sheet
+  }
+}
+
+function notifyLibraryUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('library-updated'))
   }
 }
 
@@ -1135,8 +1128,33 @@ async function onCoverFileSelected(e: Event) {
   }
 }
 
-function triggerCoverUpload() {
-  coverFileInput.value?.click()
+// ── Drag & Drop ──
+function onDragEnd() {
+  dragIndex.value = -1
+  dropTargetIndex.value = -1
+}
+
+function onDragLeave(index: number) {
+  if (dropTargetIndex.value === index) dropTargetIndex.value = -1
+}
+
+function onDragOver(index: number) {
+  if (dragIndex.value === index) return
+  dropTargetIndex.value = index
+}
+
+function onDragStart(index: number) {
+  dragIndex.value = index
+}
+
+async function onDrop(targetIndex: number) {
+  if (dragIndex.value < 0 || dragIndex.value === targetIndex) {
+    onDragEnd()
+    return
+  }
+
+  await moveTrack(dragIndex.value, targetIndex)
+  onDragEnd()
 }
 
 // ── Edit Details ──
@@ -1146,6 +1164,28 @@ function openEditDialog() {
   editDescription.value = playlist.value.description ?? ''
   editIsPublic.value = playlist.value.is_public
   editDialogVisible.value = true
+}
+
+// ── Share ──
+function openShareDialog() {
+  copiedShareLink.value = false
+  shareDialogVisible.value = true
+}
+
+async function resetDefaultCover() {
+  if (!playlist.value) return
+  try {
+    await playlistsApi.updatePlaylist(playlistId, {
+      cover_url: null,
+      is_public: playlist.value.is_public,
+      name: playlist.value.name,
+    })
+    playlist.value.cover_url = null
+    notifyLibraryUpdated()
+    toast.success('کاور به حالت پیش‌فرض (موزاییک آهنگ‌ها) بازگشت.', 'موفق')
+  } catch {
+    toast.error('تغییر کاور انجام نشد.', 'خطا')
+  }
 }
 
 async function saveDetails() {
@@ -1176,48 +1216,8 @@ async function saveDetails() {
   }
 }
 
-// ── Share ──
-function openShareDialog() {
-  copiedShareLink.value = false
-  shareDialogVisible.value = true
-}
-
-async function copyShareLink() {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(shareUrl.value)
-    } else {
-      const textarea = document.createElement('textarea')
-      textarea.value = shareUrl.value
-      textarea.style.position = 'fixed'
-      textarea.style.opacity = '0'
-      document.body.appendChild(textarea)
-      textarea.select()
-      document.execCommand('copy')
-      document.body.removeChild(textarea)
-    }
-    copiedShareLink.value = true
-    toast.success('لینک پلی‌لیست کپی شد.', 'موفق')
-    if (copyResetTimer) clearTimeout(copyResetTimer)
-    copyResetTimer = setTimeout(() => {
-      copiedShareLink.value = false
-    }, 2000)
-  } catch {
-    toast.error('کپی لینک انجام نشد.', 'خطا')
-  }
-}
-
-async function nativeShare() {
-  if (!playlist.value || !canNativeShare.value) return
-  try {
-    await navigator.share({
-      text: playlist.value.description || `پلی‌لیست ${playlist.value.name} در موز`,
-      title: playlist.value.name,
-      url: shareUrl.value,
-    })
-  } catch {
-    // User cancelled share sheet
-  }
+function triggerCoverUpload() {
+  coverFileInput.value?.click()
 }
 
 // ── Collaborative ──
@@ -1244,89 +1244,6 @@ const loadingCollabMembers = ref(false)
 const loadingCollabActivities = ref(false)
 const invitingMember = ref(false)
 
-async function loadCollabMembers() {
-  loadingCollabMembers.value = true
-  try {
-    const res = await playlistsApi.listMembers(playlistId)
-    collabMembers.value = Array.isArray(res) ? res : []
-  } catch {
-    collabMembers.value = []
-  } finally {
-    loadingCollabMembers.value = false
-  }
-}
-
-async function loadCollabActivities() {
-  loadingCollabActivities.value = true
-  try {
-    const res = await playlistsApi.listActivities(playlistId, { limit: 30, offset: 0 })
-    collabActivities.value = Array.isArray(res) ? res : []
-  } catch {
-    collabActivities.value = []
-  } finally {
-    loadingCollabActivities.value = false
-  }
-}
-
-async function handleInviteMember(username: string, role: 'EDITOR' | 'VIEWER') {
-  invitingMember.value = true
-  try {
-    await playlistsApi.inviteMember(playlistId, { role, username })
-    toast.success(`دعوت برای ${username} ارسال شد.`, 'موفق')
-    await loadCollabActivities()
-  } catch {
-    toast.error('ارسال دعوت انجام نشد (نام کاربری را بررسی کنید).', 'خطا')
-  } finally {
-    invitingMember.value = false
-  }
-}
-
-async function handleChangeMemberRole(userId: string, role: 'EDITOR' | 'VIEWER') {
-  try {
-    await playlistsApi.changeMemberRole(playlistId, userId, role)
-    await loadCollabMembers()
-    toast.success('نقش عضو به‌روزرسانی شد.', 'موفق')
-  } catch {
-    toast.error('تغییر نقش انجام نشد.', 'خطا')
-  }
-}
-
-async function handleRemoveMember(userId: string) {
-  try {
-    await playlistsApi.removeMember(playlistId, userId)
-    await loadCollabMembers()
-    toast.success('عضو از پلی‌لیست حذف شد.', 'موفق')
-  } catch {
-    toast.error('حذف عضو انجام نشد.', 'خطا')
-  }
-}
-
-async function handleLeavePlaylist() {
-  try {
-    await playlistsApi.leavePlaylist(playlistId)
-    collabDialogVisible.value = false
-    toast.info('از پلی‌لیست مشترک خارج شدید.', 'اطلاعات')
-    await router.push('/library?tab=playlists')
-  } catch {
-    toast.error('خروج از پلی‌لیست انجام نشد.', 'خطا')
-  }
-}
-
-async function toggleCollaborative() {
-  if (!playlist.value) return
-  try {
-    const newVal = !playlist.value.is_collaborative
-    await playlistsApi.setCollaborative(playlistId, newVal)
-    playlist.value.is_collaborative = newVal
-    toast.success(
-      newVal ? 'حالت همکاری فعال شد.' : 'حالت همکاری غیرفعال شد.',
-      'موفق',
-    )
-  } catch {
-    toast.error('تغییر وضعیت همکاری انجام نشد.', 'خطا')
-  }
-}
-
 // ── Add / Remove / Delete ──
 async function addSelectedTrack(trackId: string) {
   addingTrackId.value = trackId
@@ -1345,14 +1262,6 @@ async function addSelectedTrack(trackId: string) {
   }
 }
 
-async function handleRemoveTrack(trackId: string) {
-  const prevCount = tracks.value.length
-  await removeTrack(trackId)
-  if (tracks.value.length < prevCount) {
-    notifyLibraryUpdated()
-  }
-}
-
 async function confirmDeletePlaylist() {
   if (deletingPlaylist.value) return
   deletingPlaylist.value = true
@@ -1366,6 +1275,82 @@ async function confirmDeletePlaylist() {
     }
   } finally {
     deletingPlaylist.value = false
+  }
+}
+
+async function handleChangeMemberRole(userId: string, role: 'EDITOR' | 'VIEWER') {
+  try {
+    await playlistsApi.changeMemberRole(playlistId, userId, role)
+    await loadCollabMembers()
+    toast.success('نقش عضو به‌روزرسانی شد.', 'موفق')
+  } catch {
+    toast.error('تغییر نقش انجام نشد.', 'خطا')
+  }
+}
+
+async function handleInviteMember(username: string, role: 'EDITOR' | 'VIEWER') {
+  invitingMember.value = true
+  try {
+    await playlistsApi.inviteMember(playlistId, { role, username })
+    toast.success(`دعوت برای ${username} ارسال شد.`, 'موفق')
+    await loadCollabActivities()
+  } catch {
+    toast.error('ارسال دعوت انجام نشد (نام کاربری را بررسی کنید).', 'خطا')
+  } finally {
+    invitingMember.value = false
+  }
+}
+
+async function handleLeavePlaylist() {
+  try {
+    await playlistsApi.leavePlaylist(playlistId)
+    collabDialogVisible.value = false
+    toast.info('از پلی‌لیست مشترک خارج شدید.', 'اطلاعات')
+    await router.push('/library?tab=playlists')
+  } catch {
+    toast.error('خروج از پلی‌لیست انجام نشد.', 'خطا')
+  }
+}
+
+async function handleRemoveMember(userId: string) {
+  try {
+    await playlistsApi.removeMember(playlistId, userId)
+    await loadCollabMembers()
+    toast.success('عضو از پلی‌لیست حذف شد.', 'موفق')
+  } catch {
+    toast.error('حذف عضو انجام نشد.', 'خطا')
+  }
+}
+
+async function handleRemoveTrack(trackId: string) {
+  const prevCount = tracks.value.length
+  await removeTrack(trackId)
+  if (tracks.value.length < prevCount) {
+    notifyLibraryUpdated()
+  }
+}
+
+async function loadCollabActivities() {
+  loadingCollabActivities.value = true
+  try {
+    const res = await playlistsApi.listActivities(playlistId, { limit: 30, offset: 0 })
+    collabActivities.value = Array.isArray(res) ? res : []
+  } catch {
+    collabActivities.value = []
+  } finally {
+    loadingCollabActivities.value = false
+  }
+}
+
+async function loadCollabMembers() {
+  loadingCollabMembers.value = true
+  try {
+    const res = await playlistsApi.listMembers(playlistId)
+    collabMembers.value = Array.isArray(res) ? res : []
+  } catch {
+    collabMembers.value = []
+  } finally {
+    loadingCollabMembers.value = false
   }
 }
 
@@ -1410,6 +1395,21 @@ function playShuffled() {
 function playTrack(index: number) {
   const queue = mapToPlaybackTracks(tracks.value.map((t) => ({ ...t, id: t.track_id })))
   void playerStore.setQueueAndPlay(queue, index)
+}
+
+async function toggleCollaborative() {
+  if (!playlist.value) return
+  try {
+    const newVal = !playlist.value.is_collaborative
+    await playlistsApi.setCollaborative(playlistId, newVal)
+    playlist.value.is_collaborative = newVal
+    toast.success(
+      newVal ? 'حالت همکاری فعال شد.' : 'حالت همکاری غیرفعال شد.',
+      'موفق',
+    )
+  } catch {
+    toast.error('تغییر وضعیت همکاری انجام نشد.', 'خطا')
+  }
 }
 
 // ── Context menu ──

@@ -49,6 +49,12 @@ function emptyCache(): PersistedHomeCache {
   return { guest: {}, user: {} }
 }
 
+function isExpiredPresignedUrl(raw: unknown): boolean {
+  if (typeof raw !== 'string' || !raw) return false
+  const lower = raw.toLowerCase()
+  return lower.includes('x-amz-expires=') || lower.includes('x-amz-signature=')
+}
+
 function loadCache(): PersistedHomeCache {
   if (typeof window === 'undefined' || !window.localStorage) return emptyCache()
   try {
@@ -64,10 +70,13 @@ function loadCache(): PersistedHomeCache {
   }
 }
 
-function isExpiredPresignedUrl(raw: unknown): boolean {
-  if (typeof raw !== 'string' || !raw) return false
-  const lower = raw.toLowerCase()
-  return lower.includes('x-amz-expires=') || lower.includes('x-amz-signature=')
+function saveCache(cache: PersistedHomeCache): void {
+  if (typeof window === 'undefined' || !window.localStorage) return
+  try {
+    window.localStorage.setItem(HOME_CACHE_KEY, JSON.stringify(cache))
+  } catch {
+    // Storage unavailable — in-memory only
+  }
 }
 
 function stripExpiredCovers(items: HomeSectionItem[]): HomeSectionItem[] {
@@ -83,15 +92,6 @@ function stripExpiredCovers(items: HomeSectionItem[]): HomeSectionItem[] {
       ...(clearUrl ? { cover_url: null } : {}),
     }
   })
-}
-
-function saveCache(cache: PersistedHomeCache): void {
-  if (typeof window === 'undefined' || !window.localStorage) return
-  try {
-    window.localStorage.setItem(HOME_CACHE_KEY, JSON.stringify(cache))
-  } catch {
-    // Storage unavailable — in-memory only
-  }
 }
 
 export const useHomeStore = defineStore('home', () => {

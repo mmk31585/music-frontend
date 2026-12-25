@@ -1705,9 +1705,9 @@ import type { PlaylistListItem } from '@/services/api/playlist'
 
 import { TrackRow } from '@/components/music'
 import { useAppToast } from '@/composables/useAppToast'
+import { useOfflineDownloads } from '@/composables/useOfflineDownloads'
 import { mapToPlaybackTracks } from '@/factories/playbackTrack'
 import { useTracksApi } from '@/services/api/catalog/tracks'
-import { useOfflineDownloads } from '@/composables/useOfflineDownloads'
 import { useLibraryApi } from '@/services/api/library'
 import { usePlaylistsApi } from '@/services/api/playlist'
 import { usePlayerStore } from '@/stores/player'
@@ -1922,10 +1922,24 @@ const tabs = computed<
   { count: recentTracks.value.length, icon: History, id: 'history', label: 'تاریخچه' },
 ])
 
+function cleanupInfiniteScroll() {
+  if (loadMoreObserver) {
+    loadMoreObserver.disconnect()
+    loadMoreObserver = null
+  }
+}
+
 function notifyLibraryUpdated() {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('library-updated'))
   }
+}
+
+function openCreateDialog() {
+  newName.value = ''
+  newDescription.value = ''
+  newIsPublic.value = false
+  showCreate.value = true
 }
 
 function selectTab(tabId: LibraryTabId) {
@@ -1940,20 +1954,6 @@ function selectTab(tabId: LibraryTabId) {
       nextQuery.tab = targetQueryTab
     }
     void router.replace({ query: nextQuery })
-  }
-}
-
-function openCreateDialog() {
-  newName.value = ''
-  newDescription.value = ''
-  newIsPublic.value = false
-  showCreate.value = true
-}
-
-function cleanupInfiniteScroll() {
-  if (loadMoreObserver) {
-    loadMoreObserver.disconnect()
-    loadMoreObserver = null
   }
 }
 
@@ -2226,15 +2226,15 @@ async function playPlaylist(playlistId: string) {
   }
 }
 
-function playTracks(tracks: Array<LibraryTrack & { id: string }>, index: number) {
-  void playerStore.setQueueAndPlay(mapToPlaybackTracks(tracks), index)
-}
-
 function playShuffledLiked() {
   if (!filteredTracks.value.length) return
   const randomIdx = Math.floor(Math.random() * filteredTracks.value.length)
   playerStore.setShuffleMode('queue')
   void playerStore.setQueueAndPlay(mapToPlaybackTracks(filteredTracks.value), randomIdx)
+}
+
+function playTracks(tracks: Array<LibraryTrack & { id: string }>, index: number) {
+  void playerStore.setQueueAndPlay(mapToPlaybackTracks(tracks), index)
 }
 
 async function removeAlbum(albumId: number | string) {

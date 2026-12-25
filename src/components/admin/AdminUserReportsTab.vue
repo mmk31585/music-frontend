@@ -401,10 +401,6 @@ const activeTimeline = computed(() => {
   return r.history ?? r.timeline ?? []
 })
 
-function isContentReport(report: ReportItem): boolean {
-  return String(report.kind || '').toLowerCase().includes('content') || Boolean(report.entity_type)
-}
-
 async function fetchReports() {
   loading.value = true
   try {
@@ -422,6 +418,10 @@ async function fetchReports() {
   } finally {
     loading.value = false
   }
+}
+
+function isContentReport(report: ReportItem): boolean {
+  return String(report.kind || '').toLowerCase().includes('content') || Boolean(report.entity_type)
 }
 
 async function openInspectDialog(report: ReportItem) {

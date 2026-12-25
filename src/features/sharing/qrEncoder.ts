@@ -34,40 +34,6 @@ const GF_LOG = new Uint8Array(256)
   }
 }
 
-function gfMul(a: number, b: number): number {
-  if (a === 0 || b === 0) return 0
-  return GF_EXP[GF_LOG[a]! + GF_LOG[b]!]!
-}
-
-function rsGeneratorPoly(deg: number): number[] {
-  let poly = [1]
-  for (let i = 0; i < deg; i++) {
-    const next = new Array<number>(poly.length + 1).fill(0)
-    const factor = GF_EXP[i]!
-    for (let j = 0; j < poly.length; j++) {
-      next[j]! ^= poly[j]!
-      next[j + 1]! ^= gfMul(poly[j]!, factor)
-    }
-    poly = next
-  }
-  return poly
-}
-
-function rsEncode(data: number[], eccCount: number): number[] {
-  const gen = rsGeneratorPoly(eccCount)
-  const buf = new Array<number>(data.length + eccCount).fill(0)
-  for (let i = 0; i < data.length; i++) buf[i] = data[i]!
-  for (let i = 0; i < data.length; i++) {
-    const coef = buf[i]!
-    if (coef !== 0) {
-      for (let j = 0; j < gen.length; j++) {
-        buf[i + j]! ^= gfMul(gen[j]!, coef)
-      }
-    }
-  }
-  return buf.slice(data.length)
-}
-
 function encodeBits(bytes: Uint8Array, spec: VersionSpec): number[] {
   const bits: number[] = []
   const pushBits = (val: number, len: number) => {
@@ -113,6 +79,22 @@ function encodeBits(bytes: Uint8Array, spec: VersionSpec): number[] {
   return outBits
 }
 
+function gfMul(a: number, b: number): number {
+  if (a === 0 || b === 0) return 0
+  return GF_EXP[GF_LOG[a]! + GF_LOG[b]!]!
+}
+
+function placeAlignment(grid: number[][], reserved: boolean[][], r0: number, c0: number) {
+  for (let r = -2; r <= 2; r++) {
+    for (let c = -2; c <= 2; c++) {
+      const rr = r0 + r
+      const cc = c0 + c
+      reserved[rr]![cc] = true
+      grid[rr]![cc] = Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0) ? 1 : 0
+    }
+  }
+}
+
 function placeFinder(grid: number[][], reserved: boolean[][], r0: number, c0: number) {
   const size = grid.length
   for (let r = -1; r <= 7; r++) {
@@ -132,55 +114,39 @@ function placeFinder(grid: number[][], reserved: boolean[][], r0: number, c0: nu
   }
 }
 
-function placeAlignment(grid: number[][], reserved: boolean[][], r0: number, c0: number) {
-  for (let r = -2; r <= 2; r++) {
-    for (let c = -2; c <= 2; c++) {
-      const rr = r0 + r
-      const cc = c0 + c
-      reserved[rr]![cc] = true
-      grid[rr]![cc] = Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0) ? 1 : 0
+function rsEncode(data: number[], eccCount: number): number[] {
+  const gen = rsGeneratorPoly(eccCount)
+  const buf = new Array<number>(data.length + eccCount).fill(0)
+  for (let i = 0; i < data.length; i++) buf[i] = data[i]!
+  for (let i = 0; i < data.length; i++) {
+    const coef = buf[i]!
+    if (coef !== 0) {
+      for (let j = 0; j < gen.length; j++) {
+        buf[i + j]! ^= gfMul(gen[j]!, coef)
+      }
     }
   }
+  return buf.slice(data.length)
+}
+
+function rsGeneratorPoly(deg: number): number[] {
+  let poly = [1]
+  for (let i = 0; i < deg; i++) {
+    const next = new Array<number>(poly.length + 1).fill(0)
+    const factor = GF_EXP[i]!
+    for (let j = 0; j < poly.length; j++) {
+      next[j]! ^= poly[j]!
+      next[j + 1]! ^= gfMul(poly[j]!, factor)
+    }
+    poly = next
+  }
+  return poly
 }
 
 // Precomputed BCH(15,5) format strings for ECC Level M (00) + masks 0..7, XORed with 0x5412
 const FORMAT_BITS_M = [
   0x5412, 0x5125, 0x5e7c, 0x5b4b, 0x45f9, 0x40ce, 0x4f97, 0x4aa0,
 ]
-
-function applyFormat(grid: number[][], mask: number) {
-  const size = grid.length
-  const fmt = FORMAT_BITS_M[mask]!
-  for (let i = 0; i <= 5; i++) grid[8]![i] = (fmt >> (14 - i)) & 1
-  grid[8]![7] = (fmt >> 8) & 1
-  grid[8]![8] = (fmt >> 7) & 1
-  grid[7]![8] = (fmt >> 6) & 1
-  for (let i = 9; i <= 14; i++) grid[14 - i]![8] = (fmt >> (14 - i)) & 1
-
-  for (let i = 0; i <= 7; i++) grid[size - 1 - i]![8] = (fmt >> i) & 1
-  for (let i = 8; i <= 14; i++) grid[8]![size - 15 + i] = (fmt >> (14 - i)) & 1
-}
-
-function maskCondition(mask: number, r: number, c: number): boolean {
-  switch (mask) {
-    case 0:
-      return (r + c) % 2 === 0
-    case 1:
-      return r % 2 === 0
-    case 2:
-      return c % 3 === 0
-    case 3:
-      return (r + c) % 3 === 0
-    case 4:
-      return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0
-    case 5:
-      return ((r * c) % 2) + ((r * c) % 3) === 0
-    case 6:
-      return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0
-    default:
-      return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0
-  }
-}
 
 export function encodeQRMatrix(text: string): boolean[][] {
   const bytes = new TextEncoder().encode(text)
@@ -289,4 +255,38 @@ export function generateMuseCodeBars(seed: string, count = 22): number[] {
     bars.push(0.28 + norm * 0.72)
   }
   return bars
+}
+
+function applyFormat(grid: number[][], mask: number) {
+  const size = grid.length
+  const fmt = FORMAT_BITS_M[mask]!
+  for (let i = 0; i <= 5; i++) grid[8]![i] = (fmt >> (14 - i)) & 1
+  grid[8]![7] = (fmt >> 8) & 1
+  grid[8]![8] = (fmt >> 7) & 1
+  grid[7]![8] = (fmt >> 6) & 1
+  for (let i = 9; i <= 14; i++) grid[14 - i]![8] = (fmt >> (14 - i)) & 1
+
+  for (let i = 0; i <= 7; i++) grid[size - 1 - i]![8] = (fmt >> i) & 1
+  for (let i = 8; i <= 14; i++) grid[8]![size - 15 + i] = (fmt >> (14 - i)) & 1
+}
+
+function maskCondition(mask: number, r: number, c: number): boolean {
+  switch (mask) {
+    case 0:
+      return (r + c) % 2 === 0
+    case 1:
+      return r % 2 === 0
+    case 2:
+      return c % 3 === 0
+    case 3:
+      return (r + c) % 3 === 0
+    case 4:
+      return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0
+    case 5:
+      return ((r * c) % 2) + ((r * c) % 3) === 0
+    case 6:
+      return (((r * c) % 2) + ((r * c) % 3)) % 2 === 0
+    default:
+      return (((r + c) % 2) + ((r * c) % 3)) % 2 === 0
+  }
 }

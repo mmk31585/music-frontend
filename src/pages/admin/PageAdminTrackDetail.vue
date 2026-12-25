@@ -679,30 +679,6 @@ async function handleEnrichTrack() {
   }
 }
 
-async function handlePublishTrack() {
-  if (!track.value) return
-  publishing.value = true
-  try {
-    const updated = await tracksApi.adminPublishTrack(track.value.id)
-    track.value = updated
-    toast.add({
-      detail: `آهنگ «${updated.title}» منتشر شد.`,
-      life: 2500,
-      severity: 'success',
-      summary: 'آهنگ منتشر شد',
-    })
-  } catch (err) {
-    toast.add({
-      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
-      life: 3000,
-      severity: 'error',
-      summary: 'انتشار آهنگ ناموفق بود',
-    })
-  } finally {
-    publishing.value = false
-  }
-}
-
 async function handleFetchLRC() {
   if (!track.value) return
   fetchingLrc.value = true
@@ -760,25 +736,27 @@ async function handleFetchLRC() {
   }
 }
 
-async function refreshLyrics(trackId: string, preferredLanguage?: string) {
-  loadingLyrics.value = true
+async function handlePublishTrack() {
+  if (!track.value) return
+  publishing.value = true
   try {
-    let fetched = await lyricsApi.getTrackLyrics(trackId, preferredLanguage, { silent: true })
-    if (!fetched?.content && preferredLanguage) {
-      fetched = await lyricsApi.getTrackLyrics(trackId, undefined, { silent: true })
-    }
-    if (fetched?.content) {
-      trackLyrics.value = fetched
-      if (fetched.language && lyricsLanguageOptions.some((o) => o.value === fetched.language)) {
-        selectedLyricsLanguage.value = fetched.language
-      }
-    } else {
-      trackLyrics.value = null
-    }
-  } catch {
-    trackLyrics.value = null
+    const updated = await tracksApi.adminPublishTrack(track.value.id)
+    track.value = updated
+    toast.add({
+      detail: `آهنگ «${updated.title}» منتشر شد.`,
+      life: 2500,
+      severity: 'success',
+      summary: 'آهنگ منتشر شد',
+    })
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
+      life: 3000,
+      severity: 'error',
+      summary: 'انتشار آهنگ ناموفق بود',
+    })
   } finally {
-    loadingLyrics.value = false
+    publishing.value = false
   }
 }
 
@@ -866,6 +844,28 @@ async function openEdit() {
 
   editingTrack.value = augmented
   showForm.value = true
+}
+
+async function refreshLyrics(trackId: string, preferredLanguage?: string) {
+  loadingLyrics.value = true
+  try {
+    let fetched = await lyricsApi.getTrackLyrics(trackId, preferredLanguage, { silent: true })
+    if (!fetched?.content && preferredLanguage) {
+      fetched = await lyricsApi.getTrackLyrics(trackId, undefined, { silent: true })
+    }
+    if (fetched?.content) {
+      trackLyrics.value = fetched
+      if (fetched.language && lyricsLanguageOptions.some((o) => o.value === fetched.language)) {
+        selectedLyricsLanguage.value = fetched.language
+      }
+    } else {
+      trackLyrics.value = null
+    }
+  } catch {
+    trackLyrics.value = null
+  } finally {
+    loadingLyrics.value = false
+  }
 }
 
 function startAiPolling(trackId: string) {

@@ -285,13 +285,13 @@ const navItems = computed<NavItem[]>(() => {
   return items
 })
 
-function openHelp() {
-  emit('close')
-  document.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))
-}
-
 function handleLogout() {
   emit('close')
   void logout()
+}
+
+function openHelp() {
+  emit('close')
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }))
 }
 </script>

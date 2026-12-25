@@ -54,25 +54,6 @@ export interface GamificationProfile {
   username: string
 }
 
-export interface XPHistoryResponse {
-  items: XPTransaction[]
-  limit: number
-  offset: number
-  total: number
-}
-
-export interface XPTransaction {
-  amount: number
-  balance_after: number
-  created_at: string
-  id: number
-  idempotency_key?: null | string
-  metadata?: null | string
-  rule_version?: string
-  source: string
-  user_id: string
-}
-
 export interface LeaderboardEntry {
   avatar_url: string
   rank: number
@@ -100,5 +81,24 @@ export interface UserChallenge {
   completed_at: null | string
   is_completed: boolean
   progress: number
+  user_id: string
+}
+
+export interface XPHistoryResponse {
+  items: XPTransaction[]
+  limit: number
+  offset: number
+  total: number
+}
+
+export interface XPTransaction {
+  amount: number
+  balance_after: number
+  created_at: string
+  id: number
+  idempotency_key?: null | string
+  metadata?: null | string
+  rule_version?: string
+  source: string
   user_id: string
 }

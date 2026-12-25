@@ -12,10 +12,10 @@ export const useSearchApi = () => {
       {
         method: 'GET',
         params: {
+          genre: params.genre,
           limit: params.limit ?? 20,
           q: params.query,
           type: params.type ?? 'all',
-          genre: params.genre,
         },
       },
       {

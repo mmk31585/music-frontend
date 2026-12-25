@@ -282,6 +282,16 @@ watch(
   { immediate: true },
 )
 
+async function addSuggestionToQueue(item: SuggestionItem) {
+  try {
+    const track = await playerApi.getPlaybackTrack(item.id)
+    playerStore.addToQueue(track)
+    toast.success(`«${item.title}» به صف پخش اضافه شد`)
+  } catch {
+    toast.error('افزودن به صف پخش انجام نشد')
+  }
+}
+
 function clearQueue() {
   queueManager.clear()
   playerStore.updateQueue([])
@@ -300,16 +310,6 @@ function playFromQueue(index: number) {
 
 function playSuggestion(id: string) {
   playerStore.playTrackById(id)
-}
-
-async function addSuggestionToQueue(item: SuggestionItem) {
-  try {
-    const track = await playerApi.getPlaybackTrack(item.id)
-    playerStore.addToQueue(track)
-    toast.success(`«${item.title}» به صف پخش اضافه شد`)
-  } catch {
-    toast.error('افزودن به صف پخش انجام نشد')
-  }
 }
 </script>
 

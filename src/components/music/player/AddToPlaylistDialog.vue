@@ -275,17 +275,32 @@ const filteredPlaylists = computed(() => {
   return playlists.value.filter((p) => normalizeSearchText(p.name).includes(needle))
 })
 
-function notifyLibraryUpdated() {
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('library-updated'))
-  }
-}
+async function addTo(playlistId: string) {
+  if (addingId.value !== null) return
+  addingId.value = playlistId
+  try {
+    const detail = await playlistsApi.getPlaylist(playlistId)
+    const alreadyIn = (detail.tracks || []).some((t) => t.track_id === props.trackId)
+    if (alreadyIn) {
+      toast.info('این آهنگ قبلاً در این پلی‌لیست اضافه شده است.', 'اطلاعات')
+      return
+    }
 
-function openQuickCreate() {
-  showQuickCreate.value = true
-  void nextTick(() => {
-    quickCreateInputRef.value?.focus()
-  })
+    await playlistsApi.addTrack(playlistId, { track_id: props.trackId })
+    notifyLibraryUpdated()
+    toast.success(
+      props.trackTitle
+        ? `«${props.trackTitle}» به پلی‌لیست اضافه شد.`
+        : 'آهنگ به پلی‌لیست اضافه شد.',
+      'موفق',
+    )
+    emit('added', playlistId)
+    emit('update:visible', false)
+  } catch {
+    toast.error('افزودن آهنگ به پلی‌لیست انجام نشد.', 'خطا')
+  } finally {
+    addingId.value = null
+  }
 }
 
 function closeQuickCreate() {
@@ -333,34 +348,6 @@ async function createAndAdd() {
   }
 }
 
-async function addTo(playlistId: string) {
-  if (addingId.value !== null) return
-  addingId.value = playlistId
-  try {
-    const detail = await playlistsApi.getPlaylist(playlistId)
-    const alreadyIn = (detail.tracks || []).some((t) => t.track_id === props.trackId)
-    if (alreadyIn) {
-      toast.info('این آهنگ قبلاً در این پلی‌لیست اضافه شده است.', 'اطلاعات')
-      return
-    }
-
-    await playlistsApi.addTrack(playlistId, { track_id: props.trackId })
-    notifyLibraryUpdated()
-    toast.success(
-      props.trackTitle
-        ? `«${props.trackTitle}» به پلی‌لیست اضافه شد.`
-        : 'آهنگ به پلی‌لیست اضافه شد.',
-      'موفق',
-    )
-    emit('added', playlistId)
-    emit('update:visible', false)
-  } catch {
-    toast.error('افزودن آهنگ به پلی‌لیست انجام نشد.', 'خطا')
-  } finally {
-    addingId.value = null
-  }
-}
-
 async function fetchPlaylists() {
   loading.value = true
   try {
@@ -374,6 +361,19 @@ async function fetchPlaylists() {
   } finally {
     loading.value = false
   }
+}
+
+function notifyLibraryUpdated() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('library-updated'))
+  }
+}
+
+function openQuickCreate() {
+  showQuickCreate.value = true
+  void nextTick(() => {
+    quickCreateInputRef.value?.focus()
+  })
 }
 
 watch(

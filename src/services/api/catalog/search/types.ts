@@ -76,10 +76,10 @@ export const SearchResultSchema = z.object({
 })
 
 export interface SearchParams {
+  genre?: string
   limit?: number
   query: string
   type?: 'albums' | 'all' | 'artists' | 'tracks'
-  genre?: string
 }
 
 export type SearchResult = z.infer<typeof SearchResultSchema>

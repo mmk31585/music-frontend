@@ -453,10 +453,18 @@ watch(
   { immediate: true },
 )
 
-function onHide() {
-  errorMsg.value = ''
-  submittedCode.value = ''
-  copied.value = false
+async function copyTrackingCode() {
+  if (!submittedCode.value) return
+  try {
+    await navigator.clipboard.writeText(submittedCode.value)
+    copied.value = true
+    toast.success('کد پیگیری کپی شد.')
+    setTimeout(() => {
+      copied.value = false
+    }, 2000)
+  } catch {
+    toast.error('کپی کردن کد پیگیری انجام نشد.')
+  }
 }
 
 function extractErrorMessage(err: unknown, fallback: string): string {
@@ -523,17 +531,9 @@ async function handleSubmit() {
   }
 }
 
-async function copyTrackingCode() {
-  if (!submittedCode.value) return
-  try {
-    await navigator.clipboard.writeText(submittedCode.value)
-    copied.value = true
-    toast.success('کد پیگیری کپی شد.')
-    setTimeout(() => {
-      copied.value = false
-    }, 2000)
-  } catch {
-    toast.error('کپی کردن کد پیگیری انجام نشد.')
-  }
+function onHide() {
+  errorMsg.value = ''
+  submittedCode.value = ''
+  copied.value = false
 }
 </script>

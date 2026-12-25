@@ -1,7 +1,7 @@
 export interface ContentVersion {
   applied_by: string
   created_at: string
-  data: Record<string, any>
+  data: Record<string, unknown>
   id: string
   version: number
 }
@@ -14,7 +14,7 @@ export interface Contribution {
   contributor_id: string
   contributor_username?: null | string
   created_at: string
-  data: Record<string, any>
+  data: Record<string, unknown>
   decided_at: null | string
   id: string
   is_minor: boolean
@@ -31,9 +31,9 @@ export interface ContributionHistoryItem {
   change_type: string
   changed_by: string
   created_at: string
-  data: Record<string, any>
+  data: Record<string, unknown>
   id: string
-  previous: null | Record<string, any>
+  previous: null | Record<string, unknown>
 }
 export type ContributionStatus = 'approved' | 'needs_review' | 'pending' | 'rejected'
 
@@ -54,7 +54,7 @@ export interface ContributorStats {
 
 export interface CreateContributionPayload {
   contribution_type: ContributionType
-  data: Record<string, any>
+  data: Record<string, unknown>
   is_minor?: boolean
   locale?: string
   summary?: string

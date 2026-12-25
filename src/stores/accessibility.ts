@@ -1,16 +1,16 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 
-export type FontScale = 'default' | 'large' | 'xlarge'
-export type MotionPreference = 'allow' | 'reduce' | 'system'
-export type LyricsMode = 'manual' | 'plain' | 'synced'
-
 export interface AccessibilityPreferences {
   fontScale: FontScale
   highContrast: boolean
   lyricsMode: LyricsMode
   motion: MotionPreference
 }
+export type FontScale = 'default' | 'large' | 'xlarge'
+export type LyricsMode = 'manual' | 'plain' | 'synced'
+
+export type MotionPreference = 'allow' | 'reduce' | 'system'
 
 const STORAGE_KEY = 'muse-accessibility'
 

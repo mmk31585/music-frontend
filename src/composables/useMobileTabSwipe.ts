@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, type Ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 export interface MainTabRoute {
@@ -34,6 +34,13 @@ const MAX_DRAG_PREVIEW_PX = 56
 const MAX_EDGE_RESIST_PX = 24
 const MOBILE_MAX_WIDTH_QUERY = '(max-width: 767px)'
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
+
+export interface UseMobileTabSwipeOptions {
+  /** Container element that listens for horizontal swipe gestures (typically <main>). */
+  container: Ref<HTMLElement | null>
+  /** Disable gestures while overlays, fullscreen player, or dialogs are open. */
+  disabled?: Ref<boolean>
+}
 
 /**
  * Maps a route path to its main mobile tab index (0=Home, 1=Search/Browse, 2=Library).
@@ -75,13 +82,6 @@ export function shouldIgnoreSwipeTarget(target: EventTarget | null, boundary: HT
   }
 
   return false
-}
-
-export interface UseMobileTabSwipeOptions {
-  /** Container element that listens for horizontal swipe gestures (typically <main>). */
-  container: Ref<HTMLElement | null>
-  /** Disable gestures while overlays, fullscreen player, or dialogs are open. */
-  disabled?: Ref<boolean>
 }
 
 export function useMobileTabSwipe(options: UseMobileTabSwipeOptions) {

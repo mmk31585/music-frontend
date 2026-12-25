@@ -3,9 +3,9 @@ import { computed, ref } from 'vue'
 
 import type { PlaybackTrack } from '@/services/api/player/types'
 
-import { buildPlaybackTrack, mapToPlaybackTracks } from '@/factories/playbackTrack'
 import { useAnonymousId } from '@/composables/useAnonymousId'
 import { useRequest } from '@/composables/useRequest'
+import { buildPlaybackTrack, mapToPlaybackTracks } from '@/factories/playbackTrack'
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useHistoryApi } from '@/services/api/history'
 import { useLibraryApi } from '@/services/api/library'
@@ -266,8 +266,8 @@ const repeatMode = ref<RepeatMode>('off')
               // Backend accepts PUT/DELETE on /users/me/music-status, not POST.
               // Use fetch with keepalive so the request fires on page unload.
               fetch('/api/v1/users/me/music-status', {
-                method: 'DELETE',
                 keepalive: true,
+                method: 'DELETE',
               }).catch(() => {})
             }
           }

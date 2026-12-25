@@ -46,46 +46,6 @@ export interface PlaybackTrackInput {
   title?: null | string
 }
 
-function formatArtists(
-  artists: PlaybackTrackInput['artists'],
-  fallback: string,
-): string {
-  if (!Array.isArray(artists) || artists.length === 0) return fallback
-  const valid = artists
-    .filter((a) => a && typeof a.name === 'string' && a.name.trim().length > 0)
-    .slice()
-    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-  if (valid.length === 0) return fallback
-
-  const unique = (list: typeof valid) => [...new Set(list.map((a) => a.name!.trim()))]
-  const primary = unique(
-    valid.filter((a) => {
-      const r = (a.role ?? '').trim().toLowerCase()
-      return !r || r === 'primary' || r === 'main'
-    }),
-  )
-  const featured = unique(
-    valid.filter((a) => {
-      const r = (a.role ?? '').trim().toLowerCase()
-      return r === 'featured' || r === 'feat'
-    }),
-  )
-  const others = unique(
-    valid.filter((a) => {
-      const r = (a.role ?? '').trim().toLowerCase()
-      return r && r !== 'primary' && r !== 'main' && r !== 'featured' && r !== 'feat'
-    }),
-  )
-  const mainNames = primary.length > 0 ? [...primary, ...others] : others
-
-  if (mainNames.length > 0 && featured.length > 0) {
-    return `${mainNames.join(', ')} feat. ${featured.join(', ')}`
-  }
-  if (mainNames.length > 0) return mainNames.join(', ')
-  if (featured.length > 0) return featured.join(', ')
-  return fallback
-}
-
 /**
  * Build a validated PlaybackTrack from various API response shapes.
  *
@@ -130,6 +90,46 @@ export function buildPlaybackTrack(input: PlaybackTrackInput): PlaybackTrack {
  */
 export function mapToPlaybackTracks(items: PlaybackTrackInput[]): PlaybackTrack[] {
   return items.map(buildPlaybackTrack)
+}
+
+function formatArtists(
+  artists: PlaybackTrackInput['artists'],
+  fallback: string,
+): string {
+  if (!Array.isArray(artists) || artists.length === 0) return fallback
+  const valid = artists
+    .filter((a) => a && typeof a.name === 'string' && a.name.trim().length > 0)
+    .slice()
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+  if (valid.length === 0) return fallback
+
+  const unique = (list: typeof valid) => [...new Set(list.map((a) => a.name!.trim()))]
+  const primary = unique(
+    valid.filter((a) => {
+      const r = (a.role ?? '').trim().toLowerCase()
+      return !r || r === 'primary' || r === 'main'
+    }),
+  )
+  const featured = unique(
+    valid.filter((a) => {
+      const r = (a.role ?? '').trim().toLowerCase()
+      return r === 'featured' || r === 'feat'
+    }),
+  )
+  const others = unique(
+    valid.filter((a) => {
+      const r = (a.role ?? '').trim().toLowerCase()
+      return r && r !== 'primary' && r !== 'main' && r !== 'featured' && r !== 'feat'
+    }),
+  )
+  const mainNames = primary.length > 0 ? [...primary, ...others] : others
+
+  if (mainNames.length > 0 && featured.length > 0) {
+    return `${mainNames.join(', ')} feat. ${featured.join(', ')}`
+  }
+  if (mainNames.length > 0) return mainNames.join(', ')
+  if (featured.length > 0) return featured.join(', ')
+  return fallback
 }
 
 function getTrackStreamUrl(id: string) {

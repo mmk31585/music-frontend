@@ -15,6 +15,27 @@ import type {
 
 import { ReportingApiRoutes } from './enums'
 
+function normalizeReportDetail(raw: unknown): ReportItem {
+  if (raw && typeof raw === 'object') {
+    const obj = raw as Record<string, unknown>
+    if (obj.report && typeof obj.report === 'object') {
+      const r = obj.report as Record<string, unknown>
+      const history = Array.isArray(obj.history)
+        ? obj.history
+        : Array.isArray(obj.timeline)
+          ? obj.timeline
+          : Array.isArray(r.history)
+            ? r.history
+            : Array.isArray(r.timeline)
+              ? r.timeline
+              : []
+      return { ...(r as unknown as ReportItem), history: history as ReportItem['history'] }
+    }
+    return raw as ReportItem
+  }
+  return raw as ReportItem
+}
+
 function normalizeReportList(raw: unknown, fallbackPage = 1): ReportListResponse {
   if (Array.isArray(raw)) {
     return {
@@ -38,27 +59,6 @@ function normalizeReportList(raw: unknown, fallbackPage = 1): ReportListResponse
     return { items, limit, page, total }
   }
   return { items: [], page: fallbackPage, total: 0 }
-}
-
-function normalizeReportDetail(raw: unknown): ReportItem {
-  if (raw && typeof raw === 'object') {
-    const obj = raw as Record<string, unknown>
-    if (obj.report && typeof obj.report === 'object') {
-      const r = obj.report as Record<string, unknown>
-      const history = Array.isArray(obj.history)
-        ? obj.history
-        : Array.isArray(obj.timeline)
-          ? obj.timeline
-          : Array.isArray(r.history)
-            ? r.history
-            : Array.isArray(r.timeline)
-              ? r.timeline
-              : []
-      return { ...(r as unknown as ReportItem), history: history as ReportItem['history'] }
-    }
-    return raw as ReportItem
-  }
-  return raw as ReportItem
 }
 
 export const useReportingApi = () => {

@@ -807,13 +807,13 @@
 import {
   AlertCircle,
   ArrowRight,
+  CheckCircle2,
   ChevronLeft,
   Clock,
   Disc3,
+  Download,
   Eye,
   Heart,
-  CheckCircle2,
-  Download,
   List,
   Mic,
   Pause,
@@ -1174,6 +1174,25 @@ const { downloadTrack, getProgress, isDownloaded, removeDownload } = useOfflineD
 const isTrackDownloaded = computed(() => isDownloaded(trackId.value))
 const downloadProgress = computed(() => getProgress(trackId.value))
 
+// ── Share via MUSE Share Studio ──
+async function shareTrack() {
+  if (!track.value) return
+  const { openShareStudio } = useSocialShare()
+  const lyricLines = (lyrics.value?.content || '')
+    .split('\n')
+    .map((line) => line.replace(/\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]/g, '').trim())
+    .filter(Boolean)
+    .slice(0, 3)
+  openShareStudio({
+    artistName: track.value.artist_name,
+    coverUrl: track.value.cover_url,
+    id: trackId.value,
+    lyricLines,
+    title: track.value.title,
+    type: 'track',
+  })
+}
+
 async function toggleOfflineDownload() {
   if (!track.value) return
   if (isTrackDownloaded.value) {
@@ -1211,25 +1230,6 @@ async function toggleOfflineDownload() {
       summary: 'خطای دانلود',
     })
   }
-}
-
-// ── Share via MUSE Share Studio ──
-async function shareTrack() {
-  if (!track.value) return
-  const { openShareStudio } = useSocialShare()
-  const lyricLines = (lyrics.value?.content || '')
-    .split('\n')
-    .map((line) => line.replace(/\[\d{1,2}:\d{2}(?:\.\d{1,3})?\]/g, '').trim())
-    .filter(Boolean)
-    .slice(0, 3)
-  openShareStudio({
-    artistName: track.value.artist_name,
-    coverUrl: track.value.cover_url,
-    id: trackId.value,
-    lyricLines,
-    title: track.value.title,
-    type: 'track',
-  })
 }
 
 // ── Playback actions ──

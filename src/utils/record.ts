@@ -1,7 +1,7 @@
-export type UnknownRecord = Record<string, any>
+export type UnknownRecord = Record<string, unknown>
 
-export function getAt(obj: any, path: readonly string[]): any {
-  let cur: any = obj
+export function getAt(obj: unknown, path: readonly string[]): unknown {
+  let cur: unknown = obj
   for (const key of path) {
     if (!isPlainRecord(cur)) return undefined
     cur = cur[key]
@@ -9,7 +9,7 @@ export function getAt(obj: any, path: readonly string[]): any {
   return cur
 }
 
-export function isPlainRecord(v: any): v is UnknownRecord {
+export function isPlainRecord(v: unknown): v is UnknownRecord {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
 }
 
@@ -37,7 +37,7 @@ export function pickString(d: UnknownRecord, keys: readonly string[]): null | st
   return null
 }
 
-function toFiniteNumber(v: any): null | number {
+function toFiniteNumber(v: unknown): null | number {
   if (typeof v === 'number' && Number.isFinite(v)) return v
 
   if (typeof v === 'string') {

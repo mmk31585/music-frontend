@@ -885,6 +885,15 @@ function getTrackStatusMeta(track: Track) {
   return TRACK_STATUS_META[getTrackStatus(track)] ?? TRACK_STATUS_META.draft
 }
 
+async function handlePlayTrack(track: Track) {
+  loadingTrackId.value = String(track.id)
+  try {
+    await player.toggleTrack(buildPlaybackTrack(track))
+  } finally {
+    loadingTrackId.value = null
+  }
+}
+
 async function handlePublishTrack(track: Track) {
   publishingTrackId.value = String(track.id)
   try {
@@ -904,15 +913,6 @@ async function handlePublishTrack(track: Track) {
     })
   } finally {
     publishingTrackId.value = null
-  }
-}
-
-async function handlePlayTrack(track: Track) {
-  loadingTrackId.value = String(track.id)
-  try {
-    await player.toggleTrack(buildPlaybackTrack(track))
-  } finally {
-    loadingTrackId.value = null
   }
 }
 
@@ -1170,21 +1170,24 @@ async function handleArtistSubmit(payload: ArtistFormPayload) {
   }
 }
 
-function handleCreateAlbum(title: string) {
-  albumPrefill.value = title
-  showAlbumForm.value = true
-}
-
-function handleCreateArtist(name: string) {
-  artistPrefill.value = name
-  showArtistForm.value = true
-}
-
-function openBulkDeleteConfirm() {
-  if (selectedCount.value === 0) return
-  bulkDeleteMode.value = true
-  deleteTarget.value = null
-  showDelete.value = true
+async function handleBulkEnrich() {
+  if (selectedIds.value.size === 0) return
+  bulkWorking.value = true
+  try {
+    const ids = Array.from(selectedIds.value)
+    for (const id of ids) {
+      await tracksApi.adminEnrichTrack(id).catch(() => {})
+    }
+    toast.add({
+      life: 3000,
+      severity: 'success',
+      summary: `تکمیل خودکار ${toPersianDigits(ids.length)} آهنگ انجام شد`,
+    })
+    clearSelection()
+    await fetchTracks()
+  } finally {
+    bulkWorking.value = false
+  }
 }
 
 async function handleBulkPublish() {
@@ -1207,24 +1210,14 @@ async function handleBulkPublish() {
   }
 }
 
-async function handleBulkEnrich() {
-  if (selectedIds.value.size === 0) return
-  bulkWorking.value = true
-  try {
-    const ids = Array.from(selectedIds.value)
-    for (const id of ids) {
-      await tracksApi.adminEnrichTrack(id).catch(() => {})
-    }
-    toast.add({
-      life: 3000,
-      severity: 'success',
-      summary: `تکمیل خودکار ${toPersianDigits(ids.length)} آهنگ انجام شد`,
-    })
-    clearSelection()
-    await fetchTracks()
-  } finally {
-    bulkWorking.value = false
-  }
+function handleCreateAlbum(title: string) {
+  albumPrefill.value = title
+  showAlbumForm.value = true
+}
+
+function handleCreateArtist(name: string) {
+  artistPrefill.value = name
+  showArtistForm.value = true
 }
 
 async function handleDelete() {
@@ -1283,6 +1276,28 @@ async function handleDelete() {
   }
 }
 
+async function handleEnrichAll() {
+  enrichingAll.value = true
+  try {
+    await tracksApi.adminEnrichAllTracks()
+    toast.add({
+      detail: 'غنی‌سازی تمام آهنگ‌ها در پس‌زمینه آغاز شد.',
+      life: 4000,
+      severity: 'success',
+      summary: 'غنی‌سازی آغاز شد',
+    })
+  } catch (err) {
+    toast.add({
+      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
+      life: 3000,
+      severity: 'error',
+      summary: 'آغاز غنی‌سازی ناموفق بود',
+    })
+  } finally {
+    enrichingAll.value = false
+  }
+}
+
 async function handleEnrichTrack(track: Track) {
   const id = String(track.id)
   enrichingTrackId.value = id
@@ -1304,28 +1319,6 @@ async function handleEnrichTrack(track: Track) {
     })
   } finally {
     enrichingTrackId.value = null
-  }
-}
-
-async function handleEnrichAll() {
-  enrichingAll.value = true
-  try {
-    await tracksApi.adminEnrichAllTracks()
-    toast.add({
-      detail: 'غنی‌سازی تمام آهنگ‌ها در پس‌زمینه آغاز شد.',
-      life: 4000,
-      severity: 'success',
-      summary: 'غنی‌سازی آغاز شد',
-    })
-  } catch (err) {
-    toast.add({
-      detail: err instanceof Error ? err.message : 'خطای ناشناخته',
-      life: 3000,
-      severity: 'error',
-      summary: 'آغاز غنی‌سازی ناموفق بود',
-    })
-  } finally {
-    enrichingAll.value = false
   }
 }
 
@@ -1393,6 +1386,13 @@ function normalizeCatalogOptions(items: Array<Record<string, unknown>> | null | 
 
 function normalizeSearch(value: string) {
   return value.toLowerCase().trim().replace(/\s+/g, ' ')
+}
+
+function openBulkDeleteConfirm() {
+  if (selectedCount.value === 0) return
+  bulkDeleteMode.value = true
+  deleteTarget.value = null
+  showDelete.value = true
 }
 
 function openCreate() {

@@ -191,39 +191,13 @@ const totalDurationLabel = computed(() => {
   return `${toPersianDigits(mins)} دقیقه`
 })
 
-function resolvedCover(track: RecommendationTrack): string | null {
-  if (!track.cover_url) return null
-  return normalizeMediaUrl(track.cover_url) ?? null
-}
-
-function toCardItem(track: RecommendationTrack) {
-  return {
-    album_title: track.album_title ?? null,
-    artist_id: track.artist_id ?? null,
-    artist_name: track.artist_name ?? null,
-    cover_url: resolvedCover(track),
-    duration_seconds: track.duration_seconds ?? 0,
-    id: track.id,
-    title: track.title || 'آهنگ بدون عنوان',
-  }
-}
-
 function isCurrentTrack(trackId: string): boolean {
   return player.currentTrack?.id === trackId
 }
 
-function toPlaybackTrack(track: RecommendationTrack): PlaybackTrack {
-  return {
-    albumId: track.album_id ?? null,
-    albumTitle: track.album_title ?? null,
-    artistId: track.artist_id ?? null,
-    artistName: track.artist_name || 'هنرمند ناشناس',
-    coverUrl: resolvedCover(track),
-    durationSeconds: track.duration_seconds ?? 0,
-    id: track.id,
-    streamUrl: track.audio_url || `/api/v1/player/tracks/${track.id}/stream`,
-    title: track.title || 'آهنگ بدون عنوان',
-  }
+async function playAll() {
+  if (props.items.length === 0) return
+  await player.setQueueAndPlay(props.items.map(toPlaybackTrack), 0)
 }
 
 async function playAtIndex(index: number) {
@@ -242,8 +216,34 @@ async function playAtIndex(index: number) {
   await player.setQueueAndPlay(props.items.map(toPlaybackTrack), index)
 }
 
-async function playAll() {
-  if (props.items.length === 0) return
-  await player.setQueueAndPlay(props.items.map(toPlaybackTrack), 0)
+function resolvedCover(track: RecommendationTrack): null | string {
+  if (!track.cover_url) return null
+  return normalizeMediaUrl(track.cover_url) ?? null
+}
+
+function toCardItem(track: RecommendationTrack) {
+  return {
+    album_title: track.album_title ?? null,
+    artist_id: track.artist_id ?? null,
+    artist_name: track.artist_name ?? null,
+    cover_url: resolvedCover(track),
+    duration_seconds: track.duration_seconds ?? 0,
+    id: track.id,
+    title: track.title || 'آهنگ بدون عنوان',
+  }
+}
+
+function toPlaybackTrack(track: RecommendationTrack): PlaybackTrack {
+  return {
+    albumId: track.album_id ?? null,
+    albumTitle: track.album_title ?? null,
+    artistId: track.artist_id ?? null,
+    artistName: track.artist_name || 'هنرمند ناشناس',
+    coverUrl: resolvedCover(track),
+    durationSeconds: track.duration_seconds ?? 0,
+    id: track.id,
+    streamUrl: track.audio_url || `/api/v1/player/tracks/${track.id}/stream`,
+    title: track.title || 'آهنگ بدون عنوان',
+  }
 }
 </script>

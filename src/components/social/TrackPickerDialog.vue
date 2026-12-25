@@ -235,48 +235,6 @@ function extractTracksOnly(rawItems: unknown[]): Track[] {
   return out
 }
 
-function trackCover(track: Track): string {
-  const t = track as unknown as Record<string, unknown>
-  const url =
-    t.cover_url ||
-    t.cover_medium ||
-    t.cover_small ||
-    t.cover_large ||
-    t.coverUrl ||
-    t.album_cover_url ||
-    t.image_url
-  return typeof url === 'string' ? url : ''
-}
-
-function trackArtist(track: Track): string {
-  const t = track as unknown as Record<string, unknown>
-  if (typeof t.artist_name === 'string' && t.artist_name.trim()) return t.artist_name.trim()
-  if (typeof t.artistName === 'string' && t.artistName.trim()) return t.artistName.trim()
-  if (Array.isArray(t.artists) && t.artists.length > 0) {
-    const names = t.artists
-      .map((a) => (typeof a === 'string' ? a : (a as Record<string, unknown>)?.name))
-      .filter((n): n is string => typeof n === 'string' && n.trim().length > 0)
-    if (names.length > 0) return names.join('، ')
-  }
-  const artist = t.artist as Record<string, unknown> | undefined
-  if (artist && typeof artist.name === 'string' && artist.name.trim()) return artist.name.trim()
-  return 'هنرمند ناشناس'
-}
-
-function trackDurationSeconds(track: Track): number {
-  const t = track as unknown as Record<string, unknown>
-  if (typeof t.duration_seconds === 'number' && Number.isFinite(t.duration_seconds)) {
-    return t.duration_seconds
-  }
-  if (typeof t.durationSeconds === 'number' && Number.isFinite(t.durationSeconds)) {
-    return t.durationSeconds
-  }
-  if (typeof t.duration_ms === 'number' && Number.isFinite(t.duration_ms)) {
-    return Math.round(t.duration_ms / 1000)
-  }
-  return 0
-}
-
 async function fetchSuggestions() {
   loadingSuggestions.value = true
   try {
@@ -327,6 +285,48 @@ async function fetchSuggestions() {
   }
 }
 
+function trackArtist(track: Track): string {
+  const t = track as unknown as Record<string, unknown>
+  if (typeof t.artist_name === 'string' && t.artist_name.trim()) return t.artist_name.trim()
+  if (typeof t.artistName === 'string' && t.artistName.trim()) return t.artistName.trim()
+  if (Array.isArray(t.artists) && t.artists.length > 0) {
+    const names = t.artists
+      .map((a) => (typeof a === 'string' ? a : (a as Record<string, unknown>)?.name))
+      .filter((n): n is string => typeof n === 'string' && n.trim().length > 0)
+    if (names.length > 0) return names.join('، ')
+  }
+  const artist = t.artist as Record<string, unknown> | undefined
+  if (artist && typeof artist.name === 'string' && artist.name.trim()) return artist.name.trim()
+  return 'هنرمند ناشناس'
+}
+
+function trackCover(track: Track): string {
+  const t = track as unknown as Record<string, unknown>
+  const url =
+    t.cover_url ||
+    t.cover_medium ||
+    t.cover_small ||
+    t.cover_large ||
+    t.coverUrl ||
+    t.album_cover_url ||
+    t.image_url
+  return typeof url === 'string' ? url : ''
+}
+
+function trackDurationSeconds(track: Track): number {
+  const t = track as unknown as Record<string, unknown>
+  if (typeof t.duration_seconds === 'number' && Number.isFinite(t.duration_seconds)) {
+    return t.duration_seconds
+  }
+  if (typeof t.durationSeconds === 'number' && Number.isFinite(t.durationSeconds)) {
+    return t.durationSeconds
+  }
+  if (typeof t.duration_ms === 'number' && Number.isFinite(t.duration_ms)) {
+    return Math.round(t.duration_ms / 1000)
+  }
+  return 0
+}
+
 watch(
   () => props.visible,
   (v) => {
@@ -346,6 +346,13 @@ watch(
     }
   },
 )
+
+function clearQuery() {
+  query.value = ''
+  results.value = []
+  focusedIdx.value = -1
+  inputRef.value?.focus()
+}
 
 async function doSearch() {
   const term = query.value.trim()
@@ -385,13 +392,6 @@ function onInput() {
     void doSearch()
   }, 240)
   focusedIdx.value = -1
-}
-
-function clearQuery() {
-  query.value = ''
-  results.value = []
-  focusedIdx.value = -1
-  inputRef.value?.focus()
 }
 
 function onKeydown(e: KeyboardEvent) {

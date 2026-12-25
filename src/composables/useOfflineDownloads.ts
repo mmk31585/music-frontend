@@ -79,9 +79,9 @@ export function useOfflineDownloads() {
   return {
     activeDownloads,
     clearAllDownloads,
-    downloadTrack,
     downloadedIds,
     downloadedTracks,
+    downloadTrack,
     getProgress,
     isDownloaded,
     refreshDownloads,

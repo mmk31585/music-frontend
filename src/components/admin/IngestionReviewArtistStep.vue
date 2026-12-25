@@ -687,8 +687,38 @@ const lastfmArtistImageUrl = computed(() => ctx.enrichment.value?.lastfm?.artist
 const mlArtistImageUrl = computed(() => ctx.enrichment.value?.ml?.artistImageUrl || '')
 const spotifyArtistImageUrl = computed(() => ctx.enrichment.value?.spotify?.artistImageUrl || '')
 
+function applyArtistMbid(index: number, mbid: string) {
+  const artist = ctx.finalMetadata.artists[index]
+  if (!artist) return
+  artist.musicbrainzMbid = mbid
+  ctx.hasUnsavedChanges.value = true
+}
+
 function avatarKey(index: number, url?: string): string {
   return `${index}:${url ?? ''}`
+}
+
+function clearTimer(index: number) {
+  if (artistSearchTimers[index]) {
+    clearTimeout(artistSearchTimers[index])
+    delete artistSearchTimers[index]
+  }
+}
+
+function createFromSearch(index: number) {
+  const artist = ctx.finalMetadata.artists[index]
+  if (!artist) return
+  const queryName = artistSearchQuery.value[index]?.trim()
+  setArtistAction(index, 'create')
+  if (queryName) {
+    artist.name = queryName
+    ctx.hasUnsavedChanges.value = true
+  }
+}
+
+function hideBrokenImage(event: Event) {
+  const target = event.target as HTMLImageElement | null
+  if (target) target.style.display = 'none'
 }
 
 function markAvatarFailed(index: number, url?: string) {
@@ -697,20 +727,67 @@ function markAvatarFailed(index: number, url?: string) {
   failedAvatarKeys.value = next
 }
 
+function moveArtist(fromIndex: number, direction: -1 | 1) {
+  const toIndex = fromIndex + direction
+  if (toIndex < 1 || toIndex >= ctx.finalMetadata.artists.length) return
+  clearTimer(fromIndex)
+  clearTimer(toIndex)
+  swapRecordEntries(artistSearchQuery.value, fromIndex, toIndex)
+  swapRecordEntries(artistSearchResults.value, fromIndex, toIndex)
+  swapRecordEntries(artistSearching.value, fromIndex, toIndex)
+  swapRecordEntries(selectedArtistId.value, fromIndex, toIndex)
+  swapRecordEntries(autoChecking.value, fromIndex, toIndex)
+  swapRecordEntries(autoChecked.value, fromIndex, toIndex)
+  swapRecordEntries(autoMatched.value, fromIndex, toIndex)
+  swapRecordEntries(changingArtist.value, fromIndex, toIndex)
+  swapRecordEntries(createBackup, fromIndex, toIndex)
+  ctx.moveFeaturedArtist(fromIndex, direction)
+}
+
 function normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLowerCase()
 }
 
-function saveCreateBackup(index: number) {
-  const artist = ctx.finalMetadata.artists[index]
-  if (!artist || artist.action === 'link') return
-  createBackup[index] = {
-    bio: artist.bio || '',
-    country: artist.country || '',
-    imageUrl: artist.imageUrl || '',
-    musicbrainzMbid: artist.musicbrainzMbid || '',
-    name: artist.name || '',
+function onArtistSearchUpdate(index: number, value: string | undefined) {
+  if (value === undefined) return
+  artistSearchQuery.value[index] = value
+  clearTimer(index)
+
+  const q = value.trim()
+  if (q.length < 2) {
+    artistSearchResults.value[index] = []
+    artistSearching.value[index] = false
+    return
   }
+
+  artistSearchTimers[index] = setTimeout(() => {
+    void runArtistLookup(index, q, false)
+  }, 280)
+}
+
+function openArtistSearch(index: number) {
+  const artist = ctx.finalMetadata.artists[index]
+  changingArtist.value[index] = true
+  const seed = artistSearchQuery.value[index] || artist?.name || ''
+  artistSearchQuery.value[index] = seed
+  if (seed.trim().length >= 2) {
+    void runArtistLookup(index, seed, false)
+  }
+}
+
+function removeArtist(index: number) {
+  if (index === 0) return
+  clearTimer(index)
+  shiftRecordAfterRemoval(artistSearchQuery.value, index)
+  shiftRecordAfterRemoval(artistSearchResults.value, index)
+  shiftRecordAfterRemoval(artistSearching.value, index)
+  shiftRecordAfterRemoval(selectedArtistId.value, index)
+  shiftRecordAfterRemoval(autoChecking.value, index)
+  shiftRecordAfterRemoval(autoChecked.value, index)
+  shiftRecordAfterRemoval(autoMatched.value, index)
+  shiftRecordAfterRemoval(changingArtist.value, index)
+  shiftRecordAfterRemoval(createBackup, index)
+  ctx.removeFeaturedArtist(index)
 }
 
 function restoreCreateBackup(index: number) {
@@ -722,32 +799,6 @@ function restoreCreateBackup(index: number) {
   artist.bio = snap.bio
   artist.imageUrl = snap.imageUrl
   artist.musicbrainzMbid = snap.musicbrainzMbid
-}
-
-function similarSuggestions(index: number): ArtistSearchResult[] {
-  const results = artistSearchResults.value[index] ?? []
-  const artist = ctx.finalMetadata.artists[index]
-  if (!artist || artist.action === 'link') return []
-  return results.slice(0, 4)
-}
-
-function applyArtistMbid(index: number, mbid: string) {
-  const artist = ctx.finalMetadata.artists[index]
-  if (!artist) return
-  artist.musicbrainzMbid = mbid
-  ctx.hasUnsavedChanges.value = true
-}
-
-function clearTimer(index: number) {
-  if (artistSearchTimers[index]) {
-    clearTimeout(artistSearchTimers[index])
-    delete artistSearchTimers[index]
-  }
-}
-
-function hideBrokenImage(event: Event) {
-  const target = event.target as HTMLImageElement | null
-  if (target) target.style.display = 'none'
 }
 
 async function runArtistLookup(index: number, query: string, allowAutoLink: boolean) {
@@ -797,74 +848,16 @@ async function runArtistLookup(index: number, query: string, allowAutoLink: bool
   }
 }
 
-function moveArtist(fromIndex: number, direction: -1 | 1) {
-  const toIndex = fromIndex + direction
-  if (toIndex < 1 || toIndex >= ctx.finalMetadata.artists.length) return
-  clearTimer(fromIndex)
-  clearTimer(toIndex)
-  swapRecordEntries(artistSearchQuery.value, fromIndex, toIndex)
-  swapRecordEntries(artistSearchResults.value, fromIndex, toIndex)
-  swapRecordEntries(artistSearching.value, fromIndex, toIndex)
-  swapRecordEntries(selectedArtistId.value, fromIndex, toIndex)
-  swapRecordEntries(autoChecking.value, fromIndex, toIndex)
-  swapRecordEntries(autoChecked.value, fromIndex, toIndex)
-  swapRecordEntries(autoMatched.value, fromIndex, toIndex)
-  swapRecordEntries(changingArtist.value, fromIndex, toIndex)
-  swapRecordEntries(createBackup, fromIndex, toIndex)
-  ctx.moveFeaturedArtist(fromIndex, direction)
-}
-
-function onArtistSearchUpdate(index: number, value: string | undefined) {
-  if (value === undefined) return
-  artistSearchQuery.value[index] = value
-  clearTimer(index)
-
-  const q = value.trim()
-  if (q.length < 2) {
-    artistSearchResults.value[index] = []
-    artistSearching.value[index] = false
-    return
-  }
-
-  artistSearchTimers[index] = setTimeout(() => {
-    void runArtistLookup(index, q, false)
-  }, 280)
-}
-
-function openArtistSearch(index: number) {
+function saveCreateBackup(index: number) {
   const artist = ctx.finalMetadata.artists[index]
-  changingArtist.value[index] = true
-  const seed = artistSearchQuery.value[index] || artist?.name || ''
-  artistSearchQuery.value[index] = seed
-  if (seed.trim().length >= 2) {
-    void runArtistLookup(index, seed, false)
+  if (!artist || artist.action === 'link') return
+  createBackup[index] = {
+    bio: artist.bio || '',
+    country: artist.country || '',
+    imageUrl: artist.imageUrl || '',
+    musicbrainzMbid: artist.musicbrainzMbid || '',
+    name: artist.name || '',
   }
-}
-
-function createFromSearch(index: number) {
-  const artist = ctx.finalMetadata.artists[index]
-  if (!artist) return
-  const queryName = artistSearchQuery.value[index]?.trim()
-  setArtistAction(index, 'create')
-  if (queryName) {
-    artist.name = queryName
-    ctx.hasUnsavedChanges.value = true
-  }
-}
-
-function removeArtist(index: number) {
-  if (index === 0) return
-  clearTimer(index)
-  shiftRecordAfterRemoval(artistSearchQuery.value, index)
-  shiftRecordAfterRemoval(artistSearchResults.value, index)
-  shiftRecordAfterRemoval(artistSearching.value, index)
-  shiftRecordAfterRemoval(selectedArtistId.value, index)
-  shiftRecordAfterRemoval(autoChecking.value, index)
-  shiftRecordAfterRemoval(autoChecked.value, index)
-  shiftRecordAfterRemoval(autoMatched.value, index)
-  shiftRecordAfterRemoval(changingArtist.value, index)
-  shiftRecordAfterRemoval(createBackup, index)
-  ctx.removeFeaturedArtist(index)
 }
 
 function selectArtist(a: ArtistSearchResult, index: number) {
@@ -918,6 +911,13 @@ function shiftRecordAfterRemoval<T>(record: Record<number, T>, removedIndex: num
       delete record[i]
     }
   }
+}
+
+function similarSuggestions(index: number): ArtistSearchResult[] {
+  const results = artistSearchResults.value[index] ?? []
+  const artist = ctx.finalMetadata.artists[index]
+  if (!artist || artist.action === 'link') return []
+  return results.slice(0, 4)
 }
 
 function swapRecordEntries<T>(record: Record<number, T>, a: number, b: number) {

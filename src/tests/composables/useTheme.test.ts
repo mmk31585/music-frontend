@@ -6,14 +6,14 @@ describe('useTheme — Direction A design token drift guard', () => {
     document.documentElement.removeAttribute('style')
     localStorage.clear()
     vi.stubGlobal('matchMedia', () => ({
+      addEventListener: vi.fn(),
+      addListener: vi.fn(),
+      dispatchEvent: vi.fn(),
       matches: true,
       media: '(prefers-color-scheme: dark)',
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
       onchange: null,
-      dispatchEvent: vi.fn(),
+      removeEventListener: vi.fn(),
+      removeListener: vi.fn(),
     }))
   })
 

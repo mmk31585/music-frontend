@@ -36,30 +36,6 @@ export function setMediaSessionLiked(liked: boolean) {
   }
 }
 
-function getAndroidMediaBridge(): MuseAndroidMediaBridge | null {
-  if (typeof window === 'undefined') return null
-  return (window as unknown as { MuseAndroidMedia?: MuseAndroidMediaBridge }).MuseAndroidMedia ?? null
-}
-
-function syncAndroidNotification(isPlaying: boolean) {
-  lastIsPlaying = isPlaying
-  const bridge = getAndroidMediaBridge()
-  if (!bridge?.update) return
-  try {
-    bridge.update(
-      lastAndroidTitle,
-      lastAndroidArtist,
-      lastAndroidAlbum,
-      lastAndroidCover,
-      lastDurationMs,
-      lastPositionMs,
-      isPlaying,
-    )
-  } catch {
-    // Ignore native bridge errors outside Android shell
-  }
-}
-
 export function setMediaSessionPlaybackState(state: MediaSessionPlaybackState) {
   if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
     try {
@@ -77,115 +53,6 @@ export function setMediaSessionPlaybackState(state: MediaSessionPlaybackState) {
     }
   } else {
     syncAndroidNotification(state === 'playing')
-  }
-}
-
-export function updateMediaSessionPositionState(
-  duration: number,
-  position: number,
-  playbackRate = 1,
-) {
-  if (!Number.isFinite(duration) || duration <= 0) return
-  const clampedPos = Math.max(0, Math.min(Number.isFinite(position) ? position : 0, duration))
-
-  lastDurationMs = Math.round(duration * 1000)
-  lastPositionMs = Math.round(clampedPos * 1000)
-
-  // Throttle JS -> Java bridge IPC to once per >= 1000ms (or duration change)
-  if (
-    lastDurationMs !== lastSentDurationMs ||
-    Math.abs(lastPositionMs - lastSentPositionMs) >= 1000
-  ) {
-    lastSentDurationMs = lastDurationMs
-    lastSentPositionMs = lastPositionMs
-    try {
-      getAndroidMediaBridge()?.updatePosition?.(lastDurationMs, lastPositionMs, lastIsPlaying)
-    } catch {
-      // Ignore native bridge errors
-    }
-  }
-
-  if (
-    typeof navigator === 'undefined' ||
-    !('mediaSession' in navigator) ||
-    typeof navigator.mediaSession.setPositionState !== 'function'
-  ) {
-    return
-  }
-  try {
-    navigator.mediaSession.setPositionState({
-      duration,
-      playbackRate: Number.isFinite(playbackRate) && playbackRate > 0 ? playbackRate : 1,
-      position: clampedPos,
-    })
-  } catch {
-    // Some browsers throw if duration/position are temporarily out of range
-  }
-}
-
-function safeSetActionHandler(
-  action: MediaSessionAction,
-  handler: MediaSessionActionHandler | null,
-) {
-  try {
-    navigator.mediaSession.setActionHandler(action, handler)
-  } catch {
-    // Unsupported MediaSessionAction in this browser
-  }
-}
-
-function resolveArtworkUrl(url?: null | string): string {
-  if (!url) return ''
-  try {
-    if (typeof window === 'undefined') return url
-    const parsed = new URL(url, window.location.origin)
-    if (
-      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') &&
-      parsed.pathname.startsWith('/uploads/')
-    ) {
-      return `${window.location.origin}${parsed.pathname}${parsed.search}`
-    }
-    return parsed.href
-  } catch {
-    return url
-  }
-}
-
-function getFallbackArtwork(): MediaImage[] {
-  if (typeof window === 'undefined') return []
-  return [
-    {
-      sizes: '192x192',
-      src: `${window.location.origin}/icons/icon-192.png`,
-      type: 'image/png',
-    },
-    {
-      sizes: '512x512',
-      src: `${window.location.origin}/icons/icon-512.png`,
-      type: 'image/png',
-    },
-  ]
-}
-
-function inferImageMimeType(url: string): string | undefined {
-  const clean = url.split('?')[0]?.toLowerCase() ?? ''
-  if (clean.endsWith('.png')) return 'image/png'
-  if (clean.endsWith('.webp')) return 'image/webp'
-  if (clean.endsWith('.avif')) return 'image/avif'
-  if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg'
-  return undefined
-}
-
-function applyMetadata(track: PlaybackTrack, artwork: MediaImage[]) {
-  try {
-    navigator.mediaSession.metadata = new MediaMetadata({
-      album: track.albumTitle || '',
-      artist: track.artistName || 'MUSE',
-      artwork,
-      title: track.title || 'MUSE',
-    })
-  } catch {
-    // Ignore MediaMetadata errors
   }
 }
 
@@ -296,4 +163,137 @@ export function updateMediaSession(
         }
       : null,
   )
+}
+
+export function updateMediaSessionPositionState(
+  duration: number,
+  position: number,
+  playbackRate = 1,
+) {
+  if (!Number.isFinite(duration) || duration <= 0) return
+  const clampedPos = Math.max(0, Math.min(Number.isFinite(position) ? position : 0, duration))
+
+  lastDurationMs = Math.round(duration * 1000)
+  lastPositionMs = Math.round(clampedPos * 1000)
+
+  // Throttle JS -> Java bridge IPC to once per >= 1000ms (or duration change)
+  if (
+    lastDurationMs !== lastSentDurationMs ||
+    Math.abs(lastPositionMs - lastSentPositionMs) >= 1000
+  ) {
+    lastSentDurationMs = lastDurationMs
+    lastSentPositionMs = lastPositionMs
+    try {
+      getAndroidMediaBridge()?.updatePosition?.(lastDurationMs, lastPositionMs, lastIsPlaying)
+    } catch {
+      // Ignore native bridge errors
+    }
+  }
+
+  if (
+    typeof navigator === 'undefined' ||
+    !('mediaSession' in navigator) ||
+    typeof navigator.mediaSession.setPositionState !== 'function'
+  ) {
+    return
+  }
+  try {
+    navigator.mediaSession.setPositionState({
+      duration,
+      playbackRate: Number.isFinite(playbackRate) && playbackRate > 0 ? playbackRate : 1,
+      position: clampedPos,
+    })
+  } catch {
+    // Some browsers throw if duration/position are temporarily out of range
+  }
+}
+
+function applyMetadata(track: PlaybackTrack, artwork: MediaImage[]) {
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      album: track.albumTitle || '',
+      artist: track.artistName || 'MUSE',
+      artwork,
+      title: track.title || 'MUSE',
+    })
+  } catch {
+    // Ignore MediaMetadata errors
+  }
+}
+
+function getAndroidMediaBridge(): MuseAndroidMediaBridge | null {
+  if (typeof window === 'undefined') return null
+  return (window as unknown as { MuseAndroidMedia?: MuseAndroidMediaBridge }).MuseAndroidMedia ?? null
+}
+
+function getFallbackArtwork(): MediaImage[] {
+  if (typeof window === 'undefined') return []
+  return [
+    {
+      sizes: '192x192',
+      src: `${window.location.origin}/icons/icon-192.png`,
+      type: 'image/png',
+    },
+    {
+      sizes: '512x512',
+      src: `${window.location.origin}/icons/icon-512.png`,
+      type: 'image/png',
+    },
+  ]
+}
+
+function inferImageMimeType(url: string): string | undefined {
+  const clean = url.split('?')[0]?.toLowerCase() ?? ''
+  if (clean.endsWith('.png')) return 'image/png'
+  if (clean.endsWith('.webp')) return 'image/webp'
+  if (clean.endsWith('.avif')) return 'image/avif'
+  if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg'
+  return undefined
+}
+
+function resolveArtworkUrl(url?: null | string): string {
+  if (!url) return ''
+  try {
+    if (typeof window === 'undefined') return url
+    const parsed = new URL(url, window.location.origin)
+    if (
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') &&
+      parsed.pathname.startsWith('/uploads/')
+    ) {
+      return `${window.location.origin}${parsed.pathname}${parsed.search}`
+    }
+    return parsed.href
+  } catch {
+    return url
+  }
+}
+
+function safeSetActionHandler(
+  action: MediaSessionAction,
+  handler: MediaSessionActionHandler | null,
+) {
+  try {
+    navigator.mediaSession.setActionHandler(action, handler)
+  } catch {
+    // Unsupported MediaSessionAction in this browser
+  }
+}
+
+function syncAndroidNotification(isPlaying: boolean) {
+  lastIsPlaying = isPlaying
+  const bridge = getAndroidMediaBridge()
+  if (!bridge?.update) return
+  try {
+    bridge.update(
+      lastAndroidTitle,
+      lastAndroidArtist,
+      lastAndroidAlbum,
+      lastAndroidCover,
+      lastDurationMs,
+      lastPositionMs,
+      isPlaying,
+    )
+  } catch {
+    // Ignore native bridge errors outside Android shell
+  }
 }

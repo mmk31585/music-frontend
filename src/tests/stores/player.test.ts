@@ -149,8 +149,8 @@ describe('usePlayerStore', () => {
     store.shuffleMode = 'off'
     store.currentTime = 0
     store.queue = [
-      { id: 't-1', title: 'Track 1', artistName: 'Artist', streamUrl: '/s/1' },
-      { id: 't-2', title: 'Track 2', artistName: 'Artist', streamUrl: '/s/2' },
+      { artistName: 'Artist', id: 't-1', streamUrl: '/s/1', title: 'Track 1' },
+      { artistName: 'Artist', id: 't-2', streamUrl: '/s/2', title: 'Track 2' },
     ]
     store.currentTrack = store.queue[1] ?? null
     expect(store.hasPrevious).toBe(true)
@@ -161,7 +161,7 @@ describe('usePlayerStore', () => {
     store.shuffleMode = 'off'
     store.currentTime = 0
     store.queue = [
-      { id: 't-1', title: 'Track 1', artistName: 'Artist', streamUrl: '/s/1' },
+      { artistName: 'Artist', id: 't-1', streamUrl: '/s/1', title: 'Track 1' },
     ]
     store.currentTrack = store.queue[0] ?? null
     expect(store.hasPrevious).toBe(false)

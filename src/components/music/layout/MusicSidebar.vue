@@ -414,8 +414,6 @@ import { toPersianDigits } from '@/utils/persian'
 import SidebarLogo from './sidebar/SidebarLogo.vue'
 
 type FilterKind = 'albums' | 'all' | 'artists' | 'playlists'
-type SortKind = 'alpha' | 'recent'
-
 interface SidebarLibraryEntry {
   id: string
   imageUrl?: null | string
@@ -426,6 +424,8 @@ interface SidebarLibraryEntry {
   title: string
   to: string
 }
+
+type SortKind = 'alpha' | 'recent'
 
 const route = useRoute()
 const router = useRouter()
@@ -483,12 +483,12 @@ const playlistPublicInput = ref(false)
 const savingPlaylist = ref(false)
 
 const displayUserName = computed(() => {
-  const user = authStore.user as { display_name?: string; name?: string; username?: string } | null
+  const user = authStore.user as null | { display_name?: string; name?: string; username?: string }
   return user?.display_name || user?.name || user?.username || 'حساب کاربری'
 })
 
 const userAvatarUrl = computed(() => {
-  const user = authStore.user as { avatar_url?: null | string } | null
+  const user = authStore.user as null | { avatar_url?: null | string }
   return user?.avatar_url || null
 })
 
@@ -690,96 +690,9 @@ async function fetchSidebarLibrary() {
   }
 }
 
-function toggleSidebarCollapsed() {
-  sidebarCollapsed.value = !sidebarCollapsed.value
-  try {
-    localStorage.setItem('music-sidebar-collapsed', String(sidebarCollapsed.value))
-  } catch {
-    // ignore storage errors
-  }
-}
-
-function toggleSearch() {
-  showSearch.value = !showSearch.value
-  if (showSearch.value) {
-    void nextTick(() => searchInputRef.value?.focus())
-  } else {
-    searchQuery.value = ''
-  }
-}
-
-function toggleSort() {
-  sortOrder.value = sortOrder.value === 'recent' ? 'alpha' : 'recent'
-}
-
-function resetFilters() {
-  activeFilter.value = 'all'
-  searchQuery.value = ''
-  showSearch.value = false
-}
-
-function isEntryActive(to: string): boolean {
-  return route.path === to || route.path.startsWith(`${to}/`)
-}
-
 function getInitial(name: string): string {
   const trimmed = name.trim()
   return trimmed ? trimmed.charAt(0).toUpperCase() : '♪'
-}
-
-function markImageFailed(key: string) {
-  const next = new Set(failedImages.value)
-  next.add(key)
-  failedImages.value = next
-}
-
-function openEntryMenu(e: MouseEvent, entry: SidebarLibraryEntry) {
-  selectedEntry.value = entry
-  menuPosition.value = { x: e.clientX, y: e.clientY }
-  menuVisible.value = true
-}
-
-function openCreatePlaylist() {
-  editingPlaylist.value = null
-  playlistNameInput.value = ''
-  playlistPublicInput.value = false
-  playlistDialogVisible.value = true
-}
-
-function openRenamePlaylist(pl: PlaylistListItem) {
-  editingPlaylist.value = pl
-  playlistNameInput.value = pl.name
-  playlistDialogVisible.value = true
-}
-
-async function submitPlaylistDialog() {
-  const name = playlistNameInput.value.trim()
-  if (!name || savingPlaylist.value) return
-  savingPlaylist.value = true
-  try {
-    if (editingPlaylist.value) {
-      await playlistsApi.updatePlaylist(editingPlaylist.value.id, { name })
-      playlists.value = playlists.value.map((p) =>
-        p.id === editingPlaylist.value!.id ? { ...p, name } : p,
-      )
-      toast.success('نام پلی‌لیست تغییر کرد')
-    } else {
-      const created = await playlistsApi.createPlaylist({
-        is_public: playlistPublicInput.value,
-        name,
-      })
-      toast.success(`پلی‌لیست «${name}» ساخته شد`)
-      await fetchSidebarLibrary()
-      if (created && typeof created === 'object' && 'id' in created && created.id) {
-        void router.push(`/playlist/${String(created.id)}`)
-      }
-    }
-    playlistDialogVisible.value = false
-  } catch {
-    toast.error(editingPlaylist.value ? 'تغییر نام انجام نشد' : 'ساخت پلی‌لیست انجام نشد')
-  } finally {
-    savingPlaylist.value = false
-  }
 }
 
 async function handleDeletePlaylist(pl: PlaylistListItem) {
@@ -812,6 +725,93 @@ async function handleUnlikeAlbum(entry: SidebarLibraryEntry) {
   }
 }
 
+function isEntryActive(to: string): boolean {
+  return route.path === to || route.path.startsWith(`${to}/`)
+}
+
+function markImageFailed(key: string) {
+  const next = new Set(failedImages.value)
+  next.add(key)
+  failedImages.value = next
+}
+
+function openCreatePlaylist() {
+  editingPlaylist.value = null
+  playlistNameInput.value = ''
+  playlistPublicInput.value = false
+  playlistDialogVisible.value = true
+}
+
+function openEntryMenu(e: MouseEvent, entry: SidebarLibraryEntry) {
+  selectedEntry.value = entry
+  menuPosition.value = { x: e.clientX, y: e.clientY }
+  menuVisible.value = true
+}
+
+function openRenamePlaylist(pl: PlaylistListItem) {
+  editingPlaylist.value = pl
+  playlistNameInput.value = pl.name
+  playlistDialogVisible.value = true
+}
+
+function resetFilters() {
+  activeFilter.value = 'all'
+  searchQuery.value = ''
+  showSearch.value = false
+}
+
+async function submitPlaylistDialog() {
+  const name = playlistNameInput.value.trim()
+  if (!name || savingPlaylist.value) return
+  savingPlaylist.value = true
+  try {
+    if (editingPlaylist.value) {
+      await playlistsApi.updatePlaylist(editingPlaylist.value.id, { name })
+      playlists.value = playlists.value.map((p) =>
+        p.id === editingPlaylist.value!.id ? { ...p, name } : p,
+      )
+      toast.success('نام پلی‌لیست تغییر کرد')
+    } else {
+      const created = await playlistsApi.createPlaylist({
+        is_public: playlistPublicInput.value,
+        name,
+      })
+      toast.success(`پلی‌لیست «${name}» ساخته شد`)
+      await fetchSidebarLibrary()
+      if (created && typeof created === 'object' && 'id' in created && created.id) {
+        void router.push(`/playlist/${String(created.id)}`)
+      }
+    }
+    playlistDialogVisible.value = false
+  } catch {
+    toast.error(editingPlaylist.value ? 'تغییر نام انجام نشد' : 'ساخت پلی‌لیست انجام نشد')
+  } finally {
+    savingPlaylist.value = false
+  }
+}
+
+function toggleSearch() {
+  showSearch.value = !showSearch.value
+  if (showSearch.value) {
+    void nextTick(() => searchInputRef.value?.focus())
+  } else {
+    searchQuery.value = ''
+  }
+}
+
+function toggleSidebarCollapsed() {
+  sidebarCollapsed.value = !sidebarCollapsed.value
+  try {
+    localStorage.setItem('music-sidebar-collapsed', String(sidebarCollapsed.value))
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function toggleSort() {
+  sortOrder.value = sortOrder.value === 'recent' ? 'alpha' : 'recent'
+}
+
 watch(
   () => authStore.isAuthenticated,
   () => {
@@ -821,12 +821,12 @@ watch(
   { immediate: true },
 )
 
-function onPlayerbarCollapse(e: Event) {
-  barCollapsed.value = Boolean((e as CustomEvent).detail)
-}
-
 function onLibraryUpdated() {
   void fetchSidebarLibrary()
+}
+
+function onPlayerbarCollapse(e: Event) {
+  barCollapsed.value = Boolean((e as CustomEvent).detail)
 }
 
 onMounted(() => {

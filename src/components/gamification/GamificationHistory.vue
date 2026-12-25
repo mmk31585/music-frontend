@@ -58,6 +58,8 @@
 </template>
 
 <script setup lang="ts">
+import type { Component } from 'vue'
+
 import {
   Award,
   Flame,
@@ -70,7 +72,6 @@ import {
   Target,
   Upload,
 } from 'lucide-vue-next'
-import type { Component } from 'vue'
 
 import type { XPTransaction } from '@/services/api/gamification'
 
@@ -89,6 +90,19 @@ const SOURCE_LABELS: Record<string, string> = {
   stream: 'شنیدن معتبر آهنگ',
   upload: 'آپلود آهنگ',
   upload_published: 'انتشار موفق اثر',
+}
+
+function formatDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('fa-IR', {
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      month: 'short',
+    }).format(new Date(iso))
+  } catch {
+    return iso
+  }
 }
 
 function sourceIcon(source: string): Component {
@@ -117,19 +131,6 @@ function sourceIconClass(source: string): string {
     case 'share': return 'bg-sky-500/12 text-sky-400'
     case 'stream': return 'bg-spotify/12 text-spotify'
     default: return 'bg-surface-3 text-secondary'
-  }
-}
-
-function formatDate(iso: string): string {
-  try {
-    return new Intl.DateTimeFormat('fa-IR', {
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      month: 'short',
-    }).format(new Date(iso))
-  } catch {
-    return iso
   }
 }
 

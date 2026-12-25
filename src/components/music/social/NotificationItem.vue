@@ -118,6 +118,15 @@ function handleClick() {
   emit('action', props.notification)
 }
 
+async function handleDelete() {
+  try {
+    await notifApi.deleteNotification(props.notification.id)
+    emit('delete', props.notification.id)
+  } catch {
+    toast.add({ life: 2200, severity: 'error', summary: 'حذف اعلان انجام نشد' })
+  }
+}
+
 async function handleMarkRead() {
   try {
     await notifApi.markRead(props.notification.id)
@@ -125,15 +134,6 @@ async function handleMarkRead() {
   } catch (err) {
     console.error('Failed to mark as read:', err)
     toast.add({ life: 2200, severity: 'error', summary: 'ثبت وضعیت خوانده‌شده انجام نشد' })
-  }
-}
-
-async function handleDelete() {
-  try {
-    await notifApi.deleteNotification(props.notification.id)
-    emit('delete', props.notification.id)
-  } catch {
-    toast.add({ life: 2200, severity: 'error', summary: 'حذف اعلان انجام نشد' })
   }
 }
 </script>

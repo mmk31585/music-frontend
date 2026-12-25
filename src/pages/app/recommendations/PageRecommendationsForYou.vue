@@ -279,10 +279,6 @@ const weekLabel = computed(() => {
   return `${fmt(d)} تا ${fmt(end)}`
 })
 
-function isCurrentTrack(trackId: string): boolean {
-  return player.currentTrack?.id === trackId
-}
-
 async function fetchDiscoverWeekly() {
   await auth.ready()
   if (!auth.isAuthenticated) {
@@ -301,6 +297,10 @@ async function fetchDiscoverWeekly() {
   } finally {
     loading.value = false
   }
+}
+
+function isCurrentTrack(trackId: string): boolean {
+  return player.currentTrack?.id === trackId
 }
 
 async function play(index: number) {

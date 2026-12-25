@@ -215,7 +215,7 @@ const props = defineProps<{
 
 const filter = ref<'all' | 'earned' | 'locked'>('all')
 const selectedBadge = ref<Badge | null>(null)
-const poppedBadgeId = ref<string | null>(null)
+const poppedBadgeId = ref<null | string>(null)
 let popTimer: ReturnType<typeof setTimeout> | undefined
 
 const filters: Array<{ key: 'all' | 'earned' | 'locked'; label: string }> = [
@@ -250,6 +250,10 @@ const filteredBadges = computed(() => {
   return props.allBadges
 })
 
+function isHighRarity(rarity: string): boolean {
+  return rarity === 'rare' || rarity === 'epic' || rarity === 'legendary' || rarity === 'special'
+}
+
 function toggleFeatured(badgeId: string) {
   poppedBadgeId.value = badgeId
   clearTimeout(popTimer)
@@ -265,10 +269,6 @@ function toggleFeatured(badgeId: string) {
     next = [...current, badgeId].slice(0, 5)
   }
   props.onUpdateFeatured?.(next)
-}
-
-function isHighRarity(rarity: string): boolean {
-  return rarity === 'rare' || rarity === 'epic' || rarity === 'legendary' || rarity === 'special'
 }
 
 const rarityColors: Record<string, string> = {
@@ -313,18 +313,18 @@ const RARITY_LABELS: Record<string, string> = {
   uncommon: 'غیرمعمول',
 }
 
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && selectedBadge.value) {
+    selectedBadge.value = null
+  }
+}
+
 function rarityBadge(rarity: string): string {
   return rarityBadgeColors[rarity] ?? rarityBadgeColors.common!
 }
 
 function rarityLabel(rarity: string): string {
   return RARITY_LABELS[rarity] ?? rarity
-}
-
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && selectedBadge.value) {
-    selectedBadge.value = null
-  }
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))

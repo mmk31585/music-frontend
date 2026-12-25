@@ -7,11 +7,6 @@ import {
   saveOfflineTrackRecord,
 } from './offlineStorage'
 
-export interface DownloadProgress {
-  progress: number
-  status: 'downloading' | 'error'
-}
-
 export interface DownloadableTrackInput {
   albumTitle?: null | string
   artistName: string
@@ -22,33 +17,12 @@ export interface DownloadableTrackInput {
   title: string
 }
 
+export interface DownloadProgress {
+  progress: number
+  status: 'downloading' | 'error'
+}
+
 const activeObjectUrls = new Map<string, string>()
-
-/**
- * Resolves a local Blob object URL if the track has been downloaded for offline playback.
- * Reuses active object URLs cleanly and returns null if not cached locally.
- */
-export async function resolveOfflineAudioUrl(trackId: string): Promise<null | string> {
-  if (!trackId) return null
-  const existing = activeObjectUrls.get(trackId)
-  if (existing) return existing
-
-  const record = await getOfflineTrackRecord(trackId)
-  if (!record || !record.audioBlob || record.audioBlob.size === 0) {
-    return null
-  }
-  const objectUrl = URL.createObjectURL(record.audioBlob)
-  activeObjectUrls.set(trackId, objectUrl)
-  return objectUrl
-}
-
-export function revokeOfflineAudioUrl(trackId: string) {
-  const url = activeObjectUrls.get(trackId)
-  if (url) {
-    URL.revokeObjectURL(url)
-    activeObjectUrls.delete(trackId)
-  }
-}
 
 export async function downloadTrackForOffline(
   track: DownloadableTrackInput,
@@ -115,6 +89,32 @@ export async function downloadTrackForOffline(
 export async function removeOfflineTrack(trackId: string): Promise<void> {
   revokeOfflineAudioUrl(trackId)
   await deleteOfflineTrackRecord(trackId)
+}
+
+/**
+ * Resolves a local Blob object URL if the track has been downloaded for offline playback.
+ * Reuses active object URLs cleanly and returns null if not cached locally.
+ */
+export async function resolveOfflineAudioUrl(trackId: string): Promise<null | string> {
+  if (!trackId) return null
+  const existing = activeObjectUrls.get(trackId)
+  if (existing) return existing
+
+  const record = await getOfflineTrackRecord(trackId)
+  if (!record || !record.audioBlob || record.audioBlob.size === 0) {
+    return null
+  }
+  const objectUrl = URL.createObjectURL(record.audioBlob)
+  activeObjectUrls.set(trackId, objectUrl)
+  return objectUrl
+}
+
+export function revokeOfflineAudioUrl(trackId: string) {
+  const url = activeObjectUrls.get(trackId)
+  if (url) {
+    URL.revokeObjectURL(url)
+    activeObjectUrls.delete(trackId)
+  }
 }
 
 export { listOfflineTracksMeta }

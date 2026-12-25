@@ -3,7 +3,6 @@ import { ref } from 'vue'
 import type { UploadResponse } from '@/services/api/media'
 
 import { fetchAllPages } from '@/composables/admin/useAdminListPagination'
-
 import {
   type Track,
   type TrackArtistRequest,

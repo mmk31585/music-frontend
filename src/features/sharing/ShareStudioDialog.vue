@@ -421,6 +421,11 @@ async function buildCardBlob(): Promise<Blob> {
   })
 }
 
+function copySmartLink() {
+  if (!target.value) return
+  void copyLink(target.value)
+}
+
 async function downloadPng() {
   if (!target.value || exporting.value) return
   exporting.value = true
@@ -467,10 +472,5 @@ async function shareCardOrNative() {
   } finally {
     exporting.value = false
   }
-}
-
-function copySmartLink() {
-  if (!target.value) return
-  void copyLink(target.value)
 }
 </script>

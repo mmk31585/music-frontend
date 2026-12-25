@@ -1,17 +1,17 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
-  appId: 'ir.muse.app',
-  appName: 'MUSE',
-  webDir: 'dist',
   android: {
     allowMixedContent: true,
     backgroundColor: '#090909',
   },
+  appId: 'ir.muse.app',
+  appName: 'MUSE',
   server: {
     androidScheme: 'https',
     cleartext: true,
   },
+  webDir: 'dist',
 }
 
 export default config

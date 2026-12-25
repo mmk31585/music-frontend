@@ -1,6 +1,6 @@
 const DIGITS_ONLY = /^\d+$/
 
-export function parsePositiveInt(raw: any): null | number {
+export function parsePositiveInt(raw: unknown): null | number {
   const s = toText(raw).trim()
   if (!s) return null
   if (!DIGITS_ONLY.test(s)) return null
@@ -9,14 +9,14 @@ export function parsePositiveInt(raw: any): null | number {
   return n
 }
 
-export function toId(raw: any): null | number {
+export function toId(raw: unknown): null | number {
   const s = toText(raw).trim()
   if (!s) return null
   const n = Number(s)
   return Number.isFinite(n) ? n : null
 }
 
-export function toText(v: any): string {
+export function toText(v: unknown): string {
   if (v == null) return ''
   if (typeof v === 'string') return v
   if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'bigint') return String(v)

@@ -455,6 +455,21 @@ import { client } from '@/composables/useRequest'
 import { type Track, useTracksApi } from '@/services/api/catalog/tracks'
 import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
+interface AnalyticsOverviewResponse {
+  active_users_last_7d?: number
+  active_users_last_24h: number
+  active_users_last_30d?: number
+  completed_plays?: number
+  storage_used_mb: number
+  top_tracks?: TopTrackStat[]
+  total_albums: number
+  total_likes?: number
+  total_playlists?: number
+  total_plays: number
+  total_tracks: number
+  total_users: number
+}
+
 interface TopTrackStat {
   artist_name: string
   completed_count: number
@@ -465,21 +480,6 @@ interface TopTrackStat {
   unique_listeners: number
 }
 
-interface AnalyticsOverviewResponse {
-  active_users_last_24h: number
-  active_users_last_30d?: number
-  active_users_last_7d?: number
-  completed_plays?: number
-  storage_used_mb: number
-  top_tracks?: TopTrackStat[]
-  total_albums: number
-  total_likes?: number
-  total_plays: number
-  total_playlists?: number
-  total_tracks: number
-  total_users: number
-}
-
 const { adminGetTracks } = useTracksApi()
 const toast = useToast()
 
@@ -488,16 +488,16 @@ const failedSections = ref<string[]>([])
 const failedCoverIds = ref<Set<string>>(new Set())
 
 const overview = ref<AnalyticsOverviewResponse>({
+  active_users_last_7d: 0,
   active_users_last_24h: 0,
   active_users_last_30d: 0,
-  active_users_last_7d: 0,
   completed_plays: 0,
   storage_used_mb: 0,
   top_tracks: [],
   total_albums: 0,
   total_likes: 0,
-  total_plays: 0,
   total_playlists: 0,
+  total_plays: 0,
   total_tracks: 0,
   total_users: 0,
 })
@@ -646,16 +646,16 @@ async function fetchAnalytics(): Promise<void> {
 
     if (overviewRes.status === 'fulfilled' && overviewRes.value) {
       overview.value = {
+        active_users_last_7d: Number(overviewRes.value.active_users_last_7d ?? 0),
         active_users_last_24h: Number(overviewRes.value.active_users_last_24h ?? 0),
         active_users_last_30d: Number(overviewRes.value.active_users_last_30d ?? 0),
-        active_users_last_7d: Number(overviewRes.value.active_users_last_7d ?? 0),
         completed_plays: Number(overviewRes.value.completed_plays ?? 0),
         storage_used_mb: Number(overviewRes.value.storage_used_mb ?? 0),
         top_tracks: Array.isArray(overviewRes.value.top_tracks) ? overviewRes.value.top_tracks : [],
         total_albums: Number(overviewRes.value.total_albums ?? 0),
         total_likes: Number(overviewRes.value.total_likes ?? 0),
-        total_plays: Number(overviewRes.value.total_plays ?? 0),
         total_playlists: Number(overviewRes.value.total_playlists ?? 0),
+        total_plays: Number(overviewRes.value.total_plays ?? 0),
         total_tracks: Number(overviewRes.value.total_tracks ?? 0),
         total_users: Number(overviewRes.value.total_users ?? 0),
       }
@@ -870,9 +870,9 @@ function exportAnalyticsBundle() {
     },
     product: 'MUSE',
     product_analytics: {
+      active_users_7d: activeUsers7d,
       active_users_24h: activeUsers24h,
       active_users_30d: activeUsers30d,
-      active_users_7d: activeUsers7d,
       completed_plays: completedPlays,
       completion_rate_percent: completionRate,
       top_tracks: topTracks.value.map((t, idx) => ({

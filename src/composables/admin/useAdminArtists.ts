@@ -1,7 +1,6 @@
 import { ref } from 'vue'
 
 import { fetchAllPages } from '@/composables/admin/useAdminListPagination'
-
 import {
   type Artist,
   type ArtistCreatePayload,

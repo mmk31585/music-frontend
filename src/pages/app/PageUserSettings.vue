@@ -832,26 +832,14 @@ async function fetchDeletionRequest() {
   }
 }
 
-function openDeleteDialog() {
-  deletionReason.value = ''
-  deletionConfirmed.value = false
-  deleteDialogOpen.value = true
-}
-
-async function submitDeletionRequest() {
-  if (!deletionConfirmed.value || deletionBusy.value) return
-  deletionBusy.value = true
-  try {
-    deletionRequest.value = await authApi.createDeletionRequest({
-      reason: deletionReason.value.trim() || undefined,
-    })
-    deleteDialogOpen.value = false
-    toast.warn('درخواست حذف حساب کاربری شما ثبت شد.', 'ثبت درخواست')
-  } catch (err) {
-    toast.apiError(err, 'ثبت درخواست حذف حساب انجام نشد.')
-  } finally {
-    deletionBusy.value = false
+function handleAvatar(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  if (previewAvatar.value) {
+    URL.revokeObjectURL(previewAvatar.value)
   }
+  previewAvatar.value = URL.createObjectURL(file)
+  toast.info('پیش‌نمایش نمایش داده شد؛ ذخیره تصویر پروفایل به‌زودی فعال می‌شود.', 'به‌زودی')
 }
 
 async function handleCancelDeletion() {
@@ -868,22 +856,18 @@ async function handleCancelDeletion() {
   }
 }
 
-function openFeedbackDialog() {
-  reportDialog.openFeedback({ area: 'ACCOUNT' })
-}
-
 async function onPhoneChanged() {
   await auth.me().catch(() => null)
 }
 
-function handleAvatar(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  if (!file) return
-  if (previewAvatar.value) {
-    URL.revokeObjectURL(previewAvatar.value)
-  }
-  previewAvatar.value = URL.createObjectURL(file)
-  toast.info('پیش‌نمایش نمایش داده شد؛ ذخیره تصویر پروفایل به‌زودی فعال می‌شود.', 'به‌زودی')
+function openDeleteDialog() {
+  deletionReason.value = ''
+  deletionConfirmed.value = false
+  deleteDialogOpen.value = true
+}
+
+function openFeedbackDialog() {
+  reportDialog.openFeedback({ area: 'ACCOUNT' })
 }
 
 async function savePreferences() {
@@ -950,6 +934,22 @@ async function saveProfile() {
       e instanceof Error ? e.message : 'به‌روزرسانی پروفایل انجام نشد. دوباره تلاش کنید.'
   } finally {
     saving.value = false
+  }
+}
+
+async function submitDeletionRequest() {
+  if (!deletionConfirmed.value || deletionBusy.value) return
+  deletionBusy.value = true
+  try {
+    deletionRequest.value = await authApi.createDeletionRequest({
+      reason: deletionReason.value.trim() || undefined,
+    })
+    deleteDialogOpen.value = false
+    toast.warn('درخواست حذف حساب کاربری شما ثبت شد.', 'ثبت درخواست')
+  } catch (err) {
+    toast.apiError(err, 'ثبت درخواست حذف حساب انجام نشد.')
+  } finally {
+    deletionBusy.value = false
   }
 }
 

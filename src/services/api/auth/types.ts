@@ -368,11 +368,11 @@ export const PhoneChangeCompleteSchema = z
     user: v.user,
   }))
 
-export type PhoneChangeCompleteResult = z.infer<typeof PhoneChangeCompleteSchema>
+export type DeletionRequestStatus = 'CANCELLED' | 'COMPLETED' | 'PENDING' | 'PROCESSING' | string
 
 // --- Account deletion request (backend contract: /me/deletion-request*) ---
 
-export type DeletionRequestStatus = 'CANCELLED' | 'COMPLETED' | 'PENDING' | 'PROCESSING' | string
+export type PhoneChangeCompleteResult = z.infer<typeof PhoneChangeCompleteSchema>
 
 export const DeletionRequestSchema = z
   .object({

@@ -704,6 +704,17 @@ async function handleSaveEdit() {
   }
 }
 
+function openEdit(v: VideoItem) {
+  editingVideo.value = v
+  editForm.title = v.title
+  editForm.description = v.description || ''
+  editForm.type = v.type
+  editForm.status = v.status || 'ready'
+  editForm.is_approved = v.is_approved ?? false
+  editForm.is_public = v.is_public ?? false
+  editDialogVisible.value = true
+}
+
 function statusLabel(status?: string): string {
   switch (status) {
     case 'failed':
@@ -719,17 +730,6 @@ function statusLabel(status?: string): string {
 
 function typeLabel(type?: string): string {
   return type === 'official_mv' ? 'موزیک‌ویدیو رسمی' : 'ادیت هواداری'
-}
-
-function openEdit(v: VideoItem) {
-  editingVideo.value = v
-  editForm.title = v.title
-  editForm.description = v.description || ''
-  editForm.type = v.type
-  editForm.status = v.status || 'ready'
-  editForm.is_approved = v.is_approved ?? false
-  editForm.is_public = v.is_public ?? false
-  editDialogVisible.value = true
 }
 
 const deleteDialogVisible = ref(false)

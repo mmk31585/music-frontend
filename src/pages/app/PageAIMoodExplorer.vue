@@ -283,18 +283,6 @@ import { useRecommendationsApi } from '@/services/api/recommendation'
 import { normalizeMediaUrl, onImgError } from '@/utils/helpers'
 import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
-interface MoodTrackItem {
-  album_title?: string
-  artist_id?: null | string
-  artist_name?: string
-  audio_url?: null | string
-  cover_url?: null | string
-  duration_seconds: number
-  genre?: string
-  id: string
-  title: string
-}
-
 interface MoodMeta {
   activeIconBg: string
   description: string
@@ -307,6 +295,18 @@ interface MoodMeta {
   spot2: string
   textClass: string
   value: string
+}
+
+interface MoodTrackItem {
+  album_title?: string
+  artist_id?: null | string
+  artist_name?: string
+  audio_url?: null | string
+  cover_url?: null | string
+  duration_seconds: number
+  genre?: string
+  id: string
+  title: string
 }
 
 const MOOD_META: MoodMeta[] = [
@@ -461,52 +461,8 @@ const activeMoodMeta = computed(() => MOOD_META.find((m) => m.value === selected
 const moodSpotClass = computed(() => activeMoodMeta.value?.spot1 ?? 'bg-transparent')
 const moodSpotClass2 = computed(() => activeMoodMeta.value?.spot2 ?? 'bg-transparent')
 
-function moodSelectedClass(mood: string): string {
-  return MOOD_META.find((m) => m.value === mood)?.selectedClass ?? 'border border-accent/50 bg-accent-subtle'
-}
-
 function isCurrentTrack(id: string): boolean {
   return player.currentTrack.value?.id === String(id)
-}
-
-function normalizeCandidate(raw: Record<string, unknown>): MoodTrackItem | null {
-  const id = String(raw.id ?? raw.track_id ?? '').trim()
-  const title = String(raw.title ?? raw.track_title ?? '').trim()
-  if (!id || !title) return null
-
-  const rawCover =
-    (raw.cover_url as string | undefined) ??
-    (raw.cover_large as string | undefined) ??
-    (raw.cover_medium as string | undefined) ??
-    (raw.cover_small as string | undefined) ??
-    null
-  const durMs = Number(raw.duration_ms ?? 0)
-  const durSec = Number(raw.duration_seconds ?? raw.duration ?? (durMs > 0 ? durMs / 1000 : 0))
-
-  return {
-    album_title: raw.album_title ? String(raw.album_title) : undefined,
-    artist_id: raw.artist_id ? String(raw.artist_id) : null,
-    artist_name: raw.artist_name ? String(raw.artist_name) : undefined,
-    audio_url: raw.audio_url ? String(raw.audio_url) : null,
-    cover_url: rawCover ? normalizeMediaUrl(rawCover) : null,
-    duration_seconds: Number.isFinite(durSec) && durSec > 0 ? Math.round(durSec) : 0,
-    genre: raw.genre ? String(raw.genre) : undefined,
-    id,
-    title,
-  }
-}
-
-function scoreTrackForMood(track: MoodTrackItem, mood: MoodMeta, seedIndex: number): number {
-  const haystack = `${track.title} ${track.artist_name ?? ''} ${track.album_title ?? ''} ${track.genre ?? ''}`.toLowerCase()
-  let score = 0
-  for (const kw of mood.keywords) {
-    if (haystack.includes(kw.toLowerCase())) {
-      score += 10
-    }
-  }
-  // Deterministic rotation per mood so each mood surfaces a distinct mix even when genres are sparse
-  const hash = (track.id.charCodeAt(0) + track.id.charCodeAt(track.id.length - 1) + seedIndex * 7) % 13
-  return score * 10 + hash
 }
 
 async function loadMood(moodValue: string) {
@@ -523,7 +479,7 @@ async function loadMood(moodValue: string) {
     if (requestId !== moodRequestId) return
 
     const pool = new Map<string, MoodTrackItem>()
-    const addItems = (items: unknown[] | undefined) => {
+    const addItems = (items: undefined | unknown[]) => {
       if (!Array.isArray(items)) return
       for (const raw of items) {
         if (!raw || typeof raw !== 'object') continue
@@ -558,6 +514,37 @@ async function loadMood(moodValue: string) {
   }
 }
 
+function moodSelectedClass(mood: string): string {
+  return MOOD_META.find((m) => m.value === mood)?.selectedClass ?? 'border border-accent/50 bg-accent-subtle'
+}
+
+function normalizeCandidate(raw: Record<string, unknown>): MoodTrackItem | null {
+  const id = String(raw.id ?? raw.track_id ?? '').trim()
+  const title = String(raw.title ?? raw.track_title ?? '').trim()
+  if (!id || !title) return null
+
+  const rawCover =
+    (raw.cover_url as string | undefined) ??
+    (raw.cover_large as string | undefined) ??
+    (raw.cover_medium as string | undefined) ??
+    (raw.cover_small as string | undefined) ??
+    null
+  const durMs = Number(raw.duration_ms ?? 0)
+  const durSec = Number(raw.duration_seconds ?? raw.duration ?? (durMs > 0 ? durMs / 1000 : 0))
+
+  return {
+    album_title: raw.album_title ? String(raw.album_title) : undefined,
+    artist_id: raw.artist_id ? String(raw.artist_id) : null,
+    artist_name: raw.artist_name ? String(raw.artist_name) : undefined,
+    audio_url: raw.audio_url ? String(raw.audio_url) : null,
+    cover_url: rawCover ? normalizeMediaUrl(rawCover) : null,
+    duration_seconds: Number.isFinite(durSec) && durSec > 0 ? Math.round(durSec) : 0,
+    genre: raw.genre ? String(raw.genre) : undefined,
+    id,
+    title,
+  }
+}
+
 function parseMoodQuery(raw: unknown): string {
   const candidate =
     typeof raw === 'string'
@@ -577,6 +564,19 @@ function playTrack(index: number) {
   }
   const queue = mapToPlaybackTracks(tracks.value as unknown as PlaybackTrackInput[])
   void player.setQueueAndPlay(queue, index)
+}
+
+function scoreTrackForMood(track: MoodTrackItem, mood: MoodMeta, seedIndex: number): number {
+  const haystack = `${track.title} ${track.artist_name ?? ''} ${track.album_title ?? ''} ${track.genre ?? ''}`.toLowerCase()
+  let score = 0
+  for (const kw of mood.keywords) {
+    if (haystack.includes(kw.toLowerCase())) {
+      score += 10
+    }
+  }
+  // Deterministic rotation per mood so each mood surfaces a distinct mix even when genres are sparse
+  const hash = (track.id.charCodeAt(0) + track.id.charCodeAt(track.id.length - 1) + seedIndex * 7) % 13
+  return score * 10 + hash
 }
 
 function shuffleAndPlay() {

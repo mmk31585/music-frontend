@@ -6,17 +6,16 @@ import PrimeVue from 'primevue/config'
 import ToastService from 'primevue/toastservice'
 import { createApp } from 'vue'
 
+import { useTheme } from '@/composables/useTheme'
+import i18n from '@/locales'
+import { useAccessibilityStore } from '@/stores/accessibility'
+import { getPrimeLocale, useLocaleStore } from '@/stores/locale'
 import { AppPreset } from '@/utils'
 
 import App from './App.vue'
 import LayoutEmpty from './components/layouts/LayoutEmpty.vue'
 import LayoutMusicApp from './layouts/LayoutMusicApp.vue'
 import router from './router'
-
-import { useTheme } from '@/composables/useTheme'
-import i18n from '@/locales'
-import { useAccessibilityStore } from '@/stores/accessibility'
-import { getPrimeLocale, useLocaleStore } from '@/stores/locale'
 
 // Preload core local fonts only (regular + bold) to minimize mobile startup contention
 const fontUrls = [

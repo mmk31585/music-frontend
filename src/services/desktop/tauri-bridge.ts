@@ -11,14 +11,8 @@ export function isTauriDesktop(): boolean {
   return Boolean((window as unknown as { __TAURI_INTERNALS__?: TauriInternals }).__TAURI_INTERNALS__)
 }
 
-async function invokeDesktop(cmd: string, args?: Record<string, unknown>): Promise<void> {
-  if (!isTauriDesktop()) return
-  try {
-    const internals = (window as unknown as { __TAURI_INTERNALS__?: TauriInternals }).__TAURI_INTERNALS__
-    await internals?.invoke?.(cmd, args)
-  } catch {
-    // Non-blocking: ignore IPC errors
-  }
+export function quitDesktopApp(): void {
+  void invokeDesktop('quit_app')
 }
 
 export function updateDesktopWindowTitle(title?: string, artist?: string): void {
@@ -28,6 +22,12 @@ export function updateDesktopWindowTitle(title?: string, artist?: string): void 
   void invokeDesktop('set_window_title', { title: label })
 }
 
-export function quitDesktopApp(): void {
-  void invokeDesktop('quit_app')
+async function invokeDesktop(cmd: string, args?: Record<string, unknown>): Promise<void> {
+  if (!isTauriDesktop()) return
+  try {
+    const internals = (window as unknown as { __TAURI_INTERNALS__?: TauriInternals }).__TAURI_INTERNALS__
+    await internals?.invoke?.(cmd, args)
+  } catch {
+    // Non-blocking: ignore IPC errors
+  }
 }

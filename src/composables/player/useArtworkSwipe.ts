@@ -1,4 +1,4 @@
-import { computed, onUnmounted, ref, watch, type Ref } from 'vue'
+import { computed, onUnmounted, ref, type Ref, watch } from 'vue'
 
 export interface UseArtworkSwipeOptions {
   /** Ref to the album artwork element that owns horizontal track-skip gestures. */

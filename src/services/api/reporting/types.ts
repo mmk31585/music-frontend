@@ -11,26 +11,6 @@ export type FeedbackArea = (typeof FEEDBACK_AREAS)[number]
 export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number]
 export type MetadataField = (typeof METADATA_FIELDS)[number]
 export type ReportEntityType = 'album' | 'artist' | 'playlist' | 'track'
-export type ReportKind = 'content' | 'feedback'
-export type ReportStatus = (typeof REPORT_STATUSES)[number]
-
-export interface SubmitContentReportPayload {
-  category: ContentReportCategory
-  description: string
-  entity_id?: string
-  entity_title?: string
-  entity_type?: ReportEntityType
-  metadata_field?: MetadataField
-  suggested_value?: string
-}
-
-export interface SubmitFeedbackPayload {
-  area: FeedbackArea
-  category: FeedbackCategory
-  description: string
-  subject: string
-}
-
 export interface ReportHistoryEntry {
   actor_name?: null | string
   actor_role?: null | string
@@ -41,7 +21,6 @@ export interface ReportHistoryEntry {
   public_note?: null | string
   to_status: string
 }
-
 export interface ReportItem {
   area?: null | string
   category: string
@@ -67,6 +46,8 @@ export interface ReportItem {
   updated_at?: null | string
 }
 
+export type ReportKind = 'content' | 'feedback'
+
 export interface ReportListParams {
   area?: string
   category?: string
@@ -84,16 +65,35 @@ export interface ReportListResponse {
   total: number
 }
 
-export interface UpdateReportStatusPayload {
-  internal_note?: string
-  public_note?: string
-  status: Exclude<ReportStatus, 'SUBMITTED'> | string
-}
+export type ReportStatus = (typeof REPORT_STATUSES)[number]
 
 export interface ReportSubmitResult {
   id: string
   status?: string
   tracking_code: string
+}
+
+export interface SubmitContentReportPayload {
+  category: ContentReportCategory
+  description: string
+  entity_id?: string
+  entity_title?: string
+  entity_type?: ReportEntityType
+  metadata_field?: MetadataField
+  suggested_value?: string
+}
+
+export interface SubmitFeedbackPayload {
+  area: FeedbackArea
+  category: FeedbackCategory
+  description: string
+  subject: string
+}
+
+export interface UpdateReportStatusPayload {
+  internal_note?: string
+  public_note?: string
+  status: Exclude<ReportStatus, 'SUBMITTED'> | string
 }
 
 // ── Persian Labels & Option Lists ──────────────────────────────────────────
@@ -194,15 +194,6 @@ export const REPORT_ENTITY_LABELS: Record<string, string> = {
   track: 'آهنگ',
 }
 
-export function getReportCategoryLabel(category?: null | string): string {
-  if (!category) return '—'
-  const c = CONTENT_REPORT_CATEGORY_OPTIONS.find((x) => x.value === category)
-  if (c) return c.label
-  const f = FEEDBACK_CATEGORY_OPTIONS.find((x) => x.value === category)
-  if (f) return f.label
-  return category
-}
-
 export function getFeedbackAreaLabel(area?: null | string): string {
   if (!area) return '—'
   return FEEDBACK_AREA_OPTIONS.find((x) => x.value === area)?.label ?? area
@@ -211,6 +202,15 @@ export function getFeedbackAreaLabel(area?: null | string): string {
 export function getMetadataFieldLabel(field?: null | string): string {
   if (!field) return '—'
   return METADATA_FIELD_OPTIONS.find((x) => x.value === field)?.label ?? field
+}
+
+export function getReportCategoryLabel(category?: null | string): string {
+  if (!category) return '—'
+  const c = CONTENT_REPORT_CATEGORY_OPTIONS.find((x) => x.value === category)
+  if (c) return c.label
+  const f = FEEDBACK_CATEGORY_OPTIONS.find((x) => x.value === category)
+  if (f) return f.label
+  return category
 }
 
 export function getReportStatusMeta(status?: null | string) {

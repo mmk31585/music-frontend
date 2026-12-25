@@ -343,6 +343,20 @@ async function fetchUserName(userId: string) {
   }
 }
 
+async function handleJoinParty(id: string) {
+  if (!authStore.isAuthenticated) {
+    void router.push({ name: 'auth', query: { redirect: `/social/parties/${id}` } })
+    return
+  }
+  try {
+    await api.joinParty(id)
+    toast.success('به Party پیوستید')
+    await router.push(`/social/parties/${id}`)
+  } catch (err: any) {
+    toast.apiError(err, 'ورود به Party انجام نشد')
+  }
+}
+
 async function loadParties() {
   loading.value = true
   try {
@@ -400,20 +414,6 @@ async function submitCreateParty() {
     toast.apiError(err, 'ساخت Party انجام نشد')
   } finally {
     creating.value = false
-  }
-}
-
-async function handleJoinParty(id: string) {
-  if (!authStore.isAuthenticated) {
-    void router.push({ name: 'auth', query: { redirect: `/social/parties/${id}` } })
-    return
-  }
-  try {
-    await api.joinParty(id)
-    toast.success('به Party پیوستید')
-    await router.push(`/social/parties/${id}`)
-  } catch (err: any) {
-    toast.apiError(err, 'ورود به Party انجام نشد')
   }
 }
 

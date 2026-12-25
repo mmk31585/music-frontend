@@ -363,8 +363,8 @@ const filteredShortcuts = computed(() => {
   )
 })
 
-function toggleFaq(id: string) {
-  expandedId.value = expandedId.value === id ? null : id
+function openTour() {
+  window.dispatchEvent(new CustomEvent('muse:open-tour'))
 }
 
 function resetFilters() {
@@ -372,7 +372,7 @@ function resetFilters() {
   activeCategory.value = 'all'
 }
 
-function openTour() {
-  window.dispatchEvent(new CustomEvent('muse:open-tour'))
+function toggleFaq(id: string) {
+  expandedId.value = expandedId.value === id ? null : id
 }
 </script>

@@ -784,16 +784,6 @@ function canLinkArtist(id: null | number | string | undefined): boolean {
   return Boolean(str && str !== 'undefined' && str !== 'null')
 }
 
-function getInitial(name?: null | string): string {
-  return name?.trim().charAt(0).toUpperCase() || '؟'
-}
-
-function translateArtistRole(role?: null | string): string {
-  if (!role) return 'هنرمند'
-  const normalized = role.trim().toLowerCase()
-  return ARTIST_ROLE_LABELS[normalized] || role
-}
-
 function formatRelatedSubtitle(ra: Album): string {
   const parts: string[] = []
   const year = ra.release_date?.match(/\d{4}/)?.[0]
@@ -807,26 +797,12 @@ function formatRelatedSubtitle(ra: Album): string {
   return parts.join(' • ') || ra.artist_name || 'آلبوم'
 }
 
+function getInitial(name?: null | string): string {
+  return name?.trim().charAt(0).toUpperCase() || '؟'
+}
+
 function goBack() {
   router.back()
-}
-
-function isCurrentTrack(track: AlbumTrackItem): boolean {
-  return player.currentTrack.value?.id === String(track.id)
-}
-
-function handlePlayAll() {
-  const started = playAlbum()
-  if (!started) {
-    toast.warn('آهنگ قابل پخشی در این آلبوم وجود ندارد.')
-  }
-}
-
-function handleShuffleAll() {
-  const started = shuffleAlbum()
-  if (!started) {
-    toast.warn('آهنگ قابل پخشی در این آلبوم وجود ندارد.')
-  }
 }
 
 function handleAddToQueue() {
@@ -838,12 +814,39 @@ function handleAddToQueue() {
   }
 }
 
+function handlePlayAll() {
+  const started = playAlbum()
+  if (!started) {
+    toast.warn('آهنگ قابل پخشی در این آلبوم وجود ندارد.')
+  }
+}
+
 function handlePlayTrack(track: AlbumTrackItem) {
   if (!isTrackPlayable(track)) {
     toast.warn('این آهنگ در حال حاضر قابل پخش نیست.')
     return
   }
   playAlbum(track)
+}
+
+function handleShuffleAll() {
+  const started = shuffleAlbum()
+  if (!started) {
+    toast.warn('آهنگ قابل پخشی در این آلبوم وجود ندارد.')
+  }
+}
+
+function isCurrentTrack(track: AlbumTrackItem): boolean {
+  return player.currentTrack.value?.id === String(track.id)
+}
+
+function reportAlbum() {
+  if (!album.value) return
+  openContentReport({
+    entityId: String(album.value.id),
+    entityTitle: album.value.title,
+    entityType: 'album',
+  })
 }
 
 function shareAlbum() {
@@ -862,13 +865,10 @@ function shareAlbum() {
   })
 }
 
-function reportAlbum() {
-  if (!album.value) return
-  openContentReport({
-    entityId: String(album.value.id),
-    entityTitle: album.value.title,
-    entityType: 'album',
-  })
+function translateArtistRole(role?: null | string): string {
+  if (!role) return 'هنرمند'
+  const normalized = role.trim().toLowerCase()
+  return ARTIST_ROLE_LABELS[normalized] || role
 }
 
 // ── Context menu ──────────────────────────────────────────────────

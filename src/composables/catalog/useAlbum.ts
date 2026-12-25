@@ -53,99 +53,6 @@ export function isTrackPlayable(track: Pick<AlbumTrackItem, 'audio_url' | 'hls_u
   return Boolean(track.audio_url || track.hls_url)
 }
 
-function normalizeAlbumArtists(
-  rawArtists: AlbumArtist[] | null | undefined,
-  albumData: Album,
-): AlbumArtistItem[] {
-  const source =
-    Array.isArray(rawArtists) && rawArtists.length > 0
-      ? rawArtists
-      : Array.isArray(albumData.artists) && albumData.artists.length > 0
-        ? albumData.artists
-        : []
-
-  if (source.length > 0) {
-    return [...source]
-      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-      .map((a) => {
-        const resolvedId = a.artist_id ?? albumData.artist_id ?? a.name
-        return {
-          artist_id: resolvedId,
-          id: resolvedId,
-          name: a.name,
-          position: a.position,
-          role: a.role,
-          slug: a.slug,
-        }
-      })
-  }
-
-  if (albumData.artist_id && albumData.artist_name) {
-    return [
-      {
-        artist_id: albumData.artist_id,
-        id: albumData.artist_id,
-        name: albumData.artist_name,
-        position: 0,
-        role: 'primary',
-      },
-    ]
-  }
-
-  return []
-}
-
-function normalizeAlbumTracks(
-  raw: Array<AlbumTrack | Track> | null | undefined,
-  albumData: Album,
-): AlbumTrackItem[] {
-  if (!Array.isArray(raw) || raw.length === 0) return []
-
-  return raw
-    .map((item, originalIndex) => {
-      const t = item as Partial<AlbumTrack & Track>
-      const track: AlbumTrackItem = {
-        album_id: t.album_id ?? albumData.id,
-        album_title: t.album_title ?? albumData.title,
-        artist_id: t.artist_id ?? albumData.artist_id ?? null,
-        artist_name: t.artist_name ?? albumData.artist_name ?? null,
-        audio_url: t.audio_url ?? null,
-        cover_url: t.cover_url ?? albumData.cover_url ?? null,
-        created_at: t.created_at ?? null,
-        disc_number: t.disc_number ?? 1,
-        duration_seconds: t.duration_seconds ?? 0,
-        explicit: Boolean(t.explicit),
-        genres: Array.isArray(t.genres) ? t.genres : [],
-        hls_url: t.hls_url ?? null,
-        id: t.id ?? originalIndex,
-        is_public: t.is_public ?? true,
-        play_count: t.play_count ?? 0,
-        published_at: t.published_at ?? null,
-        slug: t.slug,
-        title: t.title ?? '',
-        track_number: t.track_number ?? null,
-      }
-      return { originalIndex, track }
-    })
-    .sort((a, b) => {
-      const discDiff = (a.track.disc_number ?? 1) - (b.track.disc_number ?? 1)
-      if (discDiff !== 0) return discDiff
-      const numA = a.track.track_number ?? Number.MAX_SAFE_INTEGER
-      const numB = b.track.track_number ?? Number.MAX_SAFE_INTEGER
-      if (numA !== numB) return numA - numB
-      return a.originalIndex - b.originalIndex
-    })
-    .map((entry) => entry.track)
-}
-
-function unwrapArray<T>(raw: unknown): T[] {
-  if (Array.isArray(raw)) return raw as T[]
-  if (raw && typeof raw === 'object' && Array.isArray((raw as { items?: unknown }).items)) {
-    return (raw as { items: T[] }).items
-  }
-  return []
-}
-
 export function useAlbum(id: MaybeRefOrGetter<number | string>) {
   const albumsApi = useAlbumsApi()
   const artistsApi = useArtistsApi()
@@ -422,4 +329,97 @@ export function useAlbum(id: MaybeRefOrGetter<number | string>) {
     totalDuration,
     tracks,
   }
+}
+
+function normalizeAlbumArtists(
+  rawArtists: AlbumArtist[] | null | undefined,
+  albumData: Album,
+): AlbumArtistItem[] {
+  const source =
+    Array.isArray(rawArtists) && rawArtists.length > 0
+      ? rawArtists
+      : Array.isArray(albumData.artists) && albumData.artists.length > 0
+        ? albumData.artists
+        : []
+
+  if (source.length > 0) {
+    return [...source]
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+      .map((a) => {
+        const resolvedId = a.artist_id ?? albumData.artist_id ?? a.name
+        return {
+          artist_id: resolvedId,
+          id: resolvedId,
+          name: a.name,
+          position: a.position,
+          role: a.role,
+          slug: a.slug,
+        }
+      })
+  }
+
+  if (albumData.artist_id && albumData.artist_name) {
+    return [
+      {
+        artist_id: albumData.artist_id,
+        id: albumData.artist_id,
+        name: albumData.artist_name,
+        position: 0,
+        role: 'primary',
+      },
+    ]
+  }
+
+  return []
+}
+
+function normalizeAlbumTracks(
+  raw: Array<AlbumTrack | Track> | null | undefined,
+  albumData: Album,
+): AlbumTrackItem[] {
+  if (!Array.isArray(raw) || raw.length === 0) return []
+
+  return raw
+    .map((item, originalIndex) => {
+      const t = item as Partial<AlbumTrack & Track>
+      const track: AlbumTrackItem = {
+        album_id: t.album_id ?? albumData.id,
+        album_title: t.album_title ?? albumData.title,
+        artist_id: t.artist_id ?? albumData.artist_id ?? null,
+        artist_name: t.artist_name ?? albumData.artist_name ?? null,
+        audio_url: t.audio_url ?? null,
+        cover_url: t.cover_url ?? albumData.cover_url ?? null,
+        created_at: t.created_at ?? null,
+        disc_number: t.disc_number ?? 1,
+        duration_seconds: t.duration_seconds ?? 0,
+        explicit: Boolean(t.explicit),
+        genres: Array.isArray(t.genres) ? t.genres : [],
+        hls_url: t.hls_url ?? null,
+        id: t.id ?? originalIndex,
+        is_public: t.is_public ?? true,
+        play_count: t.play_count ?? 0,
+        published_at: t.published_at ?? null,
+        slug: t.slug,
+        title: t.title ?? '',
+        track_number: t.track_number ?? null,
+      }
+      return { originalIndex, track }
+    })
+    .sort((a, b) => {
+      const discDiff = (a.track.disc_number ?? 1) - (b.track.disc_number ?? 1)
+      if (discDiff !== 0) return discDiff
+      const numA = a.track.track_number ?? Number.MAX_SAFE_INTEGER
+      const numB = b.track.track_number ?? Number.MAX_SAFE_INTEGER
+      if (numA !== numB) return numA - numB
+      return a.originalIndex - b.originalIndex
+    })
+    .map((entry) => entry.track)
+}
+
+function unwrapArray<T>(raw: unknown): T[] {
+  if (Array.isArray(raw)) return raw as T[]
+  if (raw && typeof raw === 'object' && Array.isArray((raw as { items?: unknown }).items)) {
+    return (raw as { items: T[] }).items
+  }
+  return []
 }

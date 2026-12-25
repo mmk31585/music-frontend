@@ -262,6 +262,10 @@ function handleAction(notification: NotificationResponse) {
   }
 }
 
+function handleDelete(id: string) {
+  notifications.value = notifications.value.filter((x) => x.id !== id)
+}
+
 async function handleMarkAllRead() {
   try {
     await notifApi.markAllRead()
@@ -276,10 +280,6 @@ async function handleMarkAllRead() {
 function handleRead(id: string) {
   const n = notifications.value.find((x) => x.id === id)
   if (n) n.isRead = true
-}
-
-function handleDelete(id: string) {
-  notifications.value = notifications.value.filter((x) => x.id !== id)
 }
 
 async function loadNotifications() {

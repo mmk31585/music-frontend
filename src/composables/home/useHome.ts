@@ -85,21 +85,6 @@ export function formatDuration(seconds?: null | number): string {
   return `${mins}:${paddedSecs}`
 }
 
-function isResolvedStreamUrl(url?: null | string): boolean {
-  return (
-    typeof url === 'string' &&
-    (url.includes('/stream') || url.includes('/public/media/audio/'))
-  )
-}
-
-function toQueuePlaybackTrack(item: HomeSectionItem): ReturnType<typeof buildPlaybackTrack> {
-  const track = buildPlaybackTrack(item)
-  if (!isResolvedStreamUrl(item.audio_url)) {
-    return { ...track, streamUrl: '' }
-  }
-  return track
-}
-
 /**
  * Shared playback helper: toggles current track, always preserves full shelf queue
  * when `queueItems` is provided (PlayerEngine resolves missing stream URLs on demand).
@@ -581,6 +566,13 @@ function isAbortError(err: unknown): boolean {
   return name === 'AbortError' || name === 'CanceledError'
 }
 
+function isResolvedStreamUrl(url?: null | string): boolean {
+  return (
+    typeof url === 'string' &&
+    (url.includes('/stream') || url.includes('/public/media/audio/'))
+  )
+}
+
 function localizeRecommendationSection(section: HomeFeedSection): LocalizedHomeFeedSection {
   const id = section.id || ''
   let title = section.title || 'پیشنهاد ویژه'
@@ -637,4 +629,12 @@ function localizeRecommendationSection(section: HomeFeedSection): LocalizedHomeF
     title,
     type: section.type ?? 'track',
   }
+}
+
+function toQueuePlaybackTrack(item: HomeSectionItem): ReturnType<typeof buildPlaybackTrack> {
+  const track = buildPlaybackTrack(item)
+  if (!isResolvedStreamUrl(item.audio_url)) {
+    return { ...track, streamUrl: '' }
+  }
+  return track
 }

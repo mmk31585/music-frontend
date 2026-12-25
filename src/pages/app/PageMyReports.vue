@@ -387,6 +387,19 @@ const timelineEntries = computed(() => {
   return r.history ?? r.timeline ?? []
 })
 
+async function copyCode(code: string) {
+  try {
+    await navigator.clipboard.writeText(code)
+    copiedCode.value = code
+    toast.success('کد پیگیری کپی شد.')
+    setTimeout(() => {
+      if (copiedCode.value === code) copiedCode.value = ''
+    }, 2000)
+  } catch {
+    toast.error('کپی کردن کد پیگیری انجام نشد.')
+  }
+}
+
 async function fetchReports() {
   loading.value = true
   errorMsg.value = ''
@@ -413,19 +426,6 @@ async function openDetail(item: ReportItem) {
     // Keep summary data visible if detail fetch fails
   } finally {
     detailLoading.value = false
-  }
-}
-
-async function copyCode(code: string) {
-  try {
-    await navigator.clipboard.writeText(code)
-    copiedCode.value = code
-    toast.success('کد پیگیری کپی شد.')
-    setTimeout(() => {
-      if (copiedCode.value === code) copiedCode.value = ''
-    }, 2000)
-  } catch {
-    toast.error('کپی کردن کد پیگیری انجام نشد.')
   }
 }
 

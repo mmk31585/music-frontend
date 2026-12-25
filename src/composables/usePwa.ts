@@ -48,114 +48,7 @@ const updateDismissed = ref(false)
 const isApplyingUpdate = ref(false)
 const deferredUntilPause = ref(false)
 
-let swInstance: ReturnType<typeof useRegisterSW> | null = null
-
-function isWithinCooldown(storageKey: string): boolean {
-  try {
-    const raw = localStorage.getItem(storageKey)
-    if (!raw) return false
-    const elapsed = Date.now() - Number(raw)
-    return Number.isFinite(elapsed) && elapsed < DISMISS_COOLDOWN_MS
-  } catch {
-    return false
-  }
-}
-
-function detectStandalone(): boolean {
-  if (typeof window === 'undefined') return false
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
-  )
-}
-
-function detectIOS(): boolean {
-  if (typeof navigator === 'undefined') return false
-  return (
-    /iPad|iPhone|iPod/.test(navigator.userAgent) &&
-    !(window as Window & { MSStream?: unknown }).MSStream
-  )
-}
-
-function handleBeforeInstallPrompt(event: Event) {
-  event.preventDefault()
-  deferredPrompt = event as BeforeInstallPromptEvent
-  if (!isInstalled.value) {
-    isInstallable.value = true
-  }
-}
-
-function handleAppInstalled() {
-  isInstallable.value = false
-  isInstalled.value = true
-  showIOSInstructions.value = false
-  deferredPrompt = null
-}
-
-function handleWindowFocus() {
-  if (swRegistration) {
-    swRegistration.update().catch(() => {})
-  }
-}
-
-function handleVisibilityChange() {
-  if (document.visibilityState === 'visible' && swRegistration) {
-    swRegistration.update().catch(() => {})
-  }
-}
-
-function savePlaybackRestoreState() {
-  try {
-    const player = usePlayerStore()
-    if (!player.currentTrack?.id) return
-    const state: PlaybackRestoreState = {
-      isPlaying: player.isPlaying,
-      positionMs: Math.round((player.currentTime || 0) * 1000),
-      repeatMode: player.repeatMode,
-      shuffle: player.shuffleMode !== 'off',
-      trackId: player.currentTrack.id,
-      updatedAt: Date.now(),
-      volume: player.volume,
-    }
-    sessionStorage.setItem(PLAYBACK_RESTORE_KEY, JSON.stringify(state))
-  } catch {
-    // Non-blocking: ignore storage failures
-  }
-}
-
-function ensureInitialized() {
-  if (initialized || typeof window === 'undefined') return
-  initialized = true
-
-  isIOS.value = detectIOS()
-  isInstalled.value = detectStandalone()
-  installDismissed.value = isWithinCooldown(INSTALL_DISMISSED_KEY)
-  iosDismissed.value = isWithinCooldown(IOS_DISMISSED_KEY)
-
-  if (isIOS.value && !isInstalled.value) {
-    showIOSInstructions.value = true
-  }
-
-  window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
-  window.addEventListener('appinstalled', handleAppInstalled)
-  window.addEventListener('focus', handleWindowFocus)
-  document.addEventListener('visibilitychange', handleVisibilityChange)
-
-  swInstance = useRegisterSW({
-    immediate: true,
-    onRegisteredSW(_swUrl, registration) {
-      swRegistration = registration
-      if (registration) {
-        setInterval(() => {
-          registration.update().catch(() => {})
-        }, SW_CHECK_INTERVAL_MS)
-      }
-    },
-    onRegisterError(error) {
-      console.error('SW registration failed:', error)
-    },
-  })
-}
+let swInstance: null | ReturnType<typeof useRegisterSW> = null
 
 export function usePwa() {
   ensureInitialized()
@@ -335,5 +228,112 @@ export function usePwa() {
     showIOSBanner,
     showIOSInstructions,
     updateApp,
+  }
+}
+
+function detectIOS(): boolean {
+  if (typeof navigator === 'undefined') return false
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) &&
+    !(window as Window & { MSStream?: unknown }).MSStream
+  )
+}
+
+function detectStandalone(): boolean {
+  if (typeof window === 'undefined') return false
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+  )
+}
+
+function ensureInitialized() {
+  if (initialized || typeof window === 'undefined') return
+  initialized = true
+
+  isIOS.value = detectIOS()
+  isInstalled.value = detectStandalone()
+  installDismissed.value = isWithinCooldown(INSTALL_DISMISSED_KEY)
+  iosDismissed.value = isWithinCooldown(IOS_DISMISSED_KEY)
+
+  if (isIOS.value && !isInstalled.value) {
+    showIOSInstructions.value = true
+  }
+
+  window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
+  window.addEventListener('appinstalled', handleAppInstalled)
+  window.addEventListener('focus', handleWindowFocus)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
+
+  swInstance = useRegisterSW({
+    immediate: true,
+    onRegisteredSW(_swUrl, registration) {
+      swRegistration = registration
+      if (registration) {
+        setInterval(() => {
+          registration.update().catch(() => {})
+        }, SW_CHECK_INTERVAL_MS)
+      }
+    },
+    onRegisterError(error) {
+      console.error('SW registration failed:', error)
+    },
+  })
+}
+
+function handleAppInstalled() {
+  isInstallable.value = false
+  isInstalled.value = true
+  showIOSInstructions.value = false
+  deferredPrompt = null
+}
+
+function handleBeforeInstallPrompt(event: Event) {
+  event.preventDefault()
+  deferredPrompt = event as BeforeInstallPromptEvent
+  if (!isInstalled.value) {
+    isInstallable.value = true
+  }
+}
+
+function handleVisibilityChange() {
+  if (document.visibilityState === 'visible' && swRegistration) {
+    swRegistration.update().catch(() => {})
+  }
+}
+
+function handleWindowFocus() {
+  if (swRegistration) {
+    swRegistration.update().catch(() => {})
+  }
+}
+
+function isWithinCooldown(storageKey: string): boolean {
+  try {
+    const raw = localStorage.getItem(storageKey)
+    if (!raw) return false
+    const elapsed = Date.now() - Number(raw)
+    return Number.isFinite(elapsed) && elapsed < DISMISS_COOLDOWN_MS
+  } catch {
+    return false
+  }
+}
+
+function savePlaybackRestoreState() {
+  try {
+    const player = usePlayerStore()
+    if (!player.currentTrack?.id) return
+    const state: PlaybackRestoreState = {
+      isPlaying: player.isPlaying,
+      positionMs: Math.round((player.currentTime || 0) * 1000),
+      repeatMode: player.repeatMode,
+      shuffle: player.shuffleMode !== 'off',
+      trackId: player.currentTrack.id,
+      updatedAt: Date.now(),
+      volume: player.volume,
+    }
+    sessionStorage.setItem(PLAYBACK_RESTORE_KEY, JSON.stringify(state))
+  } catch {
+    // Non-blocking: ignore storage failures
   }
 }

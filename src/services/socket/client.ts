@@ -7,6 +7,19 @@ const WS_URL = import.meta.env.VITE_WS_URL || undefined
 
 type MessageHandler = (data: any) => void
 
+// Vercel serverless deployments do not support persistent WebSocket upgrades.
+// When VITE_WS_URL is not explicitly configured for a dedicated WS server,
+// fall back cleanly to REST polling without spamming console errors.
+function isServerlessWsHost(wsUrl: string): boolean {
+  if (WS_URL) return false
+  try {
+    const parsed = new URL(wsUrl)
+    return parsed.hostname.endsWith('.vercel.app')
+  } catch {
+    return false
+  }
+}
+
 // Derive WebSocket origin from VITE_API_BASE_URL when VITE_WS_URL is not set,
 // so the WS endpoint matches the API domain (not the frontend domain) on
 // production deployments where frontend and API live on different origins.
@@ -19,19 +32,6 @@ function wsOrigin(): string {
   }
   const proto = location.protocol === 'https:' ? 'wss' : 'ws'
   return `${proto}://${location.host}`
-}
-
-// Vercel serverless deployments do not support persistent WebSocket upgrades.
-// When VITE_WS_URL is not explicitly configured for a dedicated WS server,
-// fall back cleanly to REST polling without spamming console errors.
-function isServerlessWsHost(wsUrl: string): boolean {
-  if (WS_URL) return false
-  try {
-    const parsed = new URL(wsUrl)
-    return parsed.hostname.endsWith('.vercel.app')
-  } catch {
-    return false
-  }
 }
 
 let socket: null | WebSocket = null

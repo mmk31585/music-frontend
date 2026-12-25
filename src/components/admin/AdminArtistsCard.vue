@@ -379,13 +379,6 @@ function formatListeners(count: number): string {
   return toPersianDigits(count)
 }
 
-function openBulkDeleteConfirm() {
-  if (selectedCount.value === 0) return
-  bulkDeleteMode.value = true
-  deleteTarget.value = null
-  showDelete.value = true
-}
-
 async function handleBulkEnrich() {
   if (selectedIds.value.size === 0) return
   bulkWorking.value = true
@@ -492,6 +485,13 @@ async function handleSubmit(payload: ArtistFormPayload) {
   } catch {
     toast.add({ life: 3000, severity: 'error', summary: 'عملیات ناموفق بود' })
   }
+}
+
+function openBulkDeleteConfirm() {
+  if (selectedCount.value === 0) return
+  bulkDeleteMode.value = true
+  deleteTarget.value = null
+  showDelete.value = true
 }
 
 function openCreate() {

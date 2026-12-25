@@ -135,7 +135,6 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//],
-        skipWaiting: true,
         runtimeCaching: [
           {
             handler: 'CacheFirst',
@@ -167,6 +166,7 @@ export default defineConfig({
               /^\/api\/v1\/(?:catalog|tracks|albums|artists|genres|browse|lyrics)(?:\/|\?|$)(?!.*(?:stream|audio|hls|m3u8|mp3|aac|flac|ogg|wav))/i,
           },
         ],
+        skipWaiting: true,
       },
     }),
   ],

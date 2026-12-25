@@ -52,6 +52,17 @@ export type TrackFormPayload = {
   year: null | number
 }
 
+interface ArtistRaw {
+  artist_id?: CatalogId | null
+  artist_name?: null | string
+  avatar_url?: null | string
+  cover_url?: null | string
+  id?: CatalogId | null
+  image_url?: null | string
+  name?: null | string
+  slug?: null | string
+}
+
 type AutoCompleteModel = CatalogOption | null | string
 
 type CatalogId = number | string
@@ -133,17 +144,6 @@ type ExistingTrack = Partial<{
 
   year: null | number
 }>
-
-interface ArtistRaw {
-  artist_id?: CatalogId | null
-  artist_name?: null | string
-  avatar_url?: null | string
-  cover_url?: null | string
-  id?: CatalogId | null
-  image_url?: null | string
-  name?: null | string
-  slug?: null | string
-}
 
 interface iTunesResponse {
   results: iTunesResult[]
@@ -602,86 +602,6 @@ async function fetchCoverFromiTunes(): Promise<boolean> {
   }
 }
 
-async function handleFetchCover() {
-  if (props.track?.id) {
-    fetchingCover.value = true
-    try {
-      const data = (await tracksApi.adminEnrichTrack(props.track.id, 'cover')) as {
-        cover_url?: null | string
-        suggestions?: Array<{ field?: string; value?: unknown }>
-      } | null
-      const suggestionCover = data?.suggestions?.find(
-        (s) =>
-          (s.field === 'album_cover_url' || s.field === 'album_cover_url_lastfm') &&
-          typeof s.value === 'string' &&
-          s.value.trim().length > 0,
-      )?.value as string | undefined
-      const coverUrl = data?.cover_url?.trim() || suggestionCover?.trim() || ''
-
-      if (coverUrl && coverUrl !== (coverPreviewUrl.value?.trim() || '')) {
-        form.coverFile = null
-        form.cover_url = coverUrl
-        if (coverPreviewUrl.value?.startsWith('blob:')) {
-          URL.revokeObjectURL(coverPreviewUrl.value)
-        }
-        coverPreviewUrl.value = coverUrl
-        coverFailed.value = false
-        toast.add({
-          detail: 'تصویر کاور از اینترنت دریافت و روی فرم اعمال شد.',
-          life: 3000,
-          severity: 'success',
-          summary: 'کاور آهنگ دریافت شد',
-        })
-      } else {
-        toast.add({
-          detail: 'تصویر کاور جدیدی در منابع خارجی برای این آهنگ یافت نشد.',
-          life: 3500,
-          severity: 'info',
-          summary: 'کاور جدیدی یافت نشد',
-        })
-      }
-    } catch (err) {
-      toast.add({
-        detail: err instanceof Error ? err.message : 'دریافت کاور ممکن نشد.',
-        life: 3500,
-        severity: 'error',
-        summary: 'دریافت کاور ناموفق بود',
-      })
-    } finally {
-      fetchingCover.value = false
-    }
-    return
-  }
-
-  const trackName = form.title?.trim()
-  if (!trackName) {
-    toast.add({ life: 2500, severity: 'warn', summary: 'ابتدا عنوان آهنگ را وارد کنید.' })
-    return
-  }
-
-  fetchingCover.value = true
-  try {
-    const found = await fetchCoverFromiTunes()
-    if (found) {
-      toast.add({
-        detail: 'تصویر کاور از iTunes دریافت و روی فرم اعمال شد.',
-        life: 3000,
-        severity: 'success',
-        summary: 'کاور آهنگ دریافت شد',
-      })
-    } else {
-      toast.add({
-        detail: 'تصویر کاوری در iTunes برای این آهنگ یافت نشد.',
-        life: 3500,
-        severity: 'info',
-        summary: 'کاور جدیدی یافت نشد',
-      })
-    }
-  } finally {
-    fetchingCover.value = false
-  }
-}
-
 async function fetchLRCLyrics() {
   const trackName = form.title?.trim()
   const artistName = primaryArtistModels.value[0]?.name || detectedArtistNames.value[0] || ''
@@ -981,6 +901,86 @@ function getModelText(model: AutoCompleteModel) {
   if (model == null) return ''
   if (typeof model === 'string') return model.trim()
   return model.name.trim()
+}
+
+async function handleFetchCover() {
+  if (props.track?.id) {
+    fetchingCover.value = true
+    try {
+      const data = (await tracksApi.adminEnrichTrack(props.track.id, 'cover')) as null | {
+        cover_url?: null | string
+        suggestions?: Array<{ field?: string; value?: unknown }>
+      }
+      const suggestionCover = data?.suggestions?.find(
+        (s) =>
+          (s.field === 'album_cover_url' || s.field === 'album_cover_url_lastfm') &&
+          typeof s.value === 'string' &&
+          s.value.trim().length > 0,
+      )?.value as string | undefined
+      const coverUrl = data?.cover_url?.trim() || suggestionCover?.trim() || ''
+
+      if (coverUrl && coverUrl !== (coverPreviewUrl.value?.trim() || '')) {
+        form.coverFile = null
+        form.cover_url = coverUrl
+        if (coverPreviewUrl.value?.startsWith('blob:')) {
+          URL.revokeObjectURL(coverPreviewUrl.value)
+        }
+        coverPreviewUrl.value = coverUrl
+        coverFailed.value = false
+        toast.add({
+          detail: 'تصویر کاور از اینترنت دریافت و روی فرم اعمال شد.',
+          life: 3000,
+          severity: 'success',
+          summary: 'کاور آهنگ دریافت شد',
+        })
+      } else {
+        toast.add({
+          detail: 'تصویر کاور جدیدی در منابع خارجی برای این آهنگ یافت نشد.',
+          life: 3500,
+          severity: 'info',
+          summary: 'کاور جدیدی یافت نشد',
+        })
+      }
+    } catch (err) {
+      toast.add({
+        detail: err instanceof Error ? err.message : 'دریافت کاور ممکن نشد.',
+        life: 3500,
+        severity: 'error',
+        summary: 'دریافت کاور ناموفق بود',
+      })
+    } finally {
+      fetchingCover.value = false
+    }
+    return
+  }
+
+  const trackName = form.title?.trim()
+  if (!trackName) {
+    toast.add({ life: 2500, severity: 'warn', summary: 'ابتدا عنوان آهنگ را وارد کنید.' })
+    return
+  }
+
+  fetchingCover.value = true
+  try {
+    const found = await fetchCoverFromiTunes()
+    if (found) {
+      toast.add({
+        detail: 'تصویر کاور از iTunes دریافت و روی فرم اعمال شد.',
+        life: 3000,
+        severity: 'success',
+        summary: 'کاور آهنگ دریافت شد',
+      })
+    } else {
+      toast.add({
+        detail: 'تصویر کاوری در iTunes برای این آهنگ یافت نشد.',
+        life: 3500,
+        severity: 'info',
+        summary: 'کاور جدیدی یافت نشد',
+      })
+    }
+  } finally {
+    fetchingCover.value = false
+  }
 }
 
 function hydrateFromTrack(track: ExistingTrack) {

@@ -454,10 +454,6 @@ function addFeaturedArtist() {
 
 const PERSIAN_SCRIPT_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/
 
-function detectDefaultLyricsLanguage(...samples: (string | undefined)[]): 'en' | 'fa' {
-  return samples.some((s) => (s ? PERSIAN_SCRIPT_RE.test(s) : false)) ? 'fa' : 'en'
-}
-
 function applyEnrichmentToEmptyFields() {
   const mb = enrichment.value?.musicbrainz
   const lfm = enrichment.value?.lastfm
@@ -501,6 +497,12 @@ function buildSuggestionMap(suggestions: EnrichedSuggestion[]): Map<string, stri
     }
   }
   return map
+}
+
+function clearSectionEnriching() {
+  enrichingArtist.value = false
+  enrichingAlbum.value = false
+  enrichingTrack.value = false
 }
 
 function confidenceLabel(c: string): string {
@@ -563,16 +565,8 @@ function debouncedArtistSearch() {
   }, 300)
 }
 
-function clearSectionEnriching() {
-  enrichingArtist.value = false
-  enrichingAlbum.value = false
-  enrichingTrack.value = false
-}
-
-function sectionEnrichScope(section: 'album' | 'artist' | 'track'): string[] {
-  if (section === 'artist') return ['artist']
-  if (section === 'album') return ['cover']
-  return ['lyrics', 'cover']
+function detectDefaultLyricsLanguage(...samples: (string | undefined)[]): 'en' | 'fa' {
+  return samples.some((s) => (s ? PERSIAN_SCRIPT_RE.test(s) : false)) ? 'fa' : 'en'
 }
 
 async function fetchSection(section: 'album' | 'artist' | 'track') {
@@ -731,25 +725,7 @@ function parseFeatArtists(rawArtist: string): string[] {
   return result
 }
 
-function resolveArtists(extractedArtists: string[] | undefined, rawArtist: string): string[] {
-  if (Array.isArray(extractedArtists) && extractedArtists.length > 0) {
-    const seen = new Set<string>()
-    const result: string[] = []
-    for (const entry of extractedArtists) {
-      const trimmed = entry.trim()
-      if (!trimmed) continue
-      const key = trimmed.toLowerCase()
-      if (!seen.has(key)) {
-        seen.add(key)
-        result.push(trimmed)
-      }
-    }
-    if (result.length > 0) return result
-  }
-  return parseFeatArtists(rawArtist)
-}
-
-function parseSavedFinalMetadata(raw: unknown): Partial<SaveFinalMetadataRequest> | null {
+function parseSavedFinalMetadata(raw: unknown): null | Partial<SaveFinalMetadataRequest> {
   if (!raw) return null
   if (typeof raw === 'string') {
     try {
@@ -1004,6 +980,30 @@ function removeFeaturedArtist(index: number) {
   if (index === 0) return
   finalMetadata.artists.splice(index, 1)
   hasUnsavedChanges.value = true
+}
+
+function resolveArtists(extractedArtists: string[] | undefined, rawArtist: string): string[] {
+  if (Array.isArray(extractedArtists) && extractedArtists.length > 0) {
+    const seen = new Set<string>()
+    const result: string[] = []
+    for (const entry of extractedArtists) {
+      const trimmed = entry.trim()
+      if (!trimmed) continue
+      const key = trimmed.toLowerCase()
+      if (!seen.has(key)) {
+        seen.add(key)
+        result.push(trimmed)
+      }
+    }
+    if (result.length > 0) return result
+  }
+  return parseFeatArtists(rawArtist)
+}
+
+function sectionEnrichScope(section: 'album' | 'artist' | 'track'): string[] {
+  if (section === 'artist') return ['artist']
+  if (section === 'album') return ['cover']
+  return ['lyrics', 'cover']
 }
 
 function seekAudio(seconds: number) {

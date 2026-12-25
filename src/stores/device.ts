@@ -257,7 +257,7 @@ export const useDeviceStore = defineStore('device', () => {
     return { deviceId, deviceName, deviceType }
   }
 
-  let registerInFlight: Promise<void> | null = null
+  let registerInFlight: null | Promise<void> = null
 
   async function ensureRegistered(): Promise<void> {
     if (!auth.isAuthenticated) return

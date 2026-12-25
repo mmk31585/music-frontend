@@ -59,7 +59,11 @@ export const OnboardingStatusSchema = z.object({
   updated_at: z.string().nullable().optional().default(null),
 })
 
-export type OnboardingStatus = z.infer<typeof OnboardingStatusSchema>
+export interface OnboardingCompletePayload {
+  artist_ids: string[]
+  genre_ids: string[]
+  preferences: DiscoveryPreferences
+}
 
 export interface OnboardingProgressPayload {
   artist_ids?: string[]
@@ -68,11 +72,7 @@ export interface OnboardingProgressPayload {
   preferences?: Partial<DiscoveryPreferences>
 }
 
-export interface OnboardingCompletePayload {
-  artist_ids: string[]
-  genre_ids: string[]
-  preferences: DiscoveryPreferences
-}
+export type OnboardingStatus = z.infer<typeof OnboardingStatusSchema>
 
 export const UserPreferencesSchema = z.object({
   artist_ids: z.array(z.string()).catch([]).optional().default([]),
@@ -87,8 +87,6 @@ export const UserPreferencesSchema = z.object({
   updated_at: z.string().nullable().optional().default(null),
 })
 
-export type UserPreferences = z.infer<typeof UserPreferencesSchema>
-
 export interface UpdatePreferencesPayload {
   artist_ids?: string[]
   discovery_style?: DiscoveryStyle
@@ -97,6 +95,8 @@ export interface UpdatePreferencesPayload {
   languages?: LanguagePreference[]
   new_releases?: boolean
 }
+
+export type UserPreferences = z.infer<typeof UserPreferencesSchema>
 
 export const TasteProfileArtistSchema = z.object({
   id: z.string().catch(''),

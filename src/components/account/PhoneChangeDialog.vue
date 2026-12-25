@@ -302,40 +302,21 @@ function cleanOtp(value: string): string {
   return toEnglishDigits(value).replace(/\D/g, '').slice(0, 6)
 }
 
-function stopTimer() {
-  if (timer) {
-    clearInterval(timer)
-    timer = null
-  }
-}
-
-function startTimer(seconds: number) {
-  stopTimer()
-  countdown.value = Math.max(0, Math.floor(seconds))
-  if (countdown.value <= 0) return
-  timer = setInterval(() => {
-    countdown.value = Math.max(0, countdown.value - 1)
-    if (countdown.value === 0) stopTimer()
-  }, 1000)
-}
-
-function resetState() {
-  stopTimer()
-  step.value = 1
-  newPhone.value = ''
-  currentOtp.value = ''
-  newOtp.value = ''
-  requestId.value = ''
-  currentPhoneMasked.value = ''
-  newPhoneMasked.value = ''
-  errorMsg.value = ''
-  hasPendingRequest.value = false
-  countdown.value = 0
-}
-
 function extractErrorMessage(err: unknown, fallback: string): string {
   const e = err as { message?: string; response?: { data?: { error?: string; message?: string } } }
   return e?.response?.data?.message || e?.response?.data?.error || e?.message || fallback
+}
+
+async function handleCancel() {
+  if (hasPendingRequest.value) {
+    try {
+      await authApi.cancelPhoneChange()
+    } catch {
+      // Ignore cancel cleanup failures on close
+    }
+    hasPendingRequest.value = false
+  }
+  dialogVisible.value = false
 }
 
 async function handleStart() {
@@ -423,23 +404,42 @@ async function handleVerifyNew() {
   }
 }
 
-async function handleCancel() {
-  if (hasPendingRequest.value) {
-    try {
-      await authApi.cancelPhoneChange()
-    } catch {
-      // Ignore cancel cleanup failures on close
-    }
-    hasPendingRequest.value = false
-  }
-  dialogVisible.value = false
-}
-
 function onDialogHide() {
   if (hasPendingRequest.value) {
     void authApi.cancelPhoneChange().catch(() => undefined)
   }
   resetState()
+}
+
+function resetState() {
+  stopTimer()
+  step.value = 1
+  newPhone.value = ''
+  currentOtp.value = ''
+  newOtp.value = ''
+  requestId.value = ''
+  currentPhoneMasked.value = ''
+  newPhoneMasked.value = ''
+  errorMsg.value = ''
+  hasPendingRequest.value = false
+  countdown.value = 0
+}
+
+function startTimer(seconds: number) {
+  stopTimer()
+  countdown.value = Math.max(0, Math.floor(seconds))
+  if (countdown.value <= 0) return
+  timer = setInterval(() => {
+    countdown.value = Math.max(0, countdown.value - 1)
+    if (countdown.value === 0) stopTimer()
+  }, 1000)
+}
+
+function stopTimer() {
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
 }
 
 watch(

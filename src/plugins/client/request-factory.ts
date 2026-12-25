@@ -121,7 +121,7 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
       // 403 – only force logout on explicit account/session invalidation codes.
       // Ordinary RBAC/permission denials must NOT destroy the user's session.
       if (status === ResponseStatuses.HTTP_FORBIDDEN) {
-        const errData = error.response.data as { code?: string } | undefined
+        const errData = error.response.data as undefined | { code?: string }
         const code = errData?.code ?? ''
         const forceLogoutCodes = new Set([
           'ACCOUNT_DISABLED',
