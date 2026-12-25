@@ -103,7 +103,7 @@
       </div>
     </button>
 
-    <!-- Track metadata + 3-dot context menu trigger -->
+    <!-- Track metadata (right-click opens context menu) -->
     <div class="mt-2.5 flex min-w-0 items-start gap-1.5 px-0.5">
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
         <RouterLink
@@ -152,16 +152,6 @@
           </p>
         </div>
       </div>
-
-      <button
-        v-if="!unavailable"
-        type="button"
-        class="card-menu-btn flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-70 transition-[transform,opacity,background-color] duration-150 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
-        :aria-label="`گزینه‌های بیشتر برای ${displayTitle}`"
-        @click.stop="openMenu($event)"
-      >
-        <MoreHorizontal class="h-4 w-4" aria-hidden="true" />
-      </button>
     </div>
 
     <ContextMenu
@@ -175,7 +165,7 @@
 </template>
 
 <script setup lang="ts">
-import { MoreHorizontal, Music2, Pause, Play } from 'lucide-vue-next'
+import { Music2, Pause, Play } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 

@@ -486,7 +486,7 @@ function applyEnrichmentToEmptyFields() {
   }
   if (!finalMetadata.track.lyrics) {
     const candidateLyrics =
-      ml?.lyrics || lrc?.syncedLyrics || lrc?.plainLyrics || sugMap.get('lyrics') || ''
+      lrc?.syncedLyrics || ml?.lyrics || lrc?.plainLyrics || sugMap.get('lyrics') || ''
     if (candidateLyrics) {
       finalMetadata.track.lyrics = candidateLyrics
     }
@@ -886,7 +886,7 @@ function prefillForm(detail: DraftDetailResponse) {
   finalMetadata.track.durationSeconds = Math.round(detail.durationSeconds || tags?.duration || 0)
   finalMetadata.track.genre = sugMap.get('genre') || tags?.genre || ''
   finalMetadata.track.lyrics =
-    ml?.lyrics || lrc?.syncedLyrics || lrc?.plainLyrics || sugMap.get('lyrics') || tags?.lyrics || ''
+    lrc?.syncedLyrics || ml?.lyrics || lrc?.plainLyrics || sugMap.get('lyrics') || tags?.lyrics || ''
   finalMetadata.track.language = detectDefaultLyricsLanguage(
     finalMetadata.track.title,
     finalMetadata.artists.map((a) => a.name).join(' '),
