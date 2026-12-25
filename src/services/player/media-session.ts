@@ -1,13 +1,45 @@
 import type { PlaybackTrack } from '@/services/api/player'
 
 let currentCoverProbeSeq = 0
+let lastAndroidTitle = 'MUSE'
+let lastAndroidArtist = 'در حال پخش'
+
+interface MuseAndroidMediaBridge {
+  clear?: () => void
+  update?: (title: string, artist: string, isPlaying: boolean) => void
+}
+
+function getAndroidMediaBridge(): MuseAndroidMediaBridge | null {
+  if (typeof window === 'undefined') return null
+  return (window as unknown as { MuseAndroidMedia?: MuseAndroidMediaBridge }).MuseAndroidMedia ?? null
+}
+
+function syncAndroidNotification(title: string, artist: string, isPlaying: boolean) {
+  const bridge = getAndroidMediaBridge()
+  if (!bridge?.update) return
+  try {
+    bridge.update(title, artist, isPlaying)
+  } catch {
+    // Ignore native bridge errors outside Android shell
+  }
+}
 
 export function setMediaSessionPlaybackState(state: MediaSessionPlaybackState) {
-  if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
-  try {
-    navigator.mediaSession.playbackState = state
-  } catch {
-    // Ignore unsupported browsers
+  if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.playbackState = state
+    } catch {
+      // Ignore unsupported browsers
+    }
+  }
+  if (state === 'none') {
+    try {
+      getAndroidMediaBridge()?.clear?.()
+    } catch {
+      // Ignore native bridge errors
+    }
+  } else {
+    syncAndroidNotification(lastAndroidTitle, lastAndroidArtist, state === 'playing')
   }
 }
 
@@ -117,6 +149,33 @@ export function updateMediaSession(
     seekBy?: (deltaSeconds: number) => void
   },
 ) {
+  lastAndroidTitle = track.title || 'MUSE'
+  lastAndroidArtist = track.artistName || 'MUSE'
+
+  // Register global action bridge for native Android MediaPlaybackService notification buttons.
+  if (typeof window !== 'undefined') {
+    ;(window as unknown as { __MUSE_MEDIA_ACTION__?: (action: string) => void }).__MUSE_MEDIA_ACTION__ = (
+      action: string,
+    ) => {
+      switch (action) {
+        case 'next':
+          handlers.next?.()
+          break
+        case 'pause':
+          handlers.pause()
+          break
+        case 'play':
+          handlers.play()
+          break
+        case 'previous':
+          handlers.previous?.()
+          break
+      }
+    }
+  }
+
+  syncAndroidNotification(lastAndroidTitle, lastAndroidArtist, true)
+
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
 
   const absoluteCover = resolveArtworkUrl(track.coverUrl)

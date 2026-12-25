@@ -13,6 +13,17 @@ export default defineConfig({
     rollupOptions: {
       output: {
         chunkFileNames: 'assets/[name]-[hash:8].js',
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          // Split only standalone leaf packages to avoid vendor-vue TDZ cycles.
+          if (id.includes('music-metadata-browser') || id.includes('file-type') || id.includes('strtok3')) {
+            return 'vendor-audio-meta'
+          }
+          if (id.includes('lucide-vue-next')) return 'vendor-icons'
+          if (id.includes('primevue') || id.includes('@primeuix')) return 'vendor-primevue'
+          if (id.includes('crypto-js')) return 'vendor-crypto'
+          if (id.includes('zod')) return 'vendor-zod'
+        },
       },
     },
   },
@@ -33,7 +44,7 @@ export default defineConfig({
       },
       includeAssets: ['icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'],
       manifest: {
-        background_color: '#090909',
+        background_color: '#07080b',
         categories: ['music', 'entertainment', 'social'],
         description: 'کشف و پخش موسیقی فارسی و بین‌المللی، ساخت پلی‌لیست و گوش‌دادن آفلاین.',
         dir: 'rtl',
@@ -87,7 +98,7 @@ export default defineConfig({
           },
         ],
         start_url: '/',
-        theme_color: '#090909',
+        theme_color: '#07080b',
       },
       registerType: 'prompt',
       workbox: {

@@ -1,4 +1,3 @@
-import { Buffer } from 'buffer'
 import { createPinia } from 'pinia'
 
 import './assets/css/main.css'
@@ -13,16 +12,14 @@ import App from './App.vue'
 import LayoutEmpty from './components/layouts/LayoutEmpty.vue'
 import LayoutMusicApp from './layouts/LayoutMusicApp.vue'
 import router from './router'
-;(globalThis as Record<string, any>).Buffer = Buffer
 
 import { useTheme } from '@/composables/useTheme'
 import i18n from '@/locales'
 import { useAccessibilityStore } from '@/stores/accessibility'
 import { getPrimeLocale, useLocaleStore } from '@/stores/locale'
 
-// Preload local fonts (paths resolved by Vite for content-hashed filenames)
+// Preload core local fonts only (regular + bold) to minimize mobile startup contention
 const fontUrls = [
-  new URL('@/assets/fonts/iranyekanweblight.woff2', import.meta.url).href,
   new URL('@/assets/fonts/iranyekanwebregular.woff2', import.meta.url).href,
   new URL('@/assets/fonts/iranyekanwebbold.woff2', import.meta.url).href,
 ]

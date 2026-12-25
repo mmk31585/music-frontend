@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fa-IR" dir="rtl">
+<html lang="fa-IR" dir="rtl" style="background-color:#07080b">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="./music.ico" />
@@ -8,32 +8,97 @@
       name="description"
       content="Muse — Persian music streaming platform. Discover and stream Persian music, create playlists, and connect with artists."
     />
-    <meta name="theme-color" content="#090909" />
+    <meta name="theme-color" content="#07080b" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="MUSE" />
     <link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512.png" />
-    <link rel="mask-icon" href="/icons/icon.svg" color="#1DB954" />
+    <link rel="mask-icon" href="/icons/icon.svg" color="#2DD4BF" />
     <meta
       name="keywords"
       content="Persian music, Iranian music, music streaming, Persian songs, Farsi music"
     />
     <meta name="robots" content="index, follow" />
-    <title>Muse — Persian Music Platform</title>
+    <title>MUSE — پلتفرم موسیقی</title>
 
-    <!-- Google Fonts: preconnect + stylesheet (avoids CSS @import blocking) -->
+    <!-- Google Fonts: preconnect + non-blocking stylesheet -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
       media="print"
       onload="this.media = 'all'"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Lexend:wght@300;400;600;700;800;900&family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap"
     />
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #07080b;
+        color: #f8fafc;
+        overflow-x: hidden;
+      }
+      .muse-boot {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background:
+          radial-gradient(circle at 50% 45%, rgba(45, 212, 191, 0.1) 0%, transparent 55%),
+          #07080b;
+        font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+      }
+      .muse-boot-bars {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 5px;
+        height: 28px;
+      }
+      .muse-boot-bar {
+        width: 4.5px;
+        border-radius: 999px;
+        background: #2dd4bf;
+        animation: muse-eq 1s ease-in-out infinite;
+      }
+      .muse-boot-bar:nth-child(1) { height: 14px; animation-delay: 0s; opacity: 0.7; }
+      .muse-boot-bar:nth-child(2) { height: 26px; animation-delay: 0.16s; }
+      .muse-boot-bar:nth-child(3) { height: 18px; animation-delay: 0.32s; opacity: 0.85; }
+      .muse-boot-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.92);
+      }
+      .muse-boot-sub {
+        font-size: 0.75rem;
+        color: rgba(255, 255, 255, 0.45);
+      }
+      @keyframes muse-eq {
+        0%, 100% { transform: scaleY(0.5); opacity: 0.55; }
+        50% { transform: scaleY(1); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .muse-boot-bar { animation: none; }
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="muse-boot" role="status" aria-label="در حال بارگذاری میوز">
+        <div class="muse-boot-bars" aria-hidden="true">
+          <span class="muse-boot-bar"></span>
+          <span class="muse-boot-bar"></span>
+          <span class="muse-boot-bar"></span>
+        </div>
+        <span class="muse-boot-title">میوز</span>
+        <span class="muse-boot-sub">در حال بارگذاری…</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
