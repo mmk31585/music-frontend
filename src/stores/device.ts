@@ -198,6 +198,78 @@ export const useDeviceStore = defineStore('device', () => {
 
   // ── Device management ─────────────────────────────────────────────
 
+  function detectCurrentDeviceMeta(): {
+    deviceId: string
+    deviceName: string
+    deviceType: DeviceRegisterRequest['deviceType']
+  } {
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+    const isTauri =
+      typeof window !== 'undefined' &&
+      Boolean((window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__)
+    const isCapacitor =
+      typeof window !== 'undefined' &&
+      Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.())
+
+    const isTablet = /iPad|Tablet/i.test(ua)
+    const isMobile = /Android|iPhone|iPod/i.test(ua)
+    const deviceType: DeviceRegisterRequest['deviceType'] = isTauri
+      ? 'desktop'
+      : isTablet
+        ? 'tablet'
+        : isMobile
+          ? 'phone'
+          : 'desktop'
+
+    let deviceName = 'مرورگر'
+    if (isTauri) {
+      const os = /Windows/i.test(ua)
+        ? 'Windows'
+        : /Mac/i.test(ua)
+          ? 'macOS'
+          : 'Linux'
+      deviceName = `MUSE Desktop (${os})`
+    } else if (isCapacitor) {
+      deviceName = /iPhone|iPad|iPod/i.test(ua) ? 'MUSE iOS' : 'MUSE Android'
+    } else {
+      const browser = /Edg/i.test(ua)
+        ? 'Edge'
+        : /Chrome/i.test(ua)
+          ? 'Chrome'
+          : /Firefox/i.test(ua)
+            ? 'Firefox'
+            : /Safari/i.test(ua)
+              ? 'Safari'
+              : 'مرورگر'
+      const typeLabel =
+        deviceType === 'tablet' ? 'تبلت' : deviceType === 'phone' ? 'موبایل' : 'دسکتاپ'
+      deviceName = `${browser} (${typeLabel})`
+    }
+
+    const deviceId =
+      auth.deviceId ||
+      currentDeviceId.value ||
+      `muse-${Math.random().toString(36).slice(2, 10)}`
+
+    return { deviceId, deviceName, deviceType }
+  }
+
+  let registerInFlight: Promise<void> | null = null
+
+  async function ensureRegistered(): Promise<void> {
+    if (!auth.isAuthenticated) return
+    if (registerInFlight) return registerInFlight
+    registerInFlight = (async () => {
+      try {
+        const meta = detectCurrentDeviceMeta()
+        await registerDevice(meta.deviceId, meta.deviceName, meta.deviceType)
+      } finally {
+        registerInFlight = null
+      }
+    })()
+    return registerInFlight
+  }
+
   async function registerDevice(
     deviceId: string,
     deviceName: string,
@@ -219,12 +291,13 @@ export const useDeviceStore = defineStore('device', () => {
     try {
       const list = await useAuthApi().listDevices()
       const safeList = Array.isArray(list) ? list : []
+      const localId = auth.deviceId || currentDeviceId.value
       devices.value = safeList.map((d) => ({
         deviceId: d.deviceId,
         deviceName: d.deviceName ?? null,
         deviceType: d.deviceType,
         id: d.id,
-        isCurrent: d.isCurrent ?? false,
+        isCurrent: Boolean(d.isCurrent || (localId && d.deviceId === localId)),
         lastSeenAt: d.lastSeenAt ?? null,
         online: d.online,
       }))
@@ -498,7 +571,9 @@ export const useDeviceStore = defineStore('device', () => {
     claimLeadership,
     cleanup,
     currentDeviceId,
+    detectCurrentDeviceMeta,
     devices,
+    ensureRegistered,
     fetchDevices,
     hasOtherDevices,
     initLeadershipChannel,

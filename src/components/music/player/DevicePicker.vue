@@ -40,43 +40,13 @@ watch(visible, async (isVisible) => {
   await loadDevices()
 })
 
-function detectCurrentDeviceMeta(): {
-  deviceId: string
-  deviceName: string
-  deviceType: 'desktop' | 'phone' | 'tablet'
-} {
-  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
-  const isMobile = /Android|iPhone|iPod/i.test(ua)
-  const isTablet = /iPad|Tablet/i.test(ua)
-  const deviceType = isTablet ? 'tablet' : isMobile ? 'phone' : 'desktop'
-  const browser = /Edg/i.test(ua)
-    ? 'Edge'
-    : /Chrome/i.test(ua)
-      ? 'Chrome'
-      : /Firefox/i.test(ua)
-        ? 'Firefox'
-        : /Safari/i.test(ua)
-          ? 'Safari'
-          : 'مرورگر'
-  const deviceId =
-    authStore.deviceId ||
-    currentDeviceId.value ||
-    `web-${Math.random().toString(36).slice(2, 10)}`
-  return {
-    deviceId,
-    deviceName: `${browser} (${deviceTypeLabel(deviceType)})`,
-    deviceType,
-  }
-}
-
 async function loadDevices() {
   if (!authStore.isAuthenticated) return
   loading.value = true
   try {
     await store.fetchDevices()
     if (!devices.value.some((d) => d.isCurrent)) {
-      const meta = detectCurrentDeviceMeta()
-      await store.registerDevice(meta.deviceId, meta.deviceName, meta.deviceType)
+      await store.ensureRegistered()
     }
   } finally {
     loading.value = false

@@ -396,8 +396,15 @@ const coverFailed = ref(false)
 // Device picker state (Pinia auto-unwraps refs on the store instance)
 const deviceStore = useDeviceStore()
 const showDevicePicker = ref(false)
+// Only display remote device label when multiple devices are online AND another device is actively playing
 const remoteDeviceName = computed(() => deviceStore.remoteActiveDevice?.deviceName ?? '')
-const hasRemoteDevice = computed(() => Boolean(deviceStore.remoteActiveDevice))
+const hasRemoteDevice = computed(
+  () =>
+    deviceStore.hasOtherDevices &&
+    Boolean(deviceStore.remoteActiveDevice) &&
+    Boolean(deviceStore.remotePlaybackState?.isPlaying) &&
+    !isPlaying.value,
+)
 
 // Player controls
 const pc = usePlayerControls()

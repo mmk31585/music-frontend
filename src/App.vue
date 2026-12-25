@@ -14,12 +14,27 @@ import { useFeatureFlags } from '@/composables/useFeatureFlags'
 import { useLibraryApi } from '@/services/api/library'
 import { usePlaylistsApi } from '@/services/api/playlist'
 import { useMaintenanceStore, usePlayerStore, useUserAuthStore } from '@/stores'
+import { useDeviceStore } from '@/stores/device'
 
 const route = useRoute()
 const maintenanceStore = useMaintenanceStore()
 const authStore = useUserAuthStore()
+const deviceStore = useDeviceStore()
 const playerStore = usePlayerStore()
 const toast = useToast()
+
+// Automatically register this device (Android, iOS, Desktop, Web) whenever authenticated
+watch(
+  () => authStore.isAuthenticated,
+  (isAuth) => {
+    if (isAuth) {
+      void deviceStore.ensureRegistered()
+    } else {
+      deviceStore.cleanup()
+    }
+  },
+  { immediate: true },
+)
 
 const trackAnnouncement = ref('')
 watch(
