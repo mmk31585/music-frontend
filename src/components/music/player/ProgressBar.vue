@@ -72,7 +72,7 @@ const clampedPercent = computed(() =>
   Math.min(100, Math.max(0, Number.isFinite(props.progressPercent) ? props.progressPercent : 0)),
 )
 
-const accentColor = computed(() => props.progressColor || 'var(--c-primary, var(--p-500, #10b981))')
+const accentColor = computed(() => props.progressColor || 'var(--c-primary, var(--p-500, #2dd4bf))')
 
 const progressStyle = computed(() => ({
   background: accentColor.value,

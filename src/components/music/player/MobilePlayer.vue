@@ -13,7 +13,7 @@
       "
     >
       <div
-        class="border-border-subtle/50 bg-surface-1/94 relative flex items-center gap-2 overflow-hidden rounded-2xl border p-1.5 ps-2 pe-1.5 shadow-lg backdrop-blur-xl"
+        class="bg-surface-1/94 relative flex items-center gap-2 overflow-hidden rounded-2xl border border-white/[0.1] p-1.5 ps-2 pe-1.5 shadow-[0_10px_32px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
       >
         <!-- Artwork background blur -->
         <img
@@ -174,7 +174,7 @@ watch(
   },
 )
 
-const accentColor = computed(() => props.progressColor || 'var(--c-primary, var(--p-500, #10b981))')
+const accentColor = computed(() => props.progressColor || 'var(--c-primary, var(--p-500, #2dd4bf))')
 
 const clampedProgress = computed(() =>
   Math.min(100, Math.max(0, Number.isFinite(props.progressPercent) ? props.progressPercent : 0)),

@@ -6,10 +6,10 @@
       ref="barRef"
       role="contentinfo"
       aria-label="Music player"
-      class="fixed inset-x-0 bottom-0 z-50 hidden select-none md:block"
+      class="fixed inset-x-3 bottom-2.5 z-50 hidden select-none md:block"
     >
     <div
-      class="border-border-default relative flex flex-col overflow-visible border-t transition-transform duration-300 ease-out"
+      class="relative flex flex-col overflow-hidden rounded-2xl border border-white/[0.09] shadow-[0_16px_48px_rgba(0,0,0,0.68)] backdrop-blur-2xl transition-transform duration-300 ease-out"
       :style="barBackgroundStyle"
       @contextmenu.prevent="openBarContextMenu"
     >
@@ -29,7 +29,7 @@
       </div>
 
       <!-- Thin top progress strip (LTR) -->
-      <div dir="ltr" class="bg-surface-active relative z-10 h-0.5 w-full" aria-hidden="true">
+      <div dir="ltr" class="bg-white/[0.08] relative z-10 h-[2.5px] w-full" aria-hidden="true">
         <div class="h-full rounded-e-full" :style="progressStyle" />
       </div>
 
@@ -494,7 +494,7 @@ const { palette } = useAlbumColors(coverUrl)
 const progressColor = computed(() => {
   return coverUrl.value && palette.value.vibrant
     ? palette.value.vibrant
-    : 'var(--c-primary, var(--p-500, #10b981))'
+    : 'var(--c-primary, var(--p-500, #2dd4bf))'
 })
 
 const playBtnStyle = computed(() => {

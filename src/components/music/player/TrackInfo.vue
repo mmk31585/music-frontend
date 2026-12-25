@@ -172,7 +172,7 @@ watch(
   },
 )
 
-const accentColor = computed(() => props.progressColor || 'var(--c-primary, var(--p-500, #10b981))')
+const accentColor = computed(() => props.progressColor || 'var(--c-primary, var(--p-500, #2dd4bf))')
 
 const artworkStyle = computed(() => {
   if (!props.isPlaying) return {}

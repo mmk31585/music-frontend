@@ -7,7 +7,7 @@
     <!-- Playback Controls Row (kept LTR for universal media transport ergonomics) -->
     <div
       dir="ltr"
-      class="flex items-center justify-center gap-1.5 sm:gap-2"
+      class="flex items-center justify-center gap-2 sm:gap-3"
       role="group"
       aria-label="دکمه‌های کنترل پخش"
     >
@@ -100,7 +100,7 @@
       <GuestPlayGate action="play" @proceed="props.togglePlayPause" #default="{ proceed }">
         <button
           type="button"
-          class="focus-visible:ring-accent/60 focus-visible:ring-offset-surface-1 relative flex size-10 cursor-pointer items-center justify-center rounded-full shadow-lg transition-transform duration-150 hover:scale-105 hover:shadow-xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+          class="focus-visible:ring-accent/60 focus-visible:ring-offset-surface-1 relative flex size-11 cursor-pointer items-center justify-center rounded-full shadow-[0_4px_20px_var(--accent-glow)] transition-transform duration-150 hover:scale-105 hover:shadow-[0_6px_26px_var(--accent-glow)] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           :style="playBtnStyle"
           :disabled="props.disabled || !props.currentTrack || props.isLoadingTrack"
           :aria-label="playAriaLabel"
@@ -379,7 +379,7 @@ function selectRepeatMode(mode: 'all' | 'off' | 'one') {
   closeMenu('repeat')
 }
 
-const effectiveAccent = computed(() => props.progressColor || 'var(--c-primary, var(--p-500, #10b981))')
+const effectiveAccent = computed(() => props.progressColor || 'var(--c-primary, var(--p-500, #2dd4bf))')
 
 const playBtnStyle = computed(() => {
   const bg = effectiveAccent.value

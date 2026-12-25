@@ -1,6 +1,6 @@
 <template>
   <AppPageContainer>
-    <div class="home-page py-4 sm:py-5 md:py-7">
+    <div class="home-page py-4 pb-28 sm:py-5 md:py-7 md:pb-24">
       <!-- Atmospheric Greeting Hero with Spotlight & Mood Pills -->
       <HomeGreetingHero
         :featured-items="featuredItems"
@@ -102,11 +102,15 @@ onMounted(() => {
 }
 
 .home-cta-strip {
-  background: linear-gradient(
-    120deg,
-    color-mix(in srgb, var(--c-primary, var(--accent, #2dd4bf)) 10%, var(--c-surface, var(--surface-1, #0e0f14))),
-    color-mix(in srgb, var(--c-surface-container, var(--surface-2, #14151c)) 88%, transparent)
-  );
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(ellipse 60% 100% at 100% 0%, rgba(245, 158, 11, 0.08), transparent 60%),
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--c-primary, var(--accent, #2dd4bf)) 12%, var(--c-surface, var(--surface-1, #0d0f14))),
+      color-mix(in srgb, var(--c-surface-container, var(--surface-2, #13151d)) 90%, transparent)
+    );
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36);
 }
 
 .home-cta-icon {
@@ -123,17 +127,18 @@ onMounted(() => {
 }
 
 .home-cta-btn {
-  background: var(--c-primary, var(--accent, #10b981));
-  color: var(--accent-text, #050608);
+  background: var(--c-primary, var(--accent, #2dd4bf));
+  color: var(--accent-text, #042f2e);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--c-primary, var(--accent, #2dd4bf)) 28%, transparent);
 }
 
 .home-cta-btn:hover {
-  background: var(--accent-hover, var(--c-primary, #34d399));
+  background: var(--accent-hover, #5eead4);
   transform: translateY(-1px);
 }
 
 .home-cta-btn:focus-visible {
-  outline-color: var(--c-primary, var(--accent, #10b981));
+  outline-color: var(--c-primary, var(--accent, #2dd4bf));
 }
 
 @media (prefers-reduced-motion: reduce) {

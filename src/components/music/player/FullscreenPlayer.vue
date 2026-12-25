@@ -1364,7 +1364,7 @@ const { palette } = useAlbumColors(coverUrl)
 const progressColor = computed(() => {
   return coverUrl.value && palette.value.vibrant
     ? palette.value.vibrant
-    : 'var(--c-primary, var(--p-500, #10b981))'
+    : 'var(--c-primary, var(--p-500, #2dd4bf))'
 })
 
 const playBtnStyle = computed(() => {
