@@ -10,6 +10,7 @@ import PageProgressBar from '@/components/widgets/page-progressbar/PageProgressB
 import { registerRouter, registerToast } from '@/composables'
 import { pendingPlaylistRemoveData } from '@/composables/catalog/usePlaylistDetail'
 import { pendingUnlikeTrackId } from '@/composables/player/useTrackLike'
+import { useDevicePlaybackSync } from '@/composables/player/useDevicePlaybackSync'
 import { useFeatureFlags } from '@/composables/useFeatureFlags'
 import { useLibraryApi } from '@/services/api/library'
 import { usePlaylistsApi } from '@/services/api/playlist'
@@ -53,6 +54,7 @@ const layout = computed(() => {
 
 registerToast(useToast())
 registerRouter(useRouter())
+useDevicePlaybackSync()
 
 watch(
   () => authStore.restoreError,

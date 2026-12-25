@@ -21,6 +21,7 @@ export function useRoomQueueSocket(roomId: string) {
   let unsubQueueUpdated: (() => void) | null = null
   let unsubTrackChanged: (() => void) | null = null
   let unsubPartyStatus: (() => void) | null = null
+  let pollTimer: null | ReturnType<typeof setInterval> = null
 
   async function fetchState() {
     try {
@@ -28,6 +29,22 @@ export function useRoomQueueSocket(roomId: string) {
       queueState.value = state
     } catch {
       // keep previous state on error
+    }
+  }
+
+  function startPollingFallback() {
+    if (pollTimer) return
+    pollTimer = setInterval(() => {
+      if (!isConnected.value || !wsClient.connected) {
+        void fetchState()
+      }
+    }, 10000)
+  }
+
+  function stopPollingFallback() {
+    if (pollTimer) {
+      clearInterval(pollTimer)
+      pollTimer = null
     }
   }
 
@@ -53,6 +70,7 @@ export function useRoomQueueSocket(roomId: string) {
   }
 
   function teardownSocket() {
+    stopPollingFallback()
     if (unsubQueueUpdated) {
       unsubQueueUpdated()
       unsubQueueUpdated = null
@@ -71,8 +89,9 @@ export function useRoomQueueSocket(roomId: string) {
   }
 
   onMounted(() => {
-    fetchState()
+    void fetchState()
     setupSocket()
+    startPollingFallback()
   })
 
   onUnmounted(() => {
@@ -85,9 +104,25 @@ export function useRoomQueueSocket(roomId: string) {
     playbackContext,
     queueState: readonly(queueState),
     refresh: fetchState,
-    reportEnded: (trackId: string) => reportTrackEnded(roomId, trackId),
-    suggest: (trackId: string) => suggestTrack(roomId, trackId),
-    unvote: (candidateId: string) => removeVote(roomId, candidateId),
-    vote: (candidateId: string) => castVote(roomId, candidateId),
+    reportEnded: async (trackId: string) => {
+      const res = await reportTrackEnded(roomId, trackId)
+      await fetchState()
+      return res
+    },
+    suggest: async (trackId: string) => {
+      const res = await suggestTrack(roomId, trackId)
+      await fetchState()
+      return res
+    },
+    unvote: async (candidateId: string) => {
+      const res = await removeVote(roomId, candidateId)
+      await fetchState()
+      return res
+    },
+    vote: async (candidateId: string) => {
+      const res = await castVote(roomId, candidateId)
+      await fetchState()
+      return res
+    },
   }
 }

@@ -143,6 +143,21 @@ describe('device store', () => {
     expect(mockAuthApi.listDevices).toHaveBeenCalled()
   })
 
+  it('transferPlayback fails fast when WebSocket is disconnected', async () => {
+    const authStore = useUserAuthStore()
+    authStore.setAuthStatus('authenticated')
+
+    const store = useDeviceStore()
+    store.currentDeviceId = 'd-current'
+    store.wsConnected = false
+
+    await expect(store.transferPlayback('d-target')).rejects.toThrow(
+      'اتصال زنده (WebSocket) برقرار نیست',
+    )
+    expect(store.transfer.inProgress).toBe(false)
+    expect(wsClient.send).not.toHaveBeenCalled()
+  })
+
   it('transferPlayback sends transferId and snapshot and stays inProgress until ACK', async () => {
     const authStore = useUserAuthStore()
     authStore.setAuthStatus('authenticated')
@@ -151,10 +166,11 @@ describe('device store', () => {
 
     const store = useDeviceStore()
     store.currentDeviceId = 'd-current'
+    store.wsConnected = true
 
     vi.mocked(wsClient.send).mockResolvedValue(undefined)
 
-    await store.transferPlayback('d-target')
+    const transferPromise = store.transferPlayback('d-target')
 
     expect(store.transfer.inProgress).toBe(true)
     expect(store.transfer.targetDeviceId).toBe('d-target')
@@ -169,6 +185,10 @@ describe('device store', () => {
       transferId: expect.any(String),
       version: expect.any(Number),
     })
+
+    // Cleanup settles the pending promise so no open timer leaks
+    store.cleanup()
+    await expect(transferPromise).rejects.toThrow()
   })
 
   it('transferPlayback does not proceed if already in progress', async () => {

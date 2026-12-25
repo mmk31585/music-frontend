@@ -1,0 +1,135 @@
+import { onUnmounted, watch } from 'vue'
+
+import type { PlaybackSnapshot, RemotePlaybackCommand } from '@/stores/device'
+
+import { useUserAuthStore } from '@/stores'
+import { useDeviceStore } from '@/stores/device'
+import { usePlayerStore } from '@/stores/player'
+
+export function buildPlaybackSnapshot(): PlaybackSnapshot {
+  const playerStore = usePlayerStore()
+  const deviceStore = useDeviceStore()
+  const track = playerStore.currentTrack
+  return {
+    activeDeviceId: deviceStore.currentDeviceId,
+    artist: track?.artistName ?? null,
+    coverUrl: track?.coverUrl ?? null,
+    durationMs: Math.round((playerStore.duration || 0) * 1000),
+    isPlaying: playerStore.isPlaying,
+    positionMs: Math.round((playerStore.currentTime || 0) * 1000),
+    repeatMode: playerStore.repeatMode,
+    shuffle: playerStore.shuffleMode !== 'off',
+    title: track?.title ?? null,
+    trackId: track?.id ?? null,
+  }
+}
+
+export function useDevicePlaybackSync() {
+  const authStore = useUserAuthStore()
+  const deviceStore = useDeviceStore()
+  const playerStore = usePlayerStore()
+
+  deviceStore.registerTransferRequestHandler(async (req) => {
+    try {
+      const snap = req.snapshot
+      if (snap?.trackId) {
+        if (playerStore.currentTrack?.id !== snap.trackId) {
+          await playerStore.playTrackById(snap.trackId)
+        }
+        if (typeof snap.positionMs === 'number' && snap.positionMs > 0) {
+          playerStore.seek(snap.positionMs / 1000)
+        }
+        if (snap.isPlaying === false) {
+          playerStore.pause()
+        } else if (!playerStore.isPlaying) {
+          await playerStore.resume()
+        }
+      }
+      deviceStore.sendTransferAck(true, req.transferId)
+      deviceStore.broadcastPlaybackState(buildPlaybackSnapshot())
+    } catch {
+      deviceStore.sendTransferAck(false, req.transferId, 'خطا در شروع پخش روی دستگاه مقصد')
+    }
+  })
+
+  deviceStore.registerTransferCompletedHandler(() => {
+    if (playerStore.isPlaying) {
+      playerStore.pause()
+    }
+  })
+
+  deviceStore.registerRemoteCommandHandler(
+    async ({
+      command,
+      payload,
+    }: {
+      command: RemotePlaybackCommand
+      payload?: Record<string, unknown>
+    }) => {
+      try {
+        switch (command) {
+          case 'NEXT':
+            await playerStore.playNext()
+            break
+          case 'PAUSE':
+            playerStore.pause()
+            break
+          case 'PLAY':
+            if (typeof payload?.trackId === 'string' && payload.trackId) {
+              await playerStore.playTrackById(payload.trackId)
+            } else {
+              await playerStore.resume()
+            }
+            break
+          case 'PREVIOUS':
+            await playerStore.playPrevious()
+            break
+          case 'RESUME':
+            await playerStore.resume()
+            break
+          case 'SEEK':
+            if (typeof payload?.positionMs === 'number') {
+              playerStore.seek(payload.positionMs / 1000)
+            } else if (typeof payload?.positionSeconds === 'number') {
+              playerStore.seek(payload.positionSeconds)
+            }
+            break
+          case 'SET_REPEAT':
+            if (typeof payload?.repeatMode === 'string') {
+              playerStore.setRepeatMode(payload.repeatMode as typeof playerStore.repeatMode)
+            }
+            break
+          case 'SET_SHUFFLE':
+            if (typeof payload?.shuffle === 'boolean') {
+              playerStore.setShuffleMode(payload.shuffle ? 'on' : 'off')
+            }
+            break
+          case 'SET_VOLUME':
+            if (typeof payload?.volume === 'number') {
+              playerStore.setVolume(payload.volume)
+            }
+            break
+        }
+        deviceStore.broadcastPlaybackState(buildPlaybackSnapshot())
+      } catch {
+        // Ignore remote command failures on receiver side.
+      }
+    },
+  )
+
+  const stopWatch = watch(
+    [() => playerStore.currentTrack?.id, () => playerStore.isPlaying],
+    () => {
+      if (authStore.isAuthenticated && deviceStore.wsConnected && playerStore.currentTrack) {
+        deviceStore.broadcastPlaybackState(buildPlaybackSnapshot())
+      }
+    },
+  )
+
+  onUnmounted(() => {
+    stopWatch()
+    deviceStore.registerTransferRequestHandler(null)
+    deviceStore.registerTransferCompletedHandler(null)
+    deviceStore.registerRemoteCommandHandler(null)
+  })
+}

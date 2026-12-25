@@ -349,7 +349,7 @@ watch(
   [() => queueState.value, () => party.value],
   ([qs, p]) => {
     if (qs && p?.current_track_id && !qs.now_playing) {
-      roomQueue.suggest(p.current_track_id)
+      void roomQueue.suggest(p.current_track_id).catch(() => {})
     }
   },
   { once: true },
@@ -365,9 +365,14 @@ async function fetchUserName(userId: string) {
   }
 }
 
-function handleSuggest(track: Track) {
+async function handleSuggest(track: Track) {
   showTrackPicker.value = false
-  roomQueue.suggest(String(track.id))
+  try {
+    await roomQueue.suggest(String(track.id))
+    toast.success('آهنگ به صف Party اضافه شد')
+  } catch (err: any) {
+    toast.apiError(err, 'افزودن آهنگ به صف انجام نشد')
+  }
 }
 
 async function handleUnvote(candidateId: string) {

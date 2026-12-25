@@ -82,9 +82,12 @@ export const useDeviceStore = defineStore('device', () => {
   const remotePlaybackState = ref<null | PlaybackSnapshot>(null)
   const leadershipTimer = ref<null | ReturnType<typeof setInterval>>(null)
   let transferAckTimer: null | ReturnType<typeof setTimeout> = null
+  let pendingTransferResolve: (() => void) | null = null
+  let pendingTransferReject: ((err: Error) => void) | null = null
   const wsUnsubs: Array<() => void> = []
   let remoteCommandHandler: ((cmd: { command: RemotePlaybackCommand; payload?: Record<string, unknown> }) => void) | null = null
   let transferRequestHandler: ((req: { snapshot?: PlaybackSnapshot; sourceDeviceId?: string; transferId?: string }) => void) | null = null
+  let transferCompletedHandler: ((info: { targetDeviceId: string }) => void) | null = null
 
   const isAuthenticated = computed(() => auth.isAuthenticated)
   const otherDevices = computed(() =>
@@ -357,6 +360,25 @@ export const useDeviceStore = defineStore('device', () => {
     transferRequestHandler = handler
   }
 
+  function registerTransferCompletedHandler(
+    handler: ((info: { targetDeviceId: string }) => void) | null,
+  ) {
+    transferCompletedHandler = handler
+  }
+
+  function settlePendingTransfer(error?: Error) {
+    clearTransferTimer()
+    const resolve = pendingTransferResolve
+    const reject = pendingTransferReject
+    pendingTransferResolve = null
+    pendingTransferReject = null
+    if (error) {
+      reject?.(error)
+    } else {
+      resolve?.()
+    }
+  }
+
   function sendRemoteCommand(
     command: RemotePlaybackCommand,
     payload?: Record<string, unknown>,
@@ -397,7 +419,19 @@ export const useDeviceStore = defineStore('device', () => {
     snapshot?: PlaybackSnapshot,
   ): Promise<void> {
     if (transfer.value.inProgress) return
-    if (!currentDeviceId.value) return
+    if (!currentDeviceId.value) {
+      const err = new Error('شناسه دستگاه فعلی ثبت نشده است')
+      transfer.value.error = err.message
+      throw err
+    }
+
+    if (!wsConnected.value) {
+      const err = new Error(
+        'اتصال زنده (WebSocket) برقرار نیست. برای انتقال پخش هر دو دستگاه باید آنلاین و متصل باشند.',
+      )
+      transfer.value.error = err.message
+      throw err
+    }
 
     const transferId = crypto.randomUUID()
     transfer.value.inProgress = true
@@ -411,33 +445,40 @@ export const useDeviceStore = defineStore('device', () => {
       version: transfer.value.version,
     })
 
-    clearTransferTimer()
-    transferAckTimer = setTimeout(() => {
-      if (transfer.value.inProgress && transfer.value.transferId === transferId) {
+    return new Promise<void>((resolve, reject) => {
+      pendingTransferResolve = resolve
+      pendingTransferReject = reject
+
+      clearTransferTimer()
+      transferAckTimer = setTimeout(() => {
+        if (transfer.value.inProgress && transfer.value.transferId === transferId) {
+          const message = 'پاسخی از دستگاه مقصد دریافت نشد'
+          transfer.value.inProgress = false
+          transfer.value.targetDeviceId = null
+          transfer.value.transferId = null
+          transfer.value.error = message
+          settlePendingTransfer(new Error(message))
+        }
+      }, 6000)
+
+      try {
+        wsClient.send('device.transfer', {
+          snapshot: snapshot ?? null,
+          sourceDeviceId: currentDeviceId.value,
+          targetDeviceId,
+          timestamp: Date.now(),
+          transferId,
+          version: transfer.value.version,
+        })
+      } catch (err: any) {
+        const message = err?.message || 'خطای انتقال پخش به دستگاه هدف'
         transfer.value.inProgress = false
         transfer.value.targetDeviceId = null
         transfer.value.transferId = null
-        transfer.value.error = 'پاسخی از دستگاه مقصد دریافت نشد'
+        transfer.value.error = message
+        settlePendingTransfer(err instanceof Error ? err : new Error(message))
       }
-    }, 6000)
-
-    try {
-      wsClient.send('device.transfer', {
-        snapshot: snapshot ?? null,
-        sourceDeviceId: currentDeviceId.value,
-        targetDeviceId,
-        timestamp: Date.now(),
-        transferId,
-        version: transfer.value.version,
-      })
-    } catch (err: any) {
-      clearTransferTimer()
-      transfer.value.inProgress = false
-      transfer.value.targetDeviceId = null
-      transfer.value.transferId = null
-      transfer.value.error = err?.message || 'خطای انتقال پخش به دستگاه هدف'
-      throw err
-    }
+    })
   }
 
   function bindWsListeners() {
@@ -508,8 +549,15 @@ export const useDeviceStore = defineStore('device', () => {
         broadcast('device.transfer-completed', { deviceId: payload.activeDeviceId })
         const nextActive = devices.value.find((d) => d.deviceId === payload.activeDeviceId)
         if (nextActive) remoteActiveDevice.value = nextActive
+        transferCompletedHandler?.({ targetDeviceId: payload.activeDeviceId })
+        settlePendingTransfer()
       } else {
-        transfer.value.error = payload.error || 'انتقال پخش ناموفق بود'
+        const message =
+          payload.error === 'NO_ONLINE_TARGET_DEVICE'
+            ? 'دستگاه مقصد در حال حاضر به سرور زنده متصل نیست. برنامه MUSE را روی دستگاه مقصد باز کنید.'
+            : payload.error || 'انتقال پخش ناموفق بود'
+        transfer.value.error = message
+        settlePendingTransfer(new Error(message))
       }
     })
   }
@@ -524,7 +572,7 @@ export const useDeviceStore = defineStore('device', () => {
   // ── Cleanup ───────────────────────────────────────────────────────
 
   function cleanup() {
-    clearTransferTimer()
+    settlePendingTransfer(new Error('اتصال بسته شد'))
     while (wsUnsubs.length > 0) {
       const unsub = wsUnsubs.pop()
       unsub?.()
@@ -582,6 +630,7 @@ export const useDeviceStore = defineStore('device', () => {
     otherDevices,
     registerDevice,
     registerRemoteCommandHandler,
+    registerTransferCompletedHandler,
     registerTransferRequestHandler,
     releaseLeadership,
     remoteActiveDevice,

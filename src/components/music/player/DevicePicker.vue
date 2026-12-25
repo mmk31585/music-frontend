@@ -15,12 +15,14 @@ import Dialog from 'primevue/dialog'
 import { computed, ref, toRef, watch } from 'vue'
 
 import { useAppToast } from '@/composables/useAppToast'
-import { useDeviceStore, useUserAuthStore } from '@/stores'
+import { buildPlaybackSnapshot } from '@/composables/player/useDevicePlaybackSync'
+import { useDeviceStore, usePlayerStore, useUserAuthStore } from '@/stores'
 
 const visible = defineModel<boolean>('visible', { default: false })
 
 const store = useDeviceStore()
 const authStore = useUserAuthStore()
+const playerStore = usePlayerStore()
 const toast = useAppToast()
 
 const devices = computed(() => store.devices)
@@ -103,11 +105,12 @@ async function selectDevice(deviceId: string) {
   }
 
   try {
-    await store.transferPlayback(deviceId)
+    const snapshot = playerStore.currentTrack ? buildPlaybackSnapshot() : undefined
+    await store.transferPlayback(deviceId, snapshot)
     visible.value = false
     toast.success('پخش به دستگاه انتخاب‌شده منتقل شد')
-  } catch {
-    toast.error(transfer.value?.error || 'خطا در انتقال پخش')
+  } catch (err: any) {
+    toast.error(err?.message || transfer.value?.error || 'خطا در انتقال پخش')
   }
 }
 </script>

@@ -150,6 +150,7 @@ export interface ListeningParty {
   cover_url?: string
   created_at: string
   current_position_ms: number
+  current_track_cover?: string
   current_track_id?: string
   currentTrackCover?: string
   description?: string

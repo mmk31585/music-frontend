@@ -135,10 +135,11 @@
               class="bg-surface-3 border-border-subtle flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border"
             >
               <img
-                v-if="(party as any).currentTrackCover"
-                :src="(party as any).currentTrackCover"
+                v-if="partyCoverUrl(party) && !failedCovers[party.id]"
+                :src="partyCoverUrl(party)"
                 :alt="party.title"
                 class="h-full w-full object-cover"
+                @error="failedCovers[party.id] = true"
               />
               <Music v-else class="text-tertiary h-5 w-5" aria-hidden="true" />
             </div>
@@ -319,10 +320,16 @@ const loading = ref(true)
 const creating = ref(false)
 const showCreate = ref(false)
 const newTitle = ref('')
-const newIsPublic = ref(false)
+const newIsPublic = ref(true)
+const startingTrackId = ref<string | undefined>(undefined)
+const failedCovers = ref<Record<string, boolean>>({})
 
 const parties = ref<ListeningParty[]>([])
 const userNames = ref<Record<string, string>>({})
+
+function partyCoverUrl(party: ListeningParty): string {
+  return party.current_track_cover || party.currentTrackCover || party.cover_url || ''
+}
 
 const currentTrack = computed(() => playerStore.currentTrack)
 
@@ -355,7 +362,8 @@ function openCreateDialog() {
     return
   }
   newTitle.value = ''
-  newIsPublic.value = false
+  newIsPublic.value = true
+  startingTrackId.value = undefined
   showCreate.value = true
 }
 
@@ -365,7 +373,8 @@ function startPartyFromTrack() {
     return
   }
   newTitle.value = currentTrack.value?.title ? `هم‌شنوی · ${currentTrack.value.title}` : ''
-  newIsPublic.value = false
+  newIsPublic.value = true
+  startingTrackId.value = currentTrack.value?.id ? String(currentTrack.value.id) : undefined
   showCreate.value = true
 }
 
@@ -377,8 +386,10 @@ async function submitCreateParty() {
     const created = await api.createParty({
       is_public: newIsPublic.value,
       title,
+      track_id: startingTrackId.value,
     })
     showCreate.value = false
+    startingTrackId.value = undefined
     toast.success('Party ساخته شد!')
     if (created?.id) {
       await router.push(`/social/parties/${created.id}`)
