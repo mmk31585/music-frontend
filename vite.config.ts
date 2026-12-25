@@ -64,6 +64,7 @@ export default defineConfig({
         type: 'module',
       },
       includeAssets: ['icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'],
+      includeManifestIcons: false,
       manifest: {
         background_color: '#07080b',
         categories: ['music', 'entertainment', 'social'],
