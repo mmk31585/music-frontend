@@ -25,7 +25,10 @@
     "test:unit": "vitest",
     "test:unit:run": "vitest run --coverage",
     "api:types": "node scripts/api-types.cjs",
-    "api:pull": "node scripts/api-pull.cjs"
+    "api:pull": "node scripts/api-pull.cjs",
+    "cap:sync": "npm run build-only && npx cap sync android",
+    "cap:android": "npx cap open android",
+    "android:build": "npm run cap:sync && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",
