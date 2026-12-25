@@ -1109,12 +1109,6 @@ function toggleTab(tab: 'lyrics' | 'queue') {
 
 const isMobileViewport = useMediaQuery('(max-width: 767px)')
 
-const isLyricsTabActive = computed(() =>
-  isMobileViewport.value ? mobileTab.value === 'lyrics' : desktopPanel.value === 'lyrics',
-)
-const isQueueTabActive = computed(() =>
-  isMobileViewport.value ? showMobileQueue.value : desktopPanel.value === 'queue',
-)
 const headerLabel = computed(() => {
   if (isMobileViewport.value && showMobileQueue.value) {
     return 'صف پخش'

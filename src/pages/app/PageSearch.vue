@@ -761,7 +761,7 @@ import { useSocialApi } from '@/services/api/social'
 import { useUserAuthStore } from '@/stores/user-auth'
 import { translateGenreName } from '@/utils/genre'
 import { normalizeMediaUrl } from '@/utils/helpers'
-import { formatTimePersian, toPersianDigits } from '@/utils/persian'
+import { toPersianDigits } from '@/utils/persian'
 
 type CoverGroup = 'album' | 'artist' | 'playlist' | 'popular' | 'track'
 interface DiscoverCardItem extends TrackContextItem {

@@ -124,8 +124,8 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
         const errData = error.response.data as { code?: string } | undefined
         const code = errData?.code ?? ''
         const forceLogoutCodes = new Set([
-          'ACCOUNT_SUSPENDED',
           'ACCOUNT_DISABLED',
+          'ACCOUNT_SUSPENDED',
           'SESSION_REVOKED',
           'TOKEN_REVOKED',
         ])

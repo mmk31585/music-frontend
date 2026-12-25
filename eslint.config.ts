@@ -16,7 +16,16 @@ export default defineConfigWithVueTs(
     name: 'app/files-to-lint',
   },
 
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', '**/dev-dist/**', '**/tests/e2e/**', '**/src/api/schema.d.ts']),
+  globalIgnores([
+    '**/dist/**',
+    '**/dist-ssr/**',
+    '**/coverage/**',
+    '**/dev-dist/**',
+    '**/android/**',
+    '**/ios/**',
+    '**/tests/e2e/**',
+    '**/src/api/schema.d.ts',
+  ]),
 
   pluginVue.configs['flat/essential'],
   pluginAccessibility.configs['flat/recommended'],
