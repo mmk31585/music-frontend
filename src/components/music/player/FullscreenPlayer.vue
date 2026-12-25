@@ -113,21 +113,12 @@
           </div>
         </div>
 
-        <!-- ── Desktop: side-by-side when panel open, centered when closed (md+) ── -->
+        <!-- ── Desktop: stable side-by-side when panel open, centered when closed (md+) ── -->
         <div class="relative z-10 hidden min-h-0 flex-1 px-8 pb-6 md:flex">
-          <TransitionGroup
-            name="fs-split"
-            tag="div"
+          <div
             dir="ltr"
-            class="mx-auto flex h-full min-h-0 w-full items-stretch justify-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            :class="[
-              showDesktopPanel ? 'max-w-6xl gap-10 lg:gap-16' : 'max-w-md',
-              showDesktopPanel === 'lyrics'
-                ? isRtlLyrics
-                  ? 'flex-row'
-                  : 'flex-row-reverse'
-                : 'flex-row',
-            ]"
+            class="mx-auto flex h-full min-h-0 w-full flex-row items-stretch justify-center transition-[max-width,gap] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            :class="showDesktopPanel ? 'max-w-6xl gap-10 lg:gap-16' : 'max-w-md'"
           >
             <!-- Cover + info + controls -->
             <div
@@ -392,13 +383,19 @@
               </div>
             </div>
 
-            <!-- Desktop Panel: LYRICS (only rendered when loading or lyrics exist) -->
+            <!-- Desktop Side Panel: smooth crossfade between LYRICS & QUEUE with zero layout jump -->
             <div
-              v-if="showDesktopPanel === 'lyrics'"
-              key="panel-lyrics"
-              :dir="isRtlLyrics ? 'rtl' : 'ltr'"
-              class="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+              v-if="showDesktopPanel"
+              key="desktop-panel"
+              class="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden"
             >
+              <Transition name="panel-crossfade" mode="out-in">
+                <div
+                  v-if="showDesktopPanel === 'lyrics'"
+                  key="panel-lyrics"
+                  :dir="isRtlLyrics ? 'rtl' : 'ltr'"
+                  class="flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+                >
               <div
                 v-if="lyricsLoading"
                 class="flex h-full flex-col items-center justify-center gap-3"
@@ -563,8 +560,10 @@
                 <List aria-hidden="true" class="h-8 w-8 text-white/25" />
                 <p class="text-sm text-white/50">صف پخش خالی است</p>
               </div>
+                </div>
+              </Transition>
             </div>
-          </TransitionGroup>
+          </div>
         </div>
 
         <!-- ── Mobile: immersive artwork / lyrics experience (<md) ── -->
@@ -1862,6 +1861,22 @@ function isPersianText(text?: null | string): boolean {
   opacity: 0;
 }
 
+.panel-crossfade-enter-active,
+.panel-crossfade-leave-active {
+  transition:
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.panel-crossfade-enter-from {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+}
+.panel-crossfade-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -8px, 0);
+}
+
 .mode-switch-enter-active,
 .mode-switch-leave-active {
   transition:
@@ -2071,7 +2086,9 @@ function isPersianText(text?: null | string): boolean {
   .lyric-line-enter-active,
   .lyric-line-leave-active,
   .mode-switch-enter-active,
-  .mode-switch-leave-active {
+  .mode-switch-leave-active,
+  .panel-crossfade-enter-active,
+  .panel-crossfade-leave-active {
     transition: none !important;
   }
   .lyric-line-enter-from,
