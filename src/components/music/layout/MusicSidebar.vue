@@ -3,7 +3,7 @@
     aria-label="کتابخانه و منوی اصلی"
     class="music-sidebar border-border-subtle hidden shrink-0 overflow-hidden backdrop-blur-xl transition-[width] duration-200 md:flex md:h-full md:flex-col md:rounded-2xl md:border"
     :class="[
-      sidebarCollapsed ? 'w-[76px]' : 'w-[280px]',
+      sidebarCollapsed ? 'w-[68px]' : 'w-[264px]',
       bottomPadding,
     ]"
   >
@@ -127,16 +127,25 @@
     </div>
 
     <!-- Scrollable Library Items -->
-    <div class="scroll-bar flex-1 overflow-y-auto px-2 py-1">
+    <div class="scroll-bar flex-1 overflow-y-auto py-2" :class="sidebarCollapsed ? 'px-1.5' : 'px-2.5'">
       <!-- Guest state -->
+      <RouterLink
+        v-if="!authStore.isAuthenticated && sidebarCollapsed"
+        to="/auth"
+        aria-label="ورود به کتابخانه"
+        title="ورود به کتابخانه"
+        class="bg-surface-2/70 hover:bg-surface-hover mx-auto my-2 flex h-11 w-11 items-center justify-center rounded-xl transition-colors"
+      >
+        <Library :size="18" class="text-accent" aria-hidden="true" />
+      </RouterLink>
       <div
-        v-if="!authStore.isAuthenticated"
-        class="mx-1 my-3 flex flex-col items-center gap-3 rounded-2xl border border-border-subtle bg-surface-2/50 p-4 text-center"
+        v-else-if="!authStore.isAuthenticated"
+        class="mx-0.5 my-2 flex flex-col items-center gap-2.5 rounded-2xl bg-white/[0.03] p-4 text-center"
       >
         <div class="bg-accent/15 flex h-10 w-10 items-center justify-center rounded-xl">
           <Library :size="18" class="text-accent" aria-hidden="true" />
         </div>
-        <div v-if="!sidebarCollapsed">
+        <div>
           <p class="text-primary text-xs font-bold">کتابخانه شخصی شما</p>
           <p class="text-tertiary mt-1 text-[11px] leading-relaxed">
             برای ساخت پلی‌لیست و دنبال کردن هنرمندان وارد شوید
@@ -151,11 +160,16 @@
       </div>
 
       <!-- Loading Skeleton -->
-      <div v-else-if="libraryLoading" class="space-y-2 px-1 py-2" aria-busy="true">
-        <div v-for="i in 6" :key="i" class="flex items-center gap-2.5 rounded-xl p-1.5">
-          <div class="shimmer-skeleton h-11 w-11 shrink-0" :class="i % 3 === 0 ? 'rounded-full' : 'rounded-lg'" />
+      <div v-else-if="libraryLoading" class="space-y-1.5 py-1" aria-busy="true">
+        <div
+          v-for="i in 6"
+          :key="i"
+          class="flex items-center rounded-xl py-1"
+          :class="sidebarCollapsed ? 'justify-center px-0' : 'gap-2.5 px-1.5'"
+        >
+          <div class="shimmer-skeleton h-10 w-10 shrink-0" :class="i % 3 === 0 ? 'rounded-full' : 'rounded-lg'" />
           <div v-if="!sidebarCollapsed" class="min-w-0 flex-1 space-y-1.5">
-            <div class="shimmer-skeleton h-3.5 w-3/4 rounded" />
+            <div class="shimmer-skeleton h-3 w-3/4 rounded" />
             <div class="shimmer-skeleton h-2.5 w-1/2 rounded" />
           </div>
         </div>
@@ -167,19 +181,20 @@
         <RouterLink
           v-if="showLikedRow"
           to="/library"
-          class="group flex items-center gap-3 rounded-xl px-2 py-2 transition-colors"
+          class="group flex items-center rounded-xl py-1.5 transition-colors"
           :class="[
             route.path === '/library'
-              ? 'bg-accent/12 text-primary ring-1 ring-accent/25'
+              ? 'bg-accent/12 text-primary'
               : 'hover:bg-surface-hover text-primary',
-            sidebarCollapsed ? 'justify-center px-1' : '',
+            sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-2',
           ]"
           :title="sidebarCollapsed ? 'آهنگ‌های پسندیده' : undefined"
         >
           <div
-            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-emerald-500/80 via-teal-500/70 to-amber-400/70 text-white shadow-sm"
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-emerald-500/85 via-teal-500/75 to-amber-400/70 text-white shadow-sm"
+            :class="route.path === '/library' ? 'ring-accent/40 ring-2' : ''"
           >
-            <Heart :size="18" fill="currentColor" aria-hidden="true" />
+            <Heart :size="17" fill="currentColor" aria-hidden="true" />
           </div>
           <div v-if="!sidebarCollapsed" class="min-w-0 flex-1">
             <p class="truncate text-sm font-semibold">آهنگ‌های پسندیده</p>
@@ -194,19 +209,22 @@
           v-for="entry in filteredEntries"
           :key="entry.key"
           :to="entry.to"
-          class="group flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors"
+          class="group flex items-center rounded-xl py-1.5 transition-colors"
           :class="[
             isEntryActive(entry.to)
-              ? 'bg-accent/12 text-primary ring-1 ring-accent/25'
+              ? 'bg-accent/12 text-primary'
               : 'hover:bg-surface-hover text-primary',
-            sidebarCollapsed ? 'justify-center px-1' : '',
+            sidebarCollapsed ? 'justify-center px-0' : 'gap-3 px-2',
           ]"
           :title="sidebarCollapsed ? `${entry.title} — ${entry.subtitle}` : undefined"
           @contextmenu.prevent="openEntryMenu($event, entry)"
         >
           <div
-            class="bg-surface-3 relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden border border-white/6"
-            :class="entry.kind === 'artist' ? 'rounded-full' : 'rounded-lg'"
+            class="bg-surface-3 relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden border border-white/6"
+            :class="[
+              entry.kind === 'artist' ? 'rounded-full' : 'rounded-lg',
+              isEntryActive(entry.to) ? 'ring-accent/45 ring-2' : '',
+            ]"
           >
             <img
               v-if="entry.imageUrl && !failedImages.has(entry.key)"

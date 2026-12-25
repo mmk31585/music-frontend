@@ -12,31 +12,32 @@
         </h1>
       </div>
 
-      <div class="hidden flex-1 items-center justify-center gap-2 px-8 md:flex">
+      <div class="hidden flex-1 items-center justify-center gap-2.5 px-6 md:flex lg:px-8">
         <RouterLink
-          v-if="!isHome"
           to="/"
           aria-label="صفحه اصلی"
           title="صفحه اصلی"
-          class="header-nav-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border backdrop-blur-md"
+          :aria-current="isHome ? 'page' : undefined"
+          class="header-nav-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full border backdrop-blur-md"
+          :class="isHome ? 'header-nav-btn--solid' : ''"
         >
-          <Home :size="18" aria-hidden="true" />
+          <Home :size="18" :stroke-width="isHome ? 2.4 : 1.9" aria-hidden="true" />
         </RouterLink>
         <button
           type="button"
           aria-label="جستجوی آهنگ، هنرمند، آلبوم"
           aria-keyshortcuts="Control+K Meta+K"
-          class="search-trigger group bg-surface-overlay/80 flex w-full max-w-md items-center gap-3 rounded-2xl border px-3.5 py-2 text-sm backdrop-blur-md focus-visible:outline-none"
+          class="search-trigger group flex h-10 w-full max-w-lg items-center gap-3 rounded-full border px-4 text-sm backdrop-blur-md focus-visible:outline-none"
           @click="$emit('toggle-search')"
         >
           <Search
             aria-hidden="true"
             class="search-trigger-icon h-4 w-4 shrink-0"
           />
-          <span class="search-trigger-text truncate">جستجوی آهنگ، هنرمند، آلبوم...</span>
+          <span class="search-trigger-text truncate text-[13px]">جستجوی آهنگ، هنرمند یا آلبوم...</span>
           <kbd
             dir="ltr"
-            class="search-trigger-kbd ms-auto shrink-0 rounded-lg border px-2 py-0.5 font-mono text-[11px] font-medium leading-none"
+            class="search-trigger-kbd ms-auto shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] leading-none font-semibold"
           >
             {{ shortcutLabel }}
           </kbd>
@@ -45,10 +46,11 @@
           to="/browse"
           aria-label="مرور و کشف موسیقی"
           title="مرور و کشف موسیقی"
-          class="header-nav-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border backdrop-blur-md"
-          :class="{ 'header-nav-btn--active': isBrowse }"
+          :aria-current="isBrowse ? 'page' : undefined"
+          class="header-nav-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full border backdrop-blur-md"
+          :class="{ 'header-nav-btn--solid': isBrowse }"
         >
-          <Compass :size="18" aria-hidden="true" />
+          <Compass :size="18" :stroke-width="isBrowse ? 2.4 : 1.9" aria-hidden="true" />
         </RouterLink>
       </div>
 
@@ -246,12 +248,12 @@ onUnmounted(() => {
 }
 
 .search-trigger {
-  background: color-mix(in srgb, var(--surface-2, var(--c-surface-container, #14151c)) 78%, transparent);
-  border-color: var(--border-default, var(--c-border, rgba(255, 255, 255, 0.08)));
+  background: color-mix(in srgb, var(--surface-2, #14151c) 86%, transparent);
+  border-color: rgba(255, 255, 255, 0.08);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 2px 10px rgba(0, 0, 0, 0.14);
-  color: var(--text-secondary, var(--c-text-muted, rgba(255, 255, 255, 0.62)));
+    0 2px 12px rgba(0, 0, 0, 0.16);
+  color: var(--text-secondary, rgba(255, 255, 255, 0.62));
   transition:
     background-color 180ms ease,
     border-color 180ms ease,
@@ -261,13 +263,12 @@ onUnmounted(() => {
 }
 
 .search-trigger:hover {
-  background: color-mix(in srgb, var(--surface-3, var(--c-surface-container, #1a1c24)) 88%, transparent);
-  border-color: color-mix(in srgb, var(--accent, var(--c-primary, #10b981)) 38%, var(--border-strong, rgba(255, 255, 255, 0.16)));
+  background: color-mix(in srgb, var(--surface-3, #1a1c24) 94%, transparent);
+  border-color: color-mix(in srgb, var(--accent, #2dd4bf) 42%, rgba(255, 255, 255, 0.16));
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent, var(--c-primary, #10b981)) 14%, transparent),
-    0 6px 20px -4px var(--accent-glow, rgba(16, 185, 129, 0.2)),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  color: var(--text-primary, var(--c-on-surface, rgba(255, 255, 255, 0.94)));
+    0 0 0 1px color-mix(in srgb, var(--accent, #2dd4bf) 18%, transparent),
+    0 8px 24px -6px var(--accent-glow, rgba(45, 212, 191, 0.22));
+  color: var(--text-primary, rgba(255, 255, 255, 0.96));
 }
 
 .search-trigger:active {
@@ -334,10 +335,17 @@ onUnmounted(() => {
   color: var(--text-primary, rgba(255, 255, 255, 0.94));
 }
 
-.header-nav-btn--active {
-  background: var(--accent-subtle, color-mix(in srgb, var(--accent, #10b981) 14%, transparent));
-  border-color: color-mix(in srgb, var(--accent, #10b981) 42%, transparent);
-  color: var(--accent, #10b981);
+.header-nav-btn--solid {
+  background: var(--accent, #2dd4bf);
+  border-color: var(--accent, #2dd4bf);
+  box-shadow: 0 4px 16px -2px var(--accent-glow, rgba(45, 212, 191, 0.35));
+  color: var(--accent-text, #042f2e);
+}
+
+.header-nav-btn--solid:hover {
+  background: var(--accent-hover, #5eead4);
+  border-color: var(--accent-hover, #5eead4);
+  color: var(--accent-text, #042f2e);
 }
 
 .header-nav-btn:active,

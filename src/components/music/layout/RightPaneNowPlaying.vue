@@ -38,9 +38,10 @@
           </div>
           <div
             v-if="isPlaying"
-            class="bg-primary absolute -inset-e-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full shadow-lg"
+            class="absolute -inset-e-1 -bottom-1 flex h-6 w-6 items-center justify-center rounded-full shadow-lg"
+            :style="playBtnStyle"
           >
-            <Music :size="10" aria-hidden="true" class="text-black" />
+            <Music :size="11" aria-hidden="true" />
           </div>
         </div>
 
@@ -56,11 +57,11 @@
               type="button"
               :aria-label="liked ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'"
               :aria-pressed="liked"
-              class="text-secondary hover:bg-surface-active hover:text-primary flex h-8 w-8 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
+              class="hover:bg-surface-active flex h-8 w-8 items-center justify-center rounded-full transition-all duration-150 active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
+              :class="liked ? 'text-rose-400' : 'text-secondary hover:text-primary'"
               @click="$emit('toggle-like')"
             >
-              <Heart v-if="liked" :size="14" aria-hidden="true" class="text-accent" fill="currentColor" />
-              <Heart v-else :size="14" aria-hidden="true" />
+              <Heart :size="15" aria-hidden="true" :fill="liked ? 'currentColor' : 'none'" />
             </button>
             <button
               type="button"
@@ -114,17 +115,18 @@
         </div>
       </div>
 
-      <div dir="ltr" class="mt-4 flex items-center justify-center gap-2">
+      <div dir="ltr" class="mt-4 flex items-center justify-center gap-2.5">
         <button
           type="button"
           :aria-label="shuffleMode !== 'off' ? 'غیرفعال کردن پخش تصادفی' : 'پخش تصادفی'"
           :aria-pressed="shuffleMode !== 'off'"
-          class="flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
+          class="flex h-9 w-9 items-center justify-center rounded-full transition-all duration-150 active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
           :class="
             shuffleMode !== 'off'
-              ? 'text-accent'
+              ? 'bg-white/10'
               : 'text-secondary hover:bg-surface-active hover:text-primary'
           "
+          :style="shuffleMode !== 'off' ? { color: resolvedAccent } : undefined"
           @click="$emit('toggle-shuffle')"
         >
           <Shuffle :size="16" aria-hidden="true" />
@@ -132,45 +134,48 @@
         <button
           type="button"
           aria-label="آهنگ قبلی"
-          class="text-secondary hover:bg-surface-active hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 disabled:opacity-30 motion-reduce:transform-none motion-reduce:transition-none"
+          class="text-white/85 hover:bg-surface-active hover:text-white flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 disabled:opacity-30 motion-reduce:transform-none motion-reduce:transition-none"
           :disabled="!hasPrevious"
           @click="$emit('prev')"
         >
-          <SkipBack :size="16" aria-hidden="true" />
+          <SkipBack :size="18" aria-hidden="true" class="fill-current/20" />
         </button>
         <button
           type="button"
           :aria-label="isPlaying ? 'توقف' : 'پخش'"
-          class="bg-primary hover:bg-primary/90 flex h-10 w-10 items-center justify-center rounded-full text-black shadow-lg transition-transform duration-150 active:scale-90 disabled:opacity-40 motion-reduce:transform-none motion-reduce:transition-none"
+          class="flex h-12 w-12 items-center justify-center rounded-full shadow-xl transition-transform duration-150 hover:scale-105 active:scale-92 disabled:opacity-40 motion-reduce:transform-none motion-reduce:transition-none"
+          :style="playBtnStyle"
           :disabled="!track"
           @click="$emit('toggle-play')"
         >
-          <Loader2 v-if="isLoading || isBuffering" :size="16" aria-hidden="true" class="animate-spin" />
-          <Play v-else-if="!isPlaying" :size="16" aria-hidden="true" class="ml-0.5" />
-          <Pause v-else :size="16" aria-hidden="true" />
+          <Loader2 v-if="isLoading || isBuffering" :size="18" aria-hidden="true" class="animate-spin" />
+          <Play v-else-if="!isPlaying" :size="20" aria-hidden="true" class="translate-x-0.5 fill-current" />
+          <Pause v-else :size="20" aria-hidden="true" class="fill-current" />
         </button>
         <button
           type="button"
           aria-label="آهنگ بعدی"
-          class="text-secondary hover:bg-surface-active hover:text-primary flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 disabled:opacity-30 motion-reduce:transform-none motion-reduce:transition-none"
+          class="text-white/85 hover:bg-surface-active hover:text-white flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 disabled:opacity-30 motion-reduce:transform-none motion-reduce:transition-none"
           :disabled="!hasNext"
           @click="$emit('next')"
         >
-          <SkipForward :size="16" aria-hidden="true" />
+          <SkipForward :size="18" aria-hidden="true" class="fill-current/20" />
         </button>
         <button
           type="button"
           :aria-label="repeatLabel"
           :aria-pressed="repeatMode !== 'off'"
-          class="flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
+          class="flex h-9 w-9 items-center justify-center rounded-full transition-all duration-150 active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
           :class="
             repeatMode !== 'off'
-              ? 'text-accent'
+              ? 'bg-white/10'
               : 'text-secondary hover:bg-surface-active hover:text-primary'
           "
+          :style="repeatMode !== 'off' ? { color: resolvedAccent } : undefined"
           @click="$emit('toggle-repeat')"
         >
-          <Repeat :size="16" aria-hidden="true" />
+          <Repeat1 v-if="repeatMode === 'one'" :size="16" aria-hidden="true" />
+          <Repeat v-else :size="16" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -187,6 +192,7 @@ import {
   Pause,
   Play,
   Repeat,
+  Repeat1,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -195,6 +201,7 @@ import { computed } from 'vue'
 
 import type { PlaybackTrack } from '@/services/api/player/types'
 
+import { getTextColor } from '@/utils/helpers'
 import { formatTimePersian } from '@/utils/persian'
 
 const props = defineProps<{
@@ -224,6 +231,20 @@ const emit = defineEmits<{
   'toggle-repeat': []
   'toggle-shuffle': []
 }>()
+
+const resolvedAccent = computed(
+  () => props.accentColor || 'var(--accent, var(--c-primary, #2dd4bf))',
+)
+
+const playBtnStyle = computed(() => {
+  const bg = resolvedAccent.value
+  const fg = /^#[0-9a-f]{6}$/i.test(bg) ? getTextColor(bg, '#08090c', '#ffffff') : '#042f2e'
+  return {
+    background: bg,
+    boxShadow: `0 6px 20px color-mix(in srgb, ${bg} 36%, transparent)`,
+    color: fg,
+  }
+})
 
 const repeatLabel = computed(() => {
   if (props.repeatMode === 'one') return 'تکرار یک آهنگ'

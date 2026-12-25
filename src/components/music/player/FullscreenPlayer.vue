@@ -239,114 +239,156 @@
                 </div>
               </div>
 
-              <!-- Playback controls (LTR transport order) -->
-              <div dir="ltr" class="flex w-full max-w-sm items-center justify-center gap-2">
-                <button
-                  type="button"
-                  class="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95"
-                  :class="liked ? 'text-rose-400' : 'text-white/55 hover:text-white'"
-                  :disabled="!currentTrack"
-                  :aria-label="liked ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'"
-                  :aria-pressed="liked"
-                  @click="toggleLike"
-                >
-                  <Heart
-                    aria-hidden="true"
-                    class="h-4.5 w-4.5"
-                    :class="liked ? 'fill-current' : ''"
-                  />
-                </button>
-
-                <button
-                  type="button"
-                  class="relative flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95"
-                  :class="
-                    shuffleMode !== 'off'
-                      ? 'text-emerald-400'
-                      : 'text-white/55 hover:text-white'
-                  "
-                  :aria-label="shuffleAriaLabel"
-                  :aria-expanded="showShuffleMenu"
-                  aria-haspopup="menu"
-                  data-shuffle-btn
-                  @click="openShuffleMenu($event)"
-                >
-                  <Shuffle aria-hidden="true" class="h-4 w-4" />
-                  <span
-                    v-if="shuffleMode !== 'off'"
-                    class="absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-emerald-500 px-0.5 text-[7px] font-bold text-slate-950"
-                    aria-hidden="true"
+              <!-- Playback controls (two-tier layout matching mobile design) -->
+              <div class="w-full max-w-sm space-y-2.5">
+                <!-- Primary transport row (LTR) -->
+                <div dir="ltr" class="flex items-center justify-between px-1">
+                  <button
+                    type="button"
+                    class="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95"
+                    :class="
+                      shuffleMode !== 'off'
+                        ? 'text-accent'
+                        : 'text-white/60 hover:text-white'
+                    "
+                    :aria-label="shuffleAriaLabel"
+                    :aria-expanded="showShuffleMenu"
+                    aria-haspopup="menu"
+                    data-shuffle-btn
+                    @click="openShuffleMenu($event)"
                   >
-                    {{ shuffleIndicator }}
-                  </span>
-                </button>
+                    <span class="relative inline-flex items-center justify-center">
+                      <Shuffle aria-hidden="true" class="h-4.5 w-4.5" />
+                      <span
+                        v-if="shuffleMode !== 'off'"
+                        class="bg-accent absolute -top-2 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] leading-none font-bold text-slate-950 shadow-sm ring-2 ring-[#0c0e14]"
+                        aria-hidden="true"
+                      >
+                        {{ shuffleIndicator }}
+                      </span>
+                    </span>
+                  </button>
 
-                <button
-                  type="button"
-                  class="flex h-10 w-10 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95 disabled:opacity-25"
-                  :disabled="!hasPrevious"
-                  aria-label="آهنگ قبلی"
-                  @click="playPrevious"
-                >
-                  <SkipBack aria-hidden="true" class="h-5 w-5" />
-                </button>
+                  <button
+                    type="button"
+                    class="flex h-12 w-12 items-center justify-center rounded-full text-white/85 transition-transform hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-92 disabled:opacity-25"
+                    :disabled="!hasPrevious"
+                    aria-label="آهنگ قبلی"
+                    @click="playPrevious"
+                  >
+                    <SkipBack aria-hidden="true" class="h-6 w-6 fill-current/20" />
+                  </button>
 
-                <button
-                  type="button"
-                  class="flex h-14 w-14 items-center justify-center rounded-full shadow-2xl transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none active:scale-95 disabled:opacity-40"
-                  :style="playBtnStyle"
-                  :disabled="!currentTrack || isLoadingTrack"
-                  :aria-label="playAriaLabel"
-                  :aria-busy="isLoadingTrack || isBuffering"
-                  @click="togglePlay"
-                >
-                  <Loader2
-                    v-if="isLoadingTrack || isBuffering"
-                    aria-hidden="true"
-                    class="h-6 w-6 animate-spin"
-                  />
-                  <Pause v-else-if="isPlaying" aria-hidden="true" class="h-6 w-6" />
-                  <Play v-else aria-hidden="true" class="h-6 w-6 translate-x-px" />
-                </button>
+                  <button
+                    type="button"
+                    class="flex h-16 w-16 items-center justify-center rounded-full shadow-2xl transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none active:scale-94 disabled:opacity-40"
+                    :style="playBtnStyle"
+                    :disabled="!currentTrack || isLoadingTrack"
+                    :aria-label="playAriaLabel"
+                    :aria-busy="isLoadingTrack || isBuffering"
+                    @click="togglePlay"
+                  >
+                    <Loader2
+                      v-if="isLoadingTrack || isBuffering"
+                      aria-hidden="true"
+                      class="h-6 w-6 animate-spin"
+                    />
+                    <Pause v-else-if="isPlaying" aria-hidden="true" class="h-7 w-7 fill-current" />
+                    <Play v-else aria-hidden="true" class="h-7 w-7 translate-x-0.5 fill-current" />
+                  </button>
 
-                <button
-                  type="button"
-                  class="flex h-10 w-10 items-center justify-center rounded-full text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95 disabled:opacity-25"
-                  :disabled="!hasNext"
-                  aria-label="آهنگ بعدی"
-                  @click="playNext"
-                >
-                  <SkipForward aria-hidden="true" class="h-5 w-5" />
-                </button>
+                  <button
+                    type="button"
+                    class="flex h-12 w-12 items-center justify-center rounded-full text-white/85 transition-transform hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-92 disabled:opacity-25"
+                    :disabled="!hasNext"
+                    aria-label="آهنگ بعدی"
+                    @click="playNext"
+                  >
+                    <SkipForward aria-hidden="true" class="h-6 w-6 fill-current/20" />
+                  </button>
 
-                <button
-                  type="button"
-                  class="relative flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95"
-                  :class="
-                    repeatMode !== 'off'
-                      ? 'text-emerald-400'
-                      : 'text-white/55 hover:text-white'
-                  "
-                  :aria-label="repeatAriaLabel"
-                  :aria-expanded="showRepeatMenu"
-                  aria-haspopup="menu"
-                  data-repeat-btn
-                  @click="openRepeatMenu($event)"
-                >
-                  <Repeat1 v-if="repeatMode === 'one'" aria-hidden="true" class="h-4 w-4" />
-                  <Repeat v-else aria-hidden="true" class="h-4 w-4" />
-                </button>
+                  <button
+                    type="button"
+                    class="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95"
+                    :class="
+                      repeatMode !== 'off'
+                        ? 'text-accent'
+                        : 'text-white/60 hover:text-white'
+                    "
+                    :aria-label="repeatAriaLabel"
+                    :aria-expanded="showRepeatMenu"
+                    aria-haspopup="menu"
+                    data-repeat-btn
+                    @click="openRepeatMenu($event)"
+                  >
+                    <Repeat1 v-if="repeatMode === 'one'" aria-hidden="true" class="h-4.5 w-4.5" />
+                    <Repeat v-else aria-hidden="true" class="h-4.5 w-4.5" />
+                  </button>
+                </div>
 
-                <button
-                  type="button"
-                  class="flex h-9 w-9 items-center justify-center rounded-full text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-95 disabled:opacity-25"
-                  :disabled="!currentTrack"
-                  aria-label="افزودن به پلی‌لیست"
-                  title="افزودن به پلی‌لیست"
-                  @click="showAddToPlaylist = true"
-                >
-                  <Plus aria-hidden="true" class="h-4.5 w-4.5" />
-                </button>
+                <!-- Secondary action row -->
+                <div class="flex items-center justify-around px-4">
+                  <button
+                    type="button"
+                    class="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-92 disabled:opacity-25"
+                    :class="liked ? 'text-rose-400' : 'text-white/60 hover:text-white'"
+                    :disabled="!currentTrack"
+                    :aria-label="liked ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'"
+                    :aria-pressed="liked"
+                    @click="toggleLike"
+                  >
+                    <Heart
+                      aria-hidden="true"
+                      class="h-5 w-5"
+                      :class="liked ? 'fill-current' : ''"
+                    />
+                  </button>
+
+                  <button
+                    type="button"
+                    class="flex h-10 w-10 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-92 disabled:opacity-25"
+                    :disabled="!currentTrack"
+                    aria-label="افزودن به پلی‌لیست"
+                    title="افزودن به پلی‌لیست"
+                    @click="showAddToPlaylist = true"
+                  >
+                    <ListPlus aria-hidden="true" class="h-5 w-5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    class="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-92"
+                    :class="desktopPanel === 'lyrics' ? 'bg-accent/18 text-accent' : 'text-white/60 hover:text-white'"
+                    aria-label="نمایش متن آهنگ"
+                    :aria-pressed="desktopPanel === 'lyrics'"
+                    title="متن آهنگ"
+                    @click="toggleTab('lyrics')"
+                  >
+                    <AlignLeft aria-hidden="true" class="h-5 w-5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    class="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none active:scale-92"
+                    :class="desktopPanel === 'queue' ? 'bg-accent/18 text-accent' : 'text-white/60 hover:text-white'"
+                    :aria-label="localQueue.length > 0 ? `صف پخش (${localQueue.length} آهنگ)` : 'صف پخش'"
+                    :aria-pressed="desktopPanel === 'queue'"
+                    title="صف پخش"
+                    @click="toggleTab('queue')"
+                  >
+                    <span class="relative inline-flex items-center justify-center">
+                      <ListMusic aria-hidden="true" class="h-5 w-5" />
+                      <span
+                        v-if="localQueue.length > 0"
+                        dir="ltr"
+                        aria-hidden="true"
+                        class="absolute -top-2 -inset-e-2.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border border-white/25 bg-[#161a24] px-1 font-mono text-[10px] leading-none font-bold tabular-nums text-white shadow-sm"
+                      >
+                        {{ localQueue.length > 99 ? '99+' : localQueue.length }}
+                      </span>
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1003,12 +1045,13 @@ import {
   Globe,
   Heart,
   List,
+  ListMusic,
+  ListPlus,
   Loader2,
   Menu,
   Music,
   Pause,
   Play,
-  Plus,
   Repeat,
   Repeat1,
   Shuffle,
