@@ -1,6 +1,16 @@
 <template>
   <div dir="rtl" class="relative min-h-full w-full pb-28">
-    <!-- Subtle Ambient Glow -->
+    <!-- Subtle Ambient Glow (cover-derived atmospheric backdrop like FullscreenPlayer) -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
+      <img
+        v-if="heroBackdropUrl"
+        :src="heroBackdropUrl"
+        alt=""
+        class="h-full w-full scale-110 object-cover opacity-22 transition-opacity duration-500 md:opacity-16"
+        style="filter: blur(90px) saturate(1.8)"
+      />
+      <div class="from-black/55 via-black/70 to-black/95 absolute inset-0 bg-linear-to-b" />
+    </div>
     <div class="playlist-ambient pointer-events-none fixed inset-0" aria-hidden="true" />
 
     <div class="relative z-10 mx-auto w-full max-w-[1440px] px-4 pt-5 sm:px-6 lg:px-8">
@@ -59,11 +69,11 @@
       <!-- ── Content ── -->
       <template v-else-if="playlist">
         <header
-          class="glass-panel flex flex-col gap-6 rounded-3xl p-5 sm:p-7 md:flex-row md:items-end lg:gap-8"
+          class="flex flex-col gap-5 rounded-3xl px-1 pt-2 pb-4 md:flex-row md:items-end md:gap-6 md:border md:border-white/[0.06] md:bg-white/[0.03] md:p-7 md:backdrop-blur-xl lg:gap-8"
         >
-          <!-- Cover -->
+          <!-- Cover (centered large artwork on mobile matching FullscreenPlayer) -->
           <div
-            class="bg-surface-2 border-border-subtle group relative mx-auto h-48 w-48 shrink-0 overflow-hidden rounded-2xl border shadow-2xl sm:h-56 sm:w-56 md:mx-0"
+            class="bg-surface-2 group relative mx-auto aspect-square w-[min(70vw,248px)] shrink-0 overflow-hidden rounded-[24px] border border-white/12 shadow-[0_24px_64px_rgba(0,0,0,0.55)] md:mx-0 md:h-52 md:w-52 md:rounded-2xl lg:h-56 lg:w-56"
           >
             <img
               v-if="playlist.cover_url"
@@ -176,101 +186,114 @@
               </span>
             </div>
 
-            <!-- Action buttons (Spotify-style primary 2-col row on mobile + secondary icon/pill bar) -->
-            <div class="mt-6 flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center">
-              <div class="grid grid-cols-2 gap-2.5 md:flex md:items-center">
+            <!-- Action buttons (clean FullscreenPlayer-inspired hierarchy on mobile + labeled pills on md+) -->
+            <div class="mt-5 flex flex-col gap-3 md:mt-6 md:flex-row md:flex-wrap md:items-center md:gap-2.5">
+              <div class="flex items-center justify-center gap-3 md:justify-start md:gap-2.5">
                 <button
                   type="button"
                   :disabled="!tracks.length"
-                  class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold shadow-sm transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10"
+                  class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-[48px] max-w-[200px] flex-1 items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm font-bold shadow-[0_8px_24px_var(--accent-glow)] transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 md:min-h-10 md:flex-initial"
                   @click="playAll"
                 >
-                  <Play aria-hidden="true" class="h-4 w-4" />
+                  <Play aria-hidden="true" class="h-4.5 w-4.5 fill-current" />
                   <span>پخش</span>
                 </button>
 
                 <button
                   type="button"
                   :disabled="!tracks.length"
-                  class="bg-surface-2 border-border-default text-primary hover:bg-surface-3 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-10"
+                  class="text-primary inline-flex min-h-[48px] max-w-[160px] flex-1 items-center justify-center gap-2 rounded-full border border-white/14 bg-white/8 px-5 py-2.5 text-sm font-semibold backdrop-blur-md transition hover:bg-white/14 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 md:min-h-10 md:flex-initial"
                   @click="playShuffled"
                 >
                   <Shuffle aria-hidden="true" class="h-4 w-4" />
-                  <span>پخش تصادفی</span>
+                  <span>تصادفی</span>
                 </button>
               </div>
 
-              <div v-if="isOwner" class="flex flex-wrap items-center justify-center gap-2 md:justify-start">
+              <!-- Secondary actions: crisp 44x44 icon circles on mobile, labeled pills on md+ -->
+              <div v-if="isOwner" class="flex items-center justify-center gap-2 md:flex-wrap md:justify-start">
                 <button
                   type="button"
-                  class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:min-h-10 sm:px-4 sm:text-sm"
+                  aria-label="ویرایش پلی‌لیست"
+                  title="ویرایش"
+                  class="inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/6 text-white/80 backdrop-blur-md transition hover:bg-white/12 hover:text-white active:scale-95 md:h-10 md:w-auto md:px-4 md:text-xs md:font-semibold"
                   @click="openEditDialog"
                 >
                   <Pencil aria-hidden="true" class="h-4 w-4" />
-                  <span>ویرایش</span>
+                  <span class="hidden md:inline">ویرایش</span>
                 </button>
 
                 <button
                   type="button"
-                  class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:min-h-10 sm:px-4 sm:text-sm"
+                  aria-label="اشتراک‌گذاری"
+                  title="اشتراک‌گذاری"
+                  class="inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/6 text-white/80 backdrop-blur-md transition hover:bg-white/12 hover:text-white active:scale-95 md:h-10 md:w-auto md:px-4 md:text-xs md:font-semibold"
                   @click="openShareDialog"
                 >
                   <Share2 aria-hidden="true" class="h-4 w-4" />
-                  <span>اشتراک</span>
+                  <span class="hidden md:inline">اشتراک</span>
                 </button>
 
                 <button
-                  v-if="isOwner"
                   type="button"
-                  class="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:min-h-10 sm:px-4 sm:text-sm"
+                  :aria-label="playlist.is_collaborative ? 'غیرفعال کردن همکاری' : 'فعال کردن همکاری'"
+                  :title="playlist.is_collaborative ? 'همکاری فعال' : 'همکاری'"
+                  class="inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-full border backdrop-blur-md transition active:scale-95 md:h-10 md:w-auto md:px-4 md:text-xs md:font-semibold"
                   :class="
                     playlist.is_collaborative
                       ? 'bg-info-subtle border-info/40 text-info-hover'
-                      : 'bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary'
+                      : 'border-white/10 bg-white/6 text-white/80 hover:bg-white/12 hover:text-white'
                   "
                   @click="toggleCollaborative"
                 >
                   <Users aria-hidden="true" class="h-4 w-4" />
-                  <span>{{ playlist.is_collaborative ? 'همکاری فعال' : 'همکاری' }}</span>
+                  <span class="hidden md:inline">{{ playlist.is_collaborative ? 'همکاری فعال' : 'همکاری' }}</span>
                 </button>
 
                 <button
                   v-if="isOwner || playlist.permissions?.can_view_history"
                   type="button"
-                  class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:min-h-10 sm:px-4 sm:text-sm"
+                  aria-label="اعضا و تاریخچه"
+                  title="اعضا و تاریخچه"
+                  class="inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/6 text-white/80 backdrop-blur-md transition hover:bg-white/12 hover:text-white active:scale-95 md:h-10 md:w-auto md:px-4 md:text-xs md:font-semibold"
                   @click="collabDialogVisible = true"
                 >
-                  <Users aria-hidden="true" class="h-4 w-4" />
-                  <span>اعضا و تاریخچه</span>
+                  <User aria-hidden="true" class="h-4 w-4" />
+                  <span class="hidden md:inline">اعضا و تاریخچه</span>
                 </button>
 
                 <button
-                  v-if="isOwner"
                   type="button"
-                  class="border-danger/30 bg-danger-muted text-danger-hover hover:bg-danger-subtle inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition sm:min-h-10 sm:px-4 sm:text-sm"
+                  aria-label="حذف پلی‌لیست"
+                  title="حذف"
+                  class="border-danger/30 bg-danger-muted text-danger-hover hover:bg-danger-subtle inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-full border backdrop-blur-md transition active:scale-95 md:h-10 md:w-auto md:px-4 md:text-xs md:font-semibold"
                   @click="deleteDialogVisible = true"
                 >
                   <Trash2 aria-hidden="true" class="h-4 w-4" />
-                  <span>حذف</span>
+                  <span class="hidden md:inline">حذف</span>
                 </button>
               </div>
-              <div v-else class="flex flex-wrap items-center justify-center gap-2 md:justify-start">
+              <div v-else class="flex items-center justify-center gap-2 md:flex-wrap md:justify-start">
                 <button
                   type="button"
-                  class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition sm:min-h-10 sm:text-sm"
+                  aria-label="اشتراک‌گذاری"
+                  title="اشتراک‌گذاری"
+                  class="inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/6 text-white/80 backdrop-blur-md transition hover:bg-white/12 hover:text-white active:scale-95 md:h-10 md:w-auto md:px-4 md:text-xs md:font-semibold"
                   @click="openShareDialog"
                 >
                   <Share2 aria-hidden="true" class="h-4 w-4" />
-                  <span>اشتراک</span>
+                  <span class="hidden md:inline">اشتراک</span>
                 </button>
                 <button
                   v-if="playlist.permissions?.can_view_history"
                   type="button"
-                  class="bg-surface-2/80 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition sm:min-h-10 sm:text-sm"
+                  aria-label="اعضا و تاریخچه"
+                  title="اعضا و تاریخچه"
+                  class="inline-flex h-11 w-11 items-center justify-center gap-1.5 rounded-full border border-white/10 bg-white/6 text-white/80 backdrop-blur-md transition hover:bg-white/12 hover:text-white active:scale-95 md:h-10 md:w-auto md:px-4 md:text-xs md:font-semibold"
                   @click="collabDialogVisible = true"
                 >
                   <Users aria-hidden="true" class="h-4 w-4" />
-                  <span>اعضا و تاریخچه</span>
+                  <span class="hidden md:inline">اعضا و تاریخچه</span>
                 </button>
               </div>
             </div>
@@ -973,6 +996,10 @@ const canEdit = computed(
 )
 
 const trackCoverUrls = computed(() => tracks.value.map((t) => t.cover_url))
+
+const heroBackdropUrl = computed(
+  () => playlist.value?.cover_url || trackCoverUrls.value.find(Boolean) || null,
+)
 
 const totalDurationSeconds = computed(() =>
   tracks.value.reduce((sum, item) => sum + (item.duration_seconds ?? 0), 0),

@@ -1,61 +1,90 @@
 <template>
   <div
-    class="from-accent/20 to-aurora-purple/20 relative h-full w-full overflow-hidden rounded-2xl bg-linear-to-br"
+    class="from-accent/20 to-surface-2 relative h-full w-full overflow-hidden rounded-2xl bg-linear-to-br"
   >
-    <!-- 2×2 Grid -->
-    <div v-if="covers.length > 0" class="grid h-full w-full" :class="gridClass">
-      <div
-        v-for="(cover, index) in gridCovers"
-        :key="index"
-        class="relative overflow-hidden"
-        :class="cellClass(index)"
-      >
-        <img
-          v-if="cover"
-          :src="cover"
-          :alt="`Track ${index + 1}`"
-          class="h-full w-full object-cover transition duration-500 hover:scale-110"
-          loading="lazy"
-          @error="onCoverError"
-        />
-        <div v-else class="bg-surface-overlay/50 flex h-full items-center justify-center">
-          <Music aria-hidden="true" class="text-muted text-lg" />
-        </div>
-
-        <!-- Overlays for partial grids -->
-        <div
-          v-if="index === 0 && covers.length === 1"
-          class="from-bg-overlay/60 via-bg-overlay/20 pointer-events-none absolute inset-0 bg-linear-to-t to-transparent"
-        />
-        <div
-          v-if="index === 1 && covers.length === 2"
-          class="from-bg-overlay/40 pointer-events-none absolute inset-0 bg-linear-to-l to-transparent"
-        />
+    <!-- Single cover (1 unique valid cover) -->
+    <div v-if="uniqueCovers.length === 1" class="relative h-full w-full overflow-hidden">
+      <img
+        v-if="!failedUrls.has(uniqueCovers[0]!)"
+        :src="uniqueCovers[0]"
+        alt="کاور پلی‌لیست"
+        class="h-full w-full object-cover"
+        loading="lazy"
+        @error="markFailed(uniqueCovers[0]!)"
+      />
+      <div v-else class="flex h-full w-full items-center justify-center">
+        <Music aria-hidden="true" class="text-muted h-12 w-12" />
       </div>
     </div>
 
-    <!-- Track count badge -->
-    <div
-      v-if="trackCount !== undefined"
-      class="bg-bg-overlay/70 text-primary/80 absolute right-2 bottom-2 z-10 rounded-full px-2 py-0.5 text-[10px] font-bold"
-    >
-      {{ trackCount }} {{ trackCount === 1 ? 'track' : 'tracks' }}
+    <!-- 2-cover split collage -->
+    <div v-else-if="uniqueCovers.length === 2" class="grid h-full w-full grid-cols-2 gap-px bg-black/20">
+      <div
+        v-for="(cover, index) in uniqueCovers"
+        :key="cover"
+        class="relative h-full w-full overflow-hidden bg-surface-2"
+      >
+        <img
+          v-if="!failedUrls.has(cover)"
+          :src="cover"
+          :alt="`کاور ${index + 1}`"
+          class="h-full w-full object-cover"
+          loading="lazy"
+          @error="markFailed(cover)"
+        />
+        <div v-else class="flex h-full w-full items-center justify-center">
+          <Music aria-hidden="true" class="text-muted h-7 w-7" />
+        </div>
+      </div>
     </div>
 
-    <!-- Empty state when no tracks -->
+    <!-- 2x2 Grid (3 or 4+ unique covers) -->
     <div
-      v-if="covers.length === 0"
+      v-else-if="gridCells.length > 0"
+      class="grid h-full w-full grid-cols-2 grid-rows-2 gap-px bg-black/20"
+    >
+      <div
+        v-for="(cover, index) in gridCells"
+        :key="cover ? `${cover}-${index}` : `empty-${index}`"
+        class="relative h-full w-full overflow-hidden bg-surface-2"
+      >
+        <img
+          v-if="cover && !failedUrls.has(cover)"
+          :src="cover"
+          :alt="`کاور ${index + 1}`"
+          class="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+          loading="lazy"
+          @error="markFailed(cover)"
+        />
+        <div v-else class="bg-surface-overlay/50 flex h-full w-full items-center justify-center">
+          <Music aria-hidden="true" class="text-muted h-6 w-6" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div
+      v-else
       class="flex h-full w-full flex-col items-center justify-center gap-2"
     >
-      <List aria-hidden="true" class="text-muted text-3xl" />
-      <span class="text-tertiary text-xs font-medium">No tracks</span>
+      <ListMusic aria-hidden="true" class="text-muted h-10 w-10" />
+      <span class="text-tertiary text-xs font-medium">پلی‌لیست خالی</span>
+    </div>
+
+    <!-- Optional track count badge -->
+    <div
+      v-if="trackCount !== undefined"
+      dir="ltr"
+      class="bg-black/65 absolute inset-e-2 bottom-2 z-10 rounded-full border border-white/15 px-2 py-0.5 font-mono text-[10px] leading-none font-bold tabular-nums text-white backdrop-blur-sm"
+    >
+      {{ trackCount }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { List, Music } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { ListMusic, Music } from 'lucide-vue-next'
+import { computed, ref, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -67,44 +96,38 @@ const props = withDefaults(
   },
 )
 
-const gridCovers = computed(() => {
-  const valid = props.covers.filter(Boolean) as string[]
-  if (valid.length === 0) return []
-  if (valid.length === 1) return [valid[0], null, null, null]
-  if (valid.length === 2) return [valid[0], valid[1], null, null]
-  if (valid.length === 3) return [valid[0], valid[1], valid[2], null]
-  return valid.slice(0, 4)
+const failedUrls = ref(new Set<string>())
+
+watch(
+  () => props.covers,
+  () => {
+    failedUrls.value = new Set()
+  },
+)
+
+const uniqueCovers = computed(() => {
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const raw of props.covers) {
+    if (!raw) continue
+    if (seen.has(raw)) continue
+    seen.add(raw)
+    result.push(raw)
+    if (result.length >= 4) break
+  }
+  return result
 })
 
-const gridClass = computed(() => {
-  const count = gridCovers.value.filter((c) => c !== null).length
-  if (count <= 1) return 'grid-cols-1 grid-rows-1'
-  if (count === 2) return 'grid-cols-2 grid-rows-1'
-  return 'grid-cols-2 grid-rows-2'
+const gridCells = computed<(null | string)[]>(() => {
+  const list = uniqueCovers.value
+  if (list.length === 0) return []
+  if (list.length === 3) return [list[0]!, list[1]!, list[2]!, null]
+  return list.slice(0, 4)
 })
 
-function cellClass(index: number): string {
-  const count = gridCovers.value.filter((c) => c !== null).length
-  if (count === 1) return 'rounded-2xl'
-  if (count === 2) {
-    if (index === 0) return 'rounded-l-2xl'
-    if (index === 1) return 'rounded-r-2xl'
-  }
-  if (count === 3) {
-    if (index === 0) return 'rounded-tl-2xl'
-    if (index === 1) return 'rounded-tr-2xl'
-    if (index === 2) return 'rounded-bl-2xl'
-  }
-  // 4 covers or full grid
-  if (index === 0) return 'rounded-tl-2xl'
-  if (index === 1) return 'rounded-tr-2xl'
-  if (index === 2) return 'rounded-bl-2xl'
-  if (index === 3) return 'rounded-br-2xl'
-  return ''
-}
-
-function onCoverError(e: Event) {
-  const img = e.currentTarget as HTMLImageElement
-  img.style.display = 'none'
+function markFailed(url: string) {
+  const next = new Set(failedUrls.value)
+  next.add(url)
+  failedUrls.value = next
 }
 </script>
