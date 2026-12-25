@@ -32,7 +32,7 @@ const EDGE_GUARD_PX = 16
 const AXIS_LOCK_SLOP_PX = 10
 const MAX_DRAG_PREVIEW_PX = 56
 const MAX_EDGE_RESIST_PX = 24
-const MOBILE_MAX_WIDTH_QUERY = '(max-width: 1023px)'
+const MOBILE_MAX_WIDTH_QUERY = '(max-width: 767px)'
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 /**

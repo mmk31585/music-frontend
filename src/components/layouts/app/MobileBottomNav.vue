@@ -1,7 +1,7 @@
 <template>
   <nav
     aria-label="ناوبری اصلی"
-    class="mobile-bottom-nav border-border-subtle fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-xl lg:hidden"
+    class="mobile-bottom-nav border-border-subtle fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur-xl md:hidden"
     style="
       padding-bottom: max(0.375rem, env(safe-area-inset-bottom, 0px));
       padding-left: env(safe-area-inset-left, 0px);

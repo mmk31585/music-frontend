@@ -1,7 +1,7 @@
 <template>
   <nav
     aria-label="کتابخانه و منوی اصلی"
-    class="music-sidebar border-border-subtle hidden shrink-0 overflow-hidden backdrop-blur-xl transition-[width] duration-200 lg:flex lg:h-full lg:flex-col lg:rounded-2xl lg:border"
+    class="music-sidebar border-border-subtle hidden shrink-0 overflow-hidden backdrop-blur-xl transition-[width] duration-200 md:flex md:h-full md:flex-col md:rounded-2xl md:border"
     :class="[
       sidebarCollapsed ? 'w-[76px]' : 'w-[280px]',
       bottomPadding,
@@ -432,7 +432,12 @@ function readBoolStorage(key: string): boolean {
   }
 }
 
-const sidebarCollapsed = ref(readBoolStorage('music-sidebar-collapsed'))
+const isTabletViewport = () =>
+  typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches
+
+const sidebarCollapsed = ref(
+  isTabletViewport() ? true : readBoolStorage('music-sidebar-collapsed'),
+)
 const barCollapsed = ref(readBoolStorage('player-bar-collapsed'))
 const activeFilter = ref<FilterKind>('all')
 const sortOrder = ref<SortKind>('recent')

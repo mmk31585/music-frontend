@@ -1,12 +1,12 @@
 <template>
-  <!-- DESKTOP BAR (lg+ so it never overlaps MobileBottomNav which is lg:hidden) -->
+  <!-- DESKTOP & TABLET BAR (md+ so it replaces MobileBottomNav on tablets & desktop) -->
   <Transition name="player-bar-slide">
     <div
       v-if="currentTrack"
       ref="barRef"
       role="contentinfo"
       aria-label="Music player"
-      class="fixed inset-x-0 bottom-0 z-50 hidden select-none lg:block"
+      class="fixed inset-x-0 bottom-0 z-50 hidden select-none md:block"
     >
     <div
       class="border-border-default relative flex flex-col overflow-visible border-t transition-transform duration-300 ease-out"
@@ -124,7 +124,7 @@
       <Transition name="expand">
         <div v-if="!collapsed" class="overflow-visible">
           <div
-            class="relative z-10 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-2.5 xl:gap-6 xl:px-6"
+            class="relative z-10 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 py-2.5 lg:gap-3 lg:px-4 xl:gap-6 xl:px-6"
           >
             <!-- Start Section: Track Info -->
             <div class="min-w-0">
@@ -146,7 +146,7 @@
             </div>
 
             <!-- Center Section: Playback Controls -->
-            <div class="flex w-[min(42vw,34rem)] min-w-80 justify-center">
+            <div class="flex w-[min(42vw,24rem)] min-w-56 justify-center lg:w-[min(42vw,34rem)] lg:min-w-80">
               <PlaybackControls
                 :current-track="currentTrack"
                 :is-playing="isPlaying"
@@ -194,13 +194,15 @@
 
               <div class="bg-border-default mx-1 hidden h-5 w-px xl:block" aria-hidden="true" />
 
-              <VolumeControl
-                :volume="volume"
-                :muted="muted"
-                :progress-color="progressColor"
-                @volume="onVolume"
-                @mute="toggleMute"
-              />
+              <div class="hidden lg:flex">
+                <VolumeControl
+                  :volume="volume"
+                  :muted="muted"
+                  :progress-color="progressColor"
+                  @volume="onVolume"
+                  @mute="toggleMute"
+                />
+              </div>
 
               <!-- Connect to device button with tiny active device name under icon -->
               <button
@@ -275,7 +277,7 @@
     </div>
   </Transition>
 
-  <!-- MOBILE & TABLET BAR (lg:hidden, floats cleanly above MobileBottomNav) -->
+  <!-- MOBILE BAR (md:hidden, floats cleanly above MobileBottomNav) -->
   <MobilePlayer
     v-if="currentTrack"
     :current-track="currentTrack"

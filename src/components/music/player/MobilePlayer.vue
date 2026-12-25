@@ -5,7 +5,7 @@
       key="mobile-bar"
       role="region"
       aria-label="پخش‌کننده کوچک موسیقی"
-      class="fixed inset-x-2 z-45 select-none lg:hidden"
+      class="fixed inset-x-2 z-45 select-none md:hidden"
       style="
         bottom: calc(3.35rem + max(0.375rem, env(safe-area-inset-bottom, 0px)));
         padding-left: env(safe-area-inset-left, 0px);

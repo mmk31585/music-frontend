@@ -16,11 +16,11 @@
       <span>ارتباط شما با اینترنت قطع شده است. برخی امکانات ممکن است در دسترس نباشند.</span>
     </div>
 
-    <div class="flex h-dvh overflow-hidden lg:gap-2.5 lg:p-2.5" :dir="rtlDir">
+    <div class="flex h-dvh overflow-hidden md:gap-2 md:p-2 lg:gap-2.5 lg:p-2.5" :dir="rtlDir">
       <MusicSidebar />
 
       <div
-        class="bento-center bg-surface-1/80 border-border-subtle flex min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 lg:rounded-2xl lg:border lg:backdrop-blur-xl"
+        class="bento-center bg-surface-1/80 border-border-subtle flex min-w-0 flex-1 flex-col overflow-hidden rounded-none border-0 md:rounded-2xl md:border md:backdrop-blur-xl"
       >
         <MusicAppHeader
           :page-title="pageTitle"
@@ -182,10 +182,10 @@ onUnmounted(() => {
 const mainPadding = computed(() => {
   if (playerStore.currentTrack) {
     return barCollapsed.value
-      ? 'pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] lg:pb-16'
-      : 'pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] lg:pb-28'
+      ? 'pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] md:pb-16'
+      : 'pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] md:pb-28'
   }
-  return 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))] lg:pb-0'
+  return 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0'
 })
 </script>
 
@@ -199,7 +199,7 @@ const mainPadding = computed(() => {
   background: color-mix(in srgb, var(--surface-1, var(--c-surface, #0e0f14)) 80%, transparent);
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .bento-center {
     border-color: var(--border-subtle, var(--c-border, rgba(255, 255, 255, 0.06)));
     box-shadow: var(--shadow-card, 0 8px 32px rgba(0, 0, 0, 0.36));
