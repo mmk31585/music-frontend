@@ -2,20 +2,16 @@
    Muse — Typography
    
    Font loading and role definitions.
-   
+
+   Bundled local @font-face:
+     - IRANYekanWeb (light 300, regular, bold) served from src/assets/fonts/*.woff2
+       so Persian typography renders reliably offline and without external CDN stalls.
+
    Roles (defined in main.css :root):
-     --font-body     → Vazirmatn → Persian body/UI text
-     --font-display  → Lexend → Headings, hero text, large display
-     --font-ui       → Inter → Interface labels, buttons, small UI
-     --font-mono     → JetBrains Mono → Code, technical data
-   
-   Legacy aliases (kept for backward compat):
-     --font-persian  → alias for --font-body
-     --font-hero     → alias for --font-display
-     --font-numbers  → alias for --font-ui
-     --font-music    → alias for --font-ui
-   
-   Google Fonts loaded via <link rel="stylesheet"> in index.html for preconnect.
+     --font-body     → Persian body/UI text
+     --font-display  → Headings, hero text, large display
+     --font-ui       → Interface labels, buttons, tabular numerals
+     --font-mono     → Code, technical data
    ═══════════════════════════════════════════════════════════════════════════════ */
 
 /* ── Local Font Faces ──────────────────────────────────────────────────────── */

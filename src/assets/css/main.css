@@ -317,21 +317,24 @@
     transparent 100%
   );
 
-  /* Text hierarchy — crisp contrast on dark obsidian surfaces */
+  /* Text hierarchy — WCAG AA-oriented contrast on dark obsidian surfaces */
   --text-primary: rgba(255, 255, 255, 0.94);
-  --text-secondary: rgba(255, 255, 255, 0.66);
-  --text-tertiary: rgba(255, 255, 255, 0.46);
-  --text-muted: rgba(255, 255, 255, 0.32);
+  --text-secondary: rgba(255, 255, 255, 0.72);
+  --text-tertiary: rgba(255, 255, 255, 0.58);
+  --text-muted: rgba(255, 255, 255, 0.50);
   --text-inverse: var(--surface-0);
 
-  /* Accent — derived from primary palette, used for interactive elements */
-  --accent: var(--p-500, #10b981);
-  --accent-hover: var(--p-400, #34d399);
-  --accent-active: var(--p-600, #059669);
-  --accent-text: #000000;
-  --accent-subtle: color-mix(in oklch, var(--p-500, #10b981) 12%, transparent);
-  --accent-glow: color-mix(in oklch, var(--p-500, #10b981) 24%, transparent);
-  --accent-muted: color-mix(in oklch, var(--p-500, #10b981) 8%, transparent);
+  /* Accent — Direction A "Tehran After Dark" (Firoozeh turquoise + warm amber) */
+  --accent: var(--p-500, #2dd4bf);
+  --accent-hover: var(--p-400, #5eead4);
+  --accent-active: var(--p-600, #14b8a6);
+  --accent-text: #042f2e;
+  --accent-subtle: color-mix(in oklch, var(--p-500, #2dd4bf) 12%, transparent);
+  --accent-glow: color-mix(in oklch, var(--p-500, #2dd4bf) 22%, transparent);
+  --accent-muted: color-mix(in oklch, var(--p-500, #2dd4bf) 8%, transparent);
+  --accent-warm: #f59e0b;
+  --accent-warm-subtle: rgba(245, 158, 11, 0.14);
+  --focus-ring: 0 0 0 2px #07080b, 0 0 0 4px #2dd4bf;
 
   /* Status colors */
   --danger: #ef4444;
