@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ['v*']
     paths:
       - 'src-tauri/**'
       - '.github/workflows/windows-desktop-build.yml'
@@ -48,12 +49,25 @@ jobs:
             src-tauri/target/release/bundle/msi/*.msi
           retention-days: 14
 
+      - name: Determine release version tag
+        id: version
+        shell: bash
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            VER=$(node -p "require('./src-tauri/tauri.conf.json').version")
+            TAG="v${VER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
       - name: Publish Windows installers to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: MUSE Latest Builds
-          body: Automatically built Android (APK), iOS (unsigned IPA), Linux (AppImage/DEB/RPM), Windows (EXE/MSI), and macOS (DMG) packages from `main`.
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: MUSE ${{ steps.version.outputs.tag }}
+          make_latest: "true"
+          body: Automatically built Android (APK), iOS (unsigned IPA), Linux (AppImage/DEB/RPM), Windows (EXE/MSI), and macOS (DMG) packages.
           files: |
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
