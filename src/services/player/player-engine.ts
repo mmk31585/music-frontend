@@ -83,9 +83,9 @@ export class PlayerEngine {
 
   private queue: QueueManager
 
-  private repeatMode: RepeatMode = 'off'
-
   private recentlyPlayedIds: string[] = []
+
+  private repeatMode: RepeatMode = 'off'
 
   private shuffleMode: ShuffleMode = 'off'
 
@@ -465,26 +465,6 @@ export class PlayerEngine {
     this.shufflePosition = -1
   }
 
-  private pickUnplayedTrack(candidates: PlaybackTrack[]): null | PlaybackTrack {
-    if (!candidates.length) return null
-    const currentId = this._currentTrack?.id
-    const recentSet = new Set(this.recentlyPlayedIds)
-    const fresh = candidates.filter((t) => t.id !== currentId && !recentSet.has(t.id))
-    const pool =
-      fresh.length > 0
-        ? fresh
-        : candidates.filter((t) => t.id !== currentId)
-    const finalPool = pool.length > 0 ? pool : candidates
-    return finalPool[Math.floor(Math.random() * finalPool.length)] ?? null
-  }
-
-  private recordPlayed(trackId: string) {
-    this.recentlyPlayedIds = [
-      trackId,
-      ...this.recentlyPlayedIds.filter((id) => id !== trackId),
-    ].slice(0, 30)
-  }
-
   private async doPlay(track: PlaybackTrack, gen = ++this.playGen) {
     if (gen !== this.playGen) return
 
@@ -709,6 +689,19 @@ export class PlayerEngine {
     return null
   }
 
+  private pickUnplayedTrack(candidates: PlaybackTrack[]): null | PlaybackTrack {
+    if (!candidates.length) return null
+    const currentId = this._currentTrack?.id
+    const recentSet = new Set(this.recentlyPlayedIds)
+    const fresh = candidates.filter((t) => t.id !== currentId && !recentSet.has(t.id))
+    const pool =
+      fresh.length > 0
+        ? fresh
+        : candidates.filter((t) => t.id !== currentId)
+    const finalPool = pool.length > 0 ? pool : candidates
+    return finalPool[Math.floor(Math.random() * finalPool.length)] ?? null
+  }
+
   private async prevCatalog() {
     if (!this.providers.fetchRandomTracks) return
     try {
@@ -764,6 +757,13 @@ export class PlayerEngine {
       /* fall through */
     }
     this.audio.seek(0)
+  }
+
+  private recordPlayed(trackId: string) {
+    this.recentlyPlayedIds = [
+      trackId,
+      ...this.recentlyPlayedIds.filter((id) => id !== trackId),
+    ].slice(0, 30)
   }
 
   private setCurrentTrack(track: null | PlaybackTrack) {
