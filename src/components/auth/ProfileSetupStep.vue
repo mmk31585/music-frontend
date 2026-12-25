@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
+import AvatarPicker from '@/components/common/AvatarPicker.vue'
+
 const props = defineProps<{
+  avatarUrl?: string
   error?: null | string
   loading?: boolean
   modelValue: string
@@ -9,6 +12,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   submit: []
+  'update:avatarUrl': [value: string]
   'update:modelValue': [value: string]
 }>()
 
@@ -30,6 +34,13 @@ const canSubmit = computed(() => usernameValid.value && !props.loading)
         هویت تو در MUSE — بعد از این می‌ریم سراغ شناخت سلیقه موسیقیت.
       </p>
     </header>
+
+    <AvatarPicker
+      :model-value="avatarUrl"
+      compact
+      title="آواتار خودت را انتخاب کن"
+      @update:model-value="emit('update:avatarUrl', $event)"
+    />
 
     <div class="space-y-2">
       <label for="username" class="sr-only">نام کاربری</label>

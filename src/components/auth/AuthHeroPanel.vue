@@ -24,10 +24,14 @@
       <!-- Brand -->
       <div class="flex items-center gap-3">
         <div
-          class="bg-accent text-accent-text flex h-10 w-10 items-center justify-center rounded-xl text-lg font-extrabold shadow-lg"
+          class="bg-surface-2 border-border-subtle flex h-10 w-10 items-center justify-center rounded-xl border shadow-lg"
           :style="{ boxShadow: '0 8px 32px var(--accent-glow)' }"
         >
-          M
+          <img
+            src="/assets/brand/logo/muse-symbol.svg"
+            alt="MUSE"
+            class="h-6 w-6 object-contain"
+          />
         </div>
         <h1 class="text-lg font-bold tracking-tight">{{ $t('app.name') }}</h1>
       </div>
@@ -43,7 +47,7 @@
       <!-- Footer -->
       <div class="text-tertiary mt-6 flex items-center gap-2 text-xs">
         <span class="bg-accent inline-block h-1 w-1 animate-pulse rounded-full" />
-        <span>© 2026 Musicify — Music streaming reimagined</span>
+        <span>© 2026 MUSE — Music streaming reimagined</span>
       </div>
     </div>
   </div>

@@ -5,7 +5,12 @@
     class="sidebar-logo group flex items-center gap-3 rounded-xl px-1.5 py-1.5 focus-visible:outline-none"
   >
     <div class="muse-brand-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-      <span aria-hidden="true">♫</span>
+      <img
+        src="/assets/brand/logo/muse-symbol.svg"
+        alt=""
+        aria-hidden="true"
+        class="h-6 w-6 object-contain"
+      />
     </div>
     <div class="flex min-w-0 flex-col">
       <div class="text-primary text-[15px] leading-tight font-bold tracking-[0.22em]">MUSE</div>

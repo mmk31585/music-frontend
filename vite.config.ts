@@ -74,19 +74,25 @@ export default defineConfig({
           {
             purpose: 'any',
             sizes: '192x192',
-            src: 'icons/icon-192.png',
+            src: 'assets/brand/app-icons/icon-192x192.png',
             type: 'image/png',
           },
           {
             purpose: 'any',
             sizes: '512x512',
-            src: 'icons/icon-512.png',
+            src: 'assets/brand/app-icons/icon-512x512.png',
+            type: 'image/png',
+          },
+          {
+            purpose: 'maskable',
+            sizes: '192x192',
+            src: 'assets/brand/app-icons/maskable-192x192.png',
             type: 'image/png',
           },
           {
             purpose: 'maskable',
             sizes: '512x512',
-            src: 'icons/icon-maskable-512.png',
+            src: 'assets/brand/app-icons/maskable-512x512.png',
             type: 'image/png',
           },
           {
@@ -105,14 +111,14 @@ export default defineConfig({
         shortcuts: [
           {
             description: 'مشاهده کتابخانه و آهنگ‌های پسندیده',
-            icons: [{ sizes: '192x192', src: 'icons/icon-192.png', type: 'image/png' }],
+            icons: [{ sizes: '192x192', src: 'assets/brand/app-icons/icon-192x192.png', type: 'image/png' }],
             name: 'کتابخانه من',
             short_name: 'کتابخانه',
             url: '/library',
           },
           {
             description: 'جستجو و کشف موسیقی جدید',
-            icons: [{ sizes: '192x192', src: 'icons/icon-192.png', type: 'image/png' }],
+            icons: [{ sizes: '192x192', src: 'assets/brand/app-icons/icon-192x192.png', type: 'image/png' }],
             name: 'جستجو',
             short_name: 'جستجو',
             url: '/search',
@@ -125,7 +131,7 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//],
         skipWaiting: true,

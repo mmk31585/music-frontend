@@ -94,6 +94,11 @@
             </div>
           </div>
 
+          <AvatarPicker
+            v-model="previewAvatar"
+            title="انتخاب آواتار پیش‌فرض"
+          />
+
           <form class="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5" @submit.prevent="saveProfile">
             <div>
               <label for="settings-display-name" class="field-label mb-2 block text-xs font-semibold">
@@ -645,6 +650,7 @@ import {
   TastePreferencesPanel,
 } from '@/components/account'
 import { SkeletonLoader } from '@/components/common'
+import AvatarPicker from '@/components/common/AvatarPicker.vue'
 import { useAppToast } from '@/composables/useAppToast'
 import { useReportDialog } from '@/composables/useReportDialog'
 import { useRequest } from '@/composables/useRequest'
@@ -915,6 +921,10 @@ async function saveProfile() {
   try {
     await useRequest('/users/me/profile', {
       data: {
+        avatarUrl:
+          previewAvatar.value && previewAvatar.value.startsWith('/assets/avatars/')
+            ? previewAvatar.value
+            : undefined,
         bio: form.bio || undefined,
         displayName: form.displayName || undefined,
         username: form.username || undefined,

@@ -8,8 +8,12 @@
       class="glass-panel border-border-default fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border px-3.5 py-3 shadow-2xl md:inset-x-auto md:inset-e-5 md:bottom-24 md:w-[360px]"
       style="margin-bottom: env(safe-area-inset-bottom, 0px)"
     >
-      <div class="bg-accent-subtle text-accent flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-        <Download aria-hidden="true" class="h-5 w-5" />
+      <div class="bg-accent-subtle flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+        <img
+          src="/assets/brand/logo/muse-symbol.svg"
+          alt="MUSE"
+          class="h-6 w-6 object-contain"
+        />
       </div>
 
       <div class="min-w-0 flex-1">
@@ -80,7 +84,7 @@
 </template>
 
 <script setup lang="ts">
-import { Download, Share2, X } from 'lucide-vue-next'
+import { Share2, X } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 import { usePwa } from '@/composables/usePwa'

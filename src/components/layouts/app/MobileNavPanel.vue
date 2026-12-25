@@ -33,7 +33,12 @@
             <div
               class="drawer-brand-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
             >
-              <span aria-hidden="true">♫</span>
+              <img
+                src="/assets/brand/logo/muse-symbol.svg"
+                alt=""
+                aria-hidden="true"
+                class="h-5 w-5 object-contain"
+              />
             </div>
             <div class="flex flex-col leading-tight">
               <span class="text-primary text-sm font-bold tracking-[0.2em]">MUSE</span>

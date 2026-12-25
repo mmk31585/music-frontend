@@ -5,6 +5,8 @@ import { useRoute, useRouter } from 'vue-router'
 import OTPStep from '@/components/auth/OTPStep.vue'
 import PhoneStep from '@/components/auth/PhoneStep.vue'
 import ProfileSetupStep from '@/components/auth/ProfileSetupStep.vue'
+import { DEFAULT_AVATAR_URL } from '@/constants/avatars'
+import { useRequest } from '@/plugins'
 import { useOnboardingApi } from '@/services/api/onboarding'
 import { useUserAuthStore } from '@/stores/user-auth'
 
@@ -21,6 +23,7 @@ const phone = ref('')
 const inviteCode = ref('')
 const otpCode = ref('')
 const username = ref('')
+const selectedAvatar = ref(DEFAULT_AVATAR_URL)
 
 const phoneError = ref<null | string>(null)
 const profileError = ref<null | string>(null)
@@ -91,6 +94,13 @@ async function onCompleteProfile() {
 
   try {
     await store.completeProfile(user)
+    if (selectedAvatar.value) {
+      await useRequest('/users/me/profile', {
+        data: { avatarUrl: selectedAvatar.value },
+        method: 'PUT',
+      }).catch(() => null)
+      await store.me().catch(() => null)
+    }
 
     await router.replace('/onboarding')
   } catch (error: unknown) {
@@ -243,10 +253,11 @@ watch(
         <div class="relative mx-auto mb-3.5 grid h-14 w-14 place-items-center">
           <span class="auth-brand-ring" aria-hidden="true" />
           <div class="auth-brand-mark" aria-hidden="true">
-            <span class="auth-eq-bar auth-eq-1" />
-            <span class="auth-eq-bar auth-eq-2" />
-            <span class="auth-eq-bar auth-eq-3" />
-            <span class="auth-eq-bar auth-eq-4" />
+            <img
+              src="/assets/brand/logo/muse-symbol.svg"
+              alt="MUSE"
+              class="h-8 w-8 object-contain"
+            />
           </div>
         </div>
 
@@ -300,6 +311,7 @@ watch(
             v-else
             key="profile"
             v-model:model-value="username"
+            v-model:avatar-url="selectedAvatar"
             :error="profileError"
             :loading="sending"
             @submit="onCompleteProfile"
