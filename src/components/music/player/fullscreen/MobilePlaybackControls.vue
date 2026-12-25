@@ -5,20 +5,22 @@
       <button
         type="button"
         data-shuffle-btn
-        class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors active:scale-95 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
+        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors active:scale-95 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
         :class="shuffleMode !== 'off' ? 'text-accent' : 'text-white/60 hover:text-white'"
         :aria-label="shuffleAriaLabel"
         :aria-expanded="showShuffleMenu"
         aria-haspopup="menu"
         @click="$emit('open-shuffle', $event)"
       >
-        <Shuffle aria-hidden="true" class="h-5 w-5" />
-        <span
-          v-if="shuffleMode !== 'off'"
-          class="bg-accent absolute top-1 right-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[7px] font-bold text-slate-950"
-          aria-hidden="true"
-        >
-          {{ shuffleIndicator }}
+        <span class="relative inline-flex items-center justify-center">
+          <Shuffle aria-hidden="true" class="h-5 w-5" />
+          <span
+            v-if="shuffleMode !== 'off'"
+            class="bg-accent absolute -top-2 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] leading-none font-bold text-slate-950 shadow-sm ring-2 ring-[#0c0e14]"
+            aria-hidden="true"
+          >
+            {{ shuffleIndicator }}
+          </span>
         </span>
       </button>
 

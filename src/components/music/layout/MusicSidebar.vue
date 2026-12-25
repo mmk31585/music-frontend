@@ -93,7 +93,7 @@
           <Search
             :size="13"
             aria-hidden="true"
-            class="text-tertiary pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2"
+            class="text-tertiary pointer-events-none absolute top-1/2 inset-s-2.5 -translate-y-1/2"
           />
           <input
             ref="searchInputRef"
@@ -101,7 +101,7 @@
             type="search"
             placeholder="جستجو در کتابخانه…"
             aria-label="جستجو در کتابخانه"
-            class="bg-surface-2/80 border-border-subtle text-primary placeholder:text-tertiary focus:border-accent/60 h-8 w-full rounded-lg border pr-8 pl-2.5 text-xs outline-none transition-colors"
+            class="bg-surface-2/80 border-border-subtle text-primary placeholder:text-tertiary focus:border-accent/60 h-8 w-full rounded-lg border ps-8 pe-2.5 text-xs outline-none transition-colors"
           />
         </div>
         <button
