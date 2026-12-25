@@ -152,6 +152,7 @@ export const useUserAuthStore = defineStore('auth', () => {
   function persistToken(data: TokenState) {
     tokenStorage.set(data)
     Cookie.set(tokenCookieName, JSON.stringify(data), {
+      expires: 30,
       sameSite: 'lax',
       secure: true,
     })
@@ -160,6 +161,7 @@ export const useUserAuthStore = defineStore('auth', () => {
   function persistUser(data: User) {
     storage.set(data)
     Cookie.set(cookieName, JSON.stringify(data), {
+      expires: 30,
       sameSite: 'lax',
       secure: true,
     })
@@ -168,6 +170,7 @@ export const useUserAuthStore = defineStore('auth', () => {
   function persistDeviceId(id: string) {
     deviceStorage.set(id)
     Cookie.set(deviceCookieName, JSON.stringify(id), {
+      expires: 365,
       sameSite: 'lax',
       secure: true,
     })

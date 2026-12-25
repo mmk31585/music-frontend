@@ -176,16 +176,26 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
           }
 
           throw new Error('No refresh token response')
-        } catch (refreshError) {
+        } catch (refreshError: unknown) {
           processQueue(refreshError, null)
 
-          resetAuthStore()
-          clearAuthToken()
-          const currentPath =
-            typeof window !== 'undefined'
-              ? window.location.pathname + window.location.search
-              : undefined
-          await redirectToLogin(currentPath)
+          // Only force logout when the server explicitly rejects the refresh token
+          // (401/403). Transient deploy restarts (502/503/500), timeouts, or offline
+          // errors must NOT wipe a valid user session from storage.
+          const status = (refreshError as { response?: { status?: number } })?.response?.status
+          const isExplicitAuthRejection =
+            status === ResponseStatuses.HTTP_UNAUTHORIZED ||
+            status === ResponseStatuses.HTTP_FORBIDDEN
+
+          if (isExplicitAuthRejection) {
+            resetAuthStore()
+            clearAuthToken()
+            const currentPath =
+              typeof window !== 'undefined'
+                ? window.location.pathname + window.location.search
+                : undefined
+            await redirectToLogin(currentPath)
+          }
 
           return Promise.reject(refreshError)
         } finally {

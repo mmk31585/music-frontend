@@ -138,6 +138,11 @@ export const useHomeStore = defineStore('home', () => {
     personalizedLastFetched.value = null
   }
 
+  function invalidatePersonalized(): void {
+    personalizedFetched.value = false
+    personalizedLastFetched.value = null
+  }
+
   function setIdentity(id: 'guest' | 'user'): void {
     if (identity.value === id) {
       return
@@ -345,6 +350,7 @@ export const useHomeStore = defineStore('home', () => {
     getSection,
     hasError,
     identity,
+    invalidatePersonalized,
     isLoading,
     isOnline,
     isPersonalizedExpired,

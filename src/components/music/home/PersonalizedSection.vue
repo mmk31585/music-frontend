@@ -54,19 +54,15 @@ import type { HomeSectionItem } from '@/services/api/home/types'
 
 import { playHomeTrack, useHome } from '@/composables/home/useHome'
 import { usePlayer } from '@/composables/player/usePlayer'
-import { useUserAuthStore } from '@/stores/user-auth'
 
 import HomeTrackShelf from './HomeTrackShelf.vue'
 import SectionShell from './SectionShell.vue'
 import TrackCard from './TrackCard.vue'
 
 const { personalizedSections } = useHome()
-const auth = useUserAuthStore()
 const player = usePlayer()
 
-const showSections = computed(
-  () => auth.isAuthenticated && !auth.isGuest && personalizedSections.value.length > 0,
-)
+const showSections = computed(() => personalizedSections.value.length > 0)
 const isAudioPlaying = computed(() => Boolean(player.isPlaying.value))
 
 const isCurrent = (id: number | string) => {

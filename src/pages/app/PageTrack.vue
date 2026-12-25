@@ -1160,8 +1160,14 @@ function playSimilar(index: number) {
       ...item,
       audio_url: item.audio_url || undefined,
     })),
-  )
-  player.setQueueAndPlay(queue, index)
+  ).map((track, i) => {
+    const rawUrl = similarTracks.value[i]?.audio_url
+    const hasResolvedStream =
+      typeof rawUrl === 'string' &&
+      (rawUrl.includes('/stream') || rawUrl.includes('/public/media/audio/'))
+    return hasResolvedStream ? track : { ...track, streamUrl: '' }
+  })
+  void player.setQueueAndPlay(queue, index)
 }
 
 const { downloadTrack, getProgress, isDownloaded, removeDownload } = useOfflineDownloads()

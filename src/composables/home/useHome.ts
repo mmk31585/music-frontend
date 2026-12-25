@@ -3,11 +3,13 @@ import { computed, type ComputedRef } from 'vue'
 import type { HomeSectionItem } from '@/services/api/home/types'
 import type { HomeFeedSection, RecommendationTrack } from '@/services/api/recommendation'
 
-import { buildPlaybackTrack, mapToPlaybackTracks } from '@/factories/playbackTrack'
+import { buildPlaybackTrack } from '@/factories/playbackTrack'
+import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useHomeApi } from '@/services/api/home'
 import { normalizeTrackCard } from '@/services/api/home/types'
 import { useLibraryApi } from '@/services/api/library'
 import { useRecommendationsApi } from '@/services/api/recommendation'
+import { useGuestHistoryStore } from '@/stores/guest-history'
 import { type HomeSectionState, useHomeStore } from '@/stores/home'
 import { useUserAuthStore } from '@/stores/user-auth'
 
@@ -31,6 +33,7 @@ const sectionSeq = new Map<string, number>()
 const retryCounts = new Map<string, number>()
 const retryTimers = new Map<string, ReturnType<typeof setTimeout>>()
 let personalizedSeq = 0
+let lastGuestSeedKey = ''
 let homeRecentlyPlayedEndpointMissing = false
 
 export interface LocalizedHomeFeedSection {
@@ -82,9 +85,24 @@ export function formatDuration(seconds?: null | number): string {
   return `${mins}:${paddedSecs}`
 }
 
+function isResolvedStreamUrl(url?: null | string): boolean {
+  return (
+    typeof url === 'string' &&
+    (url.includes('/stream') || url.includes('/public/media/audio/'))
+  )
+}
+
+function toQueuePlaybackTrack(item: HomeSectionItem): ReturnType<typeof buildPlaybackTrack> {
+  const track = buildPlaybackTrack(item)
+  if (!isResolvedStreamUrl(item.audio_url)) {
+    return { ...track, streamUrl: '' }
+  }
+  return track
+}
+
 /**
- * Shared playback helper: toggles current track, plays with queue when stream URL
- * is present, or resolves playable stream via playTrackById otherwise.
+ * Shared playback helper: toggles current track, always preserves full shelf queue
+ * when `queueItems` is provided (PlayerEngine resolves missing stream URLs on demand).
  */
 export function playHomeTrack(
   player: {
@@ -105,16 +123,13 @@ export function playHomeTrack(
     return
   }
 
-  const hasStreamEndpoint =
-    typeof item.audio_url === 'string' &&
-    (item.audio_url.includes('/stream') || item.audio_url.includes('/public/media/audio/'))
+  if (queueItems.length > 0) {
+    const idx = queueItems.findIndex((t) => String(t.id) === id)
+    void player.setQueueAndPlay(queueItems.map(toQueuePlaybackTrack), idx >= 0 ? idx : 0)
+    return
+  }
 
-  if (hasStreamEndpoint) {
-    if (queueItems.length > 0) {
-      const idx = queueItems.findIndex((t) => String(t.id) === id)
-      void player.setQueueAndPlay(mapToPlaybackTracks(queueItems), idx >= 0 ? idx : 0)
-      return
-    }
+  if (isResolvedStreamUrl(item.audio_url)) {
     void player.playTrack(buildPlaybackTrack(item))
     return
   }
@@ -128,6 +143,8 @@ export function useHome(): UseHomeResult {
   const homeApi = useHomeApi()
   const libraryApi = useLibraryApi()
   const recsApi = useRecommendationsApi()
+  const tracksApi = useTracksApi()
+  const guestHistory = useGuestHistoryStore()
   const auth = useUserAuthStore()
   const store = useHomeStore()
 
@@ -321,11 +338,106 @@ export function useHome(): UseHomeResult {
     await fetchSection(sectionId, true)
   }
 
-  async function fetchPersonalized(force = false): Promise<void> {
-    if (!auth.isAuthenticated || auth.isGuest) {
+  async function fetchGuestPersonalized(force = false): Promise<void> {
+    const seedIds = guestHistory.sortedIds.slice(0, 2)
+    if (seedIds.length === 0) {
+      lastGuestSeedKey = ''
       store.resetPersonalized()
       return
     }
+
+    const seedKey = seedIds.join(',')
+    if (
+      !force &&
+      seedKey === lastGuestSeedKey &&
+      store.personalizedFetched &&
+      !store.isPersonalizedExpired()
+    ) {
+      return
+    }
+
+    const seq = ++personalizedSeq
+    store.setPersonalizedState({ error: null, loading: true })
+
+    try {
+      const [lookupResult, ...similarResults] = await Promise.allSettled([
+        tracksApi.lookupTracks({ ids: seedIds }),
+        ...seedIds.map((seedId) => recsApi.getSimilar(seedId, { limit: 10 })),
+      ])
+      if (seq !== personalizedSeq) return
+
+      const seedMetaById = new Map<string, RecommendationTrack>()
+      if (lookupResult.status === 'fulfilled') {
+        for (const entry of lookupResult.value?.results ?? []) {
+          if (entry.status === 'ok' && entry.card) {
+            const card = normalizeTrackCard(
+              entry.card as Parameters<typeof normalizeTrackCard>[0],
+              { assumePlayable: true, sourceSection: 'guest_seed' },
+            )
+            if (card.id && card.title) {
+              seedMetaById.set(String(card.id), {
+                album_id: card.album_id != null ? String(card.album_id) : null,
+                album_title: card.album_title ?? null,
+                artist_id: card.artist_id != null ? String(card.artist_id) : null,
+                artist_name: card.artist_name ?? null,
+                audio_url: card.audio_url ?? null,
+                cover_url: card.cover_url ?? null,
+                duration_seconds: card.duration_seconds ?? 0,
+                genre: null,
+                id: String(card.id),
+                score: 0,
+                title: card.title,
+              })
+            }
+          }
+        }
+      }
+
+      const guestSections: HomeFeedSection[] = []
+      seedIds.forEach((seedId, index) => {
+        const res = similarResults[index]
+        if (!res || res.status !== 'fulfilled') return
+        const items = (res.value?.items ?? []).filter(
+          (item) => Boolean(item?.id && item?.title && String(item.id) !== seedId),
+        )
+        if (items.length === 0) return
+
+        const seedTrack = seedMetaById.get(seedId) ?? null
+        guestSections.push({
+          id: `because_of_${seedId}`,
+          items,
+          seed_track: seedTrack,
+          subtitle: 'آثاری با حال‌وهوای مشابه',
+          title: seedTrack?.title
+            ? `چون به «${seedTrack.title}» گوش دادید`
+            : 'مشابه آهنگ‌هایی که شنیدید',
+          type: 'track',
+        })
+      })
+
+      lastGuestSeedKey = seedKey
+      store.setPersonalizedState({
+        error: null,
+        fetched: true,
+        loading: false,
+        sections: guestSections,
+      })
+    } catch {
+      if (seq !== personalizedSeq) return
+      store.setPersonalizedState({
+        error: null,
+        fetched: true,
+        loading: false,
+      })
+    }
+  }
+
+  async function fetchPersonalized(force = false): Promise<void> {
+    if (!auth.isAuthenticated || auth.isGuest) {
+      await fetchGuestPersonalized(force)
+      return
+    }
+    lastGuestSeedKey = ''
     if (!force && store.personalizedFetched && !store.isPersonalizedExpired()) {
       return
     }
@@ -378,12 +490,8 @@ export function useHome(): UseHomeResult {
     const primaryPromise = Promise.allSettled(
       KNOWN_SECTIONS.map((sid) => fetchSection(sid, force)),
     )
-    // Personalized feed is non-blocking and silent on error
-    if (auth.isAuthenticated && !auth.isGuest) {
-      void fetchPersonalized(force)
-    } else {
-      store.resetPersonalized()
-    }
+    // Personalized feed is non-blocking and silent on error (supports both auth & guest)
+    void fetchPersonalized(force)
 
     await primaryPromise
     store.isLoading = false
@@ -424,7 +532,7 @@ export function useHome(): UseHomeResult {
         if (!section?.items?.length) return false
         // Avoid repeating sections already rendered as first-class home shelves
         if (section.id === 'recently_played') return false
-        if (section.id === 'trending' && hasPopular) return false
+        if ((section.id === 'trending' || section.id === 'popular') && hasPopular) return false
         return true
       })
       .map(localizeRecommendationSection)
@@ -479,22 +587,27 @@ function localizeRecommendationSection(section: HomeFeedSection): LocalizedHomeF
   let subtitle = section.subtitle ?? ''
 
   if (id === 'for_you') {
-    title = 'پیشنهاد ویژه تو'
-    subtitle = 'گلچین‌شده بر اساس شنیده‌هایت'
+    title = 'پیشنهاد ویژه برای شما'
+    subtitle = 'گلچین‌شده بر اساس شنیده‌ها و علایق شما'
   } else if (id === 'from_your_artists') {
-    title = 'بیشتر از هنرمندان محبوبت'
-    subtitle = 'تازه و شنیدنی از صداهایی که دوست داری'
+    title = 'بیشتر از هنرمندان محبوب شما'
+    subtitle = 'آثار تازه و شنیدنی از صداهایی که دوست دارید'
   } else if (id === 'your_genres') {
-    title = 'محبوب در سبک‌های مورد علاقه‌ات'
-    subtitle = 'هماهنگ با سلیقه موسیقایی تو'
+    title = 'محبوب در سبک‌های مورد علاقه شما'
+    subtitle = 'هماهنگ با سلیقه موسیقایی شما'
+  } else if (id === 'discover_weekly') {
+    title = 'کشف هفتگی'
+    subtitle = 'آثار تازه متناسب با سلیقه شما'
   } else if (id === 'trending') {
     title = 'ترند این روزها'
     subtitle = 'داغ‌ترین آثار همین لحظه'
   } else if (id === 'recently_played') {
     title = 'اخیراً گوش داده‌اید'
-    subtitle = 'از جایی که متوقف شدی ادامه بده'
-  } else if (id.startsWith('because_of_') && section.seed_track?.title) {
-    title = `چون «${section.seed_track.title}» را شنیدی`
+    subtitle = 'از جایی که متوقف شدید ادامه دهید'
+  } else if (id.startsWith('because_of_')) {
+    title = section.seed_track?.title
+      ? `چون به «${section.seed_track.title}» گوش دادید`
+      : 'مشابه آهنگ‌هایی که شنیدید'
     subtitle = 'آثاری با حال‌وهوای مشابه'
   }
 

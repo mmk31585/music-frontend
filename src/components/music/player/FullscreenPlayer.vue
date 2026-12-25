@@ -90,14 +90,17 @@
             <!-- Cover + info + controls -->
             <div
               key="cover-controls"
-              class="flex shrink-0 flex-col items-center justify-center gap-4 pb-6 transition-[width,max-width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-              :class="showDesktopPanel ? 'w-88 lg:w-100' : 'w-full max-w-md'"
+              class="flex shrink-0 flex-col items-center justify-center gap-5 pb-6 transition-[width,max-width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              :class="showDesktopPanel ? 'w-88 lg:w-[400px]' : 'w-full max-w-lg'"
             >
               <!-- Album art -->
               <div class="relative">
                 <div
-                  class="aspect-square w-60 overflow-hidden rounded-3xl border border-white/10 shadow-2xl transition-transform duration-700 lg:w-88"
-                  :class="isPlaying ? 'scale-100' : 'scale-95 opacity-85'"
+                  class="aspect-square overflow-hidden rounded-3xl border border-white/10 shadow-2xl transition-transform duration-700"
+                  :class="[
+                    isPlaying ? 'scale-100' : 'scale-95 opacity-85',
+                    showDesktopPanel ? 'w-64 lg:w-88 xl:w-96' : 'w-72 sm:w-80 lg:w-[400px] xl:w-[440px]',
+                  ]"
                   :style="isPlaying ? { boxShadow: `0 20px 64px color-mix(in srgb, ${progressColor} 30%, transparent)` } : undefined"
                 >
                   <img

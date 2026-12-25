@@ -14,7 +14,7 @@
       <!-- New Releases -->
       <NewReleasesSection />
       
-      <!-- Personalized Recommendations (authenticated only, non-blocking) -->
+      <!-- Personalized Recommendations (auth & guest, non-blocking) -->
       <PersonalizedSection />
       
       <!-- Recently Played (auth history or guest local lookup) -->

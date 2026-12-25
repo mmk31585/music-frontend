@@ -20,7 +20,7 @@
           />
 
           <div
-            class="artwork-frame relative aspect-square w-[min(84vw,356px,42dvh)] overflow-hidden rounded-[28px] border border-white/12 bg-[#141720]"
+            class="artwork-frame relative aspect-square w-[min(92vw,420px,48dvh)] overflow-hidden rounded-[28px] border border-white/12 bg-[#141720]"
             :style="shadowStyle"
           >
             <CoverImage

@@ -2,6 +2,7 @@ import { useToast } from 'primevue/usetoast'
 import { ref, watch } from 'vue'
 
 import { useLibraryApi } from '@/services/api/library'
+import { useHomeStore } from '@/stores/home'
 import { useUserAuthStore } from '@/stores/user-auth'
 
 const GUEST_FREE_ACTION_KEY = 'guest_free_action_used'
@@ -35,6 +36,7 @@ export const pendingUnlikeTrackId = ref<null | string>(null)
 export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) {
   const libraryApi = useLibraryApi()
   const auth = useUserAuthStore()
+  const homeStore = useHomeStore()
 
   const liked = ref(false)
   const loading = ref(false)
@@ -128,6 +130,7 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
         _likedTrackIds.value.delete(trackId)
         liked.value = false
         pendingUnlikeTrackId.value = trackId
+        homeStore.invalidatePersonalized()
         toast.add({
           group: 'undo',
           life: 6000,
@@ -138,6 +141,7 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
         await libraryApi.likeTrack({ track_id: trackId })
         _likedTrackIds.value.add(trackId)
         liked.value = true
+        homeStore.invalidatePersonalized()
       }
     } catch {
       // revert on failure

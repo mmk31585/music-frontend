@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { formatDuration, useHome } from '@/composables/home/useHome'
+import { formatDuration, playHomeTrack, useHome } from '@/composables/home/useHome'
 import { useAnonymousId } from '@/composables/useAnonymousId'
 import { usePlaybackEvents } from '@/composables/usePlaybackEvents'
 import {
@@ -378,5 +378,79 @@ describe('home response normalization and shared reactivity', () => {
     expect(formatDuration(null)).toBe('')
     expect(formatDuration(65)).toBe('1:05')
     expect(formatDuration(3661)).toBe('1:01:01')
+  })
+
+  it('playHomeTrack preserves full shelf queue even when audio_url is missing', () => {
+    const setQueueAndPlay = vi.fn().mockResolvedValue(undefined)
+    const playTrackById = vi.fn().mockResolvedValue(undefined)
+    const playTrack = vi.fn().mockResolvedValue(undefined)
+    const toggleTrack = vi.fn().mockResolvedValue(undefined)
+    const player = {
+      currentTrack: { value: null as null | { id: string } },
+      playTrack,
+      playTrackById,
+      setQueueAndPlay,
+      toggleTrack,
+    }
+
+    const queue = [
+      { artist_name: 'A', duration_seconds: 180, id: 't1', title: 'Track 1' },
+      {
+        artist_name: 'B',
+        audio_url: 'https://api.example/api/v1/player/tracks/t2/stream',
+        duration_seconds: 200,
+        id: 't2',
+        title: 'Track 2',
+      },
+    ]
+
+    playHomeTrack(player, queue[0]!, queue)
+
+    expect(playTrackById).not.toHaveBeenCalled()
+    expect(setQueueAndPlay).toHaveBeenCalledTimes(1)
+    const [mappedQueue, startIndex] = setQueueAndPlay.mock.calls[0]!
+    expect(startIndex).toBe(0)
+    expect(mappedQueue).toHaveLength(2)
+    expect(mappedQueue[0].streamUrl).toBe('')
+    expect(mappedQueue[1].streamUrl).toBe('https://api.example/api/v1/player/tracks/t2/stream')
+  })
+
+  it('invalidatePersonalized marks cache stale without clearing visible sections', () => {
+    const store = useHomeStore()
+    store.setPersonalizedState({
+      error: null,
+      fetched: true,
+      loading: false,
+      sections: [
+        {
+          id: 'for_you',
+          items: [
+            {
+              album_id: null,
+              album_title: null,
+              artist_id: null,
+              artist_name: 'Artist',
+              audio_url: null,
+              cover_url: null,
+              duration_seconds: 180,
+              genre: null,
+              id: 't1',
+              score: 1,
+              title: 'Track 1',
+            },
+          ],
+          seed_track: null,
+          subtitle: null,
+          title: 'For You',
+          type: 'track',
+        },
+      ],
+    })
+
+    store.invalidatePersonalized()
+
+    expect(store.personalizedFetched).toBe(false)
+    expect(store.personalizedLastFetched).toBeNull()
+    expect(store.personalizedSections).toHaveLength(1)
   })
 })
