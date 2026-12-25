@@ -12,8 +12,6 @@ import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.media.AudioAttributes;
-import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
@@ -24,7 +22,9 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import androidx.core.content.ContextCompat;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.ExecutorService;
@@ -33,8 +33,11 @@ import java.util.concurrent.Executors;
 /**
  * Native Android foreground media playback service backed by the platform
  * MediaSession + Notification.MediaStyle so Android promotes MUSE into the
- * system Media Control panel, Lock Screen card, and Media Output Switcher
- * with zero external Gradle dependencies.
+ * system Media Control panel, Lock Screen card, and Media Output Switcher.
+ *
+ * Audio focus is intentionally owned by the WebView's Chromium engine (the
+ * single actual audio player) so this service never competes with itself and
+ * triggers a self-pause AUDIOFOCUS_LOSS loop.
  */
 public class MediaPlaybackService extends Service {
 
@@ -42,7 +45,6 @@ public class MediaPlaybackService extends Service {
     public static final int NOTIFICATION_ID = 4201;
 
     public static final String ACTION_UPDATE = "ir.muse.app.action.UPDATE";
-    public static final String ACTION_POSITION = "ir.muse.app.action.POSITION";
     public static final String ACTION_STOP = "ir.muse.app.action.STOP";
     public static final String ACTION_PLAY_PAUSE = "ir.muse.app.action.PLAY_PAUSE";
     public static final String ACTION_NEXT = "ir.muse.app.action.NEXT";
@@ -65,9 +67,19 @@ public class MediaPlaybackService extends Service {
                     | PlaybackState.ACTION_SEEK_TO
                     | PlaybackState.ACTION_STOP;
 
+    private static WeakReference<MediaPlaybackService> activeInstance = new WeakReference<>(null);
+
+    /**
+     * Fast in-process position sync so we never call startService() repeatedly
+     * from background (which throws IllegalStateException on API 26+).
+     */
+    public static void updatePositionIfRunning(long durationMs, long positionMs, boolean playing) {
+        MediaPlaybackService svc = activeInstance.get();
+        if (svc == null) return;
+        svc.mainHandler.post(() -> svc.applyPositionUpdate(durationMs, positionMs, playing));
+    }
+
     private MediaSession mediaSession;
-    private AudioManager audioManager;
-    private AudioFocusRequest focusRequest;
     private PowerManager.WakeLock wakeLock;
     private final ExecutorService artworkExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -94,24 +106,12 @@ public class MediaPlaybackService extends Service {
         }
     };
 
-    private final AudioManager.OnAudioFocusChangeListener focusChangeListener = focusChange -> {
-        if (focusChange == AudioManager.AUDIOFOCUS_LOSS
-                || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-            if (isPlaying) {
-                isPlaying = false;
-                releaseWakeLock();
-                MainActivity.dispatchMediaAction("pause", -1);
-                syncSessionAndNotification();
-            }
-        }
-    };
-
     @Override
     public void onCreate() {
         super.onCreate();
+        activeInstance = new WeakReference<>(this);
         createNotificationChannel();
 
-        audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         if (pm != null) {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MUSE::MediaPlayback");
@@ -119,15 +119,12 @@ public class MediaPlaybackService extends Service {
         }
 
         mediaSession = new MediaSession(this, "MUSEMediaSession");
-        mediaSession.setFlags(
-                MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS
-        );
         mediaSession.setCallback(new MediaSession.Callback() {
             @Override
             public void onPlay() {
-                requestAudioFocus();
                 isPlaying = true;
                 acquireWakeLock();
+                registerNoisyReceiver();
                 MainActivity.dispatchMediaAction("play", -1);
                 syncSessionAndNotification();
             }
@@ -136,6 +133,7 @@ public class MediaPlaybackService extends Service {
             public void onPause() {
                 isPlaying = false;
                 releaseWakeLock();
+                unregisterNoisyReceiver();
                 MainActivity.dispatchMediaAction("pause", -1);
                 syncSessionAndNotification();
             }
@@ -194,33 +192,6 @@ public class MediaPlaybackService extends Service {
             return START_STICKY;
         }
 
-        if (ACTION_POSITION.equals(action)) {
-            long dur = (long) intent.getDoubleExtra(EXTRA_DURATION_MS, currentDurationMs);
-            long pos = (long) intent.getDoubleExtra(EXTRA_POSITION_MS, currentPositionMs);
-            boolean playing = intent.getBooleanExtra(EXTRA_IS_PLAYING, isPlaying);
-
-            boolean metadataChanged = dur > 0 && dur != currentDurationMs;
-            currentDurationMs = Math.max(0L, dur);
-            currentPositionMs = Math.max(0L, pos);
-
-            if (playing != isPlaying) {
-                isPlaying = playing;
-                if (isPlaying) {
-                    requestAudioFocus();
-                    acquireWakeLock();
-                    registerNoisyReceiver();
-                } else {
-                    releaseWakeLock();
-                    unregisterNoisyReceiver();
-                }
-                syncSessionAndNotification();
-            } else {
-                if (metadataChanged) updateMetadata();
-                updatePlaybackState();
-            }
-            return START_STICKY;
-        }
-
         if (ACTION_UPDATE.equals(action)) {
             String title = intent.getStringExtra(EXTRA_TITLE);
             String artist = intent.getStringExtra(EXTRA_ARTIST);
@@ -237,7 +208,6 @@ public class MediaPlaybackService extends Service {
             isPlaying = intent.getBooleanExtra(EXTRA_IS_PLAYING, false);
 
             if (isPlaying) {
-                requestAudioFocus();
                 acquireWakeLock();
                 registerNoisyReceiver();
             } else {
@@ -255,6 +225,28 @@ public class MediaPlaybackService extends Service {
         }
 
         return START_STICKY;
+    }
+
+    private void applyPositionUpdate(long dur, long pos, boolean playing) {
+        if (mediaSession == null) return;
+        boolean metadataChanged = dur > 0 && dur != currentDurationMs;
+        currentDurationMs = Math.max(0L, dur);
+        currentPositionMs = Math.max(0L, pos);
+
+        if (playing != isPlaying) {
+            isPlaying = playing;
+            if (isPlaying) {
+                acquireWakeLock();
+                registerNoisyReceiver();
+            } else {
+                releaseWakeLock();
+                unregisterNoisyReceiver();
+            }
+            syncSessionAndNotification();
+        } else {
+            if (metadataChanged) updateMetadata();
+            updatePlaybackState();
+        }
     }
 
     private void syncSessionAndNotification() {
@@ -293,14 +285,22 @@ public class MediaPlaybackService extends Service {
 
     private void showForegroundNotification() {
         Notification notification = buildMediaNotification();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                    NOTIFICATION_ID,
-                    notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            );
-        } else {
-            startForeground(NOTIFICATION_ID, notification);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                        NOTIFICATION_ID,
+                        notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                );
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
+            }
+        } catch (Exception ignored) {
+            // Prevent crash if foreground service start is momentarily restricted by OS
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) {
+                manager.notify(NOTIFICATION_ID, notification);
+            }
         }
     }
 
@@ -372,7 +372,6 @@ public class MediaPlaybackService extends Service {
                 try (InputStream stream = conn.getInputStream()) {
                     Bitmap raw = BitmapFactory.decodeStream(stream);
                     if (raw == null) return;
-                    // Downscale to a crisp 512px max to keep binder IPC safe & memory low
                     int maxDim = 512;
                     int w = raw.getWidth();
                     int h = raw.getHeight();
@@ -380,7 +379,10 @@ public class MediaPlaybackService extends Service {
                     if (w > maxDim || h > maxDim) {
                         float scale = Math.min((float) maxDim / w, (float) maxDim / h);
                         scaled = Bitmap.createScaledBitmap(
-                                raw, Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), true
+                                raw,
+                                Math.max(1, Math.round(w * scale)),
+                                Math.max(1, Math.round(h * scale)),
+                                true
                         );
                         if (scaled != raw) raw.recycle();
                     }
@@ -402,40 +404,19 @@ public class MediaPlaybackService extends Service {
         });
     }
 
-    private void requestAudioFocus() {
-        if (audioManager == null) return;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (focusRequest == null) {
-                AudioAttributes attrs = new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build();
-                focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                        .setAudioAttributes(attrs)
-                        .setOnAudioFocusChangeListener(focusChangeListener)
-                        .build();
-            }
-            audioManager.requestAudioFocus(focusRequest);
-        } else {
-            audioManager.requestAudioFocus(
-                    focusChangeListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN
-            );
-        }
-    }
-
-    private void abandonAudioFocus() {
-        if (audioManager == null) return;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && focusRequest != null) {
-            audioManager.abandonAudioFocusRequest(focusRequest);
-        } else {
-            audioManager.abandonAudioFocus(focusChangeListener);
-        }
-    }
-
     private void registerNoisyReceiver() {
         if (noisyReceiverRegistered) return;
-        registerReceiver(becomingNoisyReceiver, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
-        noisyReceiverRegistered = true;
+        try {
+            ContextCompat.registerReceiver(
+                    this,
+                    becomingNoisyReceiver,
+                    new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+            );
+            noisyReceiverRegistered = true;
+        } catch (Exception ignored) {
+            // Do not crash playback if broadcast registration fails on a specific ROM
+        }
     }
 
     private void unregisterNoisyReceiver() {
@@ -489,13 +470,12 @@ public class MediaPlaybackService extends Service {
 
     private void stopPlaybackService() {
         isPlaying = false;
-        abandonAudioFocus();
         unregisterNoisyReceiver();
         releaseWakeLock();
         if (mediaSession != null) {
             mediaSession.setActive(false);
         }
-        stopForeground(true);
+        stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
     }
 
@@ -509,8 +489,9 @@ public class MediaPlaybackService extends Service {
 
     @Override
     public void onDestroy() {
+        MediaPlaybackService cur = activeInstance.get();
+        if (cur == this) activeInstance = new WeakReference<>(null);
         unregisterNoisyReceiver();
-        abandonAudioFocus();
         releaseWakeLock();
         artworkExecutor.shutdownNow();
         if (mediaSession != null) {

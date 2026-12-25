@@ -62,12 +62,11 @@ public class MainActivity extends BridgeActivity {
 
         @JavascriptInterface
         public void updatePosition(double durationMs, double positionMs, boolean isPlaying) {
-            Intent intent = new Intent(MainActivity.this, MediaPlaybackService.class);
-            intent.setAction(MediaPlaybackService.ACTION_POSITION);
-            intent.putExtra(MediaPlaybackService.EXTRA_DURATION_MS, durationMs);
-            intent.putExtra(MediaPlaybackService.EXTRA_POSITION_MS, positionMs);
-            intent.putExtra(MediaPlaybackService.EXTRA_IS_PLAYING, isPlaying);
-            startService(intent);
+            MediaPlaybackService.updatePositionIfRunning(
+                    Math.max(0L, Math.round(durationMs)),
+                    Math.max(0L, Math.round(positionMs)),
+                    isPlaying
+            );
         }
 
         @JavascriptInterface

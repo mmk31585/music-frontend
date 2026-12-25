@@ -217,7 +217,7 @@ export function updateMediaSession(
     }
   }
 
-  syncAndroidNotification(true)
+  syncAndroidNotification(lastIsPlaying)
 
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
 
