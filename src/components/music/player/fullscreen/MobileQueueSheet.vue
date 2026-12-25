@@ -27,7 +27,10 @@
         <div class="flex shrink-0 items-center justify-between border-b border-white/8 px-4 pb-3">
           <div class="flex items-center gap-2">
             <h3 class="text-sm font-bold text-white">صف پخش</h3>
-            <span class="rounded-full bg-white/12 px-2 py-0.5 text-[10px] font-bold text-white/80">
+            <span
+              dir="ltr"
+              class="rounded-full bg-white/12 px-2 py-0.5 font-mono text-[10px] leading-none font-bold tabular-nums text-white/85"
+            >
               {{ items.length }}
             </span>
             <Shuffle

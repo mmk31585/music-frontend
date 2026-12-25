@@ -131,17 +131,21 @@
 
       <button
         type="button"
-        class="relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-white/65 transition-colors hover:text-white active:scale-90 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
-        aria-label="صف پخش"
+        class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-white/65 transition-colors hover:text-white active:scale-90 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none"
+        :aria-label="queueCount > 0 ? `صف پخش (${queueCount} آهنگ)` : 'صف پخش'"
         title="صف پخش"
         @click="$emit('open-queue')"
       >
-        <ListMusic aria-hidden="true" class="h-5.5 w-5.5" />
-        <span
-          v-if="queueCount > 0"
-          class="bg-white/18 absolute top-1.5 -end-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-bold text-white"
-        >
-          {{ queueCount > 99 ? '99+' : queueCount }}
+        <span class="relative inline-flex items-center justify-center">
+          <ListMusic aria-hidden="true" class="h-5.5 w-5.5" />
+          <span
+            v-if="queueCount > 0"
+            dir="ltr"
+            aria-hidden="true"
+            class="absolute -top-2 -inset-e-2.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full border border-white/25 bg-[#161a24] px-1 font-mono text-[10px] leading-none font-bold tabular-nums text-white shadow-sm"
+          >
+            {{ queueCount > 99 ? '99+' : queueCount }}
+          </span>
         </span>
       </button>
     </div>
