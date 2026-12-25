@@ -121,7 +121,25 @@ function extractPalette(imageData: ImageData): AlbumColorPalette {
   }
 }
 
+function isCrossOriginWithoutCors(url: string): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const parsed = new URL(url, window.location.href)
+    if (parsed.origin === window.location.origin) return false
+    const lower = url.toLowerCase()
+    // Presigned S3 URLs trigger CORS failures on crossOrigin='anonymous' canvas
+    // reads unless the bucket explicitly sends Access-Control-Allow-Origin.
+    return lower.includes('.amazonaws.com') || lower.includes('x-amz-signature=')
+  } catch {
+    return false
+  }
+}
+
 function loadAndExtract(url: string): Promise<AlbumColorPalette | null> {
+  if (isCrossOriginWithoutCors(url)) {
+    return Promise.resolve(null)
+  }
+
   const existing = inFlightExtractions.get(url)
   if (existing) return existing
 

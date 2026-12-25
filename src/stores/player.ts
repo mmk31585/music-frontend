@@ -357,46 +357,21 @@ const repeatMode = ref<RepeatMode>('off')
       engine.setCrossfadeDuration(crossfadeDuration.value)
     }
 
-    // Restore persisted queue + session (async, best-effort)
-    restorePersistedQueue().then(async (restored) => {
-      if (restored.length > 0) {
-        queue.value = restored
-        engine?.updateQueue(restored)
-      }
-
-      // Try to auto-resume playback from saved session
-      const sessionRestored = await restoreSession()
-
-      // If session had a current track not in the queue, insert it at position 0
-      // (This handles the case where the queue was saved but current track was elsewhere)
-      if (!sessionRestored) {
-        try {
-          const raw = localStorage.getItem(SESSION_STORAGE_KEY)
-          if (raw) {
-            const data = JSON.parse(raw) as SessionPersistData
-            if (data.isPlaying && data.currentTrackId && queue.value.length > 0) {
-              // Check if current track is already in queue
-              const inQueue = queue.value.some(t => t.id === data.currentTrackId)
-              if (!inQueue) {
-                // Try to fetch and prepend
-                const track = await playerApi.getPlaybackTrack(data.currentTrackId)
-                if (track) {
-                  queue.value = [track, ...queue.value]
-                  engine?.updateQueue(queue.value)
-                  currentTrack.value = track
-                  currentTime.value = data.currentTime
-                }
-              } else {
-                // Already in queue — find its index and seek
-                currentTime.value = data.currentTime
-              }
-            }
-          }
-        } catch {
-          // Best-effort
+    // Only restore persisted queue/session for authenticated users.
+    // Guests should not trigger speculative GET /player/tracks/:id calls
+    // (which produce 404 noise for stale/deleted/private localStorage IDs).
+    const auth = useUserAuthStore()
+    if (auth.isAuthenticated && !auth.isGuest) {
+      restorePersistedQueue().then(async (restored) => {
+        if (restored.length > 0) {
+          queue.value = restored
+          engine?.updateQueue(restored)
         }
-      }
-    })
+
+        // Try to auto-resume playback from saved session
+        await restoreSession()
+      })
+    }
 
     // Clear music status on page unload so the user no longer shows as "online".
     registerBeforeUnload()

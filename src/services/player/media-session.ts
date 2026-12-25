@@ -7,10 +7,13 @@ let lastAndroidAlbum = ''
 let lastAndroidCover = ''
 let lastDurationMs = 0
 let lastPositionMs = 0
+let lastSentPositionMs = -1
+let lastSentDurationMs = -1
 let lastIsPlaying = false
 
 interface MuseAndroidMediaBridge {
   clear?: () => void
+  setLiked?: (liked: boolean) => void
   update?: (
     title: string,
     artist: string,
@@ -21,6 +24,14 @@ interface MuseAndroidMediaBridge {
     isPlaying: boolean,
   ) => void
   updatePosition?: (durationMs: number, positionMs: number, isPlaying: boolean) => void
+}
+
+export function setMediaSessionLiked(liked: boolean) {
+  try {
+    getAndroidMediaBridge()?.setLiked?.(liked)
+  } catch {
+    // Ignore native bridge errors outside Android shell
+  }
 }
 
 function getAndroidMediaBridge(): MuseAndroidMediaBridge | null {
@@ -78,10 +89,18 @@ export function updateMediaSessionPositionState(
   lastDurationMs = Math.round(duration * 1000)
   lastPositionMs = Math.round(clampedPos * 1000)
 
-  try {
-    getAndroidMediaBridge()?.updatePosition?.(lastDurationMs, lastPositionMs, lastIsPlaying)
-  } catch {
-    // Ignore native bridge errors
+  // Throttle JS -> Java bridge IPC to once per >= 1000ms (or duration change)
+  if (
+    lastDurationMs !== lastSentDurationMs ||
+    Math.abs(lastPositionMs - lastSentPositionMs) >= 1000
+  ) {
+    lastSentDurationMs = lastDurationMs
+    lastSentPositionMs = lastPositionMs
+    try {
+      getAndroidMediaBridge()?.updatePosition?.(lastDurationMs, lastPositionMs, lastIsPlaying)
+    } catch {
+      // Ignore native bridge errors
+    }
   }
 
   if (
@@ -196,6 +215,9 @@ export function updateMediaSession(
       window as unknown as { __MUSE_MEDIA_ACTION__?: (action: string, seekMs?: number) => void }
     ).__MUSE_MEDIA_ACTION__ = (action: string, seekMs?: number) => {
       switch (action) {
+        case 'like':
+          window.dispatchEvent(new CustomEvent('muse:media-like'))
+          break
         case 'next':
           handlers.next?.()
           break

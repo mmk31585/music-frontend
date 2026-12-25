@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.BroadcastReceiver;
+import android.content.ComponentCallbacks2;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -22,6 +23,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.util.LruCache;
 import androidx.core.content.ContextCompat;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
@@ -32,12 +34,11 @@ import java.util.concurrent.Executors;
 
 /**
  * Native Android foreground media playback service backed by the platform
- * MediaSession + Notification.MediaStyle so Android promotes MUSE into the
- * system Media Control panel, Lock Screen card, and Media Output Switcher.
- *
- * Audio focus is intentionally owned by the WebView's Chromium engine (the
- * single actual audio player) so this service never competes with itself and
- * triggers a self-pause AUDIOFOCUS_LOSS loop.
+ * MediaSession + Notification.MediaStyle with:
+ * - Prev / Play-Pause / Next / Like (Heart) actions
+ * - Live seek bar & artwork bitmap with LRU caching
+ * - Becoming-noisy headphone disconnect handling
+ * - Zero audio-focus self-pause race (WebView Chromium owns focus)
  */
 public class MediaPlaybackService extends Service {
 
@@ -49,6 +50,7 @@ public class MediaPlaybackService extends Service {
     public static final String ACTION_PLAY_PAUSE = "ir.muse.app.action.PLAY_PAUSE";
     public static final String ACTION_NEXT = "ir.muse.app.action.NEXT";
     public static final String ACTION_PREV = "ir.muse.app.action.PREV";
+    public static final String ACTION_LIKE = "ir.muse.app.action.LIKE";
 
     public static final String EXTRA_TITLE = "title";
     public static final String EXTRA_ARTIST = "artist";
@@ -69,20 +71,27 @@ public class MediaPlaybackService extends Service {
 
     private static WeakReference<MediaPlaybackService> activeInstance = new WeakReference<>(null);
 
-    /**
-     * Fast in-process position sync so we never call startService() repeatedly
-     * from background (which throws IllegalStateException on API 26+).
-     */
     public static void updatePositionIfRunning(long durationMs, long positionMs, boolean playing) {
         MediaPlaybackService svc = activeInstance.get();
         if (svc == null) return;
         svc.mainHandler.post(() -> svc.applyPositionUpdate(durationMs, positionMs, playing));
     }
 
+    public static void setLikedIfRunning(boolean liked) {
+        MediaPlaybackService svc = activeInstance.get();
+        if (svc == null) return;
+        svc.mainHandler.post(() -> {
+            if (svc.isLiked == liked) return;
+            svc.isLiked = liked;
+            svc.syncSessionAndNotification();
+        });
+    }
+
     private MediaSession mediaSession;
     private PowerManager.WakeLock wakeLock;
     private final ExecutorService artworkExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final LruCache<String, Bitmap> artworkCache = new LruCache<>(8);
 
     private String currentTitle = "MUSE";
     private String currentArtist = "در حال پخش";
@@ -92,6 +101,7 @@ public class MediaPlaybackService extends Service {
     private long currentDurationMs = 0L;
     private long currentPositionMs = 0L;
     private boolean isPlaying = false;
+    private boolean isLiked = false;
     private boolean noisyReceiverRegistered = false;
 
     private final BroadcastReceiver becomingNoisyReceiver = new BroadcastReceiver() {
@@ -156,11 +166,24 @@ public class MediaPlaybackService extends Service {
             }
 
             @Override
+            public void onCustomAction(String action, android.os.Bundle extras) {
+                if (ACTION_LIKE.equals(action)) {
+                    toggleLikeFromSystem();
+                }
+            }
+
+            @Override
             public void onStop() {
                 stopPlaybackService();
             }
         });
         mediaSession.setActive(true);
+    }
+
+    private void toggleLikeFromSystem() {
+        isLiked = !isLiked;
+        MainActivity.dispatchMediaAction("like", -1);
+        syncSessionAndNotification();
     }
 
     @Override
@@ -192,6 +215,11 @@ public class MediaPlaybackService extends Service {
             return START_STICKY;
         }
 
+        if (ACTION_LIKE.equals(action)) {
+            toggleLikeFromSystem();
+            return START_STICKY;
+        }
+
         if (ACTION_UPDATE.equals(action)) {
             String title = intent.getStringExtra(EXTRA_TITLE);
             String artist = intent.getStringExtra(EXTRA_ARTIST);
@@ -217,8 +245,13 @@ public class MediaPlaybackService extends Service {
 
             if (coverUrl != null && !coverUrl.equals(currentCoverUrl)) {
                 currentCoverUrl = coverUrl;
-                currentArtwork = null;
-                loadArtworkAsync(coverUrl);
+                Bitmap cached = artworkCache.get(coverUrl);
+                if (cached != null && !cached.isRecycled()) {
+                    currentArtwork = cached;
+                } else {
+                    currentArtwork = null;
+                    loadArtworkAsync(coverUrl);
+                }
             }
 
             syncSessionAndNotification();
@@ -265,7 +298,7 @@ public class MediaPlaybackService extends Service {
                 .putString(MediaMetadata.METADATA_KEY_ALBUM, currentAlbum)
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, currentDurationMs);
 
-        if (currentArtwork != null) {
+        if (currentArtwork != null && !currentArtwork.isRecycled()) {
             builder.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, currentArtwork);
             builder.putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, currentArtwork);
         }
@@ -276,8 +309,19 @@ public class MediaPlaybackService extends Service {
         if (mediaSession == null) return;
         int state = isPlaying ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
         float speed = isPlaying ? 1.0f : 0.0f;
+
+        int heartIcon = isLiked
+                ? R.drawable.ic_media_heart_filled
+                : R.drawable.ic_media_heart_outline;
+        String likeLabel = isLiked ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها";
+
+        PlaybackState.CustomAction likeAction = new PlaybackState.CustomAction.Builder(
+                ACTION_LIKE, likeLabel, heartIcon
+        ).build();
+
         PlaybackState playbackState = new PlaybackState.Builder()
                 .setActions(SUPPORTED_ACTIONS)
+                .addCustomAction(likeAction)
                 .setState(state, currentPositionMs, speed, SystemClock.elapsedRealtime())
                 .build();
         mediaSession.setPlaybackState(playbackState);
@@ -296,7 +340,6 @@ public class MediaPlaybackService extends Service {
                 startForeground(NOTIFICATION_ID, notification);
             }
         } catch (Exception ignored) {
-            // Prevent crash if foreground service start is momentarily restricted by OS
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) {
                 manager.notify(NOTIFICATION_ID, notification);
@@ -317,11 +360,16 @@ public class MediaPlaybackService extends Service {
         PendingIntent prevIntent = serviceIntent(ACTION_PREV, 1);
         PendingIntent playPauseIntent = serviceIntent(ACTION_PLAY_PAUSE, 2);
         PendingIntent nextIntent = serviceIntent(ACTION_NEXT, 3);
+        PendingIntent likeIntent = serviceIntent(ACTION_LIKE, 4);
 
         int toggleIcon = isPlaying
                 ? android.R.drawable.ic_media_pause
                 : android.R.drawable.ic_media_play;
         String toggleLabel = isPlaying ? "توقف" : "پخش";
+        int heartIcon = isLiked
+                ? R.drawable.ic_media_heart_filled
+                : R.drawable.ic_media_heart_outline;
+        String likeLabel = isLiked ? "حذف از علاقه‌مندی‌ها" : "علاقه‌مندی";
 
         Notification.MediaStyle mediaStyle = new Notification.MediaStyle()
                 .setMediaSession(mediaSession.getSessionToken())
@@ -347,9 +395,11 @@ public class MediaPlaybackService extends Service {
                 .addAction(new Notification.Action.Builder(
                         toggleIcon, toggleLabel, playPauseIntent).build())
                 .addAction(new Notification.Action.Builder(
-                        android.R.drawable.ic_media_next, "بعدی", nextIntent).build());
+                        android.R.drawable.ic_media_next, "بعدی", nextIntent).build())
+                .addAction(new Notification.Action.Builder(
+                        heartIcon, likeLabel, likeIntent).build());
 
-        if (currentArtwork != null) {
+        if (currentArtwork != null && !currentArtwork.isRecycled()) {
             builder.setLargeIcon(currentArtwork);
         }
 
@@ -387,11 +437,9 @@ public class MediaPlaybackService extends Service {
                         if (scaled != raw) raw.recycle();
                     }
                     final Bitmap finalBitmap = scaled;
+                    artworkCache.put(targetUrl, finalBitmap);
                     mainHandler.post(() -> {
-                        if (!targetUrl.equals(currentCoverUrl)) {
-                            finalBitmap.recycle();
-                            return;
-                        }
+                        if (!targetUrl.equals(currentCoverUrl)) return;
                         currentArtwork = finalBitmap;
                         syncSessionAndNotification();
                     });
@@ -402,6 +450,14 @@ public class MediaPlaybackService extends Service {
                 if (conn != null) conn.disconnect();
             }
         });
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            artworkCache.evictAll();
+        }
     }
 
     private void registerNoisyReceiver() {
@@ -415,7 +471,6 @@ public class MediaPlaybackService extends Service {
             );
             noisyReceiverRegistered = true;
         } catch (Exception ignored) {
-            // Do not crash playback if broadcast registration fails on a specific ROM
         }
     }
 
@@ -494,6 +549,7 @@ public class MediaPlaybackService extends Service {
         unregisterNoisyReceiver();
         releaseWakeLock();
         artworkExecutor.shutdownNow();
+        artworkCache.evictAll();
         if (mediaSession != null) {
             mediaSession.release();
             mediaSession = null;

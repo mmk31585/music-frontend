@@ -70,6 +70,11 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public void setLiked(boolean liked) {
+            MediaPlaybackService.setLikedIfRunning(liked);
+        }
+
+        @JavascriptInterface
         public void clear() {
             Intent intent = new Intent(MainActivity.this, MediaPlaybackService.class);
             intent.setAction(MediaPlaybackService.ACTION_STOP);

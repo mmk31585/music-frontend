@@ -321,7 +321,7 @@ import {
   Pause,
   Play,
 } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import type { Artist } from '@/services/api/catalog/artists'
@@ -337,6 +337,7 @@ import { useSocialShare } from '@/composables/social/useSocialShare'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlayerPiPController } from '@/composables/usePlayerPiPController'
+import { setMediaSessionLiked } from '@/services/player/media-session'
 import { useDeviceStore, usePlayerStore } from '@/stores'
 import { getTextColor } from '@/utils/helpers'
 
@@ -435,6 +436,26 @@ const toggleMute = () => pc.toggleMute()
 
 const trackId = computed(() => currentTrack.value?.id)
 const { liked, toggleLike } = useTrackLike(trackId)
+
+watch(
+  liked,
+  (isLiked) => {
+    setMediaSessionLiked(isLiked)
+  },
+  { immediate: true },
+)
+
+function onNativeMediaLike() {
+  void toggleLike()
+}
+
+onMounted(() => {
+  window.addEventListener('muse:media-like', onNativeMediaLike)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('muse:media-like', onNativeMediaLike)
+})
 
 // Queue next-up preview
 const queueTracks = computed(() => playerStore.queue as PlaybackTrack[])
