@@ -101,7 +101,7 @@ export function useDevicePlaybackSync() {
             break
           case 'SET_SHUFFLE':
             if (typeof payload?.shuffle === 'boolean') {
-              playerStore.setShuffleMode(payload.shuffle ? 'on' : 'off')
+              playerStore.setShuffleMode(payload.shuffle ? 'queue' : 'off')
             }
             break
           case 'SET_VOLUME':

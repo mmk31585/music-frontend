@@ -44,7 +44,7 @@ export const PRESET_AVATARS: readonly PresetAvatar[] = [
   },
 ] as const
 
-export const DEFAULT_AVATAR_URL = PRESET_AVATARS[0].url
+export const DEFAULT_AVATAR_URL = PRESET_AVATARS[0]!.url
 
 export function findPresetAvatar(url?: null | string): PresetAvatar | undefined {
   if (!url) return undefined
