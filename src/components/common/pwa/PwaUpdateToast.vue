@@ -5,46 +5,50 @@
       dir="rtl"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed inset-x-3 top-4 z-50 flex justify-center sm:inset-x-auto sm:inset-e-5 sm:top-auto sm:bottom-24"
+      class="pointer-events-none fixed inset-x-3 z-60 flex justify-center sm:inset-x-auto sm:inset-e-5 sm:top-auto sm:bottom-24"
+      style="top: calc(4.5rem + env(safe-area-inset-top, 0px))"
     >
       <div
-        class="glass-panel border-border-default pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border px-3.5 py-2.5 shadow-2xl"
+        class="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-accent/25 bg-[#12151e]/95 px-3.5 py-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:w-auto sm:min-w-[300px]"
       >
         <div
-          class="bg-accent-subtle text-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+          class="bg-accent/15 text-accent flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-accent/20"
         >
-          <RefreshCw
+          <Sparkles
+            v-if="!isApplyingUpdate"
             aria-hidden="true"
-            class="h-4 w-4"
-            :class="{ 'animate-spin motion-reduce:animate-none': isApplyingUpdate }"
+            class="h-4.5 w-4.5"
+          />
+          <RefreshCw
+            v-else
+            aria-hidden="true"
+            class="h-4 w-4 animate-spin motion-reduce:animate-none"
           />
         </div>
 
         <div class="min-w-0 flex-1">
-          <p class="text-primary truncate text-xs font-bold sm:text-sm">
-            نسخه جدید MUSE آماده است
+          <p class="text-primary truncate text-xs font-bold sm:text-[13px]">
+            {{ statusTitle }}
           </p>
-          <p v-if="deferredUntilPause" class="text-accent mt-0.5 text-[11px]">
-            پس از توقف پخش، به‌صورت خودکار اعمال می‌شود.
-          </p>
-          <p v-else-if="player.isPlaying" class="text-tertiary mt-0.5 text-[11px]">
-            برای قطع‌نشدن پخش، بعد از توقف اعمال می‌شود.
+          <p class="text-tertiary mt-0.5 truncate text-[11px]">
+            {{ statusSubtitle }}
           </p>
         </div>
 
         <button
+          v-if="deferredUntilPause && !isApplyingUpdate"
           type="button"
-          :disabled="isApplyingUpdate"
-          class="bg-accent text-accent-text hover:bg-accent-hover min-h-8 shrink-0 cursor-pointer rounded-full px-3 text-xs font-bold transition-transform duration-150 active:scale-95 disabled:opacity-60 motion-reduce:transition-none"
-          @click="handleUpdateClick"
+          class="bg-accent text-accent-text hover:bg-accent-hover min-h-8 shrink-0 cursor-pointer rounded-full px-3 text-[11px] font-bold transition-transform duration-150 active:scale-95 motion-reduce:transition-none"
+          @click="applyNow"
         >
-          {{ buttonLabel }}
+          الان
         </button>
 
         <button
+          v-if="!isApplyingUpdate"
           type="button"
-          aria-label="بعداً یادآوری کن"
-          class="text-tertiary hover:bg-surface-hover hover:text-primary flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors motion-reduce:transition-none"
+          aria-label="بستن اعلان به‌روزرسانی"
+          class="text-tertiary hover:bg-white/10 hover:text-primary flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors motion-reduce:transition-none"
           @click="dismissUpdate"
         >
           <X aria-hidden="true" class="h-4 w-4" />
@@ -55,25 +59,27 @@
 </template>
 
 <script setup lang="ts">
-import { RefreshCw, X } from 'lucide-vue-next'
+import { RefreshCw, Sparkles, X } from 'lucide-vue-next'
 import { computed } from 'vue'
 
 import { usePwa } from '@/composables/usePwa'
-import { usePlayerStore } from '@/stores/player'
 
 const { applyUpdate, deferredUntilPause, dismissUpdate, hasUpdate, isApplyingUpdate } = usePwa()
-const player = usePlayerStore()
 
-const buttonLabel = computed(() => {
-  if (isApplyingUpdate.value) return 'در حال اعمال…'
-  if (deferredUntilPause.value) return 'اعمال الان'
-  return 'به‌روزرسانی'
+const statusTitle = computed(() => {
+  if (isApplyingUpdate.value) return 'در حال اعمال نسخه جدید…'
+  if (deferredUntilPause.value) return 'نسخه جدید آماده است'
+  return 'میوز به‌زودی به‌روزرسانی می‌شود'
 })
 
-function handleUpdateClick() {
-  // First click while playing defers cleanly; second click ("اعمال الان") saves state and reloads.
-  const force = deferredUntilPause.value || !player.isPlaying
-  void applyUpdate({ force })
+const statusSubtitle = computed(() => {
+  if (isApplyingUpdate.value) return 'چند لحظه صبر کنید'
+  if (deferredUntilPause.value) return 'پس از توقف پخش خودکار اعمال می‌شود'
+  return 'به‌صورت خودکار اعمال خواهد شد'
+})
+
+function applyNow() {
+  void applyUpdate({ force: true })
 }
 </script>
 
@@ -81,14 +87,22 @@ function handleUpdateClick() {
 .pwa-update-fade-enter-active,
 .pwa-update-fade-leave-active {
   transition:
-    opacity 0.2s ease,
-    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 220ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .pwa-update-fade-enter-from,
 .pwa-update-fade-leave-to {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translate3d(0, -10px, 0) scale(0.98);
 }
+
+@media (min-width: 640px) {
+  .pwa-update-fade-enter-from,
+  .pwa-update-fade-leave-to {
+    transform: translate3d(0, 10px, 0) scale(0.98);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pwa-update-fade-enter-active,
   .pwa-update-fade-leave-active {

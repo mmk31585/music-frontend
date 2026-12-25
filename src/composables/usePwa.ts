@@ -26,7 +26,8 @@ const INSTALL_DISMISSED_KEY = 'pwa-install-dismissed'
 const IOS_DISMISSED_KEY = 'pwa-ios-dismissed'
 const PLAYBACK_RESTORE_KEY = 'muse_playback_restore_v1'
 const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000
-const SW_CHECK_INTERVAL_MS = 60 * 60 * 1000
+const SW_CHECK_INTERVAL_MS = 15 * 60 * 1000
+const AUTO_UPDATE_DELAY_MS = 1400
 
 // ── Shared module-level singleton state (prevents duplicate SW/install listeners) ──
 let initialized = false
@@ -94,6 +95,12 @@ function handleWindowFocus() {
   }
 }
 
+function handleVisibilityChange() {
+  if (document.visibilityState === 'visible' && swRegistration) {
+    swRegistration.update().catch(() => {})
+  }
+}
+
 function savePlaybackRestoreState() {
   try {
     const player = usePlayerStore()
@@ -129,6 +136,7 @@ function ensureInitialized() {
   window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
   window.addEventListener('appinstalled', handleAppInstalled)
   window.addEventListener('focus', handleWindowFocus)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 
   swInstance = useRegisterSW({
     immediate: true,
@@ -155,9 +163,30 @@ export function usePwa() {
   const needRefresh = swInstance ? swInstance.needRefresh : ref(false)
   const offlineReady = swInstance ? swInstance.offlineReady : ref(false)
 
-  // Register a single global watcher to apply a deferred update once playback pauses/stops.
+  // Register global watchers: auto-apply updates immediately when idle,
+  // or automatically defer until playback pauses/stops so audio is never cut off.
   if (!playbackWatcherRegistered) {
     playbackWatcherRegistered = true
+
+    watch(
+      needRefresh,
+      (ready) => {
+        if (!ready || isApplyingUpdate.value) return
+        if (player.isPlaying) {
+          deferredUntilPause.value = true
+          return
+        }
+        window.setTimeout(() => {
+          if (needRefresh.value && !isApplyingUpdate.value && !player.isPlaying) {
+            void applyUpdate({ force: true })
+          } else if (needRefresh.value && player.isPlaying) {
+            deferredUntilPause.value = true
+          }
+        }, AUTO_UPDATE_DELAY_MS)
+      },
+      { immediate: true },
+    )
+
     watch(
       () => player.isPlaying,
       (playing) => {
