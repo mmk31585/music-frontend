@@ -4,6 +4,7 @@
       <!-- Atmospheric Greeting Hero with Spotlight & Mood Pills -->
       <HomeGreetingHero
         :featured-items="featuredItems"
+        :personalized-items="personalizedHeroItems"
         :popular-items="popularItems"
         :new-release-items="newReleaseItems"
       />
@@ -80,10 +81,19 @@ import { useHome } from '@/composables/home/useHome'
 import { useUserAuthStore } from '@/stores/user-auth'
 
 const auth = useUserAuthStore()
-const { fetchAll, sections } = useHome()
+const { fetchAll, personalizedSections, sections } = useHome()
 
 const isAuthenticated = computed(() => auth.isAuthenticated && !auth.isGuest)
 const featuredItems = computed(() => sections.value.featured?.items ?? [])
+const personalizedHeroItems = computed(() => {
+  const forYou = personalizedSections.value.find((s) => s.id === 'for_you')
+  if (forYou && forYou.items.length > 0) return forYou.items
+  const because = personalizedSections.value.find((s) => s.id.startsWith('because_of_'))
+  if (because && because.items.length > 0) return because.items
+  const discover = personalizedSections.value.find((s) => s.id === 'discover_weekly')
+  if (discover && discover.items.length > 0) return discover.items
+  return personalizedSections.value.find((s) => s.items.length > 0)?.items ?? []
+})
 const popularItems = computed(() => sections.value.popular?.items ?? [])
 const newReleaseItems = computed(() => sections.value.new_releases?.items ?? [])
 

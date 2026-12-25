@@ -233,6 +233,7 @@ import { normalizeMediaUrl } from '@/utils/helpers'
 const props = defineProps<{
   featuredItems: HomeSectionItem[]
   newReleaseItems: HomeSectionItem[]
+  personalizedItems?: HomeSectionItem[]
   popularItems: HomeSectionItem[]
 }>()
 
@@ -272,6 +273,7 @@ const greetingText = computed(() => {
 })
 
 const playableQueue = computed<HomeSectionItem[]>(() => {
+  if (props.personalizedItems && props.personalizedItems.length > 0) return props.personalizedItems
   if (props.featuredItems.length > 0) return props.featuredItems
   if (props.popularItems.length > 0) return props.popularItems
   return props.newReleaseItems
