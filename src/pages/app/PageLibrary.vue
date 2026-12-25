@@ -542,8 +542,53 @@
             aria-labelledby="lib-tab-tracks"
             aria-live="polite"
           >
+            <!-- Liked Songs Hero Banner -->
+            <div
+              class="border-border-subtle relative mb-5 overflow-hidden rounded-3xl border bg-linear-to-bl from-teal-500/20 via-emerald-500/10 to-amber-400/10 p-5 sm:p-6"
+            >
+              <div class="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex items-center gap-4">
+                  <div
+                    class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-teal-400 via-emerald-500 to-amber-400 text-slate-950 shadow-[0_12px_32px_rgba(45,212,191,0.3)] sm:h-20 sm:w-20"
+                  >
+                    <Heart aria-hidden="true" class="h-8 w-8 sm:h-10 sm:w-10" fill="currentColor" />
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-accent text-xs font-semibold">کتابخانه شخصی</p>
+                    <h2 class="text-primary mt-0.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                      آهنگ‌های پسندیده
+                    </h2>
+                    <p class="text-secondary mt-1 text-xs tabular-nums sm:text-sm">
+                      {{ toPersianDigits(likedTracks.length) }} آهنگ ذخیره‌شده
+                    </p>
+                  </div>
+                </div>
+
+                <div v-if="filteredTracks.length" class="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-bold shadow-[0_8px_24px_color-mix(in_srgb,var(--accent)_35%,transparent)] transition active:scale-95"
+                    @click="playTracks(filteredTracks, 0)"
+                  >
+                    <Play aria-hidden="true" class="h-4 w-4" fill="currentColor" />
+                    <span>پخش همه</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="bg-surface-2/80 border-border-default text-primary hover:bg-surface-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold transition active:scale-95"
+                    @click="playShuffledLiked"
+                  >
+                    <Shuffle aria-hidden="true" class="h-4 w-4" />
+                    <span>تصادفی</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <h2 class="text-primary text-lg font-bold">آهنگ‌های پسندیده</h2>
+              <p class="text-secondary text-xs font-semibold sm:text-sm">
+                {{ toPersianDigits(filteredTracks.length) }} نتیجه
+              </p>
 
               <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
                 <div class="relative min-w-0 flex-1 basis-full sm:flex-initial sm:basis-auto">
@@ -2183,6 +2228,13 @@ async function playPlaylist(playlistId: string) {
 
 function playTracks(tracks: Array<LibraryTrack & { id: string }>, index: number) {
   void playerStore.setQueueAndPlay(mapToPlaybackTracks(tracks), index)
+}
+
+function playShuffledLiked() {
+  if (!filteredTracks.value.length) return
+  const randomIdx = Math.floor(Math.random() * filteredTracks.value.length)
+  playerStore.setShuffleMode('queue')
+  void playerStore.setQueueAndPlay(mapToPlaybackTracks(filteredTracks.value), randomIdx)
 }
 
 async function removeAlbum(albumId: number | string) {

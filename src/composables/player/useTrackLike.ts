@@ -1,5 +1,5 @@
 import { useToast } from 'primevue/usetoast'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { useLibraryApi } from '@/services/api/library'
 import { useHomeStore } from '@/stores/home'
@@ -38,7 +38,11 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
   const auth = useUserAuthStore()
   const homeStore = useHomeStore()
 
-  const liked = ref(false)
+  const liked = computed(() => {
+    const id = trackIdRef.value
+    if (!id) return false
+    return _likedTrackIds.value.has(String(id))
+  })
   const loading = ref(false)
 
   // Fetch all liked track IDs once — singleton across all callers
@@ -53,7 +57,6 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
       if (!isAuth) {
         _fetched = false
         _likedTrackIds.value = new Set()
-        liked.value = false
       } else if (!_fetched) {
         _fetched = true
         void fetchLikedTracks()
@@ -64,88 +67,72 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
   async function fetchLikedTracks() {
     if (!auth.isAuthenticated) return
     try {
-      const tracks = await libraryApi.getLikedTracks()
-      _likedTrackIds.value = new Set((tracks || []).map((t: any) => String(t.track_id)))
-      checkLiked(trackIdRef.value)
+      const tracks = await libraryApi.getLikedTracks({ limit: 100 })
+      const ids = (tracks || [])
+        .map((t: Record<string, unknown>) => t.track_id ?? t.id)
+        .filter((v): v is number | string => v != null && String(v).length > 0)
+        .map(String)
+      _likedTrackIds.value = new Set(ids)
     } catch {
       _fetched = false
     }
   }
 
-  // Check if current track is liked
-  function checkLiked(trackId: string | undefined) {
-    if (!trackId) {
-      liked.value = false
-      return
-    }
-    liked.value = _likedTrackIds.value.has(trackId)
-  }
-
-  // Watch track changes
-  watch(trackIdRef, (id) => checkLiked(id), { immediate: true })
-
-  // Reset the singleton cache on logout/login so a different user's liked
-  // tracks don't leak into the session (T-10).
-  watch(
-    () => auth.isAuthenticated,
-    (isAuthenticated) => {
-      if (!isAuthenticated) {
-        _fetched = false
-        _likedTrackIds.value = new Set()
-      }
-    },
-  )
-
   const toast = useToast()
 
   async function toggleLike() {
-    const trackId = trackIdRef.value
-    if (!trackId) return
+    const rawId = trackIdRef.value
+    if (!rawId || loading.value) return
+    const trackId = String(rawId)
+    const wasLiked = _likedTrackIds.value.has(trackId)
+
+    const setLikedLocally = (next: boolean) => {
+      const updated = new Set(_likedTrackIds.value)
+      if (next) updated.add(trackId)
+      else updated.delete(trackId)
+      _likedTrackIds.value = updated
+    }
 
     if (!auth.isAuthenticated) {
       if (isGuestFreeActionUsed()) {
         toast.add({
           life: 4000,
           severity: 'info',
-          summary: 'Sign up to keep using this feature',
+          summary: 'برای ادامه این قابلیت وارد حساب شوید',
         })
         return
       }
       markGuestFreeActionUsed()
-      // Local-only like/unlike without API call
-      if (liked.value) {
-        _likedTrackIds.value.delete(trackId)
-        liked.value = false
-      } else {
-        _likedTrackIds.value.add(trackId)
-        liked.value = true
-      }
+      setLikedLocally(!wasLiked)
       return
     }
 
+    // Optimistic update across all mounted players/cards
+    setLikedLocally(!wasLiked)
     loading.value = true
     try {
-      if (liked.value) {
+      if (wasLiked) {
         await libraryApi.unlikeTrack(trackId)
-        _likedTrackIds.value.delete(trackId)
-        liked.value = false
         pendingUnlikeTrackId.value = trackId
         homeStore.invalidatePersonalized()
         toast.add({
           group: 'undo',
           life: 6000,
           severity: 'success',
-          summary: 'Track removed from library',
+          summary: 'آهنگ از کتابخانه حذف شد',
         })
       } else {
         await libraryApi.likeTrack({ track_id: trackId })
-        _likedTrackIds.value.add(trackId)
-        liked.value = true
         homeStore.invalidatePersonalized()
       }
     } catch {
-      // revert on failure
-      liked.value = !liked.value
+      // Revert to previous confirmed state on failure
+      setLikedLocally(wasLiked)
+      toast.add({
+        life: 3500,
+        severity: 'error',
+        summary: 'خطا در به‌روزرسانی علاقه‌مندی‌ها',
+      })
     } finally {
       loading.value = false
     }
