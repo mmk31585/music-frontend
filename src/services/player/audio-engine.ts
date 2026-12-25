@@ -63,6 +63,7 @@ class AudioEngine {
   private audioContext: AudioContext | null = null
   private crossfadeDuration = 0
   private disposed = false
+  private fadeTimer: null | ReturnType<typeof setTimeout> = null
 
   private gainNode: GainNode | null = null
 
@@ -91,6 +92,10 @@ class AudioEngine {
 
     this.stop()
     this.stopProgressLoop()
+    if (this.fadeTimer) {
+      clearTimeout(this.fadeTimer)
+      this.fadeTimer = null
+    }
 
     // Remove all native event listeners
     for (const [event, handler] of this.nativeHandlers) {
@@ -147,8 +152,15 @@ class AudioEngine {
       this.gainNode.gain.setValueAtTime(this.gainNode.gain.value, currentTime)
       this.gainNode.gain.linearRampToValueAtTime(targetGain, currentTime + duration)
 
-      // Resolve after the ramp completes
-      setTimeout(resolve, duration * 1000)
+      // Cancel any previous pending fade timer before scheduling a new one.
+      if (this.fadeTimer) {
+        clearTimeout(this.fadeTimer)
+        this.fadeTimer = null
+      }
+      this.fadeTimer = setTimeout(() => {
+        this.fadeTimer = null
+        resolve()
+      }, duration * 1000)
     })
   }
 
@@ -194,8 +206,6 @@ class AudioEngine {
       }
       if (this.audio.src !== resolvedSrc) {
         await this.load(src)
-      } else {
-        this.audio.currentTime = 0
       }
     }
 

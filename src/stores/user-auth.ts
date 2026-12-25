@@ -132,9 +132,9 @@ export const useUserAuthStore = defineStore('auth', () => {
   const otpIsPhoneStep = computed(() => otpStep.value === 'phone')
   const otpIsOtpStep = computed(() => otpStep.value === 'otp')
   const otpIsSuccess = computed(() => otpStep.value === 'success')
-  const _otpIsUsernameStep = computed(() => otpStep.value === "username")
   const otpHasActiveRequest = computed(() => !!otpRequest.value && otpRequest.value.expiresAt > Date.now())
   const otpSecondsRemaining = computed(() => {
+    if (otpResendCountdown.value > 0) return otpResendCountdown.value
     if (!otpRequest.value) return 0
     const remaining = Math.ceil((otpRequest.value.expiresAt - Date.now()) / 1000)
     return Math.max(0, remaining)

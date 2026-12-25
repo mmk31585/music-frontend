@@ -193,7 +193,8 @@ const repeatMode = ref<RepeatMode>('off')
 
   const hasPrevious = computed(() => {
     if (shuffleMode.value !== 'off') return true
-    return currentTime.value > 0
+    if (currentTime.value > 0) return true
+    return _currentTrackIndex.value > 0
   })
 
   /**

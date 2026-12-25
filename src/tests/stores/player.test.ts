@@ -144,6 +144,29 @@ describe('usePlayerStore', () => {
     expect(store.hasPrevious).toBe(true)
   })
 
+  it('hasPrevious is true at 0:00 when a previous track exists in queue', () => {
+    const store = usePlayerStore()
+    store.shuffleMode = 'off'
+    store.currentTime = 0
+    store.queue = [
+      { id: 't-1', title: 'Track 1', artistName: 'Artist', streamUrl: '/s/1' },
+      { id: 't-2', title: 'Track 2', artistName: 'Artist', streamUrl: '/s/2' },
+    ]
+    store.currentTrack = store.queue[1] ?? null
+    expect(store.hasPrevious).toBe(true)
+  })
+
+  it('hasPrevious is false at 0:00 on the first track when shuffle is off', () => {
+    const store = usePlayerStore()
+    store.shuffleMode = 'off'
+    store.currentTime = 0
+    store.queue = [
+      { id: 't-1', title: 'Track 1', artistName: 'Artist', streamUrl: '/s/1' },
+    ]
+    store.currentTrack = store.queue[0] ?? null
+    expect(store.hasPrevious).toBe(false)
+  })
+
   it('setShuffleMode updates shuffle mode', () => {
     const store = usePlayerStore()
     // @ts-expect-error - accessing internal engine
