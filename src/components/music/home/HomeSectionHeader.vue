@@ -1,5 +1,5 @@
 <template>
-  <div class="mb-4 flex items-end justify-between gap-2 sm:gap-4 md:mb-5">
+  <div class="mb-3 flex items-end justify-between gap-2 sm:gap-4 md:mb-4">
     <div class="min-w-0 flex-1">
       <div v-if="eyebrow" class="mb-1 flex items-center gap-2">
         <slot name="leading" />
@@ -23,7 +23,7 @@
       <RouterLink
         v-if="seeAllRoute"
         :to="seeAllRoute"
-        class="section-link inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-0"
+        class="section-link inline-flex min-h-[36px] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-0"
       >
         <span>{{ seeAllLabel || $t('home.see_all') }}</span>
         <ChevronLeft aria-hidden="true" class="h-3.5 w-3.5 shrink-0" />

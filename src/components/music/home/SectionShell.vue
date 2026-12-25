@@ -1,5 +1,5 @@
 <template>
-  <section v-if="shouldRender" :id="sectionId" class="mb-10 scroll-mt-6 md:mb-12">
+  <section v-if="shouldRender" :id="sectionId" class="mb-7 scroll-mt-6 md:mb-11">
     <HomeSectionHeader
       :eyebrow="eyebrow"
       :title="title"
@@ -36,7 +36,7 @@
     </div>
 
     <!-- Empty state -->
-    <div v-else-if="state === 'empty'" class="state-card flex flex-col items-center justify-center rounded-2xl px-6 py-10 text-center">
+    <div v-else-if="state === 'empty'" class="state-card flex flex-col items-center justify-center rounded-2xl px-5 py-6 text-center">
       <slot name="empty">
         <div class="state-icon-wrap mb-3 flex h-11 w-11 items-center justify-center rounded-2xl">
           <Music2 class="h-5 w-5" aria-hidden="true" />

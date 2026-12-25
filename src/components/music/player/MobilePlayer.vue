@@ -5,15 +5,15 @@
       key="mobile-bar"
       role="region"
       aria-label="پخش‌کننده کوچک موسیقی"
-      class="fixed inset-x-2.5 z-45 select-none lg:hidden"
+      class="fixed inset-x-2 z-45 select-none lg:hidden"
       style="
-        bottom: calc(4rem + max(0.5rem, env(safe-area-inset-bottom, 0px)));
+        bottom: calc(3.35rem + max(0.375rem, env(safe-area-inset-bottom, 0px)));
         padding-left: env(safe-area-inset-left, 0px);
         padding-right: env(safe-area-inset-right, 0px);
       "
     >
       <div
-        class="border-border-default bg-surface-1/92 relative flex items-center gap-2 overflow-hidden rounded-2xl border p-1.5 ps-2 pe-1.5 shadow-xl backdrop-blur-xl"
+        class="border-border-subtle/50 bg-surface-1/94 relative flex items-center gap-2 overflow-hidden rounded-2xl border p-1.5 ps-2 pe-1.5 shadow-lg backdrop-blur-xl"
       >
         <!-- Artwork background blur -->
         <img

@@ -7,6 +7,7 @@
     :error-message="section.error"
     :is-refreshing="section.isRefreshing"
     :has-content="section.items.length > 0"
+    :hide-when-empty="true"
     :empty-message="$t('home.empty_section')"
     see-all-route="/recommendations/popular"
     @retry="section.retry"

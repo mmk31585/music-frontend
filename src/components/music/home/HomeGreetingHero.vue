@@ -1,6 +1,6 @@
 <template>
   <section
-    class="hero-shell relative mb-6 overflow-hidden rounded-2xl p-4 sm:mb-8 sm:rounded-3xl sm:p-6"
+    class="hero-shell relative mb-5 overflow-hidden rounded-2xl p-3.5 sm:mb-7 sm:rounded-3xl sm:p-5"
     aria-labelledby="home-greeting-heading"
   >
     <!-- Subtle ambient radial wash + spotlight cover backdrop -->
@@ -14,13 +14,83 @@
     />
     <div class="hero-ambient pointer-events-none absolute inset-0" aria-hidden="true" />
 
-    <div class="relative z-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
+    <!-- Compact Mobile Discovery Banner (< md) -->
+    <div v-if="spotlightTrack" class="relative z-10 flex items-center gap-3 md:hidden" @contextmenu.prevent="openSpotlightMenu">
+      <button
+        type="button"
+        class="spotlight-art relative h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-xl shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2"
+        :aria-label="
+          isSpotlightPlaying
+            ? $t('home.pause_track', { title: spotlightTrack.title })
+            : $t('home.play_track', { title: spotlightTrack.title })
+        "
+        @click="onPlayNow"
+      >
+        <img
+          v-if="spotlightCover && !spotlightImgFailed"
+          :src="spotlightCover"
+          :alt="spotlightTrack.title"
+          class="h-full w-full object-cover"
+          @error="spotlightImgFailed = true"
+        />
+        <div v-else class="spotlight-art-fallback flex h-full w-full items-center justify-center">
+          <Disc3 class="h-6 w-6 opacity-65" aria-hidden="true" />
+        </div>
+      </button>
+
+      <div class="min-w-0 flex-1 text-start">
+        <span class="hero-subtitle block text-[10px] font-semibold">
+          {{ spotlightTrack.featured_title || $t('home.hero_spotlight_badge') }}
+        </span>
+        <RouterLink
+          :to="{ name: 'track.detail', params: { id: String(spotlightTrack.id) } }"
+          class="hero-title block truncate text-sm leading-snug font-extrabold hover:underline"
+          dir="auto"
+        >
+          {{ spotlightTrack.title }}
+        </RouterLink>
+        <p class="hero-subtitle truncate text-xs" dir="auto">
+          {{ spotlightTrack.artist_name || $t('common.unknown_artist') }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="spotlight-fab flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full shadow-lg transition-transform duration-150 active:scale-95"
+        :aria-label="
+          isSpotlightPlaying
+            ? $t('home.pause_track', { title: spotlightTrack.title })
+            : $t('home.play_track', { title: spotlightTrack.title })
+        "
+        @click="onPlayNow"
+      >
+        <Pause v-if="isSpotlightPlaying" class="h-5 w-5 fill-current" />
+        <Play v-else class="h-5 w-5 translate-x-[1px] fill-current" />
+      </button>
+    </div>
+
+    <!-- Compact Mobile Fallback when no featured track exists yet -->
+    <div v-else class="relative z-10 flex items-center justify-between gap-3 md:hidden">
+      <div class="min-w-0">
+        <h1 class="hero-title truncate text-base font-black">{{ greetingText }}</h1>
+      </div>
+      <RouterLink
+        :to="{ name: 'app.explore' }"
+        class="hero-cta-primary inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-bold"
+      >
+        <Compass class="h-4 w-4" aria-hidden="true" />
+        <span>{{ $t('home.hero_explore') }}</span>
+      </RouterLink>
+    </div>
+
+    <!-- Desktop Balanced Hero Banner (md+) -->
+    <div class="relative z-10 hidden md:flex md:flex-row md:items-center md:justify-between md:gap-6">
       <!-- Greeting & Actions -->
-      <div class="min-w-0 flex-1 space-y-3 text-start">
+      <div class="min-w-0 flex-1 space-y-2.5 text-start">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h1
             id="home-greeting-heading"
-            class="hero-title text-xl leading-snug font-black tracking-tight sm:text-2xl md:text-3xl"
+            class="hero-title text-2xl leading-snug font-black tracking-tight lg:text-3xl"
           >
             {{ greetingText }}
           </h1>
@@ -35,16 +105,16 @@
           </RouterLink>
         </div>
 
-        <p class="hero-subtitle max-w-xl text-xs leading-relaxed sm:text-sm">
+        <p class="hero-subtitle max-w-xl text-sm leading-relaxed">
           {{ isAuthenticated ? $t('home.hero_subtitle_user') : $t('home.hero_subtitle_guest') }}
         </p>
 
-        <!-- Compact 1-tap actions + mood pills -->
+        <!-- Compact 1-tap actions -->
         <div class="flex flex-wrap items-center gap-2 pt-0.5">
           <button
             v-if="hasPlayableQueue"
             type="button"
-            class="hero-cta-primary inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-xs font-bold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] sm:text-sm"
+            class="hero-cta-primary inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-bold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
             @click="onPlayNow"
           >
             <Pause v-if="isSpotlightPlaying" class="h-4 w-4 fill-current" aria-hidden="true" />
@@ -55,7 +125,7 @@
           <RouterLink
             v-else
             :to="{ name: 'app.explore' }"
-            class="hero-cta-primary inline-flex h-10 items-center justify-center gap-2 rounded-full px-5 text-xs font-bold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] sm:text-sm"
+            class="hero-cta-primary inline-flex h-10 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
           >
             <Compass class="h-4 w-4" aria-hidden="true" />
             <span>{{ $t('home.hero_explore') }}</span>
@@ -64,7 +134,7 @@
           <button
             v-if="playableQueue.length > 1"
             type="button"
-            class="hero-cta-secondary inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] sm:text-sm"
+            class="hero-cta-secondary inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
             @click="onShufflePlay"
           >
             <Shuffle class="h-3.5 w-3.5" aria-hidden="true" />
@@ -74,7 +144,7 @@
           <RouterLink
             v-else-if="hasPlayableQueue"
             :to="{ name: 'app.explore' }"
-            class="hero-cta-secondary inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] sm:text-sm"
+            class="hero-cta-secondary inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
           >
             <Compass class="h-3.5 w-3.5" aria-hidden="true" />
             <span>{{ $t('home.hero_explore') }}</span>
