@@ -104,7 +104,7 @@
                 :aria-selected="focusedIdx === i"
                 class="group flex w-full cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5 text-start transition outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                 :class="
-                  addedIds.has(track.id)
+                  addedIds.has(String(track.id))
                     ? 'bg-accent/10 ring-accent/25 ring-1'
                     : focusedIdx === i
                       ? 'bg-surface-3 ring-border-default ring-1'
@@ -149,13 +149,13 @@
                 <span
                   class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition"
                   :class="
-                    addedIds.has(track.id)
+                    addedIds.has(String(track.id))
                       ? 'bg-accent text-accent-text'
                       : 'bg-surface-2 text-secondary group-hover:bg-accent group-hover:text-accent-text'
                   "
                   aria-hidden="true"
                 >
-                  <Check v-if="addedIds.has(track.id)" class="h-4 w-4" />
+                  <Check v-if="addedIds.has(String(track.id))" class="h-4 w-4" />
                   <Plus v-else class="h-4 w-4" />
                 </span>
               </button>
@@ -414,7 +414,7 @@ function onKeydown(e: KeyboardEvent) {
 function selectTrack(track: Track) {
   emit('select', track)
   const next = new Set(addedIds.value)
-  next.add(track.id)
+  next.add(String(track.id))
   addedIds.value = next
 }
 
