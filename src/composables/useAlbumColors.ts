@@ -136,6 +136,13 @@ function loadAndExtract(url: string): Promise<AlbumColorPalette | null> {
     return Promise.resolve(null)
   }
 
+  // Presigned S3 URLs without bucket CORS headers fail when fetched with
+  // crossOrigin='anonymous' and spam console CORS errors on every card.
+  if (/\.s3[.-][a-z0-9-]+\.amazonaws\.com/i.test(url)) {
+    failedUrls.add(url)
+    return Promise.resolve(null)
+  }
+
   const existing = inFlightExtractions.get(url)
   if (existing) return existing
 
