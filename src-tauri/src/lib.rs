@@ -36,6 +36,27 @@ fn quit_app(app: AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    {
+        // Ensure AppImage builds can also discover host GStreamer plugins
+        // (e.g. Arch /usr/lib/gstreamer-1.0) so autoaudiosink/codecs are always found.
+        let host_dirs = ["/usr/lib/gstreamer-1.0", "/usr/lib/x86_64-linux-gnu/gstreamer-1.0"];
+        let mut paths: Vec<String> = std::env::var("GST_PLUGIN_SYSTEM_PATH_1_0")
+            .unwrap_or_default()
+            .split(':')
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_string())
+            .collect();
+        for dir in host_dirs {
+            if std::path::Path::new(dir).is_dir() && !paths.iter().any(|p| p == dir) {
+                paths.push(dir.to_string());
+            }
+        }
+        if !paths.is_empty() {
+            std::env::set_var("GST_PLUGIN_SYSTEM_PATH_1_0", paths.join(":"));
+        }
+    }
+
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![set_window_title, quit_app])
         .setup(|app| {
