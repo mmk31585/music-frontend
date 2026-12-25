@@ -28,6 +28,7 @@ const defaultPalette: AlbumColorPalette = {
  * Hydrated from sessionStorage so palettes survive page refreshes with zero green flash.
  */
 const paletteCache = new Map<string, AlbumColorPalette>()
+const failedUrls = new Set<string>()
 const inFlightExtractions = new Map<string, Promise<AlbumColorPalette | null>>()
 
 function loadPersistedCache() {
@@ -98,12 +99,21 @@ function extractPalette(imageData: ImageData): AlbumColorPalette {
 
   const dominant = sorted[0]!
 
-  const vibrant =
+  const vibrantRaw =
     sorted.find((c) => {
       const max = Math.max(c.r, c.g, c.b)
       const min = Math.min(c.r, c.g, c.b)
-      return max - min > 60 && max > 100
+      return max - min > 48 && max > 80
     }) || dominant
+
+  // Gently lift very dark vibrant colors so play controls always stay legible on obsidian
+  const maxChannel = Math.max(vibrantRaw.r, vibrantRaw.g, vibrantRaw.b, 1)
+  const liftScale = maxChannel < 165 ? 185 / maxChannel : 1
+  const vibrant = {
+    b: Math.min(255, Math.round(vibrantRaw.b * liftScale)),
+    g: Math.min(255, Math.round(vibrantRaw.g * liftScale)),
+    r: Math.min(255, Math.round(vibrantRaw.r * liftScale)),
+  }
 
   const dark = sorted.reduce((acc, c) => (c.r + c.g + c.b < acc.r + acc.g + acc.b ? c : acc))
   const light = sorted.reduce((acc, c) => (c.r + c.g + c.b > acc.r + acc.g + acc.b ? c : acc))
@@ -121,22 +131,8 @@ function extractPalette(imageData: ImageData): AlbumColorPalette {
   }
 }
 
-function isCrossOriginWithoutCors(url: string): boolean {
-  if (typeof window === 'undefined') return false
-  try {
-    const parsed = new URL(url, window.location.href)
-    if (parsed.origin === window.location.origin) return false
-    const lower = url.toLowerCase()
-    // Presigned S3 URLs trigger CORS failures on crossOrigin='anonymous' canvas
-    // reads unless the bucket explicitly sends Access-Control-Allow-Origin.
-    return lower.includes('.amazonaws.com') || lower.includes('x-amz-signature=')
-  } catch {
-    return false
-  }
-}
-
 function loadAndExtract(url: string): Promise<AlbumColorPalette | null> {
-  if (isCrossOriginWithoutCors(url)) {
+  if (failedUrls.has(url)) {
     return Promise.resolve(null)
   }
 
@@ -169,6 +165,7 @@ function loadAndExtract(url: string): Promise<AlbumColorPalette | null> {
       persistCache()
       return extracted
     } catch {
+      failedUrls.add(url)
       return null
     } finally {
       inFlightExtractions.delete(url)
