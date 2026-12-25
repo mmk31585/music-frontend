@@ -12,6 +12,8 @@ on:
 jobs:
   build-ios:
     runs-on: macos-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -60,3 +62,11 @@ jobs:
           name: MUSE-ios-unsigned-ipa
           path: ios/App/MUSE-unsigned.ipa
           retention-days: 14
+
+      - name: Publish iOS IPA to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: MUSE Latest Builds
+          body: Automatically built Android (APK), iOS (unsigned IPA), and Linux Desktop (AppImage/DEB/RPM) packages from `main`.
+          files: ios/App/MUSE-unsigned.ipa
