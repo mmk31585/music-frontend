@@ -251,6 +251,13 @@
 
                 <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
                   <RouterLink
+                    :to="{ name: 'help' }"
+                    class="ghost-btn inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold sm:min-h-0"
+                  >
+                    <FileText aria-hidden="true" class="h-3.5 w-3.5" />
+                    مرکز راهنما
+                  </RouterLink>
+                  <RouterLink
                     :to="{ name: 'reports' }"
                     class="ghost-btn inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold sm:min-h-0"
                   >

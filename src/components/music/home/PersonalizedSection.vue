@@ -14,7 +14,13 @@
       :subtitle="recSection.subtitle || undefined"
       state="success"
       :has-content="recSection.items.length > 0"
-      :see-all-route="recSection.id === 'for_you' ? '/recommendations/for-you' : undefined"
+      :see-all-route="
+        recSection.id === 'for_you'
+          ? '/recommendations/for-you'
+          : recSection.id === 'discover_weekly'
+            ? '/recommendations/discover-weekly'
+            : undefined
+      "
       hide-when-empty
     >
       <template v-if="recSection.seedTrack?.cover_url" #leading>

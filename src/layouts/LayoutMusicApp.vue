@@ -60,6 +60,7 @@
         :seed-label="radioSeedLabel"
       />
       <ReportIssueDialog />
+      <WelcomeTourDialog />
       <PlayerRegion
         v-model:fullscreen-open="fullscreenOpen"
         v-model:show-queue="showQueue"
@@ -75,6 +76,7 @@ import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import ErrorBoundary from '@/components/common/ErrorBoundary.vue'
+import WelcomeTourDialog from '@/components/common/WelcomeTourDialog.vue'
 import { MobileBottomNav, MusicAppHeader } from '@/components/layouts'
 import { MusicSidebar, PlayerRegion, RadioMode, ReportIssueDialog, SearchOverlay } from '@/components/music'
 import MusicRightPane from '@/components/music/layout/MusicRightPane.vue'
