@@ -20,7 +20,7 @@ const defaultPalette: AlbumColorPalette = {
   gradient: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #121212 100%)',
   light: '#404060',
   muted: '#1a1a2e',
-  vibrant: '#1db954',
+  vibrant: '#2dd4bf',
 }
 
 /**

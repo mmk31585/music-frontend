@@ -31,6 +31,27 @@ export default defineConfig({
     __VUE_I18N_FULL_INSTALL__: true,
     __VUE_I18N_LEGACY_API__: false,
   },
+  optimizeDeps: {
+    include: [
+      'primevue/button',
+      'primevue/checkbox',
+      'primevue/dialog',
+      'primevue/drawer',
+      'primevue/inputtext',
+      'primevue/menu',
+      'primevue/message',
+      'primevue/popover',
+      'primevue/scrolltop',
+      'primevue/skeleton',
+      'primevue/slider',
+      'primevue/tab',
+      'primevue/tablist',
+      'primevue/tabpanel',
+      'primevue/tabpanels',
+      'primevue/tabs',
+      'primevue/toast',
+    ],
+  },
   plugins: [
     vue(),
     Components({

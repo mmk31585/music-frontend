@@ -413,15 +413,23 @@ function drawCircular() {
   ctx.fill()
 
   if (props.showCenterArt && props.centerImageUrl) {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.src = normalizeMediaUrl(props.centerImageUrl) || props.centerImageUrl
-    ctx.save()
-    ctx.beginPath()
-    ctx.arc(cx, cy, radius * 0.32, 0, Math.PI * 2)
-    ctx.clip()
-    ctx.drawImage(img, cx - radius * 0.32, cy - radius * 0.32, radius * 0.64, radius * 0.64)
-    ctx.restore()
+    const centerSrc = normalizeMediaUrl(props.centerImageUrl) || props.centerImageUrl
+    const lower = centerSrc.toLowerCase()
+    const isCrossOriginS3 =
+      typeof window !== 'undefined' &&
+      (lower.includes('.amazonaws.com') || lower.includes('x-amz-signature=')) &&
+      !centerSrc.startsWith(window.location.origin)
+    if (!isCrossOriginS3) {
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.src = centerSrc
+      ctx.save()
+      ctx.beginPath()
+      ctx.arc(cx, cy, radius * 0.32, 0, Math.PI * 2)
+      ctx.clip()
+      ctx.drawImage(img, cx - radius * 0.32, cy - radius * 0.32, radius * 0.64, radius * 0.64)
+      ctx.restore()
+    }
   }
 }
 
@@ -704,21 +712,29 @@ function drawRadialBars() {
   ctx.fill()
 
   if (props.showCenterArt && props.centerImageUrl) {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.src = normalizeMediaUrl(props.centerImageUrl) || props.centerImageUrl
-    ctx.save()
-    ctx.beginPath()
-    ctx.arc(cx, cy, maxRadius * 0.15, 0, Math.PI * 2)
-    ctx.clip()
-    ctx.drawImage(
-      img,
-      cx - maxRadius * 0.15,
-      cy - maxRadius * 0.15,
-      maxRadius * 0.3,
-      maxRadius * 0.3,
-    )
-    ctx.restore()
+    const centerSrc = normalizeMediaUrl(props.centerImageUrl) || props.centerImageUrl
+    const lower = centerSrc.toLowerCase()
+    const isCrossOriginS3 =
+      typeof window !== 'undefined' &&
+      (lower.includes('.amazonaws.com') || lower.includes('x-amz-signature=')) &&
+      !centerSrc.startsWith(window.location.origin)
+    if (!isCrossOriginS3) {
+      const img = new Image()
+      img.crossOrigin = 'anonymous'
+      img.src = centerSrc
+      ctx.save()
+      ctx.beginPath()
+      ctx.arc(cx, cy, maxRadius * 0.15, 0, Math.PI * 2)
+      ctx.clip()
+      ctx.drawImage(
+        img,
+        cx - maxRadius * 0.15,
+        cy - maxRadius * 0.15,
+        maxRadius * 0.3,
+        maxRadius * 0.3,
+      )
+      ctx.restore()
+    }
   }
 }
 

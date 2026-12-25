@@ -281,7 +281,7 @@ function xpForLevel(level: number): number {
   right: -30px;
   width: 180px;
   height: 180px;
-  background: var(--accent-primary, #1db954);
+  background: var(--accent-primary, #2dd4bf);
   animation: gamifFloat 7s ease-in-out infinite;
 }
 
@@ -297,18 +297,18 @@ function xpForLevel(level: number): number {
 .gamif-level-ring {
   background: conic-gradient(
     from 0deg,
-    var(--accent-primary, #1db954),
+    var(--accent-primary, #2dd4bf),
     transparent 45%,
     var(--aurora-blue, #38bdf8),
     transparent 85%,
-    var(--accent-primary, #1db954)
+    var(--accent-primary, #2dd4bf)
   );
   animation: gamifSpin 8s linear infinite;
 }
 
 .gamif-xp-fill {
   transition: width 1000ms cubic-bezier(0.22, 1, 0.36, 1);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--accent-primary, #1db954) 45%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent-primary, #2dd4bf) 45%, transparent);
 }
 
 .gamif-shimmer {
@@ -333,7 +333,7 @@ function xpForLevel(level: number): number {
   width: 7px;
   height: 7px;
   border-radius: 9999px;
-  background: var(--accent-primary, #1db954);
+  background: var(--accent-primary, #2dd4bf);
   animation: gamifSpark 800ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 

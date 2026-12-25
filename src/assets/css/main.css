@@ -379,12 +379,12 @@
   --bg-ambient:
     radial-gradient(
       ellipse 78% 54% at 50% -6%,
-      color-mix(in oklch, var(--p-500, #10b981) 5.5%, transparent) 0%,
+      color-mix(in oklch, var(--p-500, #2dd4bf) 5.5%, transparent) 0%,
       transparent 68%
     ),
     radial-gradient(
       ellipse 52% 40% at 88% 12%,
-      color-mix(in oklch, var(--p-400, #34d399) 2.5%, transparent) 0%,
+      color-mix(in oklch, var(--p-400, #5eead4) 2.5%, transparent) 0%,
       transparent 65%
     );
 
@@ -397,13 +397,13 @@
   --shadow-elevated:
     var(--inner-highlight-strong), 0 10px 36px rgba(0, 0, 0, 0.52),
     0 0 0 1px rgba(255, 255, 255, 0.065),
-    0 0 48px color-mix(in oklch, var(--p-500, #10b981) 4%, transparent);
+    0 0 48px color-mix(in oklch, var(--p-500, #2dd4bf) 4%, transparent);
   --shadow-overlay:
     var(--inner-highlight), 0 18px 52px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.065);
   --shadow-dialog:
     var(--inner-highlight-strong), 0 24px 64px rgba(0, 0, 0, 0.6),
     0 0 0 1px rgba(255, 255, 255, 0.085),
-    0 0 80px color-mix(in oklch, var(--p-500, #10b981) 5%, transparent);
+    0 0 80px color-mix(in oklch, var(--p-500, #2dd4bf) 5%, transparent);
   --shadow-player:
     var(--inner-highlight), 0 -6px 28px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(255, 255, 255, 0.055);
 
@@ -503,13 +503,13 @@ html:not(.app-dark) {
   --text-inverse: #ffffff;
 
   /* Accent — tuned for light surfaces */
-  --accent: var(--p-600, #059669);
-  --accent-hover: var(--p-700, #047857);
-  --accent-active: var(--p-500, #10b981);
+  --accent: var(--p-600, #0d9488);
+  --accent-hover: var(--p-700, #0f766e);
+  --accent-active: var(--p-500, #14b8a6);
   --accent-text: #ffffff;
-  --accent-subtle: color-mix(in oklch, var(--p-500, #10b981) 12%, transparent);
-  --accent-glow: color-mix(in oklch, var(--p-500, #10b981) 16%, transparent);
-  --accent-muted: color-mix(in oklch, var(--p-500, #10b981) 7%, transparent);
+  --accent-subtle: color-mix(in oklch, var(--p-500, #14b8a6) 12%, transparent);
+  --accent-glow: color-mix(in oklch, var(--p-500, #14b8a6) 16%, transparent);
+  --accent-muted: color-mix(in oklch, var(--p-500, #14b8a6) 7%, transparent);
 
   /* Status colors — slightly deeper for light backgrounds */
   --danger: #dc2626;
@@ -553,7 +553,7 @@ html:not(.app-dark) {
   /* Ambient background — subtle warm radial for depth */
   --bg-ambient: radial-gradient(
     ellipse 80% 50% at 50% 0%,
-    color-mix(in oklch, var(--p-500, #10b981) 3%, transparent) 0%,
+    color-mix(in oklch, var(--p-500, #14b8a6) 3%, transparent) 0%,
     transparent 60%
   );
 

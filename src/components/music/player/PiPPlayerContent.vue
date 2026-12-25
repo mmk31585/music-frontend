@@ -137,7 +137,7 @@ const coverUrl = computed(() => pc.currentTrack.value?.coverUrl || '')
 const totalDuration = computed(() => pc.duration.value || pc.currentTrack.value?.durationSeconds || 0)
 
 const { palette } = useAlbumColors(computed(() => pc.currentTrack.value?.coverUrl || null))
-const accentColor = computed(() => palette.value.vibrant || '#1db954')
+const accentColor = computed(() => palette.value.vibrant || '#2dd4bf')
 const bgDark = computed(() => palette.value.dark || '#111827')
 const bgDominant = computed(() => palette.value.dominant || '#0b0f17')
 

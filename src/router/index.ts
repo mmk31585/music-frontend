@@ -70,4 +70,20 @@ router.afterEach((to) => {
   })
 })
 
+router.onError((error, to) => {
+  usePageLoaderStore().setLoading(false)
+  const msg = error instanceof Error ? error.message : String(error)
+  const isChunkError =
+    msg.includes('Failed to fetch dynamically imported module') ||
+    msg.includes('Importing a module script failed') ||
+    msg.includes('Outdated Optimize Dep')
+  if (isChunkError && typeof window !== 'undefined') {
+    const key = 'muse_chunk_reload'
+    if (window.sessionStorage.getItem(key) !== to.fullPath) {
+      window.sessionStorage.setItem(key, to.fullPath)
+      window.location.assign(to.fullPath)
+    }
+  }
+})
+
 export default router

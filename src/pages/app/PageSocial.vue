@@ -422,7 +422,7 @@ onMounted(loadParties)
   right: -40px;
   width: 240px;
   height: 240px;
-  background: var(--accent-primary, #1db954);
+  background: var(--accent-primary, #2dd4bf);
 }
 
 .party-orb--secondary {

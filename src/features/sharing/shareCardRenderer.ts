@@ -23,12 +23,20 @@ export interface ShareCardRenderOptions {
 }
 
 function loadImage(url: string): Promise<HTMLImageElement | null> {
+  const src = normalizeMediaUrl(url) || url
+  const lower = src.toLowerCase()
+  const isCrossOriginS3 =
+    typeof window !== 'undefined' &&
+    (lower.includes('.amazonaws.com') || lower.includes('x-amz-signature=')) &&
+    !src.startsWith(window.location.origin)
+  if (isCrossOriginS3) return Promise.resolve(null)
+
   return new Promise((resolve) => {
     const img = new Image()
     img.crossOrigin = 'anonymous'
     img.onload = () => resolve(img)
     img.onerror = () => resolve(null)
-    img.src = normalizeMediaUrl(url) || url
+    img.src = src
   })
 }
 

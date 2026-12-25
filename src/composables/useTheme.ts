@@ -1,6 +1,6 @@
 import { reactive, watch } from 'vue'
 
-export type PrimaryColor = 'amber' | 'cyan' | 'emerald' | 'indigo' | 'rose' | 'violet'
+export type PrimaryColor = 'amber' | 'cyan' | 'emerald' | 'indigo' | 'rose' | 'turquoise' | 'violet'
 export type SurfaceColor = 'graphite' | 'midnight' | 'stone' | 'warm'
 export type ThemeMode = 'dark' | 'light' | 'system'
 
@@ -17,7 +17,7 @@ const THEME_MODES: readonly ThemeMode[] = ['dark', 'light', 'system']
 
 export const DEFAULT_THEME: Readonly<ThemeState> = {
   mode: 'dark',
-  primary: 'emerald',
+  primary: 'turquoise',
   surface: 'graphite',
 }
 
@@ -112,6 +112,19 @@ const primaryPalettes: Record<string, ShadeScale> = {
     '#166534',
     '#14532d',
     '#052e16',
+  ]),
+  turquoise: createScale([
+    '#ecfeff',
+    '#f0fdfa',
+    '#ccfbf1',
+    '#99f6e4',
+    '#5eead4',
+    '#2dd4bf',
+    '#14b8a6',
+    '#0d9488',
+    '#0f766e',
+    '#134e4a',
+    '#042f2e',
   ]),
   indigo: createScale([
     '#eef2ff',
@@ -219,6 +232,7 @@ const ACCENT_TEXT_MAP: Record<string, string> = {
   emerald: '#052e16',
   indigo: '#ffffff',
   rose: '#ffffff',
+  turquoise: '#042f2e',
   violet: '#ffffff',
 }
 

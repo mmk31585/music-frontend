@@ -33,7 +33,18 @@ export const BrowseDecadeItemSchema = z.object({
   decade: z.coerce.number().int(),
   label: z.string().optional().nullable().default(null),
   track_count: z.number().optional().default(0),
-  years: z.array(BrowseYearItemSchema).optional().default([]),
+  years: z
+    .array(
+      z.preprocess(
+        (v) =>
+          typeof v === 'number' || typeof v === 'string'
+            ? { album_count: 0, count: 0, track_count: 0, year: Number(v) }
+            : v,
+        BrowseYearItemSchema,
+      ),
+    )
+    .optional()
+    .default([]),
 })
 
 export type BrowseDecadeItem = z.infer<typeof BrowseDecadeItemSchema>
