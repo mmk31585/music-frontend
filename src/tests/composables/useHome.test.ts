@@ -115,6 +115,7 @@ describe('guest history store', () => {
 describe('anonymous id', () => {
   beforeEach(() => {
     localStorageMap.delete('moja_anon_id')
+    window.localStorage.removeItem('moja_anon_id')
   })
 
   it('generates and persists a UUID', () => {
@@ -122,7 +123,7 @@ describe('anonymous id', () => {
     const first = getOrCreate()
     expect(id.value).toBe(first)
     expect(first).toMatch(/^[0-9a-f-]{36}$/)
-    expect(localStorageMap.get('moja_anon_id')).toBe(first)
+    expect(window.localStorage.getItem('moja_anon_id')).toBe(first)
   })
 
   it('returns the same id on subsequent calls', () => {
