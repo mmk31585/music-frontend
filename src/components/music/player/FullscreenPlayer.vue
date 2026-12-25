@@ -28,10 +28,22 @@
           aria-hidden="true"
         />
 
-        <!-- ── Top bar ── -->
+        <!-- ── Mobile Top Header (<md) ── -->
+        <MobilePlayerHeader
+          class="md:hidden"
+          :subtitle="headerLabel"
+          :title="mobileTab === 'lyrics' ? currentTrack?.title : undefined"
+          :show-back-to-artwork="mobileTab === 'lyrics'"
+          :can-add-to-playlist="Boolean(currentTrack)"
+          @close="close"
+          @back-to-artwork="mobileTab = 'now-playing'"
+          @add-to-playlist="showAddToPlaylist = true"
+        />
+
+        <!-- ── Desktop Top bar (md+) ── -->
         <div
-          class="relative z-10 flex shrink-0 items-center justify-between px-4 pt-3 md:px-8 md:pt-5"
-          style="padding-top: max(0.75rem, env(safe-area-inset-top))"
+          class="relative z-10 hidden shrink-0 items-center justify-between px-8 pt-5 md:flex"
+          style="padding-top: max(1.25rem, env(safe-area-inset-top))"
         >
           <button
             type="button"
@@ -513,175 +525,31 @@
           </TransitionGroup>
         </div>
 
-        <!-- ── Mobile: single column stacked (<md) ── -->
+        <!-- ── Mobile: immersive artwork / lyrics experience (<md) ── -->
         <div
           ref="mobileContainerRef"
           class="relative z-10 flex min-h-0 flex-1 flex-col md:hidden"
+          style="padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0.85rem))"
           @touchstart="onSwipeStart"
           @touchmove="onSwipeMove"
           @touchend="onSwipeEnd"
           @touchcancel="onSwipeEnd"
         >
-          <!-- Drag handle for pull-to-close -->
-          <div class="flex shrink-0 justify-center pt-2 pb-1" aria-hidden="true">
+          <Transition name="mode-switch" mode="out-in">
+            <!-- Lyrics-focused mode -->
             <div
-              class="h-1 w-10 rounded-full transition-colors"
-              :style="{
-                background:
-                  swipeProgress > 0.3
-                    ? `color-mix(in srgb, ${progressColor} 55%, transparent)`
-                    : 'rgba(255,255,255,0.22)',
-              }"
-            />
-          </div>
-
-          <!-- Mobile Segmented View Switcher -->
-          <div class="mx-auto mt-1 mb-2 flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/6 p-1 backdrop-blur-md">
-            <button
-              type="button"
-              class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors"
-              :class="mobileTab === 'now-playing' ? 'bg-white/16 text-white' : 'text-white/60 hover:text-white'"
-              @click="mobileTab = 'now-playing'"
+              v-if="mobileTab === 'lyrics'"
+              key="mobile-lyrics"
+              class="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
-              در حال پخش
-            </button>
-            <button
-              v-if="lyricsLoading || hasLyrics"
-              type="button"
-              class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors"
-              :class="mobileTab === 'lyrics' ? 'bg-white/16 text-white' : 'text-white/60 hover:text-white'"
-              @click="mobileTab = 'lyrics'"
-            >
-              متن آهنگ
-            </button>
-            <button
-              type="button"
-              class="rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors"
-              :class="mobileTab === 'queue' ? 'bg-white/16 text-white' : 'text-white/60 hover:text-white'"
-              @click="mobileTab = 'queue'"
-            >
-              صف پخش
-            </button>
-          </div>
-
-          <!-- Mobile Lyrics Tab -->
-          <div
-            v-if="mobileTab === 'lyrics'"
-            class="flex min-h-0 flex-1 flex-col overflow-hidden px-1 pb-4"
-          >
-            <div
-              v-if="lyricsLoading"
-              class="flex flex-1 flex-col items-center justify-center gap-3"
-              aria-busy="true"
-              aria-label="در حال بارگذاری متن آهنگ"
-            >
-              <div class="shimmer h-4 w-48 rounded bg-white/12" />
-              <div class="shimmer h-4 w-36 rounded bg-white/10" />
-              <div class="shimmer h-4 w-44 rounded bg-white/8" />
-            </div>
-            <SyncedLyrics
-              v-else-if="parsedLines.length > 0"
-              :lines="parsedLines"
-              :current-time="currentTime"
-              :duration="duration"
-              :active-color="palette.vibrant"
-              :muted-color="palette.muted"
-              :language="lyricsLanguage"
-              @seek="seekTo"
-            />
-            <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-              <AlignLeft aria-hidden="true" class="h-8 w-8 text-white/25" />
-              <p class="text-sm text-white/50">متن آهنگی برای این اثر ثبت نشده است</p>
-            </div>
-          </div>
-
-          <!-- Mobile Queue Tab -->
-          <div
-            v-else-if="mobileTab === 'queue'"
-            class="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6"
-          >
-            <div v-if="localQueue.length > 0" class="space-y-1">
-              <div class="flex items-center gap-2 px-1 pb-2 text-xs font-semibold text-white/55">
-                <ArrowDown aria-hidden="true" class="h-3.5 w-3.5" />
-                <span>صف پخش</span>
-                <span class="rounded-full bg-white/12 px-1.5 py-0.5 text-[10px] font-bold text-white/80">
-                  {{ localQueue.length }}
-                </span>
-              </div>
-              <div
-                v-for="({ track }, index) in localQueue"
-                :key="`${track.id}-${index}`"
-                role="button"
-                tabindex="0"
-                class="flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors focus-visible:ring-2 focus-visible:ring-emerald-400/70 focus-visible:outline-none"
-                :class="
-                  track.id === currentTrack?.id ? 'bg-white/12 ring-1 ring-white/15' : 'hover:bg-white/6'
-                "
-                @click="playQueueItem(index)"
-                @keydown.enter="playQueueItem(index)"
-                @keydown.space.prevent="playQueueItem(index)"
+              <!-- Compact mini-track header to jump back to artwork -->
+              <button
+                type="button"
+                class="mx-4 mt-1 mb-2 flex shrink-0 items-center gap-3 rounded-2xl border border-white/10 bg-white/6 px-3 py-2 text-start backdrop-blur-md transition-colors hover:bg-white/10 active:scale-[0.99]"
+                aria-label="بازگشت به نمای کاور"
+                @click="mobileTab = 'now-playing'"
               >
-                <div class="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-white/6">
-                  <img
-                    v-if="track.coverUrl"
-                    :src="track.coverUrl"
-                    :alt="track.title"
-                    class="h-full w-full object-cover"
-                    loading="lazy"
-                    @error="onImgError"
-                  />
-                  <div v-else class="flex h-full w-full items-center justify-center">
-                    <Music aria-hidden="true" class="h-4 w-4 text-white/40" />
-                  </div>
-                </div>
-                <div class="min-w-0 flex-1 text-start">
-                  <p
-                    class="truncate text-sm font-medium"
-                    :class="track.id === currentTrack?.id ? 'text-emerald-400' : 'text-white/90'"
-                  >
-                    <bdi>{{ track.title }}</bdi>
-                  </p>
-                  <p class="truncate text-xs text-white/55">
-                    <bdi>{{ track.artistName }}</bdi>
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white/45 hover:bg-white/12 hover:text-white"
-                  aria-label="حذف از صف"
-                  @click.stop="removeFromQueue(index)"
-                >
-                  <X aria-hidden="true" class="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-            <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-              <List aria-hidden="true" class="h-8 w-8 text-white/25" />
-              <p class="text-sm text-white/50">صف پخش خالی است</p>
-            </div>
-          </div>
-
-          <!-- Mobile Now Playing view -->
-          <div
-            v-else
-            ref="mobileScrollRef"
-            class="mobile-swipe-sheet flex flex-1 flex-col justify-center overflow-y-auto px-5 pb-6"
-            :style="{
-              transform: `translateY(${swipeProgress * 80}px)`,
-              opacity: 1 - swipeProgress * 0.8,
-              transition: isSwiping
-                ? 'none'
-                : 'transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease',
-            }"
-          >
-            <!-- Album art -->
-            <div class="flex flex-col items-center pt-2">
-              <div class="relative">
-                <div
-                  class="aspect-square w-[min(280px,74vw)] overflow-hidden rounded-2xl border border-white/10 shadow-2xl transition-transform duration-700"
-                  :class="isPlaying ? 'scale-100' : 'scale-95 opacity-85'"
-                  :style="isPlaying ? { boxShadow: `0 20px 56px color-mix(in srgb, ${progressColor} 28%, transparent)` } : undefined"
-                >
+                <div class="h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-white/6">
                   <CoverImage
                     v-if="coverUrl && !coverFailed"
                     :src="coverUrl"
@@ -689,240 +557,341 @@
                     container-class="h-full w-full"
                     img-class="object-cover"
                   />
-                  <div
-                    v-else
-                    class="flex h-full w-full items-center justify-center bg-linear-to-br from-emerald-500/25 via-emerald-500/10 to-white/5"
-                  >
-                    <Music aria-hidden="true" class="h-14 w-14 text-white/40" />
+                  <div v-else class="flex h-full w-full items-center justify-center">
+                    <Music aria-hidden="true" class="h-4 w-4 text-white/40" />
                   </div>
                 </div>
-                <div
-                  v-if="isPlaying"
-                  class="pointer-events-none absolute -inset-0.5 animate-pulse rounded-2xl border-2"
-                  :style="{ borderColor: `color-mix(in srgb, ${progressColor} 28%, transparent)` }"
-                  aria-hidden="true"
-                />
-              </div>
-            </div>
-
-            <!-- Track info -->
-            <div class="mt-5 w-full text-center">
-              <h2 class="mx-auto max-w-xs truncate text-lg font-bold text-white">
-                <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
-              </h2>
-              <button
-                v-if="currentArtistId"
-                type="button"
-                class="mx-auto mt-0.5 block max-w-xs truncate rounded text-sm text-white/65 hover:text-white hover:underline"
-                @click="goToArtist"
-              >
-                <bdi>{{ currentTrack?.artistName }}</bdi>
-              </button>
-              <p v-else class="mx-auto mt-0.5 max-w-xs truncate text-sm text-white/65">
-                <bdi>{{ currentTrack?.artistName || 'هنرمند ناشناس' }}</bdi>
-              </p>
-            </div>
-
-            <!-- 3-Line Synced Lyric Preview (Mobile — borderless, directly on atmospheric canvas) -->
-            <div
-              v-if="lyricsLoading || hasLyrics"
-              class="mt-3 flex min-h-20 w-full flex-col items-center justify-center px-3"
-            >
-              <div
-                v-if="lyricsLoading"
-                class="flex flex-col items-center gap-1.5"
-              >
-                <div class="shimmer h-3 w-32 rounded bg-white/10" />
-                <div class="shimmer h-4 w-48 rounded bg-white/14" />
-                <div class="shimmer h-3 w-36 rounded bg-white/10" />
-              </div>
-              <button
-                v-else
-                type="button"
-                class="mobile-lyric-preview relative flex w-full cursor-pointer flex-col items-center justify-center overflow-hidden bg-transparent px-2 py-1 text-center transition-transform duration-200 active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:outline-none"
-                :dir="lyricsDirection"
-                aria-label="باز کردن متن کامل آهنگ"
-                @click="mobileTab = 'lyrics'"
-              >
-                <div class="mobile-lyric-viewport relative flex min-h-20 w-full items-center justify-center overflow-hidden">
-                  <Transition name="lyric-line">
-                    <div
-                      :key="activeLineIdx"
-                      class="mobile-lyric-stack flex w-full flex-col items-center justify-center gap-1"
-                    >
-                      <p
-                        v-if="prevLineText"
-                        class="line-clamp-1 max-w-full text-xs leading-relaxed text-white/35"
-                        style="filter: blur(0.35px)"
-                      >
-                        <bdi>{{ prevLineText }}</bdi>
-                      </p>
-                      <p
-                        class="line-clamp-2 max-w-full text-[15.5px] leading-relaxed font-bold text-[#f7f4ec]"
-                        :style="{ textShadow: `0 2px 24px color-mix(in srgb, ${progressColor} 42%, transparent)` }"
-                      >
-                        <bdi>{{ activeLineText || parsedLines[0]?.text }}</bdi>
-                      </p>
-                      <p
-                        v-if="nextLineText"
-                        class="line-clamp-1 max-w-full text-xs leading-relaxed text-white/40"
-                        style="filter: blur(0.35px)"
-                      >
-                        <bdi>{{ nextLineText }}</bdi>
-                      </p>
-                    </div>
-                  </Transition>
+                <div class="min-w-0 flex-1">
+                  <p
+                    class="truncate text-sm font-bold text-white"
+                    :class="isPersianText(currentTrack?.title) ? 'fs-font-fa' : 'fs-font-latin'"
+                  >
+                    <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
+                  </p>
+                  <p class="truncate text-xs text-white/60">
+                    <bdi>{{ currentTrack?.artistName || 'هنرمند ناشناس' }}</bdi>
+                  </p>
                 </div>
-              </button>
-            </div>
-
-            <!-- Progress bar (mobile, LTR) -->
-            <div dir="ltr" class="mt-1 w-full px-6">
-              <div
-                ref="progressRefMobile"
-                role="slider"
-                tabindex="0"
-                class="group relative flex h-8 cursor-pointer items-center focus-visible:outline-none"
-                aria-label="جستجو در زمان پخش"
-                :aria-valuemin="0"
-                :aria-valuemax="duration"
-                :aria-valuenow="currentTime"
-                :aria-valuetext="`${formatTime(currentTime)} از ${formatTime(duration)}`"
-                @click="onSeekMobile"
-                @touchstart.stop.prevent="startTouchDrag"
-                @keydown.arrow-left.prevent="seekTo(currentTime - 5)"
-                @keydown.arrow-right.prevent="seekTo(currentTime + 5)"
-                @keydown.home.prevent="seekTo(0)"
-                @keydown.end.prevent="seekTo(duration)"
-                @mousemove="onSeekHoverMobile"
-                @mouseleave="mobileSeekHoverTime = null"
-                @focusout="mobileSeekHoverTime = null"
-              >
-                <div class="absolute inset-x-0 h-1 rounded-full bg-white/18" />
-                <div class="absolute left-0 h-1 rounded-full" :style="progressFillStyle" />
-                <div
-                  class="pointer-events-none absolute top-1/2 size-4 -translate-y-1/2 rounded-full bg-white shadow-xl"
-                  :style="progressThumbStyle"
-                />
-                <div
-                  v-if="mobileSeekHoverTime !== null && mobileSeekHoverPos !== null"
-                  class="pointer-events-none absolute -top-8 z-20 -translate-x-1/2 rounded-md border border-white/10 bg-[#1a1c24] px-2 py-0.5 font-mono text-[10px] tabular-nums text-white shadow-xl"
-                  :style="{ left: `${mobileSeekHoverPos * 100}%` }"
-                >
-                  {{ formatTime(mobileSeekHoverTime) }}
-                </div>
-              </div>
-              <div class="mt-0.5 flex justify-between px-0.5">
-                <span class="font-mono text-[11px] tabular-nums text-white/55">
-                  {{ formatTime(currentTime) }}
-                </span>
-                <span class="font-mono text-[11px] tabular-nums text-white/55">
-                  {{ formatTime(duration) }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Playback controls (mobile, LTR transport order, >=44px tap targets) -->
-            <div dir="ltr" class="mt-4 flex items-center justify-center gap-1.5 sm:gap-2.5">
-              <button
-                type="button"
-                class="flex h-11 w-11 items-center justify-center rounded-full transition-colors active:scale-95"
-                :class="liked ? 'text-rose-400' : 'text-white/60 hover:text-white'"
-                :disabled="!currentTrack"
-                :aria-label="liked ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'"
-                :aria-pressed="liked"
-                @click="toggleLike"
-              >
                 <Heart
+                  v-if="liked"
                   aria-hidden="true"
-                  class="h-5 w-5"
-                  :class="liked ? 'fill-current' : ''"
+                  class="h-4 w-4 shrink-0 fill-current text-rose-400"
                 />
               </button>
 
-              <button
-                type="button"
-                data-shuffle-btn
-                class="relative flex h-11 w-11 items-center justify-center rounded-full transition-colors active:scale-95"
-                :class="shuffleMode !== 'off' ? 'text-emerald-400' : 'text-white/60 hover:text-white'"
-                :aria-label="shuffleAriaLabel"
-                :aria-expanded="showShuffleMenu"
-                aria-haspopup="menu"
-                @click="openShuffleMenu($event)"
-              >
-                <Shuffle aria-hidden="true" class="h-4.5 w-4.5" />
-                <span
-                  v-if="shuffleMode !== 'off'"
-                  class="absolute top-0.5 right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-emerald-500 px-0.5 text-[7px] font-bold text-slate-950"
-                  aria-hidden="true"
+              <!-- Maximized lyrics canvas -->
+              <div class="flex min-h-0 flex-1 flex-col overflow-hidden px-1">
+                <div
+                  v-if="lyricsLoading"
+                  class="flex flex-1 flex-col items-center justify-center gap-3"
+                  aria-busy="true"
+                  aria-label="در حال بارگذاری متن آهنگ"
                 >
-                  {{ shuffleIndicator }}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                class="flex h-11 w-11 items-center justify-center rounded-full text-white/80 transition-transform active:scale-95 disabled:opacity-25"
-                :disabled="!hasPrevious"
-                aria-label="آهنگ قبلی"
-                @click="playPrevious"
-              >
-                <SkipBack aria-hidden="true" class="h-6 w-6" />
-              </button>
-
-              <button
-                type="button"
-                class="flex h-14 w-14 items-center justify-center rounded-full shadow-2xl transition-transform active:scale-95 disabled:opacity-40"
-                :style="playBtnStyle"
-                :disabled="!currentTrack || isLoadingTrack"
-                :aria-label="playAriaLabel"
-                :aria-busy="isLoadingTrack || isBuffering"
-                @click="togglePlay"
-              >
-                <Loader2
-                  v-if="isLoadingTrack || isBuffering"
-                  aria-hidden="true"
-                  class="h-6 w-6 animate-spin"
+                  <div class="shimmer h-4 w-48 rounded bg-white/12" />
+                  <div class="shimmer h-4 w-36 rounded bg-white/10" />
+                  <div class="shimmer h-4 w-44 rounded bg-white/8" />
+                </div>
+                <SyncedLyrics
+                  v-else-if="parsedLines.length > 0"
+                  :lines="parsedLines"
+                  :current-time="currentTime"
+                  :duration="duration"
+                  :active-color="palette.vibrant"
+                  :muted-color="palette.muted"
+                  :language="lyricsLanguage"
+                  @seek="seekTo"
                 />
-                <Pause v-else-if="isPlaying" aria-hidden="true" class="h-6 w-6" />
-                <Play v-else aria-hidden="true" class="h-6 w-6 translate-x-px" />
-              </button>
+                <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+                  <AlignLeft aria-hidden="true" class="h-8 w-8 text-white/25" />
+                  <p class="text-sm text-white/50">متن آهنگی برای این اثر ثبت نشده است</p>
+                </div>
+              </div>
 
-              <button
-                type="button"
-                class="flex h-10 w-10 items-center justify-center rounded-full text-white/80 transition-transform active:scale-95 disabled:opacity-25"
-                :disabled="!hasNext"
-                aria-label="آهنگ بعدی"
-                @click="playNext"
-              >
-                <SkipForward aria-hidden="true" class="h-6 w-6" />
-              </button>
+              <!-- Anchored slim progress + compact controls -->
+              <div class="mt-1 shrink-0 pt-2">
+                <div dir="ltr" class="w-full px-5">
+                  <div
+                    ref="progressRefMobile"
+                    role="slider"
+                    tabindex="0"
+                    class="group relative flex h-8 cursor-pointer items-center focus-visible:outline-none"
+                    aria-label="جستجو در زمان پخش"
+                    :aria-valuemin="0"
+                    :aria-valuemax="duration"
+                    :aria-valuenow="currentTime"
+                    :aria-valuetext="`${formatTime(currentTime)} از ${formatTime(duration)}`"
+                    @click="onSeekMobile"
+                    @touchstart.stop.prevent="startTouchDrag"
+                    @keydown.arrow-left.prevent="seekTo(currentTime - 5)"
+                    @keydown.arrow-right.prevent="seekTo(currentTime + 5)"
+                    @keydown.home.prevent="seekTo(0)"
+                    @keydown.end.prevent="seekTo(duration)"
+                  >
+                    <div class="absolute inset-x-0 h-1 rounded-full bg-white/18" />
+                    <div class="absolute left-0 h-1 rounded-full" :style="progressFillStyle" />
+                    <div
+                      class="pointer-events-none absolute top-1/2 size-3.5 -translate-y-1/2 rounded-full bg-white shadow-lg"
+                      :style="progressThumbStyle"
+                    />
+                  </div>
+                  <div class="flex justify-between px-0.5">
+                    <span class="font-mono text-[10px] tabular-nums text-white/55">
+                      {{ formatTime(currentTime) }}
+                    </span>
+                    <span class="font-mono text-[10px] tabular-nums text-white/55">
+                      {{ formatTime(duration) }}
+                    </span>
+                  </div>
+                </div>
 
-              <button
-                type="button"
-                data-repeat-btn
-                class="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors active:scale-95"
-                :class="repeatMode !== 'off' ? 'text-emerald-400' : 'text-white/60 hover:text-white'"
-                :aria-label="repeatAriaLabel"
-                :aria-expanded="showRepeatMenu"
-                aria-haspopup="menu"
-                @click="openRepeatMenu($event)"
-              >
-                <Repeat1 v-if="repeatMode === 'one'" aria-hidden="true" class="h-4.5 w-4.5" />
-                <Repeat v-else aria-hidden="true" class="h-4.5 w-4.5" />
-              </button>
-
-              <button
-                type="button"
-                class="flex h-10 w-10 items-center justify-center rounded-full text-white/60 transition-colors hover:text-white active:scale-95 disabled:opacity-25"
-                :disabled="!currentTrack"
-                aria-label="افزودن به پلی‌لیست"
-                @click="showAddToPlaylist = true"
-              >
-                <Plus aria-hidden="true" class="h-5 w-5" />
-              </button>
+                <MobilePlaybackControls
+                  compact
+                  :has-lyrics-or-loading="lyricsLoading || hasLyrics"
+                  :has-next="hasNext"
+                  :has-previous="hasPrevious"
+                  :has-track="Boolean(currentTrack)"
+                  :is-buffering="isBuffering"
+                  :is-loading="isLoadingTrack"
+                  :is-lyrics-active="true"
+                  :is-playing="isPlaying"
+                  :liked="liked"
+                  :play-aria-label="playAriaLabel"
+                  :play-btn-style="playBtnStyle"
+                  :queue-count="localQueue.length"
+                  :repeat-aria-label="repeatAriaLabel"
+                  :repeat-mode="repeatMode"
+                  :show-repeat-menu="showRepeatMenu"
+                  :show-shuffle-menu="showShuffleMenu"
+                  :shuffle-aria-label="shuffleAriaLabel"
+                  :shuffle-indicator="shuffleIndicator"
+                  :shuffle-mode="shuffleMode"
+                  @add-to-playlist="showAddToPlaylist = true"
+                  @next="playNext"
+                  @open-queue="showMobileQueue = true"
+                  @open-repeat="openRepeatMenu($event)"
+                  @open-shuffle="openShuffleMenu($event)"
+                  @previous="playPrevious"
+                  @toggle-like="toggleLike"
+                  @toggle-lyrics="mobileTab = 'now-playing'"
+                  @toggle-play="togglePlay"
+                />
+              </div>
             </div>
-          </div>
+
+            <!-- Artwork-focused mode (default) -->
+            <div
+              v-else
+              key="mobile-artwork"
+              ref="mobileScrollRef"
+              class="mobile-swipe-sheet flex flex-1 flex-col justify-between overflow-y-auto px-4 pt-1 pb-2"
+              :style="{
+                transform: `translateY(${swipeProgress * 80}px)`,
+                opacity: 1 - swipeProgress * 0.8,
+                transition: isSwiping
+                  ? 'none'
+                  : 'transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease',
+              }"
+            >
+              <!-- Subtle pull-to-close handle -->
+              <div class="flex shrink-0 justify-center pb-2" aria-hidden="true">
+                <div
+                  class="h-1 w-10 rounded-full transition-colors"
+                  :style="{
+                    background:
+                      swipeProgress > 0.3
+                        ? `color-mix(in srgb, ${progressColor} 55%, transparent)`
+                        : 'rgba(255,255,255,0.22)',
+                  }"
+                />
+              </div>
+
+              <!-- Large Swipeable Album Artwork (swipe left=next, right=prev) -->
+              <div class="flex flex-1 flex-col items-center justify-center gap-4 py-1">
+                <MobileAlbumArtwork
+                  :cover-url="coverUrl && !coverFailed ? coverUrl : null"
+                  :has-next="hasNext"
+                  :has-previous="hasPrevious"
+                  :is-loading="isLoadingTrack"
+                  :is-playing="isPlaying"
+                  :progress-color="progressColor"
+                  :title="currentTrack?.title"
+                  :track-key="String(currentTrack?.id ?? 'empty')"
+                  @next="playNext"
+                  @previous="playPrevious"
+                />
+
+                <!-- Track info -->
+                <div class="w-full px-2 text-center">
+                  <h2
+                    class="mx-auto max-w-xs truncate text-xl font-bold tracking-tight text-white"
+                    :class="isPersianText(currentTrack?.title) ? 'fs-font-fa' : 'fs-font-latin'"
+                  >
+                    <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
+                  </h2>
+                  <button
+                    v-if="currentArtistId"
+                    type="button"
+                    class="mx-auto mt-1 block max-w-xs truncate rounded text-sm font-medium text-white/65 transition-colors hover:text-white hover:underline"
+                    :class="isPersianText(currentTrack?.artistName) ? 'fs-font-fa' : 'fs-font-latin'"
+                    @click="goToArtist"
+                  >
+                    <bdi>{{ currentTrack?.artistName }}</bdi>
+                  </button>
+                  <p
+                    v-else
+                    class="mx-auto mt-1 max-w-xs truncate text-sm font-medium text-white/65"
+                    :class="isPersianText(currentTrack?.artistName) ? 'fs-font-fa' : 'fs-font-latin'"
+                  >
+                    <bdi>{{ currentTrack?.artistName || 'هنرمند ناشناس' }}</bdi>
+                  </p>
+                </div>
+
+                <!-- Borderless 3-Line Synced Lyric Preview (tap to enter lyrics-focused mode) -->
+                <div
+                  v-if="lyricsLoading || hasLyrics"
+                  class="flex min-h-20 w-full flex-col items-center justify-center px-2"
+                >
+                  <div v-if="lyricsLoading" class="flex flex-col items-center gap-1.5">
+                    <div class="shimmer h-3 w-32 rounded bg-white/10" />
+                    <div class="shimmer h-4 w-48 rounded bg-white/14" />
+                    <div class="shimmer h-3 w-36 rounded bg-white/10" />
+                  </div>
+                  <button
+                    v-else
+                    type="button"
+                    class="mobile-lyric-preview relative flex w-full cursor-pointer flex-col items-center justify-center overflow-hidden bg-transparent px-2 py-1 text-center transition-transform duration-200 active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:outline-none"
+                    :dir="lyricsDirection"
+                    aria-label="باز کردن متن کامل آهنگ"
+                    @click="mobileTab = 'lyrics'"
+                  >
+                    <div class="mobile-lyric-viewport relative flex min-h-20 w-full items-center justify-center overflow-hidden">
+                      <Transition name="lyric-line">
+                        <div
+                          :key="activeLineIdx"
+                          class="mobile-lyric-stack flex w-full flex-col items-center justify-center gap-1"
+                        >
+                          <p
+                            v-if="prevLineText"
+                            class="line-clamp-1 max-w-full text-xs leading-relaxed text-white/35"
+                            style="filter: blur(0.35px)"
+                          >
+                            <bdi>{{ prevLineText }}</bdi>
+                          </p>
+                          <p
+                            class="line-clamp-2 max-w-full text-[15.5px] leading-relaxed font-bold text-[#f7f4ec]"
+                            :style="{ textShadow: `0 2px 24px color-mix(in srgb, ${progressColor} 42%, transparent)` }"
+                          >
+                            <bdi>{{ activeLineText || parsedLines[0]?.text }}</bdi>
+                          </p>
+                          <p
+                            v-if="nextLineText"
+                            class="line-clamp-1 max-w-full text-xs leading-relaxed text-white/40"
+                            style="filter: blur(0.35px)"
+                          >
+                            <bdi>{{ nextLineText }}</bdi>
+                          </p>
+                        </div>
+                      </Transition>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Bottom anchored progress bar + two-tier controls -->
+              <div class="shrink-0 space-y-2 pt-1">
+                <div dir="ltr" class="w-full px-3">
+                  <div
+                    ref="progressRefMobile"
+                    role="slider"
+                    tabindex="0"
+                    class="group relative flex h-10 cursor-pointer items-center focus-visible:outline-none"
+                    aria-label="جستجو در زمان پخش"
+                    :aria-valuemin="0"
+                    :aria-valuemax="duration"
+                    :aria-valuenow="currentTime"
+                    :aria-valuetext="`${formatTime(currentTime)} از ${formatTime(duration)}`"
+                    @click="onSeekMobile"
+                    @touchstart.stop.prevent="startTouchDrag"
+                    @keydown.arrow-left.prevent="seekTo(currentTime - 5)"
+                    @keydown.arrow-right.prevent="seekTo(currentTime + 5)"
+                    @keydown.home.prevent="seekTo(0)"
+                    @keydown.end.prevent="seekTo(duration)"
+                    @mousemove="onSeekHoverMobile"
+                    @mouseleave="mobileSeekHoverTime = null"
+                    @focusout="mobileSeekHoverTime = null"
+                  >
+                    <div class="absolute inset-x-0 h-1.5 rounded-full bg-white/18 transition-all group-active:h-2" />
+                    <div
+                      class="absolute left-0 h-1.5 rounded-full transition-all group-active:h-2"
+                      :style="progressFillStyle"
+                    />
+                    <div
+                      class="pointer-events-none absolute top-1/2 size-4.5 -translate-y-1/2 rounded-full bg-white shadow-xl"
+                      :style="progressThumbStyle"
+                    />
+                    <div
+                      v-if="mobileSeekHoverTime !== null && mobileSeekHoverPos !== null"
+                      class="pointer-events-none absolute -top-8 z-20 -translate-x-1/2 rounded-md border border-white/10 bg-[#1a1c24] px-2 py-0.5 font-mono text-[10px] tabular-nums text-white shadow-xl"
+                      :style="{ left: `${mobileSeekHoverPos * 100}%` }"
+                    >
+                      {{ formatTime(mobileSeekHoverTime) }}
+                    </div>
+                  </div>
+                  <div class="flex justify-between px-0.5">
+                    <span class="font-mono text-[11px] tabular-nums text-white/60">
+                      {{ formatTime(currentTime) }}
+                    </span>
+                    <span class="font-mono text-[11px] tabular-nums text-white/60">
+                      {{ formatTime(duration) }}
+                    </span>
+                  </div>
+                </div>
+
+                <MobilePlaybackControls
+                  :has-lyrics-or-loading="lyricsLoading || hasLyrics"
+                  :has-next="hasNext"
+                  :has-previous="hasPrevious"
+                  :has-track="Boolean(currentTrack)"
+                  :is-buffering="isBuffering"
+                  :is-loading="isLoadingTrack"
+                  :is-lyrics-active="false"
+                  :is-playing="isPlaying"
+                  :liked="liked"
+                  :play-aria-label="playAriaLabel"
+                  :play-btn-style="playBtnStyle"
+                  :queue-count="localQueue.length"
+                  :repeat-aria-label="repeatAriaLabel"
+                  :repeat-mode="repeatMode"
+                  :show-repeat-menu="showRepeatMenu"
+                  :show-shuffle-menu="showShuffleMenu"
+                  :shuffle-aria-label="shuffleAriaLabel"
+                  :shuffle-indicator="shuffleIndicator"
+                  :shuffle-mode="shuffleMode"
+                  @add-to-playlist="showAddToPlaylist = true"
+                  @next="playNext"
+                  @open-queue="showMobileQueue = true"
+                  @open-repeat="openRepeatMenu($event)"
+                  @open-shuffle="openShuffleMenu($event)"
+                  @previous="playPrevious"
+                  @toggle-like="toggleLike"
+                  @toggle-lyrics="mobileTab = 'lyrics'"
+                  @toggle-play="togglePlay"
+                />
+              </div>
+            </div>
+          </Transition>
+
+          <!-- Mobile Queue Bottom Sheet -->
+          <MobileQueueSheet
+            v-model:visible="showMobileQueue"
+            :items="localQueue"
+            :current-track-id="currentTrack?.id"
+            :is-playing="isPlaying"
+            :shuffle-mode="shuffleMode"
+            @play-item="playQueueItem"
+            @remove-item="removeFromQueue"
+            @reorder="onReorder"
+          />
         </div>
 
         <!-- ── Shared shuffle / repeat popups (open cleanly above trigger) ── -->
@@ -1066,6 +1035,10 @@ import { usePlayerStore } from '@/stores/player'
 import { getTextColor, onImgError } from '@/utils/helpers'
 
 import AddToPlaylistDialog from './AddToPlaylistDialog.vue'
+import MobileAlbumArtwork from './fullscreen/MobileAlbumArtwork.vue'
+import MobilePlaybackControls from './fullscreen/MobilePlaybackControls.vue'
+import MobilePlayerHeader from './fullscreen/MobilePlayerHeader.vue'
+import MobileQueueSheet from './fullscreen/MobileQueueSheet.vue'
 import SyncedLyrics from './SyncedLyrics.vue'
 
 type PlayerTab = 'lyrics' | 'now-playing' | 'queue'
@@ -1094,27 +1067,35 @@ const isOpen = ref(props.visible)
 
 // Desktop right-side panel ('lyrics' | 'queue')
 const desktopPanel = ref<'lyrics' | 'queue'>(props.initialTab === 'queue' ? 'queue' : 'lyrics')
-// Mobile full view tab ('now-playing' | 'lyrics' | 'queue')
-const mobileTab = ref<PlayerTab>(
-  props.initialTab === 'lyrics' || props.initialTab === 'queue' ? props.initialTab : 'now-playing',
+// Mobile full view tab ('now-playing' | 'lyrics') + bottom sheet queue
+const mobileTab = ref<'lyrics' | 'now-playing'>(
+  props.initialTab === 'lyrics' ? 'lyrics' : 'now-playing',
 )
+const showMobileQueue = ref(props.initialTab === 'queue')
 
 function syncTabsFromInitial() {
   if (props.initialTab === 'queue') {
     desktopPanel.value = 'queue'
-    mobileTab.value = 'queue'
+    mobileTab.value = 'now-playing'
+    showMobileQueue.value = true
   } else if (props.initialTab === 'lyrics') {
     desktopPanel.value = 'lyrics'
     mobileTab.value = 'lyrics'
+    showMobileQueue.value = false
   } else {
     desktopPanel.value = 'lyrics'
     mobileTab.value = 'now-playing'
+    showMobileQueue.value = false
   }
 }
 
 function toggleTab(tab: 'lyrics' | 'queue') {
   desktopPanel.value = tab
-  mobileTab.value = mobileTab.value === tab ? 'now-playing' : tab
+  if (tab === 'queue') {
+    showMobileQueue.value = !showMobileQueue.value
+  } else {
+    mobileTab.value = mobileTab.value === tab ? 'now-playing' : tab
+  }
 }
 
 const isMobileViewport = useMediaQuery('(max-width: 767px)')
@@ -1123,10 +1104,10 @@ const isLyricsTabActive = computed(() =>
   isMobileViewport.value ? mobileTab.value === 'lyrics' : desktopPanel.value === 'lyrics',
 )
 const isQueueTabActive = computed(() =>
-  isMobileViewport.value ? mobileTab.value === 'queue' : desktopPanel.value === 'queue',
+  isMobileViewport.value ? showMobileQueue.value : desktopPanel.value === 'queue',
 )
 const headerLabel = computed(() => {
-  if (isMobileViewport.value && mobileTab.value === 'queue') {
+  if (isMobileViewport.value && showMobileQueue.value) {
     return 'صف پخش'
   }
   if (isMobileViewport.value && mobileTab.value === 'lyrics') {
@@ -1157,6 +1138,7 @@ watch(isOpen, async (open) => {
   } else {
     showShuffleMenu.value = false
     showRepeatMenu.value = false
+    showMobileQueue.value = false
     document.body.style.overflow = savedBodyOverflow
     previouslyFocusedEl?.focus()
     previouslyFocusedEl = null
@@ -1274,6 +1256,11 @@ function computeAbovePosition(btn: HTMLElement, menuWidth: number) {
 
 function handleKeydown(e: KeyboardEvent) {
   if (!isOpen.value || e.key !== 'Escape') return
+  if (showMobileQueue.value) {
+    e.preventDefault()
+    showMobileQueue.value = false
+    return
+  }
   if (showShuffleMenu.value) {
     e.preventDefault()
     showShuffleMenu.value = false
@@ -1633,8 +1620,12 @@ function onSwipeMove(e: TouchEvent) {
 
 function onSwipeStart(e: TouchEvent) {
   const target = e.target as HTMLElement | null
-  // Don't hijack drag on sliders, buttons, or scrollable tabs
-  if (target?.closest('[role="slider"], .scroll-thin') || mobileTab.value !== 'now-playing') {
+  // Don't hijack drag on sliders, buttons, artwork swipe zone, queue sheet, or scrollable tabs
+  if (
+    target?.closest('[role="slider"], .scroll-thin, .artwork-swipe-zone') ||
+    mobileTab.value !== 'now-playing' ||
+    showMobileQueue.value
+  ) {
     isSwiping.value = false
     return
   }
@@ -1826,6 +1817,21 @@ function isPersianText(text?: null | string): boolean {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+.mode-switch-enter-active,
+.mode-switch-leave-active {
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mode-switch-enter-from {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.985);
+}
+.mode-switch-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0) scale(0.985);
 }
 
 .mobile-lyric-preview {
@@ -2020,7 +2026,9 @@ function isPersianText(text?: null | string): boolean {
     animation: none !important;
   }
   .lyric-line-enter-active,
-  .lyric-line-leave-active {
+  .lyric-line-leave-active,
+  .mode-switch-enter-active,
+  .mode-switch-leave-active {
     transition: none !important;
   }
   .lyric-line-enter-from,
