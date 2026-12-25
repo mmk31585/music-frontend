@@ -1,6 +1,6 @@
 <template>
   <article
-    class="track-card group relative flex w-full min-w-0 flex-col rounded-2xl p-2.5 transition-all duration-300"
+    class="track-card group relative flex w-full min-w-0 flex-col rounded-2xl p-2.5 transition-[transform,opacity,background-color,border-color] duration-300"
     :class="{ 'is-playing': isPlaying, 'is-unavailable': unavailable }"
     :style="cardStyle"
     @contextmenu.prevent="openMenu"
@@ -69,7 +69,7 @@
       <!-- Floating Play / Pause pill -->
       <span
         v-if="!unavailable"
-        class="play-fab absolute inset-e-2.5 bottom-2.5 z-10 flex h-10 w-10 items-center justify-center rounded-full shadow-xl transition-all duration-300"
+        class="play-fab absolute inset-e-2.5 bottom-2.5 z-10 flex h-10 w-10 items-center justify-center rounded-full shadow-xl transition-[transform,opacity,background-color,border-color] duration-300"
         :class="
           isPlaying
             ? 'translate-y-0 scale-100 opacity-100'
@@ -156,7 +156,7 @@
       <button
         v-if="!unavailable"
         type="button"
-        class="card-menu-btn flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-70 transition-all duration-150 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+        class="card-menu-btn flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-70 transition-[transform,opacity,background-color] duration-150 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
         :aria-label="`گزینه‌های بیشتر برای ${displayTitle}`"
         @click.stop="openMenu($event)"
       >

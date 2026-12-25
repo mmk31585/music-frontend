@@ -94,27 +94,14 @@
           >
             {{ greetingText }}
           </h1>
-
-          <RouterLink
-            v-if="!isAuthenticated"
-            :to="{ name: 'auth' }"
-            class="hero-signin-chip inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors"
-          >
-            <Sparkles class="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{{ $t('home.hero_sign_in_cta') }}</span>
-          </RouterLink>
         </div>
-
-        <p class="hero-subtitle max-w-xl text-sm leading-relaxed">
-          {{ isAuthenticated ? $t('home.hero_subtitle_user') : $t('home.hero_subtitle_guest') }}
-        </p>
 
         <!-- Compact 1-tap actions -->
         <div class="flex flex-wrap items-center gap-2 pt-0.5">
           <button
             v-if="hasPlayableQueue"
             type="button"
-            class="hero-cta-primary inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-bold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
+            class="hero-cta-primary inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-bold whitespace-nowrap transition-[transform,opacity,background-color,border-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
             @click="onPlayNow"
           >
             <Pause v-if="isSpotlightPlaying" class="h-4 w-4 fill-current" aria-hidden="true" />
@@ -125,7 +112,7 @@
           <RouterLink
             v-else
             :to="{ name: 'app.explore' }"
-            class="hero-cta-primary inline-flex h-10 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
+            class="hero-cta-primary inline-flex h-10 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold whitespace-nowrap transition-[transform,opacity,background-color,border-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
           >
             <Compass class="h-4 w-4" aria-hidden="true" />
             <span>{{ $t('home.hero_explore') }}</span>
@@ -134,7 +121,7 @@
           <button
             v-if="playableQueue.length > 1"
             type="button"
-            class="hero-cta-secondary inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
+            class="hero-cta-secondary inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-[transform,opacity,background-color,border-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
             @click="onShufflePlay"
           >
             <Shuffle class="h-3.5 w-3.5" aria-hidden="true" />
@@ -144,7 +131,7 @@
           <RouterLink
             v-else-if="hasPlayableQueue"
             :to="{ name: 'app.explore' }"
-            class="hero-cta-secondary inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
+            class="hero-cta-secondary inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold whitespace-nowrap transition-[transform,opacity,background-color,border-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
           >
             <Compass class="h-3.5 w-3.5" aria-hidden="true" />
             <span>{{ $t('home.hero_explore') }}</span>
@@ -155,7 +142,7 @@
       <!-- Spotlight Strip -->
       <div v-if="spotlightTrack" class="shrink-0">
         <div
-          class="spotlight-card group flex w-full items-center gap-3 rounded-2xl p-2.5 transition-all duration-200 md:w-72 lg:w-80"
+          class="spotlight-card group flex w-full items-center gap-3 rounded-2xl p-2.5 transition-[transform,opacity,background-color,border-color] duration-200 md:w-72 lg:w-80"
           @contextmenu.prevent="openSpotlightMenu"
         >
           <button

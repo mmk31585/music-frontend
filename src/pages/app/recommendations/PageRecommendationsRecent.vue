@@ -39,7 +39,7 @@ async function fetchRecent() {
     const response = await homeApi.getNewReleases({ limit: 50 })
     const rawItems = Array.isArray(response?.items) ? response.items : []
     items.value = rawItems.map((item) => ({
-      album_id: item.album_id ?? null,
+      album_id: item.album_id != null ? String(item.album_id) : null,
       album_title: item.album_title ?? null,
       artist_id: item.artist_id ? String(item.artist_id) : null,
       artist_name: item.artist_name ?? null,

@@ -1,6 +1,6 @@
 <template>
   <AppPageContainer>
-    <div dir="rtl" class="home-page py-4 sm:py-5 md:py-7">
+    <div class="home-page py-4 sm:py-5 md:py-7">
       <!-- Atmospheric Greeting Hero with Spotlight & Mood Pills -->
       <HomeGreetingHero
         :featured-items="featuredItems"
@@ -49,7 +49,7 @@
 
         <RouterLink
           :to="isAuthenticated ? { name: 'ai.mood-explorer' } : { name: 'auth' }"
-          class="home-cta-btn inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-xs font-bold whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-10 sm:w-auto sm:text-sm"
+          class="home-cta-btn inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-xs font-bold whitespace-nowrap transition-[transform,opacity,background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-10 sm:w-auto sm:text-sm"
         >
           <span>
             {{
@@ -104,14 +104,14 @@ onMounted(() => {
 .home-cta-strip {
   background: linear-gradient(
     120deg,
-    color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 10%, var(--c-surface, var(--surface-1, #0e0f14))),
+    color-mix(in srgb, var(--c-primary, var(--accent, #2dd4bf)) 10%, var(--c-surface, var(--surface-1, #0e0f14))),
     color-mix(in srgb, var(--c-surface-container, var(--surface-2, #14151c)) 88%, transparent)
   );
 }
 
 .home-cta-icon {
-  background: color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 15%, transparent);
-  color: var(--c-primary, var(--accent, #10b981));
+  background: color-mix(in srgb, var(--c-primary, var(--accent, #2dd4bf)) 15%, transparent);
+  color: var(--c-primary, var(--accent, #2dd4bf));
 }
 
 .home-cta-title {
