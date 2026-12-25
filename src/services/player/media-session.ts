@@ -3,10 +3,24 @@ import type { PlaybackTrack } from '@/services/api/player'
 let currentCoverProbeSeq = 0
 let lastAndroidTitle = 'MUSE'
 let lastAndroidArtist = 'در حال پخش'
+let lastAndroidAlbum = ''
+let lastAndroidCover = ''
+let lastDurationMs = 0
+let lastPositionMs = 0
+let lastIsPlaying = false
 
 interface MuseAndroidMediaBridge {
   clear?: () => void
-  update?: (title: string, artist: string, isPlaying: boolean) => void
+  update?: (
+    title: string,
+    artist: string,
+    album: string,
+    coverUrl: string,
+    durationMs: number,
+    positionMs: number,
+    isPlaying: boolean,
+  ) => void
+  updatePosition?: (durationMs: number, positionMs: number, isPlaying: boolean) => void
 }
 
 function getAndroidMediaBridge(): MuseAndroidMediaBridge | null {
@@ -14,11 +28,20 @@ function getAndroidMediaBridge(): MuseAndroidMediaBridge | null {
   return (window as unknown as { MuseAndroidMedia?: MuseAndroidMediaBridge }).MuseAndroidMedia ?? null
 }
 
-function syncAndroidNotification(title: string, artist: string, isPlaying: boolean) {
+function syncAndroidNotification(isPlaying: boolean) {
+  lastIsPlaying = isPlaying
   const bridge = getAndroidMediaBridge()
   if (!bridge?.update) return
   try {
-    bridge.update(title, artist, isPlaying)
+    bridge.update(
+      lastAndroidTitle,
+      lastAndroidArtist,
+      lastAndroidAlbum,
+      lastAndroidCover,
+      lastDurationMs,
+      lastPositionMs,
+      isPlaying,
+    )
   } catch {
     // Ignore native bridge errors outside Android shell
   }
@@ -33,13 +56,14 @@ export function setMediaSessionPlaybackState(state: MediaSessionPlaybackState) {
     }
   }
   if (state === 'none') {
+    lastIsPlaying = false
     try {
       getAndroidMediaBridge()?.clear?.()
     } catch {
       // Ignore native bridge errors
     }
   } else {
-    syncAndroidNotification(lastAndroidTitle, lastAndroidArtist, state === 'playing')
+    syncAndroidNotification(state === 'playing')
   }
 }
 
@@ -48,6 +72,18 @@ export function updateMediaSessionPositionState(
   position: number,
   playbackRate = 1,
 ) {
+  if (!Number.isFinite(duration) || duration <= 0) return
+  const clampedPos = Math.max(0, Math.min(Number.isFinite(position) ? position : 0, duration))
+
+  lastDurationMs = Math.round(duration * 1000)
+  lastPositionMs = Math.round(clampedPos * 1000)
+
+  try {
+    getAndroidMediaBridge()?.updatePosition?.(lastDurationMs, lastPositionMs, lastIsPlaying)
+  } catch {
+    // Ignore native bridge errors
+  }
+
   if (
     typeof navigator === 'undefined' ||
     !('mediaSession' in navigator) ||
@@ -55,8 +91,6 @@ export function updateMediaSessionPositionState(
   ) {
     return
   }
-  if (!Number.isFinite(duration) || duration <= 0) return
-  const clampedPos = Math.max(0, Math.min(Number.isFinite(position) ? position : 0, duration))
   try {
     navigator.mediaSession.setPositionState({
       duration,
@@ -84,9 +118,6 @@ function resolveArtworkUrl(url?: null | string): string {
   try {
     if (typeof window === 'undefined') return url
     const parsed = new URL(url, window.location.origin)
-    // Rewrite localhost backend upload URLs to the active frontend origin so
-    // mobile devices on LAN (e.g. 192.168.x.x:3000) fetch via the /uploads proxy
-    // instead of hitting localhost on the phone.
     if (
       (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') &&
       parsed.pathname.startsWith('/uploads/')
@@ -121,7 +152,6 @@ function inferImageMimeType(url: string): string | undefined {
   if (clean.endsWith('.webp')) return 'image/webp'
   if (clean.endsWith('.avif')) return 'image/avif'
   if (clean.endsWith('.jpg') || clean.endsWith('.jpeg')) return 'image/jpeg'
-  // Omit type when unknown so Chromium/Safari sniff the actual Content-Type header.
   return undefined
 }
 
@@ -149,14 +179,22 @@ export function updateMediaSession(
     seekBy?: (deltaSeconds: number) => void
   },
 ) {
+  const absoluteCover = resolveArtworkUrl(track.coverUrl)
+
   lastAndroidTitle = track.title || 'MUSE'
   lastAndroidArtist = track.artistName || 'MUSE'
+  lastAndroidAlbum = track.albumTitle || ''
+  lastAndroidCover = absoluteCover
+  if (typeof track.durationSeconds === 'number' && Number.isFinite(track.durationSeconds)) {
+    lastDurationMs = Math.max(0, Math.round(track.durationSeconds * 1000))
+  }
+  lastPositionMs = 0
 
-  // Register global action bridge for native Android MediaPlaybackService notification buttons.
+  // Register global action bridge for native Android MediaSession notification & lock-screen buttons.
   if (typeof window !== 'undefined') {
-    ;(window as unknown as { __MUSE_MEDIA_ACTION__?: (action: string) => void }).__MUSE_MEDIA_ACTION__ = (
-      action: string,
-    ) => {
+    ;(
+      window as unknown as { __MUSE_MEDIA_ACTION__?: (action: string, seekMs?: number) => void }
+    ).__MUSE_MEDIA_ACTION__ = (action: string, seekMs?: number) => {
       switch (action) {
         case 'next':
           handlers.next?.()
@@ -170,20 +208,22 @@ export function updateMediaSession(
         case 'previous':
           handlers.previous?.()
           break
+        case 'seek':
+          if (typeof seekMs === 'number' && seekMs >= 0) {
+            handlers.seek?.(seekMs / 1000)
+          }
+          break
       }
     }
   }
 
-  syncAndroidNotification(lastAndroidTitle, lastAndroidArtist, true)
+  syncAndroidNotification(true)
 
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
 
-  const absoluteCover = resolveArtworkUrl(track.coverUrl)
   const mimeType = absoluteCover ? inferImageMimeType(absoluteCover) : undefined
   const fallbackArtwork = getFallbackArtwork()
 
-  // Set cover artwork immediately (include sizes only for known raster icon fallbacks;
-  // let mobile browsers fetch the real cover without wrong MIME rejection).
   const initialArtwork: MediaImage[] = absoluteCover
     ? [
         {
@@ -196,8 +236,6 @@ export function updateMediaSession(
 
   applyMetadata(track, initialArtwork)
 
-  // Probe the cover URL asynchronously: if it returns 403/404 or fails to load on mobile,
-  // swap MediaMetadata artwork cleanly to the MUSE app icon instead of a blank box.
   const seq = ++currentCoverProbeSeq
   if (absoluteCover && typeof Image !== 'undefined') {
     const img = new Image()
@@ -209,10 +247,6 @@ export function updateMediaSession(
     img.src = absoluteCover
   }
 
-  // Register core music controls.
-  // Intentionally clear seekbackward/seekforward so mobile lock screens (Android Chrome / iOS)
-  // consistently render previous/next track buttons and the seek bar (seekto) instead of
-  // replacing skip controls with ±10s buttons.
   safeSetActionHandler('play', handlers.play)
   safeSetActionHandler('pause', handlers.pause)
   safeSetActionHandler('stop', handlers.pause)

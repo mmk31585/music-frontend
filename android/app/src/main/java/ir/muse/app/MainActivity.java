@@ -20,33 +20,54 @@ public class MainActivity extends BridgeActivity {
     private static final int REQUEST_POST_NOTIFICATIONS = 1001;
     private static WeakReference<MainActivity> instanceRef = new WeakReference<>(null);
 
-    public static void dispatchMediaAction(String action) {
+    public static void dispatchMediaAction(String action, long seekMs) {
         MainActivity activity = instanceRef.get();
         if (activity == null) return;
         activity.runOnUiThread(() -> {
             if (activity.getBridge() != null && activity.getBridge().getWebView() != null) {
                 String safeAction = action.replace("'", "");
-                activity.getBridge().getWebView().evaluateJavascript(
-                        "window.__MUSE_MEDIA_ACTION__ && window.__MUSE_MEDIA_ACTION__('" + safeAction + "');",
-                        null
-                );
+                String js = "window.__MUSE_MEDIA_ACTION__ && window.__MUSE_MEDIA_ACTION__('"
+                        + safeAction + "', " + seekMs + ");";
+                activity.getBridge().getWebView().evaluateJavascript(js, null);
             }
         });
     }
 
     public class MuseMediaBridge {
         @JavascriptInterface
-        public void update(String title, String artist, boolean isPlaying) {
+        public void update(
+                String title,
+                String artist,
+                String album,
+                String coverUrl,
+                double durationMs,
+                double positionMs,
+                boolean isPlaying
+        ) {
             Intent intent = new Intent(MainActivity.this, MediaPlaybackService.class);
             intent.setAction(MediaPlaybackService.ACTION_UPDATE);
             intent.putExtra(MediaPlaybackService.EXTRA_TITLE, title);
             intent.putExtra(MediaPlaybackService.EXTRA_ARTIST, artist);
+            intent.putExtra(MediaPlaybackService.EXTRA_ALBUM, album);
+            intent.putExtra(MediaPlaybackService.EXTRA_COVER_URL, coverUrl);
+            intent.putExtra(MediaPlaybackService.EXTRA_DURATION_MS, durationMs);
+            intent.putExtra(MediaPlaybackService.EXTRA_POSITION_MS, positionMs);
             intent.putExtra(MediaPlaybackService.EXTRA_IS_PLAYING, isPlaying);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 ContextCompat.startForegroundService(MainActivity.this, intent);
             } else {
                 startService(intent);
             }
+        }
+
+        @JavascriptInterface
+        public void updatePosition(double durationMs, double positionMs, boolean isPlaying) {
+            Intent intent = new Intent(MainActivity.this, MediaPlaybackService.class);
+            intent.setAction(MediaPlaybackService.ACTION_POSITION);
+            intent.putExtra(MediaPlaybackService.EXTRA_DURATION_MS, durationMs);
+            intent.putExtra(MediaPlaybackService.EXTRA_POSITION_MS, positionMs);
+            intent.putExtra(MediaPlaybackService.EXTRA_IS_PLAYING, isPlaying);
+            startService(intent);
         }
 
         @JavascriptInterface

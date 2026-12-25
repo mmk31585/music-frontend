@@ -5,19 +5,44 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.media.MediaMetadata;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
-import androidx.core.app.NotificationCompat;
+import android.os.SystemClock;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
+/**
+ * Native Android foreground media playback service backed by the platform
+ * MediaSession + Notification.MediaStyle so Android promotes MUSE into the
+ * system Media Control panel, Lock Screen card, and Media Output Switcher
+ * with zero external Gradle dependencies.
+ */
 public class MediaPlaybackService extends Service {
 
     public static final String CHANNEL_ID = "muse_media_playback";
     public static final int NOTIFICATION_ID = 4201;
 
     public static final String ACTION_UPDATE = "ir.muse.app.action.UPDATE";
+    public static final String ACTION_POSITION = "ir.muse.app.action.POSITION";
     public static final String ACTION_STOP = "ir.muse.app.action.STOP";
     public static final String ACTION_PLAY_PAUSE = "ir.muse.app.action.PLAY_PAUSE";
     public static final String ACTION_NEXT = "ir.muse.app.action.NEXT";
@@ -25,22 +50,119 @@ public class MediaPlaybackService extends Service {
 
     public static final String EXTRA_TITLE = "title";
     public static final String EXTRA_ARTIST = "artist";
+    public static final String EXTRA_ALBUM = "album";
+    public static final String EXTRA_COVER_URL = "cover_url";
+    public static final String EXTRA_DURATION_MS = "duration_ms";
+    public static final String EXTRA_POSITION_MS = "position_ms";
     public static final String EXTRA_IS_PLAYING = "is_playing";
 
+    private static final long SUPPORTED_ACTIONS =
+            PlaybackState.ACTION_PLAY
+                    | PlaybackState.ACTION_PAUSE
+                    | PlaybackState.ACTION_PLAY_PAUSE
+                    | PlaybackState.ACTION_SKIP_TO_NEXT
+                    | PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                    | PlaybackState.ACTION_SEEK_TO
+                    | PlaybackState.ACTION_STOP;
+
+    private MediaSession mediaSession;
+    private AudioManager audioManager;
+    private AudioFocusRequest focusRequest;
     private PowerManager.WakeLock wakeLock;
+    private final ExecutorService artworkExecutor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
     private String currentTitle = "MUSE";
     private String currentArtist = "در حال پخش";
+    private String currentAlbum = "";
+    private String currentCoverUrl = "";
+    private Bitmap currentArtwork = null;
+    private long currentDurationMs = 0L;
+    private long currentPositionMs = 0L;
     private boolean isPlaying = false;
+    private boolean noisyReceiverRegistered = false;
+
+    private final BroadcastReceiver becomingNoisyReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction()) && isPlaying) {
+                isPlaying = false;
+                releaseWakeLock();
+                MainActivity.dispatchMediaAction("pause", -1);
+                syncSessionAndNotification();
+            }
+        }
+    };
+
+    private final AudioManager.OnAudioFocusChangeListener focusChangeListener = focusChange -> {
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS
+                || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            if (isPlaying) {
+                isPlaying = false;
+                releaseWakeLock();
+                MainActivity.dispatchMediaAction("pause", -1);
+                syncSessionAndNotification();
+            }
+        }
+    };
 
     @Override
     public void onCreate() {
         super.onCreate();
         createNotificationChannel();
+
+        audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         if (pm != null) {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MUSE::MediaPlayback");
             wakeLock.setReferenceCounted(false);
         }
+
+        mediaSession = new MediaSession(this, "MUSEMediaSession");
+        mediaSession.setFlags(
+                MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS
+        );
+        mediaSession.setCallback(new MediaSession.Callback() {
+            @Override
+            public void onPlay() {
+                requestAudioFocus();
+                isPlaying = true;
+                acquireWakeLock();
+                MainActivity.dispatchMediaAction("play", -1);
+                syncSessionAndNotification();
+            }
+
+            @Override
+            public void onPause() {
+                isPlaying = false;
+                releaseWakeLock();
+                MainActivity.dispatchMediaAction("pause", -1);
+                syncSessionAndNotification();
+            }
+
+            @Override
+            public void onSkipToNext() {
+                MainActivity.dispatchMediaAction("next", -1);
+            }
+
+            @Override
+            public void onSkipToPrevious() {
+                MainActivity.dispatchMediaAction("previous", -1);
+            }
+
+            @Override
+            public void onSeekTo(long pos) {
+                currentPositionMs = Math.max(0L, pos);
+                MainActivity.dispatchMediaAction("seek", currentPositionMs);
+                updatePlaybackState();
+            }
+
+            @Override
+            public void onStop() {
+                stopPlaybackService();
+            }
+        });
+        mediaSession.setActive(true);
     }
 
     @Override
@@ -49,51 +171,128 @@ public class MediaPlaybackService extends Service {
 
         String action = intent.getAction();
         if (ACTION_STOP.equals(action)) {
-            releaseWakeLock();
-            stopForeground(true);
-            stopSelf();
+            stopPlaybackService();
             return START_NOT_STICKY;
         }
 
         if (ACTION_PLAY_PAUSE.equals(action)) {
-            MainActivity.dispatchMediaAction(isPlaying ? "pause" : "play");
-            isPlaying = !isPlaying;
-            if (isPlaying) acquireWakeLock();
-            else releaseWakeLock();
-            showNotification();
+            if (isPlaying) {
+                mediaSession.getController().getTransportControls().pause();
+            } else {
+                mediaSession.getController().getTransportControls().play();
+            }
             return START_STICKY;
         }
 
         if (ACTION_NEXT.equals(action)) {
-            MainActivity.dispatchMediaAction("next");
+            mediaSession.getController().getTransportControls().skipToNext();
             return START_STICKY;
         }
 
         if (ACTION_PREV.equals(action)) {
-            MainActivity.dispatchMediaAction("previous");
+            mediaSession.getController().getTransportControls().skipToPrevious();
+            return START_STICKY;
+        }
+
+        if (ACTION_POSITION.equals(action)) {
+            long dur = (long) intent.getDoubleExtra(EXTRA_DURATION_MS, currentDurationMs);
+            long pos = (long) intent.getDoubleExtra(EXTRA_POSITION_MS, currentPositionMs);
+            boolean playing = intent.getBooleanExtra(EXTRA_IS_PLAYING, isPlaying);
+
+            boolean metadataChanged = dur > 0 && dur != currentDurationMs;
+            currentDurationMs = Math.max(0L, dur);
+            currentPositionMs = Math.max(0L, pos);
+
+            if (playing != isPlaying) {
+                isPlaying = playing;
+                if (isPlaying) {
+                    requestAudioFocus();
+                    acquireWakeLock();
+                    registerNoisyReceiver();
+                } else {
+                    releaseWakeLock();
+                    unregisterNoisyReceiver();
+                }
+                syncSessionAndNotification();
+            } else {
+                if (metadataChanged) updateMetadata();
+                updatePlaybackState();
+            }
             return START_STICKY;
         }
 
         if (ACTION_UPDATE.equals(action)) {
             String title = intent.getStringExtra(EXTRA_TITLE);
             String artist = intent.getStringExtra(EXTRA_ARTIST);
+            String album = intent.getStringExtra(EXTRA_ALBUM);
+            String coverUrl = intent.getStringExtra(EXTRA_COVER_URL);
+            long dur = (long) intent.getDoubleExtra(EXTRA_DURATION_MS, currentDurationMs);
+            long pos = (long) intent.getDoubleExtra(EXTRA_POSITION_MS, currentPositionMs);
+
             if (title != null && !title.isEmpty()) currentTitle = title;
             if (artist != null && !artist.isEmpty()) currentArtist = artist;
+            if (album != null) currentAlbum = album;
+            currentDurationMs = Math.max(0L, dur);
+            currentPositionMs = Math.max(0L, pos);
             isPlaying = intent.getBooleanExtra(EXTRA_IS_PLAYING, false);
 
             if (isPlaying) {
+                requestAudioFocus();
                 acquireWakeLock();
+                registerNoisyReceiver();
             } else {
                 releaseWakeLock();
+                unregisterNoisyReceiver();
             }
-            showNotification();
+
+            if (coverUrl != null && !coverUrl.equals(currentCoverUrl)) {
+                currentCoverUrl = coverUrl;
+                currentArtwork = null;
+                loadArtworkAsync(coverUrl);
+            }
+
+            syncSessionAndNotification();
         }
 
         return START_STICKY;
     }
 
-    private void showNotification() {
-        Notification notification = buildNotification();
+    private void syncSessionAndNotification() {
+        if (mediaSession == null) return;
+        mediaSession.setActive(true);
+        updateMetadata();
+        updatePlaybackState();
+        showForegroundNotification();
+    }
+
+    private void updateMetadata() {
+        if (mediaSession == null) return;
+        MediaMetadata.Builder builder = new MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, currentTitle)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, currentArtist)
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, currentAlbum)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, currentDurationMs);
+
+        if (currentArtwork != null) {
+            builder.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, currentArtwork);
+            builder.putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, currentArtwork);
+        }
+        mediaSession.setMetadata(builder.build());
+    }
+
+    private void updatePlaybackState() {
+        if (mediaSession == null) return;
+        int state = isPlaying ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
+        float speed = isPlaying ? 1.0f : 0.0f;
+        PlaybackState playbackState = new PlaybackState.Builder()
+                .setActions(SUPPORTED_ACTIONS)
+                .setState(state, currentPositionMs, speed, SystemClock.elapsedRealtime())
+                .build();
+        mediaSession.setPlaybackState(playbackState);
+    }
+
+    private void showForegroundNotification() {
+        Notification notification = buildMediaNotification();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                     NOTIFICATION_ID,
@@ -105,7 +304,7 @@ public class MediaPlaybackService extends Service {
         }
     }
 
-    private Notification buildNotification() {
+    private Notification buildMediaNotification() {
         Intent openIntent = new Intent(this, MainActivity.class);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent contentIntent = PendingIntent.getActivity(
@@ -124,21 +323,128 @@ public class MediaPlaybackService extends Service {
                 : android.R.drawable.ic_media_play;
         String toggleLabel = isPlaying ? "توقف" : "پخش";
 
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+        Notification.MediaStyle mediaStyle = new Notification.MediaStyle()
+                .setMediaSession(mediaSession.getSessionToken())
+                .setShowActionsInCompactView(0, 1, 2);
+
+        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? new Notification.Builder(this, CHANNEL_ID)
+                : new Notification.Builder(this);
+
+        builder.setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(currentTitle)
                 .setContentText(currentArtist)
+                .setSubText(currentAlbum.isEmpty() ? null : currentAlbum)
                 .setContentIntent(contentIntent)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(isPlaying)
                 .setOnlyAlertOnce(true)
-                .setSilent(true)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
-                .addAction(android.R.drawable.ic_media_previous, "قبلی", prevIntent)
-                .addAction(toggleIcon, toggleLabel, playPauseIntent)
-                .addAction(android.R.drawable.ic_media_next, "بعدی", nextIntent)
-                .build();
+                .setShowWhen(false)
+                .setCategory(Notification.CATEGORY_TRANSPORT)
+                .setStyle(mediaStyle)
+                .addAction(new Notification.Action.Builder(
+                        android.R.drawable.ic_media_previous, "قبلی", prevIntent).build())
+                .addAction(new Notification.Action.Builder(
+                        toggleIcon, toggleLabel, playPauseIntent).build())
+                .addAction(new Notification.Action.Builder(
+                        android.R.drawable.ic_media_next, "بعدی", nextIntent).build());
+
+        if (currentArtwork != null) {
+            builder.setLargeIcon(currentArtwork);
+        }
+
+        return builder.build();
+    }
+
+    private void loadArtworkAsync(String url) {
+        if (url == null || url.isEmpty() || !url.startsWith("http")) return;
+        final String targetUrl = url;
+        artworkExecutor.execute(() -> {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(targetUrl).openConnection();
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(8000);
+                conn.setDoInput(true);
+                conn.connect();
+                if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return;
+
+                try (InputStream stream = conn.getInputStream()) {
+                    Bitmap raw = BitmapFactory.decodeStream(stream);
+                    if (raw == null) return;
+                    // Downscale to a crisp 512px max to keep binder IPC safe & memory low
+                    int maxDim = 512;
+                    int w = raw.getWidth();
+                    int h = raw.getHeight();
+                    Bitmap scaled = raw;
+                    if (w > maxDim || h > maxDim) {
+                        float scale = Math.min((float) maxDim / w, (float) maxDim / h);
+                        scaled = Bitmap.createScaledBitmap(
+                                raw, Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), true
+                        );
+                        if (scaled != raw) raw.recycle();
+                    }
+                    final Bitmap finalBitmap = scaled;
+                    mainHandler.post(() -> {
+                        if (!targetUrl.equals(currentCoverUrl)) {
+                            finalBitmap.recycle();
+                            return;
+                        }
+                        currentArtwork = finalBitmap;
+                        syncSessionAndNotification();
+                    });
+                }
+            } catch (Exception ignored) {
+                // Keep notification functional even if cover download fails
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        });
+    }
+
+    private void requestAudioFocus() {
+        if (audioManager == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (focusRequest == null) {
+                AudioAttributes attrs = new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build();
+                focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                        .setAudioAttributes(attrs)
+                        .setOnAudioFocusChangeListener(focusChangeListener)
+                        .build();
+            }
+            audioManager.requestAudioFocus(focusRequest);
+        } else {
+            audioManager.requestAudioFocus(
+                    focusChangeListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN
+            );
+        }
+    }
+
+    private void abandonAudioFocus() {
+        if (audioManager == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && focusRequest != null) {
+            audioManager.abandonAudioFocusRequest(focusRequest);
+        } else {
+            audioManager.abandonAudioFocus(focusChangeListener);
+        }
+    }
+
+    private void registerNoisyReceiver() {
+        if (noisyReceiverRegistered) return;
+        registerReceiver(becomingNoisyReceiver, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+        noisyReceiverRegistered = true;
+    }
+
+    private void unregisterNoisyReceiver() {
+        if (!noisyReceiverRegistered) return;
+        try {
+            unregisterReceiver(becomingNoisyReceiver);
+        } catch (IllegalArgumentException ignored) {
+        }
+        noisyReceiverRegistered = false;
     }
 
     private PendingIntent serviceIntent(String action, int requestCode) {
@@ -159,7 +465,7 @@ public class MediaPlaybackService extends Service {
                     "پخش موسیقی MUSE",
                     NotificationManager.IMPORTANCE_LOW
             );
-            channel.setDescription("کنترل پخش موسیقی در پس‌زمینه و نوار اعلان");
+            channel.setDescription("کنترل پخش موسیقی در پنل مدیا، صفحه قفل و پس‌زمینه");
             channel.setShowBadge(false);
             channel.setSound(null, null);
             NotificationManager manager = getSystemService(NotificationManager.class);
@@ -181,9 +487,36 @@ public class MediaPlaybackService extends Service {
         }
     }
 
+    private void stopPlaybackService() {
+        isPlaying = false;
+        abandonAudioFocus();
+        unregisterNoisyReceiver();
+        releaseWakeLock();
+        if (mediaSession != null) {
+            mediaSession.setActive(false);
+        }
+        stopForeground(true);
+        stopSelf();
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        if (!isPlaying) {
+            stopPlaybackService();
+        }
+        super.onTaskRemoved(rootIntent);
+    }
+
     @Override
     public void onDestroy() {
+        unregisterNoisyReceiver();
+        abandonAudioFocus();
         releaseWakeLock();
+        artworkExecutor.shutdownNow();
+        if (mediaSession != null) {
+            mediaSession.release();
+            mediaSession = null;
+        }
         super.onDestroy();
     }
 
