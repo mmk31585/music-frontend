@@ -1,7 +1,7 @@
 import axios, { type AxiosInstance } from 'axios'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL
-const REQUEST_TIMEOUT = Number(import.meta.env.VITE_API_TIMEOUT_MS ?? 1500)
+const REQUEST_TIMEOUT = Number(import.meta.env.VITE_API_TIMEOUT_MS ?? 30000)
 
 if (import.meta.env.PROD && !BASE_URL) {
   console.error(

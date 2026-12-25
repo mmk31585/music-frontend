@@ -118,16 +118,29 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
 
       const status = error.response.status
 
-      // 403 – clear auth and redirect to login
+      // 403 – only force logout on explicit account/session invalidation codes.
+      // Ordinary RBAC/permission denials must NOT destroy the user's session.
       if (status === ResponseStatuses.HTTP_FORBIDDEN) {
-        resetAuthStore()
-        clearAuthToken()
-        toast.error?.('جلسه منقضی شده: جلسه شما از جای دیگری لغو شد. لطفاً دوباره وارد شوید.')
-        const currentPath =
-          typeof window !== 'undefined'
-            ? window.location.pathname + window.location.search
-            : undefined
-        await redirectToLogin(currentPath)
+        const errData = error.response.data as { code?: string } | undefined
+        const code = errData?.code ?? ''
+        const forceLogoutCodes = new Set([
+          'ACCOUNT_SUSPENDED',
+          'ACCOUNT_DISABLED',
+          'SESSION_REVOKED',
+          'TOKEN_REVOKED',
+        ])
+        if (forceLogoutCodes.has(code)) {
+          resetAuthStore()
+          clearAuthToken()
+          toast.error?.('جلسه منقضی شده: جلسه شما از جای دیگری لغو شد. لطفاً دوباره وارد شوید.')
+          const currentPath =
+            typeof window !== 'undefined'
+              ? window.location.pathname + window.location.search
+              : undefined
+          await redirectToLogin(currentPath)
+        } else {
+          toast.error?.('شما دسترسی لازم برای انجام این عملیات را ندارید.')
+        }
 
         return Promise.reject(error)
       }
