@@ -37,15 +37,20 @@ router.beforeEach(async (to: RouteLocationNormalized, from: RouteLocationNormali
   return chainMiddleware(to, from, [checkMaintenanceGuard, checkLoginGuard, checkAuthGuard])
 })
 
+let focusCleanupTimer: null | ReturnType<typeof setTimeout> = null
+
 router.afterEach((to) => {
   usePageLoaderStore().setLoading(false)
-  const title = typeof to.meta.title === 'string' ? to.meta.title : 'Music App'
+  const title = typeof to.meta.title === 'string' ? to.meta.title : 'MUSE'
   document.title = title
 
-  // Announce route change to screen readers
+  // Announce route change to screen readers in the active direction/language
   const announcer = document.getElementById('route-announcer')
   if (announcer) {
-    announcer.textContent = `Navigated to ${title}`
+    announcer.textContent =
+      document.documentElement.dir === 'rtl'
+        ? `رفتن به صفحه ${title}`
+        : `Navigated to ${title}`
   }
 
   // Reset focus to main content or skip link after navigation
@@ -56,7 +61,11 @@ router.afterEach((to) => {
       main.setAttribute('tabindex', '-1')
       main.focus({ preventScroll: true })
       // Remove tabindex after focus so it doesn't remain in tab order
-      setTimeout(() => main.removeAttribute('tabindex'), 100)
+      if (focusCleanupTimer) clearTimeout(focusCleanupTimer)
+      focusCleanupTimer = setTimeout(() => {
+        main.removeAttribute('tabindex')
+        focusCleanupTimer = null
+      }, 100)
     }
   })
 })

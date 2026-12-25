@@ -56,7 +56,13 @@ name: 'auth',
         return { name: 'app.home' }
       }
     } catch {
-      return { name: 'auth', query: { redirect: to.fullPath } }
+      useGlobalToast()?.add({
+        detail: 'Unable to verify permissions right now. Please try again.',
+        life: 4000,
+        severity: 'error',
+        summary: 'Permission check failed',
+      })
+      return { name: 'app.home' }
     }
   }
 
