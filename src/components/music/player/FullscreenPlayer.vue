@@ -90,7 +90,7 @@
             <!-- Cover + info + controls -->
             <div
               key="cover-controls"
-              class="flex shrink-0 flex-col items-center justify-center gap-4 pb-6 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              class="flex shrink-0 flex-col items-center justify-center gap-4 pb-6 transition-[width,max-width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
               :class="showDesktopPanel ? 'w-88 lg:w-100' : 'w-full max-w-md'"
             >
               <!-- Album art -->
@@ -1370,7 +1370,11 @@ const progressColor = computed(() => {
 const playBtnStyle = computed(() => {
   const bg = progressColor.value
   const fg = /^#[0-9a-f]{6}$/i.test(bg) ? getTextColor(bg, '#08090c', '#ffffff') : '#ffffff'
-  return { background: bg, color: fg }
+  return {
+    background: bg,
+    boxShadow: `0 8px 28px color-mix(in srgb, ${bg} 45%, transparent)`,
+    color: fg,
+  }
 })
 
 const clampedProgress = computed(() =>

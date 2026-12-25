@@ -5,8 +5,7 @@
       dir="rtl"
       role="status"
       aria-live="polite"
-      class="pointer-events-none fixed inset-x-3 z-60 flex justify-center sm:inset-x-auto sm:inset-e-5 sm:top-auto sm:bottom-24"
-      style="top: calc(4.5rem + env(safe-area-inset-top, 0px))"
+      class="pwa-toast-pos pointer-events-none fixed inset-x-3 z-60 flex items-start justify-center sm:inset-x-auto sm:inset-e-5 sm:items-end"
     >
       <div
         class="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-accent/25 bg-[#12151e]/95 px-3.5 py-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl sm:w-auto sm:min-w-[300px]"
@@ -84,6 +83,17 @@ function applyNow() {
 </script>
 
 <style scoped>
+.pwa-toast-pos {
+  top: calc(4.5rem + env(safe-area-inset-top, 0px));
+}
+
+@media (min-width: 640px) {
+  .pwa-toast-pos {
+    top: auto;
+    bottom: 6rem;
+  }
+}
+
 .pwa-update-fade-enter-active,
 .pwa-update-fade-leave-active {
   transition:

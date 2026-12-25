@@ -19,9 +19,10 @@
           class="hover:bg-surface-active focus-visible:ring-accent/50 relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
           :class="
             props.shuffleMode !== 'off'
-              ? 'text-accent hover:bg-accent-subtle'
+              ? 'hover:bg-white/10'
               : 'text-secondary hover:text-primary'
           "
+          :style="props.shuffleMode !== 'off' ? { color: effectiveAccent } : undefined"
           :disabled="props.disabled || !props.currentTrack"
           :aria-label="shuffleAriaLabel"
           :aria-expanded="showShuffleMenu"
@@ -33,7 +34,8 @@
           <Shuffle class="h-4 w-4" aria-hidden="true" />
           <span
             v-if="props.shuffleMode !== 'off'"
-            class="bg-accent text-accent-text absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[8px] font-bold"
+            class="absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[8px] font-bold"
+            :style="playBtnStyle"
             aria-hidden="true"
           >
             {{ shuffleIndicator }}
@@ -100,7 +102,7 @@
       <GuestPlayGate action="play" @proceed="props.togglePlayPause" #default="{ proceed }">
         <button
           type="button"
-          class="focus-visible:ring-accent/60 focus-visible:ring-offset-surface-1 relative flex size-11 cursor-pointer items-center justify-center rounded-full shadow-[0_4px_20px_var(--accent-glow)] transition-transform duration-150 hover:scale-105 hover:shadow-[0_6px_26px_var(--accent-glow)] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+          class="focus-visible:ring-accent/60 focus-visible:ring-offset-surface-1 relative flex size-11 cursor-pointer items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           :style="playBtnStyle"
           :disabled="props.disabled || !props.currentTrack || props.isLoadingTrack"
           :aria-label="playAriaLabel"
@@ -137,9 +139,10 @@
           class="hover:bg-surface-active focus-visible:ring-accent/50 relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none active:scale-95 disabled:pointer-events-none disabled:opacity-30"
           :class="
             props.repeatMode !== 'off'
-              ? 'text-accent hover:bg-accent-subtle'
+              ? 'hover:bg-white/10'
               : 'text-secondary hover:text-primary'
           "
+          :style="props.repeatMode !== 'off' ? { color: effectiveAccent } : undefined"
           :disabled="props.disabled || !props.currentTrack"
           :aria-label="repeatAriaLabel"
           :aria-expanded="showRepeatMenu"
@@ -386,6 +389,7 @@ const playBtnStyle = computed(() => {
   const fg = /^#[0-9a-f]{6}$/i.test(bg) ? getTextColor(bg, '#08090c', '#ffffff') : '#ffffff'
   return {
     background: bg,
+    boxShadow: `0 4px 20px color-mix(in srgb, ${bg} 45%, transparent)`,
     color: fg,
   }
 })
