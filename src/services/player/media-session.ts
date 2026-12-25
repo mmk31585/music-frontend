@@ -1,5 +1,7 @@
 import type { PlaybackTrack } from '@/services/api/player'
 
+import { updateDesktopWindowTitle } from '@/services/desktop/tauri-bridge'
+
 let currentCoverProbeSeq = 0
 let lastAndroidTitle = 'MUSE'
 let lastAndroidArtist = 'در حال پخش'
@@ -209,7 +211,10 @@ export function updateMediaSession(
   }
   lastPositionMs = 0
 
-  // Register global action bridge for native Android MediaSession notification & lock-screen buttons.
+  // Update native desktop window title when running inside Tauri 2
+  updateDesktopWindowTitle(track.title, track.artistName)
+
+  // Register global action bridge for native Android MediaSession & Linux Tauri tray buttons.
   if (typeof window !== 'undefined') {
     ;(
       window as unknown as { __MUSE_MEDIA_ACTION__?: (action: string, seekMs?: number) => void }
@@ -234,6 +239,10 @@ export function updateMediaSession(
           if (typeof seekMs === 'number' && seekMs >= 0) {
             handlers.seek?.(seekMs / 1000)
           }
+          break
+        case 'toggle':
+          if (lastIsPlaying) handlers.pause()
+          else handlers.play()
           break
       }
     }
