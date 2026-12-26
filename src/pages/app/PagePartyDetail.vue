@@ -230,7 +230,7 @@ const copied = ref(false)
 let copyTimer: ReturnType<typeof setTimeout> | undefined
 
 const roomQueue = useRoomQueueSocket(partyId)
-const { partyStatus, playbackContext, queueState } = roomQueue
+const { lastParticipantEvent, partyPosition, partyStatus, playbackContext, queueState } = roomQueue
 
 const nowPlayingTrackId = computed(() => queueState.value?.now_playing?.track?.id ?? null)
 
@@ -431,6 +431,40 @@ watch(partyStatus, (status) => {
     void playNowPlayingTrack(nowPlayingTrackId.value)
   } else if (status === 'paused' && isPlayingTrack.value) {
     playerStore.pause()
+  } else if (status === 'ended') {
+    if (isPlayingTrack.value) playerStore.pause()
+    toast.info('این Party توسط میزبان پایان یافت')
+  }
+})
+
+// Sync non-host participants to host position when drift exceeds 2.5 seconds.
+watch(partyPosition, (pos) => {
+  if (!pos || isHost.value || !isParticipant.value) return
+  if (pos.track_id && playerStore.currentTrack?.id !== pos.track_id) {
+    void playNowPlayingTrack(pos.track_id)
+    return
+  }
+  if (typeof pos.position_ms === 'number' && pos.position_ms >= 0) {
+    const targetSec = pos.position_ms / 1000
+    const drift = Math.abs((playerStore.currentTime || 0) - targetSec)
+    if (drift > 2.5) {
+      playerStore.seek(targetSec)
+    }
+  }
+  if (pos.paused === true && playerStore.isPlaying) {
+    playerStore.pause()
+  } else if (pos.paused === false && !playerStore.isPlaying && pos.track_id) {
+    void playerStore.resume()
+  }
+})
+
+// Keep participant count live when users join/leave.
+watch(lastParticipantEvent, (evt) => {
+  if (!evt || !party.value) return
+  if (evt.type === 'joined') {
+    party.value.participant_count = (party.value.participant_count || 0) + 1
+  } else if (evt.type === 'left') {
+    party.value.participant_count = Math.max(0, (party.value.participant_count || 0) - 1)
   }
 })
 

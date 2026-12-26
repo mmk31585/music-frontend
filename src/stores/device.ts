@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 
 import type { DeviceRegisterRequest } from '@/services/api/auth/types'
 
+import { useRequest } from '@/composables/useRequest'
 import { useAuthApi } from '@/services/api/auth'
 import { wsClient } from '@/services/socket'
 
@@ -395,23 +396,45 @@ export const useDeviceStore = defineStore('device', () => {
     targetDeviceId?: string,
   ): void {
     if (!auth.isAuthenticated) return
-    wsClient.send('playback.command', {
-      command,
-      commandId: crypto.randomUUID(),
-      sourceDeviceId: currentDeviceId.value,
-      targetDeviceId: targetDeviceId ?? remoteActiveDevice.value?.deviceId ?? null,
-      timestamp: Date.now(),
-      ...(payload ?? {}),
-    })
+    const target = targetDeviceId ?? remoteActiveDevice.value?.deviceId ?? null
+    if (wsConnected.value) {
+      wsClient.send('playback.command', {
+        command,
+        commandId: crypto.randomUUID(),
+        sourceDeviceId: currentDeviceId.value,
+        targetDeviceId: target,
+        timestamp: Date.now(),
+        ...(payload ?? {}),
+      })
+      return
+    }
+    if (!target) return
+    void useRequest('/devices/commands', {
+      data: {
+        command,
+        payload: payload ?? {},
+        sourceDeviceId: currentDeviceId.value,
+        targetDeviceId: target,
+      },
+      method: 'POST',
+    }).catch(() => {})
   }
 
   function broadcastPlaybackState(snapshot: PlaybackSnapshot): void {
     if (!auth.isAuthenticated) return
-    wsClient.send('playback.state', {
+    const body = {
       ...snapshot,
       activeDeviceId: currentDeviceId.value,
       updatedAt: Date.now(),
-    })
+    }
+    if (wsConnected.value) {
+      wsClient.send('playback.state', body)
+      return
+    }
+    void useRequest('/devices/state', {
+      data: body,
+      method: 'POST',
+    }).catch(() => {})
   }
 
   function sendTransferAck(ok: boolean, transferId?: string, error?: string): void {
