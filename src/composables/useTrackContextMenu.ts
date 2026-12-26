@@ -11,6 +11,7 @@ import { useAppToast } from '@/composables/useAppToast'
 import { useReportDialog } from '@/composables/useReportDialog'
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
 import { type PlaybackTrack } from '@/services/api/player'
+import { queueManager } from '@/services/player/queue-manager'
 
 /**
  * Generic track shape accepted by the context menu composable.
@@ -112,9 +113,13 @@ export function useTrackContextMenu(
     const t = trackRef.value
     if (!t) return
     const pt = toPlaybackTrack(t)
-    if (player.queue.value.length > 0) {
+    const currentId = player.currentTrack.value?.id
+    if (player.queue.value.length > 0 && currentId) {
+      queueManager.playNext(pt)
+      player.updateQueue(queueManager.all())
+    } else if (player.queue.value.length > 0) {
       const items = [...player.queue.value]
-      items.splice(0, 0, pt)
+      items.splice(1, 0, pt)
       player.updateQueue(items)
     } else {
       player.updateQueue([pt])

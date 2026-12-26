@@ -38,6 +38,25 @@
               aria-hidden="true"
               class="text-accent h-3.5 w-3.5"
             />
+            <button
+              type="button"
+              class="ms-1 flex h-6 items-center gap-1 rounded-full border px-2 text-[10px] font-medium transition active:scale-95"
+              :class="
+                playerStore.autoplayEnabled
+                  ? 'border-accent/40 bg-accent/15 text-accent'
+                  : 'border-white/12 bg-white/6 text-white/55 hover:text-white/85'
+              "
+              :aria-pressed="playerStore.autoplayEnabled"
+              aria-label="پخش خودکار مشابه"
+              @click="playerStore.setAutoplayEnabled(!playerStore.autoplayEnabled)"
+            >
+              <span
+                class="h-1.5 w-1.5 rounded-full"
+                :class="playerStore.autoplayEnabled ? 'bg-accent' : 'bg-white/35'"
+                aria-hidden="true"
+              />
+              <span>پخش خودکار مشابه</span>
+            </button>
           </div>
 
           <button
@@ -97,12 +116,20 @@
                 </div>
 
                 <div class="min-w-0 flex-1 text-start">
-                  <p
-                    class="truncate text-sm font-medium"
-                    :class="track.id === currentTrackId ? 'text-accent' : 'text-white/90'"
-                  >
-                    <bdi>{{ track.title }}</bdi>
-                  </p>
+                  <div class="flex items-center gap-1.5">
+                    <p
+                      class="truncate text-sm font-medium"
+                      :class="track.id === currentTrackId ? 'text-accent' : 'text-white/90'"
+                    >
+                      <bdi>{{ track.title }}</bdi>
+                    </p>
+                    <span
+                      v-if="playerStore.autoplayTrackIds.has(track.id)"
+                      class="bg-accent/15 text-accent shrink-0 rounded-full px-1.5 py-0.5 text-[9px] leading-none font-semibold"
+                    >
+                      پیشنهاد خودکار
+                    </span>
+                  </div>
                   <p class="truncate text-xs text-white/55">
                     <bdi>{{ track.artistName }}</bdi>
                   </p>
@@ -145,7 +172,10 @@ import draggable from 'vuedraggable'
 
 import type { PlaybackTrack } from '@/services/api/player'
 
+import { usePlayerStore } from '@/stores/player'
 import { onImgError } from '@/utils/helpers'
+
+const playerStore = usePlayerStore()
 
 defineProps<{
   currentTrackId?: string

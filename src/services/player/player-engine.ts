@@ -29,6 +29,7 @@ export type ShuffleMode = 'catalog' | 'off' | 'queue' | 'similar'
 type EventName = keyof EventPayloads
 
 type EventPayloads = {
+  autoplaytrack: string
   buffering: boolean
   error: string
   playstate: 'paused' | 'playing' | 'stopped'
@@ -39,6 +40,9 @@ type EventPayloads = {
 type Listener<K extends EventName> = (payload: EventPayloads[K]) => void
 
 export class PlayerEngine {
+  get autoplayValue(): boolean {
+    return this.autoplayEnabled
+  }
   get currentTime(): number {
     return this.audio.currentTime
   }
@@ -71,6 +75,7 @@ export class PlayerEngine {
   private _currentTrack: null | PlaybackTrack = null
 
   private audio: AudioEngine
+  private autoplayEnabled = true
   private crossfadeDuration = 0
 
   private listeners = new Map<EventName, Set<Listener<any>>>()
@@ -282,6 +287,10 @@ export class PlayerEngine {
 
   seek(seconds: number) {
     this.audio.seek(seconds)
+  }
+
+  setAutoplay(enabled: boolean) {
+    this.autoplayEnabled = enabled
   }
 
   setCrossfadeDuration(seconds: number) {
@@ -558,7 +567,7 @@ export class PlayerEngine {
 
     this.providers.onPlayHistory?.(track.id, track.durationSeconds ?? 0)
 
-    const nextTrack = this.queue.getNext()
+    const nextTrack = this.peekNextTrack()
     const saveData =
       typeof navigator !== 'undefined' &&
       Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData)
@@ -595,11 +604,15 @@ export class PlayerEngine {
     if (!nextTrack) {
       if (this.repeatMode === 'all') {
         this.queue.setQueue(this.queue.all(), 0)
-        const firstTrack = this.queue.next()
+        const firstTrack = this.queue.getCurrent()
         if (firstTrack) {
           await this.doPlay(firstTrack)
           return
         }
+      }
+      if (this.autoplayEnabled && this.providers.fetchSimilarTracks && this._currentTrack) {
+        await this.nextSimilar(true)
+        return
       }
       this.audio.stop()
       return
@@ -645,18 +658,30 @@ export class PlayerEngine {
     this.audio.stop()
   }
 
-  private async nextSimilar() {
-    if (!this.providers.fetchSimilarTracks || !this._currentTrack) return
+  private async nextSimilar(fromAutoplay = false) {
+    if (!this.providers.fetchSimilarTracks || !this._currentTrack) {
+      this.audio.stop()
+      return
+    }
     try {
       const similar = await this.providers.fetchSimilarTracks(this._currentTrack.id, 10)
       const pick = this.pickUnplayedTrack(similar || [])
       if (pick) {
-        this.queue.playNext(pick)
+        if (fromAutoplay) {
+          this.queue.addToQueue(pick)
+          this.emit('autoplaytrack', pick.id)
+        } else {
+          this.queue.playNext(pick)
+        }
         await this.doPlay(pick)
         return
       }
     } catch {
-      /* fall through to sequential */
+      /* fall through */
+    }
+    if (fromAutoplay) {
+      this.audio.stop()
+      return
     }
     await this.nextSequential()
   }

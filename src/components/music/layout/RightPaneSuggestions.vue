@@ -41,6 +41,16 @@
         </button>
         <div class="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover/track:opacity-100 focus-within:opacity-100">
           <button
+            v-if="openRadio"
+            type="button"
+            :aria-label="`شروع رادیو ${track.title}`"
+            title="رادیو آهنگ مشابه"
+            class="text-tertiary hover:bg-surface-4 hover:text-accent flex h-7 w-7 items-center justify-center rounded-full transition-transform duration-150 active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
+            @click="openRadio(track.id, `${track.title} • ${track.artistName}`)"
+          >
+            <Radio :size="13" aria-hidden="true" />
+          </button>
+          <button
             type="button"
             :aria-label="`افزودن ${track.title} به صف`"
             title="افزودن به صف"
@@ -72,8 +82,8 @@
 </template>
 
 <script setup lang="ts">
-import { Music, Play, Plus, Star } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { Music, Play, Plus, Radio, Star } from 'lucide-vue-next'
+import { computed, inject, ref } from 'vue'
 
 import type { TrackContextItem } from '@/composables/useTrackContextMenu'
 
@@ -118,5 +128,12 @@ function openContextMenu(e: MouseEvent, track: SuggestionItem) {
   menuVisible.value = true
 }
 
-const { accentColor, header, sections } = useTrackContextMenu(computed(() => contextTrack.value))
+const openRadio = inject<((trackId: string, seedLabel?: string) => void) | null>('openRadio', null)
+
+const { accentColor, header, sections } = useTrackContextMenu(
+  computed(() => contextTrack.value),
+  {
+    openRadio: openRadio ?? undefined,
+  },
+)
 </script>

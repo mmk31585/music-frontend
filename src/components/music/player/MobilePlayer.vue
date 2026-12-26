@@ -13,7 +13,12 @@
       "
     >
       <div
-        class="bg-surface-1/94 relative flex items-center gap-2 overflow-hidden rounded-2xl border border-white/[0.1] p-1.5 ps-2 pe-1.5 shadow-[0_10px_32px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
+        class="bg-surface-1/94 relative flex touch-pan-y items-center gap-2 overflow-hidden rounded-2xl border border-white/[0.1] p-1.5 ps-2 pe-1.5 shadow-[0_10px_32px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
+        :style="swipeStyle"
+        @touchstart="onSwipeStart"
+        @touchmove="onSwipeMove"
+        @touchend="onSwipeEnd"
+        @touchcancel="onSwipeCancel"
       >
         <!-- Artwork background blur -->
         <img
@@ -160,10 +165,79 @@ const props = withDefaults(defineProps<Props>(), {
   progressPercent: 0,
 })
 
-defineEmits<{
+const emit = defineEmits<{
   'open-fullscreen': []
   'play-next': []
+  'play-previous': []
 }>()
+
+// ── Swipe gestures (left=next, right=previous, up=fullscreen) ─────
+const swipeOffsetX = ref(0)
+const isSwiping = ref(false)
+let touchStartX = 0
+let touchStartY = 0
+let swipeActive = false
+
+const swipeStyle = computed(() => {
+  if (!isSwiping.value && swipeOffsetX.value === 0) return undefined
+  return {
+    transform: swipeOffsetX.value ? `translateX(${swipeOffsetX.value}px)` : undefined,
+    transition: isSwiping.value ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+  }
+})
+
+function onSwipeStart(e: TouchEvent) {
+  const target = e.target as HTMLElement | null
+  if (target?.closest('button')) {
+    swipeActive = false
+    return
+  }
+  const touch = e.touches[0]
+  if (!touch) return
+  touchStartX = touch.clientX
+  touchStartY = touch.clientY
+  swipeActive = true
+  isSwiping.value = false
+  swipeOffsetX.value = 0
+}
+
+function onSwipeMove(e: TouchEvent) {
+  if (!swipeActive) return
+  const touch = e.touches[0]
+  if (!touch) return
+  const dx = touch.clientX - touchStartX
+  const dy = touch.clientY - touchStartY
+  if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+    isSwiping.value = true
+    swipeOffsetX.value = Math.max(-72, Math.min(72, dx * 0.6))
+  }
+}
+
+function onSwipeEnd(e: TouchEvent) {
+  if (!swipeActive) return
+  swipeActive = false
+  const touch = e.changedTouches[0]
+  if (touch) {
+    const dx = touch.clientX - touchStartX
+    const dy = touch.clientY - touchStartY
+    const absX = Math.abs(dx)
+    const absY = Math.abs(dy)
+    if (absX > 52 && absX > absY * 1.2) {
+      if (dx < 0) emit('play-next')
+      else emit('play-previous')
+    } else if (dy < -44 && absY > absX * 1.2) {
+      emit('open-fullscreen')
+    }
+  }
+  isSwiping.value = false
+  swipeOffsetX.value = 0
+}
+
+function onSwipeCancel() {
+  swipeActive = false
+  isSwiping.value = false
+  swipeOffsetX.value = 0
+}
 
 const imgFailed = ref(false)
 

@@ -112,7 +112,7 @@
                   />
                   <div
                     v-else
-                    class="flex h-full w-full items-center justify-center bg-linear-to-br from-emerald-500/25 via-emerald-500/10 to-white/5"
+                    class="from-accent/25 via-accent/10 flex h-full w-full items-center justify-center bg-linear-to-br to-white/5"
                   >
                     <Music aria-hidden="true" class="h-16 w-16 text-white/40" />
                   </div>

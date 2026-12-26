@@ -24,6 +24,7 @@ import { useUserAuthStore } from '@/stores/user-auth'
 const QUEUE_STORAGE_KEY = 'player-queue-track-ids'
 const QUEUE_META_KEY = 'player-queue-metadata'
 const SESSION_STORAGE_KEY = 'player-session-state'
+const AUTOPLAY_STORAGE_KEY = 'player-autoplay-similar'
 
 /** Serialisable subset of PlaybackTrack for cache fallback */
 interface CachedTrackMeta {
@@ -73,6 +74,12 @@ const muted = ref(false)
 
 const shuffleMode = ref<ShuffleMode>('off')
 const repeatMode = ref<RepeatMode>('off')
+const autoplayEnabled = ref<boolean>(
+  typeof localStorage === 'undefined'
+    ? true
+    : localStorage.getItem(AUTOPLAY_STORAGE_KEY) !== 'false',
+)
+const autoplayTrackIds = ref<Set<string>>(new Set())
   const playbackRate = ref(1)
   const sleepTimerMinutes = ref(0)
   const crossfadeDuration = ref(0)
@@ -352,6 +359,7 @@ const repeatMode = ref<RepeatMode>('off')
     })
 
     engine.setVolume(volume.value)
+    engine.setAutoplay(autoplayEnabled.value)
     if (muted.value) engine.toggleMute()
     if (crossfadeDuration.value > 0) {
       engine.setCrossfadeDuration(crossfadeDuration.value)
@@ -478,6 +486,14 @@ const repeatMode = ref<RepeatMode>('off')
       engine.on('queuechange', (q) => {
         queue.value = q
         persistQueue(q)
+      }),
+    )
+
+    unsubs.push(
+      engine.on('autoplaytrack', (trackId) => {
+        const next = new Set(autoplayTrackIds.value)
+        next.add(trackId)
+        autoplayTrackIds.value = next
       }),
     )
 
@@ -775,6 +791,7 @@ const repeatMode = ref<RepeatMode>('off')
     muted.value = false
     shuffleMode.value = 'off'
     repeatMode.value = 'off'
+    autoplayTrackIds.value = new Set()
     playbackRate.value = 1
     sleepTimerMinutes.value = 0
     crossfadeDuration.value = 0
@@ -864,6 +881,7 @@ const repeatMode = ref<RepeatMode>('off')
     if (!tracks.length) return
 
     resetFailureGuard()
+    autoplayTrackIds.value = new Set()
     shuffleMode.value = engine.shuffleModeValue
     isLoadingTrack.value = true
     error.value = null
@@ -887,6 +905,7 @@ const repeatMode = ref<RepeatMode>('off')
     if (!tracks.length) return
 
     resetFailureGuard()
+    autoplayTrackIds.value = new Set()
     shuffleMode.value = engine.shuffleModeValue
     isLoadingTrack.value = true
     error.value = null
@@ -1048,6 +1067,16 @@ const repeatMode = ref<RepeatMode>('off')
     engine?.updateQueue(queue.value)
   }
 
+  function setAutoplayEnabled(enabled: boolean) {
+    autoplayEnabled.value = enabled
+    try {
+      localStorage.setItem(AUTOPLAY_STORAGE_KEY, String(enabled))
+    } catch {
+      // ignore storage errors
+    }
+    engine?.setAutoplay(enabled)
+  }
+
   function setCrossfadeDuration(seconds: number) {
     crossfadeDuration.value = Math.max(0, seconds)
     engine?.setCrossfadeDuration(crossfadeDuration.value)
@@ -1076,6 +1105,8 @@ const repeatMode = ref<RepeatMode>('off')
 
     appendQueueAndPlay,
     audioQuality,
+    autoplayEnabled,
+    autoplayTrackIds,
     clearSleepTimer,
 
     crossfadeDuration,
@@ -1115,6 +1146,7 @@ const repeatMode = ref<RepeatMode>('off')
     retryCurrentTrack,
     seek,
     seekPercent,
+    setAutoplayEnabled,
     setCrossfadeDuration,
     setPlaybackRate,
     setQueueAndPlay,

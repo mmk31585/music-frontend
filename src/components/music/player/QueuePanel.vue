@@ -8,9 +8,31 @@
       aria-label="صف پخش"
       class="border-border-default shadow-floating surface-card fixed inset-y-0 inset-e-0 z-50 flex w-full max-w-md flex-col border-s"
     >
-      <div class="border-border-default flex items-center justify-between border-b px-5 py-4">
-        <h2 class="text-primary text-lg font-bold">صف پخش</h2>
-        <div class="flex items-center gap-1">
+      <div class="border-border-default flex items-center justify-between gap-2 border-b px-5 py-4">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <h2 class="text-primary shrink-0 text-lg font-bold">صف پخش</h2>
+          <button
+            type="button"
+            class="flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition active:scale-95 motion-reduce:transform-none motion-reduce:transition-none"
+            :class="
+              playerStore.autoplayEnabled
+                ? 'border-accent/40 bg-accent/15 text-accent'
+                : 'border-border-subtle bg-surface-active text-tertiary hover:text-secondary'
+            "
+            :aria-pressed="playerStore.autoplayEnabled"
+            aria-label="پخش خودکار مشابه"
+            title="پخش خودکار مشابه"
+            @click="playerStore.setAutoplayEnabled(!playerStore.autoplayEnabled)"
+          >
+            <span
+              class="h-1.5 w-1.5 rounded-full transition-colors"
+              :class="playerStore.autoplayEnabled ? 'bg-accent' : 'bg-muted'"
+              aria-hidden="true"
+            />
+            <span>پخش خودکار مشابه</span>
+          </button>
+        </div>
+        <div class="flex shrink-0 items-center gap-1">
           <button
             v-if="queue.length > 0"
             type="button"
@@ -74,7 +96,7 @@
             <ArrowUpDown
               v-if="shuffleMode === 'queue'"
               aria-hidden="true"
-              class="text-aurora-purple ms-auto text-[9px]"
+              class="text-accent ms-auto text-[9px]"
               title="پخش تصادفی فعال است — نمایش بر اساس ترتیب پخش"
             />
           </div>
@@ -129,11 +151,19 @@
                   </div>
                 </div>
                 <div class="min-w-0 flex-1">
-                  <p
-                    class="text-secondary group-hover:text-primary truncate text-sm font-medium transition-colors"
-                  >
-                    {{ track.title }}
-                  </p>
+                  <div class="flex items-center gap-1.5">
+                    <p
+                      class="text-secondary group-hover:text-primary truncate text-sm font-medium transition-colors"
+                    >
+                      {{ track.title }}
+                    </p>
+                    <span
+                      v-if="playerStore.autoplayTrackIds.has(track.id)"
+                      class="bg-accent/12 text-accent shrink-0 rounded-full px-1.5 py-0.5 text-[9px] leading-none font-semibold"
+                    >
+                      پیشنهاد خودکار
+                    </span>
+                  </div>
                   <p class="text-tertiary truncate text-xs">{{ track.artistName }}</p>
                 </div>
                 <span
@@ -201,6 +231,7 @@ import { useRTL } from '@/composables'
 import { usePlayer } from '@/composables/player'
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { queueManager } from '@/services/player/queue-manager'
+import { usePlayerStore } from '@/stores/player'
 import { onImgError } from '@/utils/helpers'
 
 const visible = defineModel<boolean>('visible', { default: false })
@@ -211,6 +242,7 @@ defineEmits<{
 
 const { dir } = useRTL()
 const player = usePlayer()
+const playerStore = usePlayerStore()
 
 const toast = useToast()
 

@@ -18,8 +18,8 @@
         recSection.id === 'for_you'
           ? '/recommendations/for-you'
           : recSection.id === 'discover_weekly'
-            ? '/recommendations/discover-weekly'
-            : undefined
+            ? '/recommendations'
+            : '/recommendations'
       "
       hide-when-empty
     >
