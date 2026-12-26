@@ -9,7 +9,7 @@
         aria-modal="true"
         aria-label="پخش‌کننده تمام‌صفحه"
         tabindex="-1"
-        class="fullscreen-root fixed inset-0 z-9999 flex flex-col focus:outline-none"
+        class="fullscreen-root fixed inset-0 z-9999 flex h-dvh flex-col overflow-hidden focus:outline-none"
         :style="dynamicBg"
       >
         <!-- Background blur layer -->
@@ -544,7 +544,7 @@
         <!-- ── Mobile: immersive artwork / lyrics experience (<md) ── -->
         <div
           ref="mobileContainerRef"
-          class="relative z-10 flex min-h-0 flex-1 flex-col md:hidden"
+          class="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden md:hidden"
           style="padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0.85rem))"
           @touchstart="onSwipeStart"
           @touchmove="onSwipeMove"
@@ -700,7 +700,7 @@
               v-else
               key="mobile-artwork"
               ref="mobileScrollRef"
-              class="mobile-swipe-sheet flex flex-1 flex-col justify-between overflow-y-auto px-4 pt-1 pb-2"
+              class="mobile-swipe-sheet flex min-h-0 flex-1 flex-col justify-between overflow-hidden overscroll-none px-4 pt-1 pb-2"
               :style="{
                 transform: `translateY(${swipeProgress * 80}px)`,
                 opacity: 1 - swipeProgress * 0.8,
@@ -723,7 +723,7 @@
               </div>
 
               <!-- Large Swipeable Album Artwork (swipe left=next, right=prev) -->
-              <div class="flex flex-1 flex-col items-center justify-center gap-4 py-1">
+              <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-2.5 overflow-hidden py-1 sm:gap-4">
                 <MobileAlbumArtwork
                   :cover-url="coverUrl && !coverFailed ? coverUrl : null"
                   :has-next="hasNext"
@@ -769,7 +769,7 @@
                 <!-- Borderless 3-Line Synced Lyric Preview (tap to enter lyrics-focused mode) -->
                 <div
                   v-if="lyricsLoading || hasLyrics"
-                  class="flex min-h-20 w-full flex-col items-center justify-center px-2"
+                  class="flex max-h-20 min-h-14 w-full shrink-0 flex-col items-center justify-center overflow-hidden px-2"
                 >
                   <div v-if="lyricsLoading" class="flex flex-col items-center gap-1.5">
                     <div class="shimmer h-3 w-32 rounded bg-white/10" />
@@ -784,7 +784,7 @@
                     aria-label="باز کردن متن کامل آهنگ"
                     @click="mobileTab = 'lyrics'"
                   >
-                    <div class="mobile-lyric-viewport relative flex min-h-20 w-full items-center justify-center overflow-hidden">
+                    <div class="mobile-lyric-viewport relative flex min-h-14 w-full items-center justify-center overflow-hidden">
                       <Transition name="lyric-line">
                         <div
                           :key="activeLineIdx"
