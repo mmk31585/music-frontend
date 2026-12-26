@@ -479,12 +479,11 @@ export class PlayerEngine {
 
     this.emit('buffering', true)
 
-    // Crossfade: fade out current track before switching
+    // Keep the outgoing track playing while resolving the next track's URL / offline cache
+    // so there is zero dead-air silence gap waiting on the network.
     const fadeDuration = this.crossfadeDuration
-    if (fadeDuration > 0 && !this.audio.paused) {
-      await this.audio.fadeOut(fadeDuration)
-      if (gen !== this.playGen) return
-    }
+    const fadeOutSec = fadeDuration > 0 ? fadeDuration : 0.16
+    const fadeInSec = fadeDuration > 0 ? fadeDuration : 0.24
 
     this.setCurrentTrack({
       ...track,
@@ -508,12 +507,14 @@ export class PlayerEngine {
     const offlineUrl = await resolveOfflineAudioUrl(track.id)
     if (gen !== this.playGen) return
     if (offlineUrl) {
+      if (!this.audio.paused) {
+        await this.audio.fadeOut(fadeOutSec)
+        if (gen !== this.playGen) return
+      }
       await this.audio.play(offlineUrl)
       if (gen !== this.playGen) return
       this.emit('buffering', false)
-      if (fadeDuration > 0) {
-        await this.audio.fadeIn(fadeDuration)
-      }
+      await this.audio.fadeIn(fadeInSec)
       this.providers.onPlayHistory?.(track.id, track.durationSeconds ?? 0)
       return
     }
@@ -554,16 +555,20 @@ export class PlayerEngine {
       throw new Error(msg)
     }
 
+    // Smooth click-free fade-out right before swapping audio source
+    if (!this.audio.paused) {
+      await this.audio.fadeOut(fadeOutSec)
+      if (gen !== this.playGen) return
+    }
+
     await this.audio.play(track.streamUrl)
     if (gen !== this.playGen) return
 
     this.emit('buffering', false)
 
-    // Fade in new track if crossfade is active
-    if (fadeDuration > 0) {
-      await this.audio.fadeIn(fadeDuration)
-      if (gen !== this.playGen) return
-    }
+    // Smooth fade-in on the new track
+    await this.audio.fadeIn(fadeInSec)
+    if (gen !== this.playGen) return
 
     this.providers.onPlayHistory?.(track.id, track.durationSeconds ?? 0)
 
