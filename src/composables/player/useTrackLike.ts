@@ -22,9 +22,28 @@ function markGuestFreeActionUsed(): void {
  */
 let _fetched = false
 const _likedTrackIds = ref<Set<string>>(new Set())
+const _pendingTrackIds = new Set<string>()
 
 /** Track ID pending undo from an unlike action (consumed by App.vue undo toast). */
 export const pendingUnlikeTrackId = ref<null | string>(null)
+
+function emitLibraryUpdated(trackId: string, liked: boolean) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('library-updated', { detail: { liked, trackId } }))
+  }
+}
+
+/**
+ * Synchronizes a track's liked state in the shared singleton set without
+ * triggering a redundant API call (used when Library or other views mutate likes directly).
+ */
+export function syncLikedTrackState(trackId: string, liked: boolean) {
+  const key = String(trackId)
+  const updated = new Set(_likedTrackIds.value)
+  if (liked) updated.add(key)
+  else updated.delete(key)
+  _likedTrackIds.value = updated
+}
 
 /**
  * Manages the liked state for a track, syncing with the backend library API.
@@ -68,11 +87,18 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
     if (!auth.isAuthenticated) return
     try {
       const tracks = await libraryApi.getLikedTracks({ limit: 100 })
-      const ids = (tracks || [])
-        .map((t: Record<string, unknown>) => t.track_id ?? t.id)
-        .filter((v): v is number | string => v != null && String(v).length > 0)
-        .map(String)
-      _likedTrackIds.value = new Set(ids)
+      const ids = new Set(
+        (tracks || [])
+          .map((t: Record<string, unknown>) => t.track_id ?? t.id)
+          .filter((v): v is number | string => v != null && String(v).length > 0)
+          .map(String),
+      )
+      // Preserve in-flight optimistic toggles made while fetch was executing
+      for (const pendingId of _pendingTrackIds) {
+        if (_likedTrackIds.value.has(pendingId)) ids.add(pendingId)
+        else ids.delete(pendingId)
+      }
+      _likedTrackIds.value = ids
     } catch {
       _fetched = false
     }
@@ -82,15 +108,13 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
 
   async function toggleLike() {
     const rawId = trackIdRef.value
-    if (!rawId || loading.value) return
+    if (!rawId) return
     const trackId = String(rawId)
+    if (_pendingTrackIds.has(trackId)) return
     const wasLiked = _likedTrackIds.value.has(trackId)
 
     const setLikedLocally = (next: boolean) => {
-      const updated = new Set(_likedTrackIds.value)
-      if (next) updated.add(trackId)
-      else updated.delete(trackId)
-      _likedTrackIds.value = updated
+      syncLikedTrackState(trackId, next)
     }
 
     if (!auth.isAuthenticated) {
@@ -104,17 +128,20 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
       }
       markGuestFreeActionUsed()
       setLikedLocally(!wasLiked)
+      emitLibraryUpdated(trackId, !wasLiked)
       return
     }
 
-    // Optimistic update across all mounted players/cards
+    // Optimistic update across all mounted heart icons immediately
     setLikedLocally(!wasLiked)
+    _pendingTrackIds.add(trackId)
     loading.value = true
     try {
       if (wasLiked) {
         await libraryApi.unlikeTrack(trackId)
         pendingUnlikeTrackId.value = trackId
         homeStore.invalidatePersonalized()
+        emitLibraryUpdated(trackId, false)
         toast.add({
           group: 'undo',
           life: 6000,
@@ -124,6 +151,7 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
       } else {
         await libraryApi.likeTrack({ track_id: trackId })
         homeStore.invalidatePersonalized()
+        emitLibraryUpdated(trackId, true)
       }
     } catch {
       // Revert to previous confirmed state on failure
@@ -134,6 +162,7 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
         summary: 'خطا در به‌روزرسانی علاقه‌مندی‌ها',
       })
     } finally {
+      _pendingTrackIds.delete(trackId)
       loading.value = false
     }
   }

@@ -95,6 +95,11 @@ async function undoUnlike() {
   pendingUnlikeTrackId.value = null
   try {
     await libraryApi.likeTrack({ track_id: trackId })
+    const { syncLikedTrackState } = await import('@/composables/player/useTrackLike')
+    syncLikedTrackState(String(trackId), true)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('library-updated', { detail: { liked: true, trackId: String(trackId) } }))
+    }
     undoToast.add({ life: 3000, severity: 'success', summary: 'Track re-added to library' })
   } catch {
     undoToast.add({ life: 3000, severity: 'error', summary: 'Failed to undo' })

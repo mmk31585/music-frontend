@@ -197,6 +197,45 @@
                   </div>
                 </button>
 
+                <!-- Pinned Favorites Playlist Card (liked tracks as a playlist, not a separate panel) -->
+                <article
+                  class="library-card glass-panel group relative w-[156px] shrink-0 snap-start rounded-2xl p-2.5 sm:w-auto sm:shrink"
+                >
+                  <div class="border-border-subtle relative mb-2.5 aspect-square overflow-hidden rounded-xl border bg-linear-to-br from-teal-400 via-emerald-500 to-amber-400">
+                    <button
+                      type="button"
+                      class="flex h-full w-full items-center justify-center text-slate-950"
+                      aria-label="باز کردن پلی‌لیست آهنگ‌های پسندیده"
+                      @click="selectTab('tracks')"
+                    >
+                      <Heart aria-hidden="true" class="h-10 w-10 transition-transform duration-300 motion-safe:group-hover:scale-110" fill="currentColor" />
+                    </button>
+                    <div
+                      v-if="likedTracks.length"
+                      class="play-overlay pointer-events-none absolute inset-0 flex items-end justify-end p-2 opacity-100 transition-opacity duration-200 sm:items-center sm:justify-center sm:p-0 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
+                    >
+                      <button
+                        type="button"
+                        aria-label="پخش آهنگ‌های پسندیده"
+                        class="bg-accent text-accent-text hover:bg-accent-hover pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full shadow-lg transition hover:scale-105 sm:h-11 sm:w-11"
+                        @click.stop="playTracks(allLikedTrackItems, 0)"
+                      >
+                        <Play aria-hidden="true" class="h-4 w-4 sm:h-5 sm:w-5" />
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    class="block min-w-0 w-full px-0.5 text-start"
+                    @click="selectTab('tracks')"
+                  >
+                    <p class="text-primary truncate text-sm font-bold">آهنگ‌های پسندیده</p>
+                    <p class="text-tertiary mt-0.5 text-xs tabular-nums">
+                      پلی‌لیست • {{ toPersianDigits(likedTracks.length) }} آهنگ
+                    </p>
+                  </button>
+                </article>
+
                 <article
                   v-for="playlist in overviewPlaylists"
                   :key="playlist.id"
@@ -343,96 +382,11 @@
               </div>
             </section>
 
-            <!-- 3. آلبوم‌های ذخیره‌شده & آهنگ‌های پسندیده -->
-            <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
-              <!-- آهنگ‌های پسندیده -->
-              <section
-                aria-labelledby="overview-tracks-title"
-                class="glass-panel rounded-3xl p-4 sm:p-5 xl:col-span-7"
-              >
-                <div class="mb-3.5 flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-2.5">
-                    <div class="bg-accent/15 text-accent flex h-8 w-8 items-center justify-center rounded-xl">
-                      <Heart aria-hidden="true" class="h-4 w-4" />
-                    </div>
-                    <h2 id="overview-tracks-title" class="text-primary text-base font-bold">
-                      آهنگ‌های پسندیده
-                    </h2>
-                  </div>
-
-                  <div class="flex items-center gap-2">
-                    <button
-                      v-if="overviewTracks.length"
-                      type="button"
-                      class="bg-accent/15 text-accent hover:bg-accent/25 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition"
-                      @click="playTracks(overviewTracks, 0)"
-                    >
-                      <Play aria-hidden="true" class="h-3.5 w-3.5" />
-                      <span>پخش</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="text-secondary hover:text-accent inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold transition"
-                      @click="selectTab('tracks')"
-                    >
-                      <span>مشاهده همه</span>
-                      <ArrowLeft aria-hidden="true" class="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <div
-                  v-if="sectionErrors.tracks"
-                  class="bg-danger-muted border-danger/25 text-danger-hover flex flex-wrap items-center justify-center gap-2 rounded-2xl border p-4 text-sm"
-                  role="alert"
-                >
-                  <span>بارگذاری آهنگ‌ها انجام نشد.</span>
-                  <button
-                    type="button"
-                    class="font-semibold underline underline-offset-4"
-                    @click="fetchTracks(1)"
-                  >
-                    تلاش دوباره
-                  </button>
-                </div>
-
-                <div v-else-if="overviewTracks.length" class="space-y-1">
-                  <div
-                    v-for="(item, index) in overviewTracks"
-                    :key="item.track_id"
-                    class="group hover:bg-surface-hover flex items-center gap-1.5 rounded-xl pe-1.5 transition"
-                  >
-                    <TrackRow
-                      :track="item"
-                      :index="index"
-                      :queue="overviewTracks"
-                      class="min-w-0 flex-1"
-                    />
-                    <button
-                      type="button"
-                      class="remove-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-full opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
-                      :aria-label="`حذف ${item.title} از پسندیده‌ها`"
-                      @click.stop="removeTrack(item.track_id)"
-                    >
-                      <X aria-hidden="true" class="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div
-                  v-else
-                  class="border-border-subtle flex flex-col items-center gap-2.5 rounded-2xl border border-dashed px-4 py-10 text-center"
-                >
-                  <Heart aria-hidden="true" class="text-tertiary h-6 w-6" />
-                  <p class="text-primary text-sm font-bold">هنوز آهنگی نپسندیده‌ای</p>
-                  <p class="text-tertiary text-xs">روی قلب هر آهنگ بزن تا اینجا جمع شود.</p>
-                </div>
-              </section>
-
-              <!-- آلبوم‌های ذخیره‌شده -->
+            <!-- 3. آلبوم‌های ذخیره‌شده (آهنگ‌های پسندیده به عنوان پلی‌لیست در بخش پلی‌لیست‌ها نمایش داده می‌شود) -->
+            <div class="grid grid-cols-1 gap-6">
               <section
                 aria-labelledby="overview-albums-title"
-                class="glass-panel rounded-3xl p-4 sm:p-5 xl:col-span-5"
+                class="glass-panel rounded-3xl p-4 sm:p-5"
               >
                 <div class="mb-3.5 flex items-center justify-between gap-3">
                   <div class="flex items-center gap-2.5">
@@ -471,7 +425,7 @@
 
                 <div
                   v-else-if="overviewAlbums.length"
-                  class="grid grid-cols-2 gap-3"
+                  class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6"
                 >
                   <article
                     v-for="album in overviewAlbums"
@@ -823,9 +777,28 @@
             </div>
 
             <div
-              v-else-if="playlists.length"
+              v-else
               class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
             >
+              <!-- Pinned Favorites Playlist Card -->
+              <article class="library-card glass-panel group relative rounded-2xl p-2.5">
+                <button
+                  type="button"
+                  class="block w-full text-start"
+                  @click="selectTab('tracks')"
+                >
+                  <div class="border-border-subtle relative mb-3 aspect-square overflow-hidden rounded-xl border bg-linear-to-br from-teal-400 via-emerald-500 to-amber-400">
+                    <div class="flex h-full w-full items-center justify-center text-slate-950">
+                      <Heart aria-hidden="true" class="h-10 w-10 transition-transform duration-300 motion-safe:group-hover:scale-110" fill="currentColor" />
+                    </div>
+                  </div>
+                  <p class="text-primary truncate text-sm font-bold">آهنگ‌های پسندیده</p>
+                  <p class="text-tertiary mt-0.5 text-xs tabular-nums">
+                    پلی‌لیست • {{ toPersianDigits(likedTracks.length) }} آهنگ
+                  </p>
+                </button>
+              </article>
+
               <article
                 v-for="playlist in playlists"
                 :key="playlist.id"
@@ -902,8 +875,8 @@
             </div>
 
             <div
-              v-else
-              class="border-border-default bg-surface-1/60 flex flex-col items-center gap-3 rounded-3xl border border-dashed px-6 py-16 text-center"
+              v-if="!playlists.length && !sectionErrors.playlists"
+              class="border-border-default bg-surface-1/60 mt-5 flex flex-col items-center gap-3 rounded-3xl border border-dashed px-6 py-12 text-center"
             >
               <div class="bg-surface-2 border-border-subtle text-tertiary flex h-14 w-14 items-center justify-center rounded-2xl border">
                 <ListMusic aria-hidden="true" class="h-6 w-6" />
@@ -1704,6 +1677,7 @@ import type { LibraryAlbum, LibraryArtist, LibraryTrack } from '@/services/api/l
 import type { PlaylistListItem } from '@/services/api/playlist'
 
 import { TrackRow } from '@/components/music'
+import { syncLikedTrackState } from '@/composables/player/useTrackLike'
 import { useAppToast } from '@/composables/useAppToast'
 import { useOfflineDownloads } from '@/composables/useOfflineDownloads'
 import { mapToPlaybackTracks } from '@/factories/playbackTrack'
@@ -1846,13 +1820,11 @@ const deleteDialogVisible = computed({
 let loadMoreObserver: IntersectionObserver | null = null
 const loadMoreSentinel = ref<HTMLElement | null>(null)
 
-// ── Overview Slices ──
-const overviewPlaylists = computed(() => playlists.value.slice(0, 5))
-const overviewArtists = computed(() => followedArtists.value.slice(0, 7))
-const overviewAlbums = computed(() => likedAlbums.value.slice(0, 4))
-const overviewTracks = computed(() =>
-  likedTracks.value.slice(0, 5).map((t) => ({ ...t, id: t.track_id })),
-)
+// ── Overview Slices (show all playlists & followed artists) ──
+const overviewPlaylists = computed(() => playlists.value)
+const overviewArtists = computed(() => followedArtists.value)
+const overviewAlbums = computed(() => likedAlbums.value.slice(0, 6))
+const allLikedTrackItems = computed(() => likedTracks.value.map((t) => ({ ...t, id: t.track_id })))
 
 // ── Filtered & Sorted Tracks ──
 const filteredTracks = computed(() => {
@@ -2252,6 +2224,7 @@ async function removeTrack(trackId: number | string) {
   try {
     await libraryApi.unlikeTrack(trackId)
     likedTracks.value = likedTracks.value.filter((t) => t.track_id !== trackId)
+    syncLikedTrackState(String(trackId), false)
     notifyLibraryUpdated()
     toast.success('آهنگ از پسندیده‌ها حذف شد.', 'موفق')
   } catch {
@@ -2274,12 +2247,28 @@ async function unfollowArtist(artistId: number | string) {
   }
 }
 
+function handleLibraryUpdated(event: Event) {
+  const custom = event as CustomEvent<{ liked?: boolean; trackId?: string }>
+  const detail = custom.detail
+  if (detail?.trackId && detail.liked === false) {
+    likedTracks.value = likedTracks.value.filter((t) => String(t.track_id) !== String(detail.trackId))
+  } else if (detail?.trackId && detail.liked === true) {
+    void fetchTracks(1)
+  }
+}
+
 onMounted(() => {
   void fetchAll()
+  if (typeof window !== 'undefined') {
+    window.addEventListener('library-updated', handleLibraryUpdated)
+  }
 })
 
 onUnmounted(() => {
   cleanupInfiniteScroll()
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('library-updated', handleLibraryUpdated)
+  }
 })
 </script>
 
