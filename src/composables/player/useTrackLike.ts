@@ -2,6 +2,7 @@ import { useToast } from 'primevue/usetoast'
 import { computed, ref, watch } from 'vue'
 
 import { useLibraryApi } from '@/services/api/library'
+import { useDeviceStore } from '@/stores/device'
 import { useHomeStore } from '@/stores/home'
 import { useUserAuthStore } from '@/stores/user-auth'
 
@@ -55,6 +56,7 @@ export function syncLikedTrackState(trackId: string, liked: boolean) {
 export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) {
   const libraryApi = useLibraryApi()
   const auth = useUserAuthStore()
+  const deviceStore = useDeviceStore()
   const homeStore = useHomeStore()
 
   const liked = computed(() => {
@@ -142,6 +144,7 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
         pendingUnlikeTrackId.value = trackId
         homeStore.invalidatePersonalized()
         emitLibraryUpdated(trackId, false)
+        deviceStore.broadcastLikeUpdated(trackId, false)
         toast.add({
           group: 'undo',
           life: 6000,
@@ -152,6 +155,7 @@ export function useTrackLike(trackIdRef: import('vue').Ref<string | undefined>) 
         await libraryApi.likeTrack({ track_id: trackId })
         homeStore.invalidatePersonalized()
         emitLibraryUpdated(trackId, true)
+        deviceStore.broadcastLikeUpdated(trackId, true)
       }
     } catch {
       // Revert to previous confirmed state on failure

@@ -19,8 +19,10 @@ export interface PlaybackSnapshot {
   durationMs?: number
   isPlaying: boolean
   positionMs: number
+  queueTrackIds?: string[]
   repeatMode?: string
   shuffle?: boolean
+  shuffleMode?: 'catalog' | 'off' | 'queue' | 'similar'
   title?: null | string
   trackId: null | string
   updatedAt?: number
@@ -532,6 +534,19 @@ export const useDeviceStore = defineStore('device', () => {
       transferRequestHandler?.(payload)
     })
 
+    on('library.like_updated', (msg: any) => {
+      const payload = msg?.payload as { liked?: boolean; trackId?: string } | undefined
+      if (!payload?.trackId || typeof payload.liked !== 'boolean') return
+      const trackId = String(payload.trackId)
+      const liked = payload.liked
+      void import('@/composables/player/useTrackLike').then(({ syncLikedTrackState }) => {
+        syncLikedTrackState(trackId, liked)
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('library-updated', { detail: { liked, trackId } }))
+        }
+      })
+    })
+
     on('device.transfer_ack', (msg: any) => {
       const payload = msg?.payload as {
         activeDeviceId?: null | string
@@ -614,7 +629,18 @@ export const useDeviceStore = defineStore('device', () => {
   initLeadershipChannel()
   bindWsListeners()
 
+  function broadcastLikeUpdated(trackId: string, liked: boolean) {
+    if (!wsConnected.value) return
+    wsClient.send('library.like_updated', {
+      liked,
+      sourceDeviceId: currentDeviceId.value,
+      trackId: String(trackId),
+      updatedAt: Date.now(),
+    })
+  }
+
   return {
+    broadcastLikeUpdated,
     broadcastPlaybackState,
     claimLeadership,
     cleanup,

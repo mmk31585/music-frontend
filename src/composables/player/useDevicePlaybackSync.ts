@@ -17,8 +17,10 @@ export function buildPlaybackSnapshot(): PlaybackSnapshot {
     durationMs: Math.round((playerStore.duration || 0) * 1000),
     isPlaying: playerStore.isPlaying,
     positionMs: Math.round((playerStore.currentTime || 0) * 1000),
+    queueTrackIds: playerStore.queue.map((t) => String(t.id)).slice(0, 50),
     repeatMode: playerStore.repeatMode,
     shuffle: playerStore.shuffleMode !== 'off',
+    shuffleMode: playerStore.shuffleMode,
     title: track?.title ?? null,
     trackId: track?.id ?? null,
   }
@@ -35,6 +37,14 @@ export function useDevicePlaybackSync() {
       if (snap?.trackId) {
         if (playerStore.currentTrack?.id !== snap.trackId) {
           await playerStore.playTrackById(snap.trackId)
+        }
+        if (snap.shuffleMode) {
+          playerStore.setShuffleMode(snap.shuffleMode)
+        } else if (typeof snap.shuffle === 'boolean') {
+          playerStore.setShuffleMode(snap.shuffle ? 'queue' : 'off')
+        }
+        if (snap.repeatMode === 'off' || snap.repeatMode === 'all' || snap.repeatMode === 'one') {
+          playerStore.setRepeatMode(snap.repeatMode)
         }
         if (typeof snap.positionMs === 'number' && snap.positionMs > 0) {
           playerStore.seek(snap.positionMs / 1000)
@@ -100,7 +110,14 @@ export function useDevicePlaybackSync() {
             }
             break
           case 'SET_SHUFFLE':
-            if (typeof payload?.shuffle === 'boolean') {
+            if (
+              payload?.shuffleMode === 'off' ||
+              payload?.shuffleMode === 'queue' ||
+              payload?.shuffleMode === 'catalog' ||
+              payload?.shuffleMode === 'similar'
+            ) {
+              playerStore.setShuffleMode(payload.shuffleMode)
+            } else if (typeof payload?.shuffle === 'boolean') {
               playerStore.setShuffleMode(payload.shuffle ? 'queue' : 'off')
             }
             break
