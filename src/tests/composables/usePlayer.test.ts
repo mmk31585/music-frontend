@@ -26,6 +26,7 @@ vi.mock('@/services/player', () => {
     resume: vi.fn(),
     seek: vi.fn(),
     seekPercent: vi.fn(),
+    setAutoplay: vi.fn(),
     setCrossfadeDuration: vi.fn(),
     setPlaybackRate: vi.fn(),
     setQueueAndPlay: vi.fn(),

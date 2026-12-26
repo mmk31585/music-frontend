@@ -27,6 +27,7 @@ vi.mock('@/services/player', () => {
     setQueueAndPlay: vi.fn(),
     setRepeatMode: vi.fn(),
     setShuffleMode: vi.fn(),
+    setAutoplay: vi.fn(),
     setVolume: vi.fn(),
     shuffleModeValue: 'off' as const,
     stop: vi.fn(),

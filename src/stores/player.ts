@@ -359,7 +359,7 @@ const autoplayTrackIds = ref<Set<string>>(new Set())
     })
 
     engine.setVolume(volume.value)
-    engine.setAutoplay(autoplayEnabled.value)
+    engine.setAutoplay?.(autoplayEnabled.value)
     if (muted.value) engine.toggleMute()
     if (crossfadeDuration.value > 0) {
       engine.setCrossfadeDuration(crossfadeDuration.value)
@@ -1074,7 +1074,7 @@ const autoplayTrackIds = ref<Set<string>>(new Set())
     } catch {
       // ignore storage errors
     }
-    engine?.setAutoplay(enabled)
+    engine?.setAutoplay?.(enabled)
   }
 
   function setCrossfadeDuration(seconds: number) {
