@@ -156,6 +156,8 @@ export const useDeviceStore = defineStore('device', () => {
     }
   }
 
+  let channelBound = false
+
   function initLeadershipChannel() {
     if (typeof BroadcastChannel === 'undefined') {
       isLeader.value = true // No broadcast support — act as leader
@@ -163,9 +165,15 @@ export const useDeviceStore = defineStore('device', () => {
     }
 
     const ch = getChannel()
-    ch.addEventListener('message', handleRemoteEvent)
+    if (!channelBound) {
+      ch.addEventListener('message', handleRemoteEvent)
+      channelBound = true
+    }
 
     // Periodically re-assert leadership claim
+    if (leadershipTimer.value) {
+      clearInterval(leadershipTimer.value)
+    }
     leadershipTimer.value = setInterval(() => {
       if (isLeader.value && leadershipToken.value) {
         broadcast('device.leadership-claim', { token: leadershipToken.value })
@@ -588,6 +596,14 @@ export const useDeviceStore = defineStore('device', () => {
 
   function cleanup() {
     settlePendingTransfer(new Error('اتصال بسته شد'))
+    if (channel && channelBound) {
+      channel.removeEventListener('message', handleRemoteEvent)
+      channelBound = false
+    }
+    if (leadershipTimer.value) {
+      clearInterval(leadershipTimer.value)
+      leadershipTimer.value = null
+    }
     while (wsUnsubs.length > 0) {
       const unsub = wsUnsubs.pop()
       unsub?.()

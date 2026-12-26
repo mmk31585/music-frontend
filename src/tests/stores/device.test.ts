@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { wsClient } from '@/services/socket'
 import { useDeviceStore } from '@/stores/device'
@@ -37,6 +37,10 @@ describe('device store', () => {
     setActivePinia(createPinia())
     localStorage.clear()
     vi.resetAllMocks()
+  })
+
+  afterEach(() => {
+    useDeviceStore().cleanup()
   })
 
   it('initializes with empty devices and guest auth', () => {
