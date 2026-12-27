@@ -1,0 +1,101 @@
+name: Frontend Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag (e.g. v1.0.2)'
+        required: false
+        type: string
+
+concurrency:
+  group: frontend-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    name: Build & Publish Frontend Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend (typecheck + production build)
+        env:
+          VITE_API_BASE_URL: https://music-three-coral.vercel.app/api/v1
+        run: npm run build
+
+      - name: Determine release tag
+        id: meta
+        run: |
+          if [ -n "${{ github.event.inputs.tag_name }}" ]; then
+            TAG="${{ github.event.inputs.tag_name }}"
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            git fetch --tags --force
+            LATEST=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -n 1 || true)
+            if [ -z "$LATEST" ]; then
+              TAG="v1.0.0"
+            else
+              BASE="${LATEST#v}"
+              MAJOR=$(echo "$BASE" | cut -d. -f1)
+              MINOR=$(echo "$BASE" | cut -d. -f2)
+              PATCH=$(echo "$BASE" | cut -d. -f3)
+              TAG="v${MAJOR}.${MINOR}.$((PATCH + 1))"
+            fi
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "web_name=MUSE-web-${TAG}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Package dist and generate SHA-256
+        run: |
+          OUT="${{ steps.meta.outputs.web_name }}"
+          zip -r "$OUT" dist
+          ls -lh "$OUT"
+          sha256sum "$OUT" > "${OUT}.sha256"
+          cat "${OUT}.sha256"
+
+      - name: Push release tag (for pushes to main)
+        if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push origin "$TAG" --force
+
+      - name: Upload Frontend build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.web_name }}
+          path: |
+            ${{ steps.meta.outputs.web_name }}
+            ${{ steps.meta.outputs.web_name }}.sha256
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: MUSE Frontend ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            ${{ steps.meta.outputs.web_name }}
+            ${{ steps.meta.outputs.web_name }}.sha256
