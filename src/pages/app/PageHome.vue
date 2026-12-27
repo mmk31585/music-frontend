@@ -9,6 +9,9 @@
         :new-release-items="newReleaseItems"
       />
 
+      <!-- Moment / Context-Aware Discovery Strip -->
+      <MoodMomentsSection />
+
       <!-- Featured / Starter Picks (hidden automatically when empty) -->
       <FeaturedSection />
       
@@ -76,6 +79,7 @@ import { computed, onMounted, watch } from 'vue'
 import AppPageContainer from '@/components/common/AppPageContainer.vue'
 import FeaturedSection from '@/components/music/home/FeaturedSection.vue'
 import HomeGreetingHero from '@/components/music/home/HomeGreetingHero.vue'
+import MoodMomentsSection from '@/components/music/home/MoodMomentsSection.vue'
 import NewReleasesSection from '@/components/music/home/NewReleasesSection.vue'
 import PersonalizedSection from '@/components/music/home/PersonalizedSection.vue'
 import PopularSection from '@/components/music/home/PopularSection.vue'
