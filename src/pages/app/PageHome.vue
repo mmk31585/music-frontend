@@ -24,6 +24,9 @@
       <!-- Popular -->
       <PopularSection />
 
+      <!-- Random & Out-of-Taste Discovery (always fresh, breaks the taste bubble) -->
+      <UnexpectedDiscoverySection />
+
       <!-- Calm Discovery / Personalization Footer Strip -->
       <section class="home-cta-strip mt-4 flex flex-col items-start justify-between gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:rounded-3xl sm:p-6">
         <div class="flex items-start gap-3.5 sm:items-center">
@@ -77,6 +80,7 @@ import NewReleasesSection from '@/components/music/home/NewReleasesSection.vue'
 import PersonalizedSection from '@/components/music/home/PersonalizedSection.vue'
 import PopularSection from '@/components/music/home/PopularSection.vue'
 import RecentlyPlayedSection from '@/components/music/home/RecentlyPlayedSection.vue'
+import UnexpectedDiscoverySection from '@/components/music/home/UnexpectedDiscoverySection.vue'
 import { useHome } from '@/composables/home/useHome'
 import { useUserAuthStore } from '@/stores/user-auth'
 
