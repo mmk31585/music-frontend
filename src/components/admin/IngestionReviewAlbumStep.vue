@@ -147,6 +147,27 @@
       </p>
     </div>
 
+    <!-- Smart suggestion when similar existing album is found -->
+    <div
+      v-if="ctx.finalMetadata.album.action === 'create' && ctx.albumSearchResults.value.length > 0"
+      class="bg-info-subtle/40 border-info/25 mb-5 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs"
+    >
+      <span class="text-secondary">
+        آلبوم مشابه موجود است:
+        <strong class="text-primary">{{ ctx.albumSearchResults.value[0]!.title }}</strong>
+        (برای جلوگیری از ساخت آلبوم تکراری می‌توانید به آن متصل کنید)
+      </span>
+      <Button
+        class="min-h-8! rounded-lg! px-3! text-xs!"
+        label="اتصال به این آلبوم"
+        outlined
+        severity="info"
+        size="small"
+        type="button"
+        @click="ctx.selectExistingAlbum(ctx.albumSearchResults.value[0]!)"
+      />
+    </div>
+
     <div class="mb-6">
       <p class="text-tertiary mb-2.5 text-sm font-medium">عملیات آلبوم</p>
       <div class="flex flex-wrap gap-2.5">

@@ -837,6 +837,23 @@ function pollEnrichment() {
   })
 }
 
+function stripVersionSuffix(raw: string): string {
+  const versionKeywords =
+    /slow(?:ed)?|reverb|sped\s*up|speed\s*up|remix|acoustic|live|instrumental|karaoke|demo|radio\s*edit|extended|version|mix|remaster(?:ed)?|deluxe|آرام|اسلود|ریمیکس|آکوستیک|بی[‌\s]?کلام|زنده|نسخه|ورژن|دمو/i
+  let cleaned = raw.trim()
+  // Strip trailing (...) or [...] containing version keywords
+  cleaned = cleaned.replace(
+    /\s*[([]([^)\]]*)[)\]]\s*$/g,
+    (match, inner: string) => (versionKeywords.test(inner) ? '' : match),
+  )
+  // Strip trailing "- ..." or "– ..." containing version keywords
+  cleaned = cleaned.replace(
+    /\s*[-–—]\s*([^-–—]*)$/g,
+    (match, tail: string) => (versionKeywords.test(tail) ? '' : match),
+  )
+  return cleaned.trim() || raw.trim()
+}
+
 function prefillForm(detail: DraftDetailResponse) {
   const tags = detail.extractedMetadata
   const sug = enrichment.value?.suggestions || []
@@ -919,7 +936,9 @@ function prefillForm(detail: DraftDetailResponse) {
   // ── Album ──
   finalMetadata.album.action = 'create'
   finalMetadata.album.existingId = undefined
-  finalMetadata.album.title = tags?.album || sugMap.get('album') || tags?.title || sugMap.get('title') || ''
+  const rawAlbumOrTitle = tags?.album || sugMap.get('album') || tags?.title || sugMap.get('title') || ''
+  const baseAlbumTitle = stripVersionSuffix(rawAlbumOrTitle)
+  finalMetadata.album.title = tags?.album || sugMap.get('album') || baseAlbumTitle
   finalMetadata.album.releaseYear = toPositiveInt(sugMap.get('year') ?? tags?.year)
   finalMetadata.album.genre = sugMap.get('genre') || tags?.genre || ''
   finalMetadata.album.coverUrl =
@@ -932,6 +951,36 @@ function prefillForm(detail: DraftDetailResponse) {
     embeddedCover.value ||
     ''
   if (mb?.albumMbid) finalMetadata.album.musicbrainzReleaseId = mb.albumMbid
+
+  // Automatically check for an existing matching album (including version variants like "Song" vs "Song (Slowed)")
+  if (baseAlbumTitle.length >= 2) {
+    albumSearchQuery.value = baseAlbumTitle
+    const expectedKey = baseAlbumTitle.toLowerCase()
+    void ingestionApi
+      .searchAlbums(baseAlbumTitle)
+      .then((res) => {
+        const list = Array.isArray(res) ? res : []
+        albumSearchResults.value = list
+        const exact = list.find(
+          (a) => stripVersionSuffix(a.title).toLowerCase() === expectedKey,
+        )
+        if (exact && finalMetadata.album.action === 'create' && !finalMetadata.album.existingId) {
+          suppressDirtyWatch = true
+          finalMetadata.album.action = 'link'
+          finalMetadata.album.existingId = exact.id
+          finalMetadata.album.title = exact.title
+          if (exact.coverUrl && !finalMetadata.album.coverUrl) {
+            finalMetadata.album.coverUrl = exact.coverUrl
+          }
+          void nextTick(() => {
+            suppressDirtyWatch = false
+          })
+        }
+      })
+      .catch(() => {
+        // Silent best-effort auto-match; manual search remains available
+      })
+  }
 
   // ── Track ──
   finalMetadata.track.title = tags?.title || sugMap.get('title') || ''
