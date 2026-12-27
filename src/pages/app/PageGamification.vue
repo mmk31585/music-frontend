@@ -20,7 +20,7 @@
     <GamificationXPBar :profile="profile" />
 
     <!-- Animated Stats Row -->
-    <div class="grid grid-cols-3 gap-3 text-center md:gap-4">
+    <div class="grid grid-cols-2 gap-3 text-center sm:grid-cols-4 md:gap-4">
       <div
         class="gamif-stat bg-surface-2 border-border-subtle rounded-2xl border p-4 transition-transform duration-300 hover:-translate-y-0.5"
         style="--stagger: 60ms"
@@ -36,7 +36,20 @@
 
       <div
         class="gamif-stat bg-surface-2 border-border-subtle rounded-2xl border p-4 transition-transform duration-300 hover:-translate-y-0.5"
-        style="--stagger: 120ms"
+        style="--stagger: 100ms"
+      >
+        <div class="text-tertiary flex items-center justify-center gap-1 text-[11px] font-medium">
+          <Flame class="h-3.5 w-3.5 text-orange-400" aria-hidden="true" />
+          استمرار
+        </div>
+        <div class="text-primary mt-1.5 text-xl font-black tabular-nums md:text-2xl">
+          {{ (profile?.streak_days ?? 0).toLocaleString('fa-IR') }} روز
+        </div>
+      </div>
+
+      <div
+        class="gamif-stat bg-surface-2 border-border-subtle rounded-2xl border p-4 transition-transform duration-300 hover:-translate-y-0.5"
+        style="--stagger: 140ms"
       >
         <div class="text-tertiary flex items-center justify-center gap-1 text-[11px] font-medium">
           <Award class="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
@@ -98,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { Award, History, Sparkles, Target, Trophy } from 'lucide-vue-next'
+import { Award, Flame, History, Sparkles, Target, Trophy } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import type {
@@ -120,6 +133,7 @@ import { useGamificationApi } from '@/services/api/gamification'
 const api = useGamificationApi()
 
 const loading = ref(true)
+const checkingIn = ref(false)
 const profile = ref<GamificationProfile | null>(null)
 const badgesData = ref<BadgesResponse>({ all: [], mine: [] })
 const challengesData = ref<ChallengesResponse>({ challenges: [], earned_xp: 0, progress: [] })
@@ -184,8 +198,12 @@ const activeProps = computed(() => {
     case 'challenges':
       return {
         challenges: challengesData.value.challenges,
+        checkedInToday: Boolean(profile.value?.checked_in_today),
+        checkingIn: checkingIn.value,
         earnedXP: challengesData.value.earned_xp,
+        onCheckIn: handleCheckIn,
         progress: challengesData.value.progress,
+        streakDays: profile.value?.streak_days ?? 0,
       }
     case 'history':
       return {
@@ -224,6 +242,32 @@ async function onToggleLeaderboardOptOut(optOut: boolean) {
     onLeaderboardTypeChange(leaderboardType.value)
   } catch {
     profile.value = { ...profile.value, leaderboard_opt_out: prev }
+  }
+}
+
+async function handleCheckIn() {
+  if (checkingIn.value || profile.value?.checked_in_today) return
+  checkingIn.value = true
+  try {
+    const res = await api.checkIn()
+    if (res && profile.value) {
+      profile.value = {
+        ...profile.value,
+        checked_in_today: true,
+        level: res.level,
+        streak_days: res.streak_days,
+        total_xp: res.total_xp,
+        current_xp: res.total_xp,
+      }
+    }
+    const [challengesRes, historyRes] = await Promise.allSettled([
+      api.getChallenges(),
+      api.getHistory({ limit: 30, offset: 0 }),
+    ])
+    if (challengesRes.status === 'fulfilled' && challengesRes.value) challengesData.value = challengesRes.value
+    if (historyRes.status === 'fulfilled' && historyRes.value) historyData.value = historyRes.value
+  } finally {
+    checkingIn.value = false
   }
 }
 

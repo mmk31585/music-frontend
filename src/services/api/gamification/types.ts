@@ -21,6 +21,15 @@ export interface ChallengesResponse {
   progress: UserChallenge[]
 }
 
+export interface CheckInResponse {
+  already_checked_in: boolean
+  checked_in: boolean
+  level: number
+  streak_days: number
+  total_xp: number
+  xp_awarded: number
+}
+
 export interface DailyChallenge {
   badge_reward_id: null | string
   challenge_type: string
@@ -42,11 +51,13 @@ export interface GamificationProfile {
   avatar_url: string
   badges: UserBadge[]
   challenges: UserChallenge[]
+  checked_in_today?: boolean
   current_xp: number
   leaderboard_opt_out?: boolean
   level: number
   next_level_xp: number
   rank: number
+  streak_days?: number
   title: string
   title_persian: string
   total_xp: number

@@ -6,6 +6,7 @@ import type {
   Badge,
   BadgesResponse,
   ChallengesResponse,
+  CheckInResponse,
   GamificationPreferencesResponse,
   GamificationProfile,
   LeaderboardResponse,
@@ -62,6 +63,14 @@ export const useGamificationApi = () => {
     )
   }
 
+  const checkIn = async (config?: UseRequestConfig<CheckInResponse>) => {
+    return useRequest<CheckInResponse>(
+      GamificationApiRoutes.CHECK_IN,
+      { method: 'POST' },
+      { silent: true, ...config },
+    )
+  }
+
   const checkBadges = async (config?: UseRequestConfig<Badge[]>) => {
     return useRequest<Badge[]>(
       GamificationApiRoutes.CHECK_BADGES,
@@ -106,6 +115,7 @@ export const useGamificationApi = () => {
   return {
     addXP,
     checkBadges,
+    checkIn,
     getBadges,
     getChallenges,
     getHistory,
