@@ -29,6 +29,41 @@ fn set_window_title(app: AppHandle, title: String) {
     }
 }
 
+fn toggle_island_window(app: &AppHandle) {
+    if let Some(island) = app.get_webview_window("island") {
+        if island.is_visible().unwrap_or(false) {
+            let _ = island.hide();
+        } else {
+            let _ = island.show();
+            let _ = island.set_always_on_top(true);
+        }
+        return;
+    }
+
+    if let Ok(island) = tauri::WebviewWindowBuilder::new(
+        app,
+        "island",
+        tauri::WebviewUrl::App("index.html".into()),
+    )
+    .title("MUSE Dynamic Island")
+    .inner_size(340.0, 68.0)
+    .resizable(false)
+    .decorations(false)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .build()
+    {
+        let _ = island.eval(
+            "window.__MUSE_ISLAND_MODE__ = true; document.documentElement.classList.add('muse-island');",
+        );
+    }
+}
+
+#[tauri::command]
+fn toggle_dynamic_island(app: AppHandle) {
+    toggle_island_window(&app);
+}
+
 #[tauri::command]
 fn quit_app(app: AppHandle) {
     app.exit(0);
@@ -38,30 +73,46 @@ fn quit_app(app: AppHandle) {
 pub fn run() {
     #[cfg(target_os = "linux")]
     {
-        // Ensure AppImage builds can also discover host GStreamer plugins
-        // (e.g. Arch /usr/lib/gstreamer-1.0) so autoaudiosink/codecs are always found.
-        let host_dirs = ["/usr/lib/gstreamer-1.0", "/usr/lib/x86_64-linux-gnu/gstreamer-1.0"];
-        let mut paths: Vec<String> = std::env::var("GST_PLUGIN_SYSTEM_PATH_1_0")
-            .unwrap_or_default()
-            .split(':')
-            .filter(|s| !s.is_empty())
-            .map(|s| s.to_string())
-            .collect();
-        for dir in host_dirs {
-            if std::path::Path::new(dir).is_dir() && !paths.iter().any(|p| p == dir) {
-                paths.push(dir.to_string());
+        // AppImage builds enable bundleMediaFramework=true, so they carry their
+        // own ABI-matched GStreamer plugins. Force-scanning host /usr/lib/gstreamer-1.0
+        // causes undefined-symbol warnings against the bundled Ubuntu 22.04 GLib.
+        if std::env::var_os("APPIMAGE").is_some() {
+            std::env::set_var("GST_PLUGIN_SYSTEM_PATH_1_0", "");
+        } else {
+            let host_dirs = ["/usr/lib/gstreamer-1.0", "/usr/lib/x86_64-linux-gnu/gstreamer-1.0"];
+            let mut paths: Vec<String> = std::env::var("GST_PLUGIN_SYSTEM_PATH_1_0")
+                .unwrap_or_default()
+                .split(':')
+                .filter(|s| !s.is_empty())
+                .map(|s| s.to_string())
+                .collect();
+            for dir in host_dirs {
+                if std::path::Path::new(dir).is_dir() && !paths.iter().any(|p| p == dir) {
+                    paths.push(dir.to_string());
+                }
             }
-        }
-        if !paths.is_empty() {
-            std::env::set_var("GST_PLUGIN_SYSTEM_PATH_1_0", paths.join(":"));
+            if !paths.is_empty() {
+                std::env::set_var("GST_PLUGIN_SYSTEM_PATH_1_0", paths.join(":"));
+            }
         }
     }
 
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![set_window_title, quit_app])
+        .invoke_handler(tauri::generate_handler![
+            set_window_title,
+            toggle_dynamic_island,
+            quit_app
+        ])
         .setup(|app| {
-            // System Tray with playback controls (Open, Play/Pause, Next, Previous, Quit)
+            // System Tray with playback controls + Dynamic Island toggle
             let open_item = MenuItem::with_id(app, "open", "باز کردن میوز", true, None::<&str>)?;
+            let island_item = MenuItem::with_id(
+                app,
+                "island",
+                "جزیره پویا (Dynamic Island)",
+                true,
+                None::<&str>,
+            )?;
             let sep1 = PredefinedMenuItem::separator(app)?;
             let toggle_item =
                 MenuItem::with_id(app, "toggle", "پخش / توقف", true, None::<&str>)?;
@@ -74,6 +125,7 @@ pub fn run() {
                 app,
                 &[
                     &open_item,
+                    &island_item,
                     &sep1,
                     &toggle_item,
                     &next_item,
@@ -88,6 +140,7 @@ pub fn run() {
                 .tooltip("MUSE — پلتفرم موسیقی")
                 .on_menu_event(|app, event| match event.id().as_ref() {
                     "open" => show_main_window(app),
+                    "island" => toggle_island_window(app),
                     "toggle" => dispatch_media_action(app, "toggle"),
                     "next" => dispatch_media_action(app, "next"),
                     "prev" => dispatch_media_action(app, "previous"),
