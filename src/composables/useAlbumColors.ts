@@ -93,12 +93,22 @@ function extractPalette(imageData: ImageData): AlbumColorPalette {
 
   const dominant = sorted[0]!
 
-  const vibrantRaw =
-    sorted.find((c) => {
-      const max = Math.max(c.r, c.g, c.b)
-      const min = Math.min(c.r, c.g, c.b)
-      return max - min > 48 && max > 80
-    }) || dominant
+  // Prefer saturated, vibrant hues (matches Android Palette behavior instead of picking dark/gray pixels)
+  let vibrantRaw = dominant
+  let bestScore = -1
+  for (const c of sorted) {
+    const max = Math.max(c.r, c.g, c.b)
+    const min = Math.min(c.r, c.g, c.b)
+    const sat = max === 0 ? 0 : (max - min) / max
+    const luma = (c.r * 299 + c.g * 587 + c.b * 114) / 1000
+    // Penalize near-black and near-white pixels
+    const lumaWeight = luma < 28 || luma > 238 ? 0.15 : 1
+    const score = (sat * 1.6 + (max - min) / 255) * lumaWeight
+    if (score > bestScore && max - min > 24) {
+      bestScore = score
+      vibrantRaw = c
+    }
+  }
 
   // Gently lift very dark vibrant colors so play controls always stay legible on obsidian
   const maxChannel = Math.max(vibrantRaw.r, vibrantRaw.g, vibrantRaw.b, 1)
@@ -167,16 +177,23 @@ export function useAlbumColors(
       return
     }
 
-    const fetchUrl = resolveCorsSafeCoverUrl(url, trackId?.value)
-    if (!fetchUrl) {
+    const candidates = resolveCoverCandidates(url, trackId?.value)
+    if (candidates.length === 0) {
       palette.value = { ...defaultPalette }
       loading.value = false
       return
     }
 
     loading.value = true
-    const result = await loadAndExtract(fetchUrl, cacheKey)
-    if (gen !== extractGeneration) return
+    let result: AlbumColorPalette | null = null
+    for (const candidateUrl of candidates) {
+      result = await loadAndExtract(candidateUrl, cacheKey)
+      if (gen !== extractGeneration) return
+      if (result) {
+        paletteCache.set(url, result)
+        break
+      }
+    }
 
     palette.value = result ?? { ...defaultPalette }
     loading.value = false
@@ -224,12 +241,12 @@ function getInitialPalette(
 }
 
 function loadAndExtract(url: string, cacheKey = url): Promise<AlbumColorPalette | null> {
-  const failedAt = failedUrls.get(cacheKey)
+  const failedAt = failedUrls.get(url)
   if (failedAt && Date.now() - failedAt < FAILED_RETRY_MS) {
     return Promise.resolve(null)
   }
 
-  const existing = inFlightExtractions.get(cacheKey)
+  const existing = inFlightExtractions.get(url)
   if (existing) return existing
 
   const promise = (async (): Promise<AlbumColorPalette | null> => {
@@ -254,24 +271,23 @@ function loadAndExtract(url: string, cacheKey = url): Promise<AlbumColorPalette 
       const imageData = ctx.getImageData(0, 0, size, size)
 
       const extracted = extractPalette(imageData)
-      failedUrls.delete(cacheKey)
+      failedUrls.delete(url)
       paletteCache.set(cacheKey, extracted)
       persistCache()
       return extracted
     } catch {
-      failedUrls.set(cacheKey, Date.now())
+      failedUrls.set(url, Date.now())
       return null
     } finally {
-      inFlightExtractions.delete(cacheKey)
+      inFlightExtractions.delete(url)
     }
   })()
 
-  inFlightExtractions.set(cacheKey, promise)
+  inFlightExtractions.set(url, promise)
   return promise
 }
 
-function resolveCorsSafeCoverUrl(url: string, trackId?: null | string): null | string {
-  if (!S3_URL_RE.test(url)) return url
+function buildCoverProxyUrl(trackId?: null | string): null | string {
   if (!trackId) return null
   const apiBase = import.meta.env.VITE_API_BASE_URL || ''
   if (!apiBase) return null
@@ -284,4 +300,12 @@ function resolveCorsSafeCoverUrl(url: string, trackId?: null | string): null | s
   } catch {
     return null
   }
+}
+
+function resolveCoverCandidates(url: string, trackId?: null | string): string[] {
+  const proxy = buildCoverProxyUrl(trackId)
+  if (S3_URL_RE.test(url)) {
+    return proxy ? [proxy, url] : [url]
+  }
+  return proxy && proxy !== url ? [url, proxy] : [url]
 }
