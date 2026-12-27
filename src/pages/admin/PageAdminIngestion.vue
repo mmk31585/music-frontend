@@ -225,6 +225,7 @@
                 alt="کاور توکار فایل"
                 class="ring-border-subtle h-24 w-24 rounded-xl object-cover shadow-xs ring-1"
                 loading="lazy"
+                @error="(e) => ((e.target as HTMLImageElement).style.display = 'none')"
               />
             </div>
             <div v-else-if="hasEmbeddedCover">

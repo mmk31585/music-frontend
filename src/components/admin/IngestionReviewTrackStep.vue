@@ -27,7 +27,7 @@
     <!-- Cover image picker -->
     <div class="mb-6 flex flex-wrap gap-4 sm:gap-5">
       <button
-        v-if="ctx.embeddedCover.value"
+        v-if="ctx.embeddedCover.value && !embeddedCoverFailed"
         aria-label="انتخاب کاور توکار فایل"
         class="focus-visible:ring-accent/50 flex flex-col items-start gap-2 rounded-xl p-1 text-start focus-visible:ring-2 focus-visible:outline-none"
         type="button"
@@ -43,6 +43,7 @@
               ? 'ring-accent'
               : 'ring-transparent hover:ring-border-strong'
           "
+          @error="onEmbeddedCoverError"
         />
       </button>
 
@@ -453,6 +454,7 @@ function addGenrePreset(preset: string) {
 }
 
 const audioPreviewRef = ref<InstanceType<typeof AdminAudioPreview> | null>(null)
+const embeddedCoverFailed = ref(false)
 const syncedLyricLineRefs = ref<HTMLElement[]>([])
 const syncedLyricsContainer = ref<HTMLElement | null>(null)
 let lyricsScrollTimer: null | ReturnType<typeof setTimeout> = null
@@ -462,6 +464,21 @@ const lyricsTypeSuggestion = computed(() => ctx.findSuggestion('lyrics_type'))
 const mlAlbumCoverUrl = computed(() => ctx.enrichment.value?.ml?.albumCoverUrl || '')
 const spotifyPreviewUrl = computed(() => ctx.enrichment.value?.spotify?.previewUrl || '')
 const titleSuggestion = computed(() => ctx.findSuggestion('title'))
+
+watch(
+  () => ctx.embeddedCover.value,
+  () => {
+    embeddedCoverFailed.value = false
+  },
+)
+
+function onEmbeddedCoverError() {
+  embeddedCoverFailed.value = true
+  if (ctx.finalMetadata.track.coverUrl === ctx.embeddedCover.value) {
+    ctx.finalMetadata.track.coverUrl =
+      ctx.suggestedAlbumCover.value || ctx.suggestedLastfmAlbumCover.value || mlAlbumCoverUrl.value || ''
+  }
+}
 
 const isCustomCover = computed(() => {
   const url = ctx.finalMetadata.track.coverUrl

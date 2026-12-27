@@ -9,7 +9,7 @@
 
     <div class="mb-6 flex flex-wrap gap-4 sm:gap-5">
       <button
-        v-if="ctx.embeddedCover.value"
+        v-if="ctx.embeddedCover.value && !embeddedCoverFailed"
         aria-label="انتخاب کاور توکار فایل"
         class="focus-visible:ring-accent/50 flex flex-col items-start gap-2 rounded-xl p-1 text-start focus-visible:ring-2 focus-visible:outline-none"
         type="button"
@@ -25,6 +25,7 @@
               ? 'ring-accent'
               : 'ring-transparent hover:ring-border-strong'
           "
+          @error="onEmbeddedCoverError"
         />
       </button>
 
@@ -367,7 +368,7 @@
 
 <script setup lang="ts">
 import { Ban, Bot, CheckCircle, Image, Link as LinkIcon, Music2, Plus, Search, Star, Upload } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { useIngestionReviewContext } from '@/composables/useIngestionReviewContext'
 
@@ -377,6 +378,22 @@ const albumMbid = computed(() => ctx.enrichment.value?.musicbrainz?.albumMbid ||
 const albumSuggestion = computed(() => ctx.findSuggestion('album'))
 const mlAlbumCoverUrl = computed(() => ctx.enrichment.value?.ml?.albumCoverUrl || '')
 const yearSuggestion = computed(() => ctx.findSuggestion('year'))
+const embeddedCoverFailed = ref(false)
+
+watch(
+  () => ctx.embeddedCover.value,
+  () => {
+    embeddedCoverFailed.value = false
+  },
+)
+
+function onEmbeddedCoverError() {
+  embeddedCoverFailed.value = true
+  if (ctx.finalMetadata.album.coverUrl === ctx.embeddedCover.value) {
+    ctx.finalMetadata.album.coverUrl =
+      ctx.suggestedAlbumCover.value || ctx.suggestedLastfmAlbumCover.value || mlAlbumCoverUrl.value || ''
+  }
+}
 
 const isCustomCover = computed(() => {
   const url = ctx.finalMetadata.album.coverUrl
