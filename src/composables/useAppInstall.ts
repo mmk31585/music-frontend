@@ -203,23 +203,14 @@ export function useAppInstall() {
           title: 'اپلیکیشن اندروید MUSE',
           version: rel?.androidVersion ?? undefined,
         }
-      case 'windows':
+      case 'ios':
         return {
-          badge: '.exe',
-          downloadUrl: rel?.windowsExeUrl || FALLBACK_WINDOWS_EXE,
-          fileLabel: 'دانلود برای ویندوز',
-          os: 'windows',
-          title: 'نسخه دسکتاپ ویندوز MUSE',
-          version: rel?.windowsVersion ?? undefined,
-        }
-      case 'macos':
-        return {
-          badge: '.dmg',
-          downloadUrl: rel?.macosDmgUrl || FALLBACK_MACOS_DMG,
-          fileLabel: 'دانلود برای مک',
-          os: 'macos',
-          title: 'نسخه دسکتاپ مک MUSE',
-          version: rel?.macosVersion ?? undefined,
+          badge: '.ipa',
+          downloadUrl: rel?.iosIpaUrl || FALLBACK_IOS_IPA,
+          fileLabel: 'دانلود نسخه iOS',
+          os: 'ios',
+          title: 'اپلیکیشن iOS میوز',
+          version: rel?.iosVersion ?? undefined,
         }
       case 'linux':
         return {
@@ -230,14 +221,23 @@ export function useAppInstall() {
           title: 'نسخه دسکتاپ لینوکس MUSE',
           version: rel?.linuxVersion ?? undefined,
         }
-      case 'ios':
+      case 'macos':
         return {
-          badge: '.ipa',
-          downloadUrl: rel?.iosIpaUrl || FALLBACK_IOS_IPA,
-          fileLabel: 'دانلود نسخه iOS',
-          os: 'ios',
-          title: 'اپلیکیشن iOS میوز',
-          version: rel?.iosVersion ?? undefined,
+          badge: '.dmg',
+          downloadUrl: rel?.macosDmgUrl || FALLBACK_MACOS_DMG,
+          fileLabel: 'دانلود برای مک',
+          os: 'macos',
+          title: 'نسخه دسکتاپ مک MUSE',
+          version: rel?.macosVersion ?? undefined,
+        }
+      case 'windows':
+        return {
+          badge: '.exe',
+          downloadUrl: rel?.windowsExeUrl || FALLBACK_WINDOWS_EXE,
+          fileLabel: 'دانلود برای ویندوز',
+          os: 'windows',
+          title: 'نسخه دسکتاپ ویندوز MUSE',
+          version: rel?.windowsVersion ?? undefined,
         }
       default:
         return null

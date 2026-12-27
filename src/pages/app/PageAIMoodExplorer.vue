@@ -225,7 +225,6 @@ import {
   CloudRain,
   Coffee,
   Flame,
-  Headphones,
   Heart,
   Inbox,
   Moon,
@@ -253,7 +252,7 @@ import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useHomeApi } from '@/services/api/home'
 import { useRecommendationsApi } from '@/services/api/recommendation'
 import { normalizeMediaUrl, onImgError } from '@/utils/helpers'
-import { formatTimePersian, toPersianDigits } from '@/utils/persian'
+import { toPersianDigits } from '@/utils/persian'
 
 interface MoodMeta {
   activeIconBg: string
@@ -429,13 +428,6 @@ const contextTags = ref<string[]>([])
 const loading = ref(false)
 const tracks = ref<MoodTrackItem[]>([])
 
-const quickPrompts = [
-  'رانندگی شبانه اتمسفریک',
-  'آرام بدون غم',
-  'تمرکز و مطالعه بی‌کلام',
-  'یه چیز متفاوت و جدید',
-]
-
 const moodMetaList = MOOD_META
 const validMoods = new Set(MOOD_META.map((m) => m.value))
 let moodRequestId = 0
@@ -473,11 +465,6 @@ function extractContextTags(prompt: string): { moodValue: string; tags: string[]
   }
   if (!tags.length) tags.push('متناسب با لحظه شما')
   return { moodValue, tags }
-}
-
-async function applyQuickPrompt(prompt: string) {
-  promptInput.value = prompt
-  await submitPrompt()
 }
 
 async function submitPrompt() {
