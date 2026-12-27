@@ -134,6 +134,16 @@ jobs:
           name: MUSE-windows-desktop-packages
           path: dist/windows
 
+      - name: Flatten nested bundle directories
+        run: |
+          for d in dist/linux dist/windows dist/macos dist/android dist/ios; do
+            if [ -d "$d" ]; then
+              find "$d" -mindepth 2 -type f -exec mv -n {} "$d"/ \;
+            fi
+          done
+          echo "=== Release assets ready ==="
+          find dist -maxdepth 2 -type f | sort
+
       - name: Generate SHA-256 checksums
         run: |
           cd dist
