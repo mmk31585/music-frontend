@@ -24,9 +24,9 @@
           <button
             type="button"
             class="spring text-secondary hover:bg-surface-active hover:text-primary flex h-10 w-10 items-center justify-center rounded-full transition-transform"
-            aria-label="بستن رادیو"
-            title="رادیو متوقف می‌شه"
-            @click="close"
+            aria-label="کوچک کردن رادیو"
+            title="کوچک کردن (پخش ادامه دارد)"
+            @click="minimize"
           >
             <ChevronDown aria-hidden="true" class="text-lg" />
           </button>
@@ -34,18 +34,30 @@
             class="text-secondary bg-surface-3 border-border-default flex items-center gap-2 rounded-full border px-4 py-2 text-xs"
           >
             <span class="bg-accent flex h-2 w-2 animate-pulse rounded-full" />
-            <span class="font-semibold tracking-wider uppercase">Radio</span>
-            <span v-if="displaySeedLabel" class="text-muted">· {{ displaySeedLabel }}</span>
+            <span class="font-semibold">رادیو</span>
+            <span v-if="displaySeedLabel" class="text-muted">· <bdi>{{ displaySeedLabel }}</bdi></span>
           </div>
-          <button
-            type="button"
-            class="spring text-secondary hover:bg-surface-active hover:text-primary flex h-10 w-10 items-center justify-center rounded-full transition-transform"
-            :disabled="!canSkip"
-            aria-label="آهنگ بعدی"
-            @click="skipTrack"
-          >
-            <Forward aria-hidden="true" class="text-lg" />
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              class="spring text-secondary hover:bg-surface-active hover:text-primary flex h-10 w-10 items-center justify-center rounded-full transition-transform disabled:opacity-40"
+              :disabled="!canSkip"
+              aria-label="آهنگ بعدی"
+              title="آهنگ بعدی"
+              @click="skipTrack"
+            >
+              <Forward aria-hidden="true" class="text-lg" />
+            </button>
+            <button
+              type="button"
+              class="spring text-secondary hover:bg-red-500/15 hover:text-red-400 flex h-10 w-10 items-center justify-center rounded-full transition-transform"
+              aria-label="توقف رادیو"
+              title="پایان رادیو"
+              @click="stopAndClose"
+            >
+              <X aria-hidden="true" class="text-lg" />
+            </button>
+          </div>
         </div>
 
         <div class="relative z-10 flex flex-1 overflow-hidden">
@@ -86,7 +98,7 @@
                   type="button"
                   class="spring text-secondary hover:bg-surface-active hover:text-primary flex h-12 w-12 items-center justify-center rounded-full transition-transform disabled:opacity-20"
                   :disabled="!hasPrevious"
-                  aria-label="Previous track"
+                  aria-label="آهنگ قبلی"
                   @click="playPrevious"
                 >
                   <SkipBack aria-hidden="true" class="text-xl" />
@@ -118,7 +130,7 @@
                 <button
                   type="button"
                   class="spring text-secondary hover:bg-surface-active hover:text-primary flex h-12 w-12 items-center justify-center rounded-full transition-transform"
-                  aria-label="Next track"
+                  aria-label="آهنگ بعدی"
                   @click="skipTrack"
                 >
                   <SkipForward aria-hidden="true" class="text-xl" />
@@ -241,11 +253,49 @@
                     <p class="text-muted text-xs">در حال ساخت رادیو بر اساس سلیقه شما...</p>
                   </div>
                   <div
+                    v-else-if="upcomingList.length === 0 && radioError"
+                    class="text-muted flex flex-col items-center gap-3 py-8 text-center"
+                  >
+                    <Activity aria-hidden="true" class="text-2xl opacity-70" />
+                    <p class="text-xs">{{ radioError }}</p>
+                    <button
+                      type="button"
+                      class="bg-surface-overlay hover:bg-surface-active text-primary rounded-full px-4 py-1.5 text-xs font-medium transition-colors"
+                      @click="startRadioSession"
+                    >
+                      تلاش مجدد
+                    </button>
+                  </div>
+                  <div
                     v-else-if="upcomingList.length === 0 && !isLoadingBatch"
-                    class="text-muted flex flex-col items-center gap-2 py-8"
+                    class="text-muted flex flex-col items-center gap-3 py-8 text-center"
                   >
                     <Activity aria-hidden="true" class="text-2xl" />
-                    <p class="text-xs">در حال ساخت رادیو...</p>
+                    <p class="text-xs">
+                      {{ hasMore ? 'آهنگی در صف نیست.' : 'به پایان پیشنهادهای این رادیو رسیدید.' }}
+                    </p>
+                    <button
+                      v-if="hasMore"
+                      type="button"
+                      class="bg-surface-overlay hover:bg-surface-active text-primary rounded-full px-4 py-1.5 text-xs font-medium transition-colors"
+                      @click="loadMore"
+                    >
+                      دریافت آهنگ‌های بیشتر
+                    </button>
+                  </div>
+                  <div
+                    v-else-if="upcomingList.length > 0 && hasMore"
+                    class="flex justify-center pt-3 pb-2"
+                  >
+                    <button
+                      type="button"
+                      class="bg-surface-overlay hover:bg-surface-active text-secondary hover:text-primary inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition-colors disabled:opacity-50"
+                      :disabled="isLoadingBatch"
+                      @click="loadMore"
+                    >
+                      <Loader2 v-if="isLoadingBatch" aria-hidden="true" class="h-3.5 w-3.5 animate-spin" />
+                      <span>{{ isLoadingBatch ? 'در حال بارگذاری...' : 'دریافت آهنگ‌های بیشتر' }}</span>
+                    </button>
                   </div>
                 </div>
 
@@ -307,8 +357,9 @@ import {
   Play,
   SkipBack,
   SkipForward,
+  X,
 } from 'lucide-vue-next'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
 import type { PlaybackTrack } from '@/services/api/player'
 
@@ -380,6 +431,8 @@ const historyList = computed<PlaybackTrack[]>(() => {
 })
 
 const isLoadingBatch = computed(() => radio.isLoadingBatch.value)
+const hasMore = computed(() => radio.hasMore.value)
+const radioError = computed(() => radio.radioError.value)
 
 const bgStyle = computed(() => {
   const p = albumPalette.value
@@ -410,13 +463,21 @@ const durationLabel = computed(() =>
 )
 const progressStyle = computed(() => ({ '--range-progress': `${progressPercent.value}%` }))
 
-function close() {
+function minimize() {
+  emit('update:visible', false)
+}
+
+function stopAndClose() {
   radio.endRadio()
   emit('update:visible', false)
 }
 
+function loadMore() {
+  radio.fetchNextBatch()
+}
+
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape') close()
+  if (e.key === 'Escape') minimize()
   if (e.key === ' ' && e.target === e.currentTarget) {
     e.preventDefault()
     togglePlayPause()
@@ -475,10 +536,6 @@ watch(
 onMounted(async () => {
   await nextTick()
   rootEl.value?.focus()
-})
-
-onBeforeUnmount(() => {
-  radio.endRadio()
 })
 </script>
 
