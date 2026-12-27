@@ -15,6 +15,9 @@ concurrency:
   group: frontend-release-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   meta:
     name: Determine release tag
