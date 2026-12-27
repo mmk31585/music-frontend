@@ -114,19 +114,35 @@ export async function renderShareCardBlob(opts: ShareCardRenderOptions): Promise
   ctx.textBaseline = 'top'
 
   if (opts.template === 'lyrics' && opts.lyricLines && opts.lyricLines.length > 0) {
-    const lyricY = isStory ? 640 : 420
-    ctx.fillStyle = '#ffffff'
-    ctx.font = '700 42px Vazirmatn, sans-serif'
-    const quote = opts.lyricLines.slice(0, 3).join(' / ')
-    const usedH = drawWrappedText(ctx, `«${quote}»`, width / 2, lyricY, width - 160, 64, 4)
+    const cleanLines = opts.lyricLines.map((l) => l.trim()).filter(Boolean).slice(0, 4)
+    const rtlRegex = /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/
+    const lyricFontSize = cleanLines.length === 1 ? 52 : cleanLines.length >= 4 ? 38 : 44
+    const lineHeight = Math.round(lyricFontSize * 1.48)
+    const padX = 92
+    const maxW = width - padX * 2
+    const startY = isStory ? 650 : 420
 
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'
-    ctx.font = '700 32px Vazirmatn, sans-serif'
-    ctx.fillText(opts.title, width / 2, lyricY + usedH + 40)
+    ctx.fillStyle = '#ffffff'
+    ctx.font = `700 ${lyricFontSize}px Vazirmatn, sans-serif`
+    let usedH = 0
+    for (const line of cleanLines) {
+      const isRtl = rtlRegex.test(line)
+      ctx.direction = isRtl ? 'rtl' : 'ltr'
+      ctx.textAlign = isRtl ? 'right' : 'left'
+      const drawX = isRtl ? width - padX : padX
+      const hLine = drawWrappedText(ctx, line, drawX, startY + usedH, maxW, lineHeight, 3)
+      usedH += hLine + 16
+    }
+
+    ctx.direction = 'rtl'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = 'rgba(255,255,255,0.88)'
+    ctx.font = '700 34px Vazirmatn, sans-serif'
+    ctx.fillText(opts.title, width / 2, startY + usedH + 34)
     if (opts.artistName) {
-      ctx.fillStyle = 'rgba(255,255,255,0.6)'
+      ctx.fillStyle = 'rgba(255,255,255,0.62)'
       ctx.font = '500 26px Vazirmatn, sans-serif'
-      ctx.fillText(opts.artistName, width / 2, lyricY + usedH + 88)
+      ctx.fillText(opts.artistName, width / 2, startY + usedH + 82)
     }
   } else {
     const titleY =

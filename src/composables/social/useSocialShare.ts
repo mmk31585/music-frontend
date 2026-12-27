@@ -46,17 +46,21 @@ export function useSocialShare() {
   function getShareText(item: Shareable): string {
     switch (item.type) {
       case 'album':
-        return `آلبوم «${item.title}»${item.artistName ? ` از ${item.artistName}` : ''} در میوز`
+        return `💿 آلبوم «${item.title}»${item.artistName ? ` از ${item.artistName}` : ''} — گوش بده در میوز`
       case 'artist':
-        return `هنرمند «${item.title}» در میوز`
-      case 'moment':
-        return `لحظه‌ای با «${item.title}»${item.artistName ? ` — ${item.artistName}` : ''} در میوز`
+        return `🎤 آهنگ‌های «${item.title}» در میوز`
+      case 'moment': {
+        const quote = item.lyricLines?.filter((l) => l.trim()).slice(0, 2).join('\n')
+        return quote
+          ? `«${quote}»\n\n🎵 ${item.title}${item.artistName ? ` — ${item.artistName}` : ''}\n🎧 شنیدن در میوز`
+          : `✨ لحظه‌ای با «${item.title}»${item.artistName ? ` — ${item.artistName}` : ''} در میوز`
+      }
       case 'playlist':
-        return `پلی‌لیست «${item.title}» در میوز`
+        return `🎶 پلی‌لیست «${item.title}» در میوز`
       case 'track':
-        return `آهنگ «${item.title}»${item.artistName ? ` از ${item.artistName}` : ''} در میوز`
+        return `🎵 در حال گوش دادن به «${item.title}»${item.artistName ? ` از ${item.artistName}` : ''} — شنیدن در میوز`
       case 'video':
-        return `ویدیو «${item.title}» در میوز`
+        return `🎬 ویدیو «${item.title}» در میوز`
     }
     return ''
   }
