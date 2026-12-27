@@ -52,10 +52,13 @@
         <button
           type="button"
           aria-label="باز کردن پخش‌کننده تمام‌صفحه"
-          class="focus-visible:ring-accent/60 relative shrink-0 rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+          class="muse-pressable focus-visible:ring-accent/60 relative shrink-0 rounded-xl focus-visible:ring-2 focus-visible:outline-none"
           @click="$emit('toggle-fullscreen')"
         >
-          <div class="border-border-default h-10 w-10 overflow-hidden rounded-xl border shadow-lg">
+          <div
+            class="border-border-default h-10 w-10 overflow-hidden rounded-xl border shadow-lg transition-transform duration-300"
+            :class="isPlaying ? 'muse-cover-live' : ''"
+          >
             <img
               v-if="coverUrl && !coverFailed"
               :src="coverUrl"
@@ -71,6 +74,15 @@
               <Music class="text-tertiary h-5 w-5" aria-hidden="true" />
             </div>
           </div>
+          <span
+            v-if="isPlaying"
+            class="absolute -end-1 -bottom-1 flex h-4 items-end gap-[1.5px] rounded-full bg-black/75 px-1 pb-[2px] backdrop-blur-xs"
+            aria-hidden="true"
+          >
+            <span class="muse-eq-bar" :style="{ background: progressColor }" />
+            <span class="muse-eq-bar" :style="{ background: progressColor }" />
+            <span class="muse-eq-bar" :style="{ background: progressColor }" />
+          </span>
         </button>
 
         <button

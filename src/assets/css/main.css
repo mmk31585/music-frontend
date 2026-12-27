@@ -2343,3 +2343,87 @@ html:not(.app-dark).high-contrast {
     color: black !important;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   19. MICRO-INTERACTIONS & LIVENESS MOTION
+   GPU-only transforms and opacity; respects prefers-reduced-motion.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+@keyframes muse-eq-pulse {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes muse-cover-live {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+.muse-eq-bar {
+  display: inline-block;
+  width: 2.5px;
+  height: 12px;
+  border-radius: 9999px;
+  transform-origin: bottom center;
+  animation: muse-eq-pulse 0.9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.muse-eq-bar:nth-child(2) {
+  animation-duration: 0.72s;
+  animation-delay: 0.14s;
+}
+
+.muse-eq-bar:nth-child(3) {
+  animation-duration: 1.05s;
+  animation-delay: 0.28s;
+}
+
+.muse-cover-live {
+  animation: muse-cover-live 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.muse-pressable {
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    opacity 180ms ease;
+}
+
+.muse-pressable:active {
+  transform: scale(0.95);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .muse-card-lift {
+    transition:
+      transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 240ms ease;
+  }
+  .muse-card-lift:hover {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .muse-eq-bar,
+  .muse-cover-live {
+    animation: none !important;
+    transform: none !important;
+  }
+  .muse-pressable,
+  .muse-card-lift {
+    transition: none !important;
+  }
+}
