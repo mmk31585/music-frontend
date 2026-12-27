@@ -13,57 +13,60 @@
         />
       </div>
 
-      <div class="relative z-10 py-5 sm:py-7">
-        <!-- Header -->
-        <header class="mb-6 space-y-2 text-start">
-          <span
-            class="bg-accent-subtle text-accent inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
-          >
-            <Sparkles class="h-3.5 w-3.5" aria-hidden="true" />
-            <span>MUSE Context Intelligence</span>
-          </span>
-          <h1 class="text-primary text-2xl font-black tracking-tight sm:text-3xl md:text-4xl">
-            الان به چه موسیقی‌ای نیاز داری؟
-          </h1>
-          <p class="text-secondary max-w-2xl text-xs leading-relaxed sm:text-sm">
-            بنویس الان چه حسی داری یا چه کاری می‌کنی — یا یکی از حال‌وهواهای پایین را انتخاب کن تا میکس مخصوص همین لحظه (جدا از سلیقه همیشگی) آماده شود.
-          </p>
+      <div class="relative z-10 py-4 sm:py-6">
+        <!-- Minimal Header -->
+        <header class="mb-4 flex flex-wrap items-center justify-between gap-3 text-start">
+          <div>
+            <h1 class="text-primary text-xl font-black tracking-tight sm:text-2xl md:text-3xl">
+              کشف حال‌وهوا
+            </h1>
+            <p class="text-tertiary mt-0.5 text-xs sm:text-sm">
+              بنویس الان چی می‌خوای یا یه حال‌وهوا انتخاب کن
+            </p>
+          </div>
+          <div v-if="tracks.length && !loading" class="flex items-center gap-2">
+            <button
+              type="button"
+              class="bg-accent text-accent-text hover:bg-accent-hover inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-bold transition active:scale-[0.98]"
+              @click="playTrack(0)"
+            >
+              <Play class="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              <span>پخش همه</span>
+            </button>
+            <button
+              v-if="tracks.length > 1"
+              type="button"
+              class="bg-surface-2 text-primary hover:bg-surface-active inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition active:scale-[0.98]"
+              @click="shuffleAndPlay"
+            >
+              <Shuffle class="h-3.5 w-3.5" aria-hidden="true" />
+              <span>تصادفی</span>
+            </button>
+          </div>
         </header>
 
-        <!-- Natural-Language Context Input -->
+        <!-- Compact Context Prompt Bar -->
         <form
-          class="bg-surface-1/80 border-border-subtle mb-6 rounded-2xl border p-3 shadow-lg backdrop-blur-md sm:p-4"
+          class="bg-surface-1/80 border-border-subtle mb-4 rounded-2xl border p-2.5 backdrop-blur-md sm:p-3"
           @submit.prevent="submitPrompt()"
         >
-          <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div class="flex items-center gap-2">
             <input
               v-model="promptInput"
               type="text"
-              placeholder="مثلاً: خسته‌ام، غمگین نباشه و تکراری نباشه، یه چیزی برای رانندگی شبانه..."
-              class="bg-surface-2/80 text-primary placeholder:text-tertiary focus:ring-accent/40 min-h-11 flex-1 rounded-xl border border-white/5 px-4 text-xs outline-none focus:ring-2 sm:text-sm"
+              placeholder="مثلاً: رانندگی شبانه، آرام بدون غم، یا یه چیز کاملاً جدید..."
+              class="bg-surface-2/80 text-primary placeholder:text-tertiary focus:ring-accent/40 h-10 min-w-0 flex-1 rounded-xl border border-white/5 px-3.5 text-xs outline-none focus:ring-2 sm:text-sm"
             />
             <button
               type="submit"
               :disabled="!promptInput.trim() || loading"
-              class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+              class="bg-accent text-accent-text hover:bg-accent-hover inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Sparkles class="h-4 w-4" aria-hidden="true" />
+              <Sparkles class="h-3.5 w-3.5" aria-hidden="true" />
               <span>ساخت میکس</span>
             </button>
           </div>
-          <div class="mt-3 flex flex-wrap items-center gap-1.5">
-            <button
-              v-for="quick in quickPrompts"
-              :key="quick"
-              type="button"
-              class="bg-surface-2/80 text-secondary hover:bg-accent-subtle hover:text-accent cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium transition-colors"
-              @click="applyQuickPrompt(quick)"
-            >
-              {{ quick }}
-            </button>
-          </div>
-          <div v-if="activePromptLabel && contextTags.length" class="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/5 pt-2.5">
-            <span class="text-tertiary text-[11px]">برداشت لحظه‌ای:</span>
+          <div v-if="activePromptLabel && contextTags.length" class="mt-2.5 flex flex-wrap items-center gap-1.5">
             <span
               v-for="tag in contextTags"
               :key="tag"
@@ -74,198 +77,119 @@
           </div>
         </form>
 
-        <!-- Mood Grid -->
-        <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-5">
+        <!-- Compact Horizontal Mood Pills -->
+        <div class="mb-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             v-for="mood in moodMetaList"
             :key="mood.value"
             type="button"
-            class="group bg-surface-1/70 hover:bg-surface-2 relative cursor-pointer overflow-hidden rounded-2xl p-4 text-center transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]"
-            :class="[
+            class="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-all duration-200 active:scale-[0.97]"
+            :class="
               selectedMood === mood.value
                 ? moodSelectedClass(mood.value)
-                : 'border border-transparent hover:-translate-y-0.5',
-            ]"
+                : 'border-white/8 bg-surface-1/70 text-secondary hover:bg-surface-2 hover:text-primary'
+            "
             @click="toggleMood(mood.value)"
           >
-            <div
-              class="pointer-events-none absolute inset-0 bg-linear-to-br opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-              :class="mood.gradient"
-            />
-            <div class="relative flex flex-col items-center">
-              <div
-                class="mb-2.5 flex h-12 w-12 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105"
-                :class="
-                  selectedMood === mood.value
-                    ? mood.activeIconBg
-                    : 'bg-surface-2 text-tertiary group-hover:text-primary'
-                "
-              >
-                <component :is="mood.icon" class="h-5 w-5" aria-hidden="true" />
-              </div>
-              <span
-                class="text-sm font-bold transition-colors"
-                :class="selectedMood === mood.value ? 'text-primary' : 'text-secondary group-hover:text-primary'"
-              >
-                {{ mood.label }}
-              </span>
-              <p class="text-tertiary mt-1 text-[11px] leading-relaxed">
-                {{ mood.description }}
-              </p>
-            </div>
+            <component :is="mood.icon" class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{{ mood.label }}</span>
           </button>
         </div>
 
-        <!-- Results Section -->
-        <section class="mt-8">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-              <h2 class="text-primary text-base font-bold sm:text-lg">
-                <template v-if="activePromptLabel">
-                  میکس برای «<span class="text-accent">{{ activePromptLabel }}</span>»
-                </template>
-                <template v-else-if="selectedMood && activeMoodMeta">
-                  آهنگ‌های
-                  <span :class="activeMoodMeta.textClass">{{ activeMoodMeta.label }}</span>
-                </template>
-                <template v-else>یک حال‌وهوا را انتخاب کنید یا نیازتان را بنویسید</template>
-              </h2>
-              <span
-                v-if="tracks.length && (selectedMood || activePromptLabel)"
-                class="bg-surface-2 text-tertiary rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums"
-              >
-                {{ toPersianDigits(tracks.length) }} آهنگ
-              </span>
-            </div>
-
-            <div v-if="tracks.length && (selectedMood || activePromptLabel) && !loading" class="flex items-center gap-2">
-              <button
-                type="button"
-                class="bg-accent text-accent-text hover:bg-accent-hover inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-bold transition active:scale-[0.98]"
-                @click="playTrack(0)"
-              >
-                <Play class="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                <span>پخش همه</span>
-              </button>
-              <button
-                v-if="tracks.length > 1"
-                type="button"
-                class="bg-surface-2 text-primary hover:bg-surface-active inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition active:scale-[0.98]"
-                @click="shuffleAndPlay"
-              >
-                <Shuffle class="h-3.5 w-3.5" aria-hidden="true" />
-                <span>پخش تصادفی</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Loading state -->
-          <div v-if="loading" class="space-y-2">
-            <div
-              v-for="i in 6"
-              :key="i"
-              class="bg-surface-1/70 flex animate-pulse items-center gap-3 rounded-xl px-4 py-3 motion-reduce:animate-none"
+        <!-- Results Block Grid (always visible immediately above the fold) -->
+        <section>
+          <div class="mb-3 flex items-center gap-2">
+            <h2 class="text-primary text-sm font-bold sm:text-base">
+              <template v-if="activePromptLabel">
+                میکس برای «<span class="text-accent">{{ activePromptLabel }}</span>»
+              </template>
+              <template v-else-if="selectedMood && activeMoodMeta">
+                آهنگ‌های
+                <span :class="activeMoodMeta.textClass">{{ activeMoodMeta.label }}</span>
+              </template>
+              <template v-else>پیشنهادهای لحظه‌ای برای شما</template>
+            </h2>
+            <span
+              v-if="tracks.length"
+              class="bg-surface-2 text-tertiary rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums"
             >
-              <div class="bg-surface-active h-11 w-11 shrink-0 rounded-lg" />
-              <div class="flex-1 space-y-2">
-                <div class="bg-surface-active h-3.5 w-1/3 rounded" />
-                <div class="bg-surface-hover h-2.5 w-1/4 rounded" />
-              </div>
-              <div class="bg-surface-hover h-3 w-10 rounded" />
+              {{ toPersianDigits(tracks.length) }}
+            </span>
+          </div>
+
+          <!-- Loading Skeleton Grid -->
+          <div v-if="loading" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            <div
+              v-for="i in 10"
+              :key="i"
+              class="bg-surface-1/70 animate-pulse rounded-2xl p-2.5 motion-reduce:animate-none"
+            >
+              <div class="bg-surface-active aspect-square w-full rounded-xl" />
+              <div class="bg-surface-active mt-2.5 h-3.5 w-3/4 rounded" />
+              <div class="bg-surface-hover mt-1.5 h-3 w-1/2 rounded" />
             </div>
           </div>
 
-          <!-- Track list -->
+          <!-- Artwork Block Grid -->
           <div
             v-else-if="tracks.length"
-            class="bg-surface-1/60 divide-border-subtle divide-y overflow-hidden rounded-2xl"
+            class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
           >
             <div
               v-for="(track, index) in tracks"
               :key="track.id"
               role="button"
               tabindex="0"
-              class="group hover:bg-surface-hover/70 flex w-full cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
-              :class="{ 'bg-accent-subtle/40': isCurrentTrack(track.id) }"
+              class="group bg-surface-1/70 hover:bg-surface-2 border-white/6 hover:border-white/12 flex cursor-pointer flex-col rounded-2xl border p-2.5 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2"
+              :class="{ 'ring-accent/60 bg-accent-subtle/20 ring-1': isCurrentTrack(track.id) }"
               @click="playTrack(index)"
               @contextmenu.prevent="openContextMenu($event, track)"
               @keydown.enter="playTrack(index)"
               @keydown.space.prevent="playTrack(index)"
             >
-              <!-- Number / Playing icon -->
-              <span class="flex w-6 shrink-0 items-center justify-center">
-                <Pause
-                  v-if="isCurrentTrack(track.id) && player.isPlaying.value"
-                  aria-hidden="true"
-                  class="text-accent h-4 w-4"
-                />
-                <template v-else>
-                  <span
-                    class="text-tertiary text-xs font-semibold tabular-nums group-hover:hidden"
-                    :class="{ 'text-accent': isCurrentTrack(track.id) }"
-                  >
-                    {{ toPersianDigits(index + 1) }}
-                  </span>
-                  <Play aria-hidden="true" class="text-primary hidden h-4 w-4 group-hover:block" />
-                </template>
-              </span>
-
-              <!-- Cover -->
-              <div class="bg-surface-2 relative h-11 w-11 shrink-0 overflow-hidden rounded-lg">
+              <div class="bg-surface-2 relative aspect-square w-full overflow-hidden rounded-xl">
                 <img
                   v-if="track.cover_url"
                   :src="track.cover_url"
                   :alt="track.title"
                   loading="lazy"
-                  class="h-full w-full object-cover"
+                  class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   @error="onImgError"
                 />
                 <div v-else class="flex h-full w-full items-center justify-center">
-                  <Music aria-hidden="true" class="text-tertiary h-4 w-4" />
+                  <Music aria-hidden="true" class="text-tertiary h-8 w-8" />
                 </div>
+
+                <!-- Floating Play / Pause FAB -->
+                <span
+                  class="bg-accent text-accent-text absolute inset-e-2 bottom-2 flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition-all duration-200"
+                  :class="
+                    isCurrentTrack(track.id)
+                      ? 'translate-y-0 opacity-100'
+                      : 'translate-y-1 opacity-0 group-hover:translate-y-0 group-hover:opacity-100'
+                  "
+                >
+                  <Pause
+                    v-if="isCurrentTrack(track.id) && player.isPlaying.value"
+                    aria-hidden="true"
+                    class="h-4 w-4 fill-current"
+                  />
+                  <Play v-else aria-hidden="true" class="h-4 w-4 translate-x-[1px] fill-current" />
+                </span>
               </div>
 
-              <!-- Info -->
-              <div class="min-w-0 flex-1 text-start">
+              <div class="mt-2.5 min-w-0 text-start">
                 <p
-                  class="truncate text-sm font-semibold"
+                  class="truncate text-sm font-bold"
                   :class="isCurrentTrack(track.id) ? 'text-accent' : 'text-primary'"
                 >
                   {{ track.title }}
                 </p>
                 <p class="text-tertiary mt-0.5 truncate text-xs">
                   {{ track.artist_name || 'هنرمند ناشناس' }}
-                  <template v-if="track.album_title"> · {{ track.album_title }}</template>
                 </p>
               </div>
-
-              <!-- Genre chip -->
-              <span
-                v-if="track.genre"
-                class="bg-surface-2 text-secondary hidden rounded-full px-2.5 py-0.5 text-[11px] font-medium sm:inline-block"
-              >
-                {{ track.genre }}
-              </span>
-
-              <!-- Duration -->
-              <span class="text-tertiary shrink-0 text-xs tabular-nums">
-                {{ track.duration_seconds > 0 ? formatTimePersian(track.duration_seconds) : '—' }}
-              </span>
             </div>
-          </div>
-
-          <!-- Empty / Pick a mood state -->
-          <div
-            v-else-if="!selectedMood && !activePromptLabel"
-            class="bg-surface-1/60 flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center"
-          >
-            <div class="bg-accent-subtle text-accent flex h-14 w-14 items-center justify-center rounded-2xl">
-              <Heart aria-hidden="true" class="h-6 w-6" />
-            </div>
-            <h3 class="text-primary text-base font-bold sm:text-lg">الان چه حسی دارید؟</h3>
-            <p class="text-secondary max-w-sm text-xs leading-relaxed sm:text-sm">
-              یکی از حال‌وهواهای بالا را انتخاب کنید تا آهنگ‌های متناسب با آن نمایش داده شود.
-            </p>
           </div>
 
           <!-- No results state -->
@@ -278,7 +202,7 @@
             </div>
             <h3 class="text-primary text-base font-bold sm:text-lg">آهنگی پیدا نشد</h3>
             <p class="text-secondary max-w-sm text-xs leading-relaxed sm:text-sm">
-              در حال حاضر آهنگی برای این حال‌وهوا ثبت نشده است. حال‌وهوای دیگری را امتحان کنید.
+              حال‌وهوا یا عبارت دیگری را امتحان کنید.
             </p>
           </div>
         </section>
@@ -739,13 +663,8 @@ watch(
     }
     const mood = parseMoodQuery(rawMood)
     if (!mood) {
-      if (selectedMood.value) {
-        moodRequestId++
-        selectedMood.value = ''
-        activePromptLabel.value = ''
-        contextTags.value = []
-        tracks.value = []
-        loading.value = false
+      if (!tracks.value.length && !loading.value) {
+        void loadMood('chill', false)
       }
       return
     }
