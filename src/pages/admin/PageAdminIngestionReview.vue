@@ -916,7 +916,7 @@ function prefillForm(detail: DraftDetailResponse) {
   // ── Album ──
   finalMetadata.album.action = 'create'
   finalMetadata.album.existingId = undefined
-  finalMetadata.album.title = tags?.album || sugMap.get('album') || ''
+  finalMetadata.album.title = tags?.album || sugMap.get('album') || tags?.title || sugMap.get('title') || ''
   finalMetadata.album.releaseYear = toPositiveInt(sugMap.get('year') ?? tags?.year)
   finalMetadata.album.genre = sugMap.get('genre') || tags?.genre || ''
   finalMetadata.album.coverUrl =
@@ -926,6 +926,7 @@ function prefillForm(detail: DraftDetailResponse) {
     ml?.albumCoverUrl ||
     sugMap.get('album_cover_url') ||
     sugMap.get('album_cover_url_lastfm') ||
+    embeddedCover.value ||
     ''
   if (mb?.albumMbid) finalMetadata.album.musicbrainzReleaseId = mb.albumMbid
 

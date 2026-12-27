@@ -25,6 +25,9 @@
     </div>
 
     <!-- Cover image picker -->
+    <div v-if="sameCoverAsAlbum" class="bg-info-subtle/40 border-info/25 text-secondary mb-3 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-xs">
+      <span>کاور قطعه فعلاً با کاور آلبوم یکسان است. می‌توانید کاور مستقل انتخاب کنید یا از همین کاور استفاده کنید.</span>
+    </div>
     <div class="mb-6 flex flex-wrap gap-4 sm:gap-5">
       <button
         v-if="ctx.embeddedCover.value && !embeddedCoverFailed"
@@ -489,6 +492,12 @@ const isCustomCover = computed(() => {
     url !== ctx.suggestedLastfmAlbumCover.value &&
     url !== mlAlbumCoverUrl.value
   )
+})
+
+const sameCoverAsAlbum = computed(() => {
+  const trackCover = ctx.finalMetadata.track.coverUrl?.trim()
+  const albumCover = ctx.finalMetadata.album.coverUrl?.trim()
+  return Boolean(trackCover && albumCover && trackCover === albumCover)
 })
 
 const parsedLyrics = computed<ParsedLine[]>(() => {
