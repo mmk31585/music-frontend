@@ -3,6 +3,7 @@ import type { RouteLocationNormalized } from 'vue-router'
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { usePageLoaderStore } from '@/stores/page-loader'
+import { applyRouteSeo } from '@/utils/seo'
 
 import { checkAuthGuard } from './middleware/auth-guard'
 import { checkLoginGuard } from './middleware/login-guard'
@@ -41,8 +42,8 @@ let focusCleanupTimer: null | ReturnType<typeof setTimeout> = null
 
 router.afterEach((to) => {
   usePageLoaderStore().setLoading(false)
-  const title = typeof to.meta.title === 'string' ? to.meta.title : 'MUSE'
-  document.title = title
+  applyRouteSeo(to)
+  const title = document.title
 
   // Announce route change to screen readers in the active direction/language
   const announcer = document.getElementById('route-announcer')

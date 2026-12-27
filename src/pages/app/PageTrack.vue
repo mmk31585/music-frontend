@@ -854,6 +854,7 @@ import { useUserAuthStore } from '@/stores'
 import { translateGenreName } from '@/utils/genre'
 import { onImgError } from '@/utils/helpers'
 import { formatTimePersian, toPersianDigits } from '@/utils/persian'
+import { applySeoMeta, buildBreadcrumbSchema, buildMusicRecordingSchema } from '@/utils/seo'
 
 interface NormalizedArtist {
   artistId: null | string
@@ -1037,6 +1038,33 @@ async function loadTrack(id: string) {
       return
     }
     track.value = trackData
+    const artistLabel = trackData.artist_name || trackData.artists?.[0]?.name || ''
+    const pageTitle = artistLabel
+      ? `پخش آنلاین ${trackData.title} از ${artistLabel} | MUSE`
+      : `پخش آنلاین ${trackData.title} | MUSE`
+    const pageDesc = artistLabel
+      ? `آهنگ «${trackData.title}» از ${artistLabel} را به‌صورت آنلاین در پلتفرم موسیقی میوز بشنوید.`
+      : `آهنگ «${trackData.title}» را به‌صورت آنلاین در میوز بشنوید.`
+    applySeoMeta({
+      canonicalPath: `/track/${trackData.id}`,
+      description: pageDesc,
+      image: trackData.cover_url || undefined,
+      ogType: 'music.song',
+      schema: [
+        buildMusicRecordingSchema({
+          artistName: artistLabel || undefined,
+          durationSeconds: trackData.duration_seconds ?? undefined,
+          image: trackData.cover_url || undefined,
+          path: `/track/${trackData.id}`,
+          title: trackData.title,
+        }),
+        buildBreadcrumbSchema([
+          { name: 'میوز', path: '/' },
+          { name: trackData.title, path: `/track/${trackData.id}` },
+        ]),
+      ],
+      title: pageTitle,
+    })
   } catch {
     if (gen !== activeFetchGen) return
     error.value = true

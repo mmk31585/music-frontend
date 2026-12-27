@@ -1,3 +1,22 @@
 User-agent: *
 Allow: /
-Sitemap: https://muse.app/sitemap.xml
+Allow: /assets/
+Disallow: /api/
+Disallow: /admin/
+Disallow: /auth
+Disallow: /onboarding
+Disallow: /maintenance
+Disallow: /settings
+Disallow: /library
+Disallow: /notifications
+Disallow: /reports
+Disallow: /subscription
+Disallow: /contributions
+Disallow: /creator-dashboard
+Disallow: /upload
+Disallow: /gamification
+Disallow: /stats
+Disallow: /create-edit
+Disallow: /ai/playlist-generator
+
+Sitemap: https://music-frontend-umber-delta.vercel.app/sitemap.xml
