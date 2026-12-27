@@ -11,21 +11,33 @@ export interface InstallOption {
   version?: string
 }
 
-const ANDROID_RELEASE_PAGE = 'https://github.com/mmk31585/android-music/releases/latest'
-const DESKTOP_RELEASE_PAGE = 'https://github.com/mmk31585/music-frontend/releases/latest'
-const CACHE_KEY = 'muse:app_install_releases:v1'
-const CACHE_TTL_MS = 60 * 60 * 1000 // 1 hour
+// Direct fallback download URLs (always download the actual installer file, never just a release page)
+const FALLBACK_ANDROID_APK = 'https://github.com/mmk31585/android-music/releases/latest'
+const FALLBACK_WINDOWS_EXE =
+  'https://github.com/mmk31585/music-frontend/releases/download/latest/MUSE_1.0.0_x64-setup.exe'
+const FALLBACK_MACOS_DMG =
+  'https://github.com/mmk31585/music-frontend/releases/download/latest/MUSE_1.0.0_aarch64.dmg'
+const FALLBACK_LINUX_APPIMAGE =
+  'https://github.com/mmk31585/music-frontend/releases/download/latest/MUSE_1.0.0_amd64.AppImage'
+const FALLBACK_IOS_IPA =
+  'https://github.com/mmk31585/music-frontend/releases/download/latest/MUSE-unsigned.ipa'
+
+const CACHE_KEY = 'muse:app_install_releases:v2'
+const CACHE_TTL_MS = 30 * 60 * 1000 // 30 minutes
 
 interface CachedReleases {
   androidApkUrl: string | null
   androidVersion: string | null
-  desktopVersion: string | null
   iosIpaUrl: string | null
+  iosVersion: string | null
   linuxAppImageUrl: string | null
   linuxDebUrl: string | null
+  linuxVersion: string | null
   macosDmgUrl: string | null
+  macosVersion: string | null
   savedAt: number
   windowsExeUrl: string | null
+  windowsVersion: string | null
 }
 
 function detectOS(): DetectedOS {
@@ -76,66 +88,97 @@ function writeCache(data: CachedReleases): void {
 const cached = ref<CachedReleases | null>(typeof window !== 'undefined' ? readCache() : null)
 let fetchInFlight: null | Promise<void> = null
 
+interface GitHubRelease {
+  assets?: { browser_download_url: string; name: string }[]
+  tag_name?: string
+}
+
 async function fetchLatestReleases(): Promise<void> {
   if (fetchInFlight) return fetchInFlight
   if (cached.value && Date.now() - cached.value.savedAt <= CACHE_TTL_MS) return
 
   fetchInFlight = (async () => {
     try {
-      const [androidRes, desktopRes] = await Promise.allSettled([
+      const [androidRes, desktopListRes] = await Promise.allSettled([
         fetch('https://api.github.com/repos/mmk31585/android-music/releases/latest'),
-        fetch('https://api.github.com/repos/mmk31585/music-frontend/releases/latest'),
+        fetch('https://api.github.com/repos/mmk31585/music-frontend/releases?per_page=10'),
       ])
 
       const next: CachedReleases = {
         androidApkUrl: null,
         androidVersion: null,
-        desktopVersion: null,
         iosIpaUrl: null,
+        iosVersion: null,
         linuxAppImageUrl: null,
         linuxDebUrl: null,
+        linuxVersion: null,
         macosDmgUrl: null,
+        macosVersion: null,
         savedAt: Date.now(),
         windowsExeUrl: null,
+        windowsVersion: null,
       }
 
       if (androidRes.status === 'fulfilled' && androidRes.value.ok) {
-        const data = (await androidRes.value.json()) as {
-          assets?: { browser_download_url: string; name: string }[]
-          tag_name?: string
-        }
+        const data = (await androidRes.value.json()) as GitHubRelease
         next.androidVersion = data.tag_name ?? null
         next.androidApkUrl =
           data.assets?.find((a) => a.name.toLowerCase().endsWith('.apk'))?.browser_download_url ??
           null
       }
 
-      if (desktopRes.status === 'fulfilled' && desktopRes.value.ok) {
-        const data = (await desktopRes.value.json()) as {
-          assets?: { browser_download_url: string; name: string }[]
-          tag_name?: string
+      // Scan releases newest -> oldest so every platform always gets the newest direct download link,
+      // even if a recent release omitted one platform.
+      if (desktopListRes.status === 'fulfilled' && desktopListRes.value.ok) {
+        const releases = (await desktopListRes.value.json()) as GitHubRelease[]
+        for (const rel of Array.isArray(releases) ? releases : []) {
+          const assets = rel.assets ?? []
+          const tag = rel.tag_name && rel.tag_name !== 'latest' ? rel.tag_name : undefined
+
+          if (!next.windowsExeUrl) {
+            const win =
+              assets.find((a) => a.name.toLowerCase().endsWith('.exe')) ??
+              assets.find((a) => a.name.toLowerCase().endsWith('.msi'))
+            if (win) {
+              next.windowsExeUrl = win.browser_download_url
+              next.windowsVersion = tag ?? null
+            }
+          }
+          if (!next.macosDmgUrl) {
+            const mac = assets.find((a) => a.name.toLowerCase().endsWith('.dmg'))
+            if (mac) {
+              next.macosDmgUrl = mac.browser_download_url
+              next.macosVersion = tag ?? null
+            }
+          }
+          if (!next.linuxAppImageUrl) {
+            const appImg = assets.find((a) => a.name.toLowerCase().endsWith('.appimage'))
+            if (appImg) {
+              next.linuxAppImageUrl = appImg.browser_download_url
+              next.linuxVersion = tag ?? null
+            }
+          }
+          if (!next.linuxDebUrl) {
+            const deb = assets.find((a) => a.name.toLowerCase().endsWith('.deb'))
+            if (deb) {
+              next.linuxDebUrl = deb.browser_download_url
+              if (!next.linuxVersion) next.linuxVersion = tag ?? null
+            }
+          }
+          if (!next.iosIpaUrl) {
+            const ipa = assets.find((a) => a.name.toLowerCase().endsWith('.ipa'))
+            if (ipa) {
+              next.iosIpaUrl = ipa.browser_download_url
+              next.iosVersion = tag ?? null
+            }
+          }
         }
-        next.desktopVersion = data.tag_name ?? null
-        const assets = data.assets ?? []
-        next.windowsExeUrl =
-          assets.find((a) => a.name.toLowerCase().endsWith('.exe'))?.browser_download_url ??
-          assets.find((a) => a.name.toLowerCase().endsWith('.msi'))?.browser_download_url ??
-          null
-        next.macosDmgUrl =
-          assets.find((a) => a.name.toLowerCase().endsWith('.dmg'))?.browser_download_url ?? null
-        next.linuxAppImageUrl =
-          assets.find((a) => a.name.toLowerCase().endsWith('.appimage'))?.browser_download_url ??
-          null
-        next.linuxDebUrl =
-          assets.find((a) => a.name.toLowerCase().endsWith('.deb'))?.browser_download_url ?? null
-        next.iosIpaUrl =
-          assets.find((a) => a.name.toLowerCase().endsWith('.ipa'))?.browser_download_url ?? null
       }
 
       cached.value = next
       writeCache(next)
     } catch {
-      // Keep fallback URLs if GitHub API is unreachable
+      // Keep direct fallback download URLs if GitHub API is unreachable
     } finally {
       fetchInFlight = null
     }
@@ -154,7 +197,7 @@ export function useAppInstall() {
       case 'android':
         return {
           badge: '.apk',
-          downloadUrl: rel?.androidApkUrl || ANDROID_RELEASE_PAGE,
+          downloadUrl: rel?.androidApkUrl || FALLBACK_ANDROID_APK,
           fileLabel: 'دانلود نسخه اندروید',
           os: 'android',
           title: 'اپلیکیشن اندروید MUSE',
@@ -163,38 +206,38 @@ export function useAppInstall() {
       case 'windows':
         return {
           badge: '.exe',
-          downloadUrl: rel?.windowsExeUrl || DESKTOP_RELEASE_PAGE,
+          downloadUrl: rel?.windowsExeUrl || FALLBACK_WINDOWS_EXE,
           fileLabel: 'دانلود برای ویندوز',
           os: 'windows',
           title: 'نسخه دسکتاپ ویندوز MUSE',
-          version: rel?.desktopVersion ?? undefined,
+          version: rel?.windowsVersion ?? undefined,
         }
       case 'macos':
         return {
           badge: '.dmg',
-          downloadUrl: rel?.macosDmgUrl || DESKTOP_RELEASE_PAGE,
+          downloadUrl: rel?.macosDmgUrl || FALLBACK_MACOS_DMG,
           fileLabel: 'دانلود برای مک',
           os: 'macos',
           title: 'نسخه دسکتاپ مک MUSE',
-          version: rel?.desktopVersion ?? undefined,
+          version: rel?.macosVersion ?? undefined,
         }
       case 'linux':
         return {
-          badge: rel?.linuxAppImageUrl ? '.AppImage' : rel?.linuxDebUrl ? '.deb' : 'AppImage',
-          downloadUrl: rel?.linuxAppImageUrl || rel?.linuxDebUrl || DESKTOP_RELEASE_PAGE,
+          badge: '.AppImage',
+          downloadUrl: rel?.linuxAppImageUrl || rel?.linuxDebUrl || FALLBACK_LINUX_APPIMAGE,
           fileLabel: 'دانلود برای لینوکس',
           os: 'linux',
           title: 'نسخه دسکتاپ لینوکس MUSE',
-          version: rel?.desktopVersion ?? undefined,
+          version: rel?.linuxVersion ?? undefined,
         }
       case 'ios':
         return {
           badge: '.ipa',
-          downloadUrl: rel?.iosIpaUrl || DESKTOP_RELEASE_PAGE,
+          downloadUrl: rel?.iosIpaUrl || FALLBACK_IOS_IPA,
           fileLabel: 'دانلود نسخه iOS',
           os: 'ios',
           title: 'اپلیکیشن iOS میوز',
-          version: rel?.desktopVersion ?? undefined,
+          version: rel?.iosVersion ?? undefined,
         }
       default:
         return null
