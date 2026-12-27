@@ -172,7 +172,7 @@ export const useLyricsApi = () => {
     const response = await client.post<{
       data?: Lyrics
       message?: string
-      source: 'none' | 'openrouter'
+      source: 'estimated_sync' | 'lrclib' | 'none' | 'openrouter'
       success: boolean
     }>(LyricsApiRoutes.ADMIN_SYNC_AI, payload, { timeout: 180000 }) // 3min for slow AI models
     return response.data
@@ -195,7 +195,7 @@ export const useLyricsApi = () => {
       }
       language?: string
       message?: string
-      source: 'none' | 'openrouter'
+      source: 'estimated_sync' | 'lrclib' | 'none' | 'openrouter'
       success: boolean
     }>(LyricsApiRoutes.ADMIN_REVIEW_AI, payload, { timeout: 180000 }) // 3min for slow AI models
     return response.data

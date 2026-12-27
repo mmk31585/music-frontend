@@ -1689,15 +1689,7 @@ async function syncLyricsWithAI() {
     return
   }
 
-  const plainText = form.lyrics?.trim()
-  if (!plainText) {
-    toast.add({
-      life: 5000,
-      severity: 'warn',
-      summary: 'ابتدا متن ساده آهنگ را وارد کنید، سپس همگام‌سازی با هوش مصنوعی را بزنید.',
-    })
-    return
-  }
+  const plainText = form.lyrics?.trim() ? stripLRCTimestamps(form.lyrics) : ''
 
   aiSyncing.value = true
   try {
@@ -1711,7 +1703,16 @@ async function syncLyricsWithAI() {
     if (result?.success && result?.data?.content) {
       form.lyrics = result.data.content
       form.lyrics_type = 'synced'
-      toast.add({ life: 3000, severity: 'success', summary: 'متن آهنگ با موفقیت همگام‌سازی شد' })
+      const sourceLabel = result.source === 'lrclib'
+        ? ' (دریافت از LRCLIB)'
+        : result.source === 'estimated_sync'
+          ? ' (همگام‌سازی هوشمند)'
+          : ''
+      toast.add({
+        life: 3500,
+        severity: 'success',
+        summary: `متن آهنگ با موفقیت همگام‌سازی شد${sourceLabel}`,
+      })
     } else {
       toast.add({
         life: 5000,
@@ -2443,7 +2444,7 @@ function uniqCredits(items: CreditPayload[]) {
                 size="small"
                 text
                 :loading="aiSyncing"
-                :disabled="!form.lyrics?.trim() || aiSyncing || !props.track?.id"
+                :disabled="aiSyncing || !props.track?.id"
                 class="text-info! hover:bg-info-subtle! min-h-11! rounded-xl! px-3!"
                 @click="syncLyricsWithAI"
               />
