@@ -75,22 +75,12 @@ import {
 
 import type { XPTransaction } from '@/services/api/gamification'
 
+import { xpSourceLabelFa } from '@/utils/gamification-fa'
+
 defineProps<{
   items: XPTransaction[]
   total: number
 }>()
-
-const SOURCE_LABELS: Record<string, string> = {
-  admin: 'تنظیم مدیریتی',
-  contribution_accepted: 'مشارکت تاییدشده در کاتالوگ',
-  like: 'پسندیدن آهنگ',
-  login: 'ورود روزانه',
-  publish: 'انتشار اثر',
-  share: 'اشتراک‌گذاری موسیقی',
-  stream: 'شنیدن معتبر آهنگ',
-  upload: 'آپلود آهنگ',
-  upload_published: 'انتشار موفق اثر',
-}
 
 function formatDate(iso: string): string {
   try {
@@ -135,10 +125,7 @@ function sourceIconClass(source: string): string {
 }
 
 function sourceLabel(source: string): string {
-  if (SOURCE_LABELS[source]) return SOURCE_LABELS[source]
-  if (source.startsWith('challenge_')) return 'تکمیل مأموریت'
-  if (source.startsWith('badge_')) return `دریافت نشان (${source.replace('badge_', '')})`
-  return source
+  return xpSourceLabelFa(source)
 }
 </script>
 

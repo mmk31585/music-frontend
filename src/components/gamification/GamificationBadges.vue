@@ -74,9 +74,9 @@
         </div>
 
         <!-- Name -->
-        <p class="text-primary text-xs font-bold">{{ badge.name }}</p>
+        <p class="text-primary text-xs font-bold">{{ badgeNameFa(badge.name) }}</p>
         <p class="text-tertiary mt-0.5 line-clamp-2 text-[11px] leading-tight">
-          {{ badge.description }}
+          {{ badgeDescriptionFa(badge.name, badge.description) }}
         </p>
 
         <!-- Rarity indicator -->
@@ -123,7 +123,7 @@
           class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          :aria-label="selectedBadge.name"
+          :aria-label="badgeNameFa(selectedBadge.name)"
           dir="rtl"
           @click.self="selectedBadge = null"
         >
@@ -147,7 +147,7 @@
               <img
                 v-if="selectedBadge.icon_url"
                 :src="selectedBadge.icon_url"
-                :alt="selectedBadge.name"
+                :alt="badgeNameFa(selectedBadge.name)"
                 class="h-16 w-16 object-contain"
                 @error="onImgError"
               />
@@ -161,9 +161,9 @@
               {{ rarityLabel(selectedBadge.rarity) }}
             </span>
 
-            <h4 class="text-primary mt-3 text-xl font-black">{{ selectedBadge.name }}</h4>
+            <h4 class="text-primary mt-3 text-xl font-black">{{ badgeNameFa(selectedBadge.name) }}</h4>
             <p class="text-secondary mt-1.5 text-sm leading-relaxed">
-              {{ selectedBadge.description }}
+              {{ badgeDescriptionFa(selectedBadge.name, selectedBadge.description) }}
             </p>
 
             <div class="mt-5 flex items-center justify-center gap-2">
@@ -205,6 +205,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 import type { Badge, UserBadge } from '@/services/api/gamification'
 
+import { badgeDescriptionFa, badgeNameFa } from '@/utils/gamification-fa'
 import { onImgError } from '@/utils/helpers'
 
 const props = defineProps<{

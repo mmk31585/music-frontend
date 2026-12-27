@@ -76,6 +76,32 @@
       </div>
     </div>
 
+    <!-- Smart Suggestion Banner -->
+    <div
+      v-if="smartSuggestion"
+      class="gamif-stat border-teal-400/20 bg-gradient-to-l from-teal-500/10 via-surface-2 to-surface-2 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between md:p-5"
+      style="--stagger: 210ms"
+    >
+      <div class="flex items-start gap-3">
+        <div
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-400/15 text-teal-300"
+        >
+          <Sparkles class="h-5 w-5" aria-hidden="true" />
+        </div>
+        <div>
+          <p class="text-xs font-black text-teal-300">پیشنهاد هوشمند امروز</p>
+          <p class="text-primary mt-0.5 text-sm font-bold">{{ smartSuggestion.title }}</p>
+          <p class="text-secondary mt-0.5 text-xs">{{ smartSuggestion.description }}</p>
+        </div>
+      </div>
+      <RouterLink
+        :to="smartSuggestion.route"
+        class="bg-surface-3 hover:bg-teal-400 hover:text-black text-primary inline-flex shrink-0 items-center justify-center rounded-xl px-4 py-2 text-xs font-bold transition-colors"
+      >
+        {{ smartSuggestion.cta }}
+      </RouterLink>
+    </div>
+
     <!-- Tabs -->
     <div class="bg-surface-2 border-border-subtle flex gap-1 rounded-2xl border p-1.5">
       <button
@@ -147,6 +173,41 @@ const completedChallenges = computed(
 const earnedBadgeCount = computed(
   () => badgesData.value.mine?.length || profile.value?.badges?.length || 0,
 )
+
+const smartSuggestion = computed(() => {
+  const p = profile.value
+  if (!p) return null
+  if (!p.checked_in_today) {
+    return {
+      cta: 'ثبت حضور',
+      description: 'با ثبت حضور روزانه، امتیاز اضافه و پاداش استمرار دریافت کنید.',
+      route: '/gamification',
+      title: p.streak_days ? `روز ${p.streak_days + 1} استمرار را حفظ کنید` : 'اولین استمرار خود را شروع کنید',
+    }
+  }
+  if (p.streak_days && p.streak_days < 7) {
+    return {
+      cta: 'کشف موسیقی',
+      description: `فقط ${(7 - p.streak_days).toLocaleString('fa-IR')} روز تا نشان «استمرار ۷ روزه» فاصله دارید.`,
+      route: '/explore',
+      title: 'یک قدم نزدیک‌تر به نشان هفتگی',
+    }
+  }
+  if (completedChallenges.value < (challengesData.value.challenges?.length || 0)) {
+    return {
+      cta: 'حال‌وهوای من',
+      description: 'با کشف ۲ آهنگ تازه در کاوشگر حال‌وهوا، مأموریت‌های امروز را سریع‌تر تمام کنید.',
+      route: '/ai/mood-explorer',
+      title: 'پیشنهاد ویژه برای تکمیل مأموریت‌ها',
+    }
+  }
+  return {
+    cta: 'پیشنهاد تصادفی',
+    description: 'همه مأموریت‌های امروز تمام شد! حالا یک موسیقی خارج از سلیقه همیشگی کشف کنید.',
+    route: '/ai/mood-explorer',
+    title: 'عالی بود — وقت کشف تازه است',
+  }
+})
 
 function formatXP(xp: number): string {
   if (xp >= 1000) return `${(xp / 1000).toFixed(1)}k`
