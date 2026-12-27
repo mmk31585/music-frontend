@@ -628,6 +628,7 @@ import { useReportDialog } from '@/composables/useReportDialog'
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { translateGenreName } from '@/utils/genre'
 import { onImgError } from '@/utils/helpers'
+import { applySeoMeta, buildBreadcrumbSchema, buildMusicAlbumSchema } from '@/utils/seo'
 import { formatJalaliDate, formatTimePersian, toPersianDigits } from '@/utils/persian'
 
 const RELEASE_TYPE_LABELS: Record<string, string> = {
@@ -691,6 +692,37 @@ const {
 } = useAlbum(albumId)
 
 const coverUrl = computed(() => album.value?.cover_url || null)
+
+watch(
+  album,
+  (al) => {
+    if (!al?.id || !al.title) return
+    const artistLabel = al.artist_name || ''
+    applySeoMeta({
+      canonicalPath: `/album/${al.id}`,
+      description: artistLabel
+        ? `آلبوم «${al.title}» از ${artistLabel} را با لیست کامل آهنگ‌ها در پلتفرم موسیقی میوز بشنوید.`
+        : `آلبوم «${al.title}» را در پلتفرم موسیقی میوز بشنوید.`,
+      image: al.cover_url || undefined,
+      ogType: 'music.album',
+      schema: [
+        buildMusicAlbumSchema({
+          artistName: artistLabel || undefined,
+          image: al.cover_url || undefined,
+          path: `/album/${al.id}`,
+          releaseDate: al.release_date || undefined,
+          title: al.title,
+        }),
+        buildBreadcrumbSchema([
+          { name: 'میوز', path: '/' },
+          { name: al.title, path: `/album/${al.id}` },
+        ]),
+      ],
+      title: artistLabel ? `آلبوم ${al.title} از ${artistLabel} | MUSE` : `آلبوم ${al.title} | MUSE`,
+    })
+  },
+  { immediate: true },
+)
 const { palette } = useAlbumColors(coverUrl)
 
 const accentColor = computed(() => palette.value.vibrant || 'var(--accent)')
