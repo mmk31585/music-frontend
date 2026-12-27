@@ -15,20 +15,64 @@
 
       <div class="relative z-10 py-5 sm:py-7">
         <!-- Header -->
-        <header class="mb-7 space-y-2 text-start">
+        <header class="mb-6 space-y-2 text-start">
           <span
             class="bg-accent-subtle text-accent inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold"
           >
-            <Headphones class="h-3.5 w-3.5" aria-hidden="true" />
-            <span>پیشنهاد بر اساس حال‌وهوا</span>
+            <Sparkles class="h-3.5 w-3.5" aria-hidden="true" />
+            <span>MUSE Context Intelligence</span>
           </span>
           <h1 class="text-primary text-2xl font-black tracking-tight sm:text-3xl md:text-4xl">
-            کشف حال‌وهوا
+            الان به چه موسیقی‌ای نیاز داری؟
           </h1>
-          <p class="text-secondary max-w-xl text-xs leading-relaxed sm:text-sm">
-            حالت روحی خود را انتخاب کنید تا مجموعه‌ای از آهنگ‌های هماهنگ با حال‌وهوای شما آماده پخش شود.
+          <p class="text-secondary max-w-2xl text-xs leading-relaxed sm:text-sm">
+            بنویس الان چه حسی داری یا چه کاری می‌کنی — یا یکی از حال‌وهواهای پایین را انتخاب کن تا میکس مخصوص همین لحظه (جدا از سلیقه همیشگی) آماده شود.
           </p>
         </header>
+
+        <!-- Natural-Language Context Input -->
+        <form
+          class="bg-surface-1/80 border-border-subtle mb-6 rounded-2xl border p-3 shadow-lg backdrop-blur-md sm:p-4"
+          @submit.prevent="submitPrompt()"
+        >
+          <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <input
+              v-model="promptInput"
+              type="text"
+              placeholder="مثلاً: خسته‌ام، غمگین نباشه و تکراری نباشه، یه چیزی برای رانندگی شبانه..."
+              class="bg-surface-2/80 text-primary placeholder:text-tertiary focus:ring-accent/40 min-h-11 flex-1 rounded-xl border border-white/5 px-4 text-xs outline-none focus:ring-2 sm:text-sm"
+            />
+            <button
+              type="submit"
+              :disabled="!promptInput.trim() || loading"
+              class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+            >
+              <Sparkles class="h-4 w-4" aria-hidden="true" />
+              <span>ساخت میکس</span>
+            </button>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-1.5">
+            <button
+              v-for="quick in quickPrompts"
+              :key="quick"
+              type="button"
+              class="bg-surface-2/80 text-secondary hover:bg-accent-subtle hover:text-accent cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium transition-colors"
+              @click="applyQuickPrompt(quick)"
+            >
+              {{ quick }}
+            </button>
+          </div>
+          <div v-if="activePromptLabel && contextTags.length" class="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/5 pt-2.5">
+            <span class="text-tertiary text-[11px]">برداشت لحظه‌ای:</span>
+            <span
+              v-for="tag in contextTags"
+              :key="tag"
+              class="bg-accent-subtle text-accent rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+            >
+              {{ tag }}
+            </span>
+          </div>
+        </form>
 
         <!-- Mood Grid -->
         <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-5">
@@ -77,21 +121,24 @@
           <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
               <h2 class="text-primary text-base font-bold sm:text-lg">
-                <template v-if="selectedMood && activeMoodMeta">
+                <template v-if="activePromptLabel">
+                  میکس برای «<span class="text-accent">{{ activePromptLabel }}</span>»
+                </template>
+                <template v-else-if="selectedMood && activeMoodMeta">
                   آهنگ‌های
                   <span :class="activeMoodMeta.textClass">{{ activeMoodMeta.label }}</span>
                 </template>
-                <template v-else>یک حال‌وهوا را انتخاب کنید</template>
+                <template v-else>یک حال‌وهوا را انتخاب کنید یا نیازتان را بنویسید</template>
               </h2>
               <span
-                v-if="tracks.length && selectedMood"
+                v-if="tracks.length && (selectedMood || activePromptLabel)"
                 class="bg-surface-2 text-tertiary rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums"
               >
                 {{ toPersianDigits(tracks.length) }} آهنگ
               </span>
             </div>
 
-            <div v-if="tracks.length && selectedMood && !loading" class="flex items-center gap-2">
+            <div v-if="tracks.length && (selectedMood || activePromptLabel) && !loading" class="flex items-center gap-2">
               <button
                 type="button"
                 class="bg-accent text-accent-text hover:bg-accent-hover inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-bold transition active:scale-[0.98]"
@@ -209,7 +256,7 @@
 
           <!-- Empty / Pick a mood state -->
           <div
-            v-else-if="!selectedMood"
+            v-else-if="!selectedMood && !activePromptLabel"
             class="bg-surface-1/60 flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center"
           >
             <div class="bg-accent-subtle text-accent flex h-14 w-14 items-center justify-center rounded-2xl">
@@ -278,6 +325,7 @@ import ContextMenu from '@/components/common/ContextMenu.vue'
 import { usePlayer } from '@/composables/player'
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { mapToPlaybackTracks } from '@/factories/playbackTrack'
+import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useHomeApi } from '@/services/api/home'
 import { useRecommendationsApi } from '@/services/api/recommendation'
 import { normalizeMediaUrl, onImgError } from '@/utils/helpers'
@@ -444,14 +492,25 @@ const MOOD_META: MoodMeta[] = [
 
 const homeApi = useHomeApi()
 const recoApi = useRecommendationsApi()
+const tracksApi = useTracksApi()
 const player = usePlayer()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 
 const selectedMood = ref('')
+const promptInput = ref('')
+const activePromptLabel = ref('')
+const contextTags = ref<string[]>([])
 const loading = ref(false)
 const tracks = ref<MoodTrackItem[]>([])
+
+const quickPrompts = [
+  'رانندگی شبانه اتمسفریک',
+  'آرام بدون غم',
+  'تمرکز و مطالعه بی‌کلام',
+  'یه چیز متفاوت و جدید',
+]
 
 const moodMetaList = MOOD_META
 const validMoods = new Set(MOOD_META.map((m) => m.value))
@@ -465,16 +524,63 @@ function isCurrentTrack(id: string): boolean {
   return player.currentTrack.value?.id === String(id)
 }
 
-async function loadMood(moodValue: string) {
+function extractContextTags(prompt: string): { moodValue: string; tags: string[] } {
+  const text = prompt.toLowerCase()
+  const tags: string[] = []
+  let moodValue = 'chill'
+  if (/رانندگی شب|night drive|جاده شب/.test(text)) {
+    tags.push('رانندگی شبانه', 'اتمسفریک')
+    moodValue = 'chill'
+  } else if (/مطالعه|درس|تمرکز|study|focus|بی‌کلام|بی کلام/.test(text)) {
+    tags.push('تمرکز', 'آرام و بی‌حاشیه')
+    moodValue = 'focus'
+  } else if (/ورزش|پرانرژی|انرژی|workout|energy/.test(text)) {
+    tags.push('پرانرژی', 'ریتم بالا')
+    moodValue = 'energetic'
+  } else if (/خواب|خسته|استراحت|tired|relax|sleep/.test(text)) {
+    tags.push('آرامش', 'ریست ذهنی')
+    moodValue = 'calm'
+  }
+  if (/غمگین نباش|بدون غم|not sad|no sad/.test(text)) {
+    tags.push('بدون غم')
+  }
+  if (/تکراری نباش|جدید|متفاوت|new|different|fresh/.test(text)) {
+    tags.push('کشف تازه')
+  }
+  if (!tags.length) tags.push('متناسب با لحظه شما')
+  return { moodValue, tags }
+}
+
+async function applyQuickPrompt(prompt: string) {
+  promptInput.value = prompt
+  await submitPrompt()
+}
+
+async function submitPrompt() {
+  const cleaned = promptInput.value.trim()
+  if (!cleaned) return
+  const parsed = extractContextTags(cleaned)
+  activePromptLabel.value = cleaned
+  contextTags.value = parsed.tags
+  void router.replace({ query: { ...route.query, mood: undefined, prompt: cleaned } })
+  await loadMood(parsed.moodValue, true)
+}
+
+async function loadMood(moodValue: string, isPrompt = false) {
   const requestId = ++moodRequestId
   selectedMood.value = moodValue
+  if (!isPrompt) {
+    activePromptLabel.value = ''
+    contextTags.value = []
+  }
   loading.value = true
 
   try {
-    const [popularRes, newRes, bestRes] = await Promise.allSettled([
+    const [popularRes, newRes, bestRes, randomRes] = await Promise.allSettled([
       homeApi.getPopular({ limit: 30 }),
       homeApi.getNewReleases({ limit: 30 }),
       recoApi.getBest({ limit: 30 }),
+      tracksApi.getRandomTracks({ limit: 30 }),
     ])
     if (requestId !== moodRequestId) return
 
@@ -490,6 +596,7 @@ async function loadMood(moodValue: string) {
       }
     }
 
+    if (randomRes.status === 'fulfilled') addItems(Array.isArray(randomRes.value) ? randomRes.value : [])
     if (popularRes.status === 'fulfilled') addItems(popularRes.value?.items)
     if (newRes.status === 'fulfilled') addItems(newRes.value?.items)
     if (bestRes.status === 'fulfilled') addItems(bestRes.value?.items)
@@ -500,6 +607,14 @@ async function loadMood(moodValue: string) {
 
     if (meta) {
       allTracks.sort((a, b) => scoreTrackForMood(b, meta, moodIdx) - scoreTrackForMood(a, meta, moodIdx))
+    }
+
+    // Mix familiar top matches with random discovery tracks when prompt asks for something fresh
+    if (isPrompt && contextTags.value.includes('کشف تازه')) {
+      for (let i = allTracks.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        ;[allTracks[i], allTracks[j]] = [allTracks[j]!, allTracks[i]!]
+      }
     }
 
     tracks.value = allTracks.slice(0, 30)
@@ -604,20 +719,38 @@ async function toggleMood(mood: string) {
 }
 
 watch(
-  () => route.query.mood,
-  (rawMood) => {
+  () => [route.query.mood, route.query.prompt] as const,
+  ([rawMood, rawPrompt]) => {
+    const prompt =
+      typeof rawPrompt === 'string'
+        ? rawPrompt.trim()
+        : Array.isArray(rawPrompt) && typeof rawPrompt[0] === 'string'
+          ? rawPrompt[0].trim()
+          : ''
+    if (prompt) {
+      if (prompt !== activePromptLabel.value) {
+        promptInput.value = prompt
+        const parsed = extractContextTags(prompt)
+        activePromptLabel.value = prompt
+        contextTags.value = parsed.tags
+        void loadMood(parsed.moodValue, true)
+      }
+      return
+    }
     const mood = parseMoodQuery(rawMood)
     if (!mood) {
       if (selectedMood.value) {
         moodRequestId++
         selectedMood.value = ''
+        activePromptLabel.value = ''
+        contextTags.value = []
         tracks.value = []
         loading.value = false
       }
       return
     }
-    if (mood !== selectedMood.value) {
-      void loadMood(mood)
+    if (mood !== selectedMood.value || activePromptLabel.value) {
+      void loadMood(mood, false)
     }
   },
   { immediate: true },
