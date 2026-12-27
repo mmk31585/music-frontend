@@ -287,13 +287,20 @@ class AudioEngine {
     this.audio.addEventListener('ended', onEnded)
 
     const onWaiting: EventListener = () => {
-      this.emit('waiting', undefined)
+      // Only surface buffering when the decoder is actually starved of future frames
+      if (this.audio.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
+        this.emit('waiting', undefined)
+      }
     }
     this.nativeHandlers.set('waiting', onWaiting)
     this.audio.addEventListener('waiting', onWaiting)
 
     const onStalled: EventListener = () => {
-      this.emit('waiting', undefined)
+      // Browser fires 'stalled' on brief HTTP Range pauses even when plenty of audio is buffered.
+      // Only flag buffering if we genuinely ran out of buffered data ahead.
+      if (this.audio.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+        this.emit('waiting', undefined)
+      }
     }
     this.nativeHandlers.set('stalled', onStalled)
     this.audio.addEventListener('stalled', onStalled)
@@ -396,26 +403,23 @@ class AudioEngine {
   private startProgressLoop() {
     this.stopProgressLoop()
 
-    const tick = (timestamp: number) => {
-      // Throttle progress updates to avoid rerendering everything 60 times/sec.
-      if (timestamp - this.lastProgressEmit >= 250) {
-        this.lastProgressEmit = timestamp
-
+    // Use a 250ms timer instead of a continuous 60fps requestAnimationFrame loop
+    // (cuts CPU/GPU wakeups by 15x on WebKitGTK/AppImage and mobile browsers).
+    this.animationFrameId = window.setInterval(() => {
+      const now = performance.now()
+      if (now - this.lastProgressEmit >= 220) {
+        this.lastProgressEmit = now
         this.emit('timeupdate', {
           currentTime: this.currentTime,
           duration: this.duration,
         })
       }
-
-      this.animationFrameId = window.requestAnimationFrame(tick)
-    }
-
-    this.animationFrameId = window.requestAnimationFrame(tick)
+    }, 250)
   }
 
   private stopProgressLoop() {
     if (this.animationFrameId !== null) {
-      window.cancelAnimationFrame(this.animationFrameId)
+      window.clearInterval(this.animationFrameId)
       this.animationFrameId = null
     }
   }
