@@ -698,7 +698,7 @@ import {
 } from 'lucide-vue-next'
 import { useToast } from 'primevue/usetoast'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import type {
   DraftListItem,
@@ -713,6 +713,7 @@ import { useEnrichmentPolling } from '@/composables/admin'
 import { useIngestionApi } from '@/services/api/ingestion/routes'
 import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
+const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const ingestionApi = useIngestionApi()
