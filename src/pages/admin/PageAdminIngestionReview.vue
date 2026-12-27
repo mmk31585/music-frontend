@@ -556,8 +556,11 @@ function debouncedArtistSearch() {
     try {
       const res = await ingestionApi.searchArtists(q)
       artistSearchResults.value = Array.isArray(res) ? res : []
-    } catch (err) {
-      console.error('Artist search failed:', err)
+    } catch (err: unknown) {
+      const status = (err as { response?: { status?: number }; status?: number })?.response?.status ?? (err as { status?: number })?.status
+      if (status !== 401) {
+        console.error('Artist search failed:', err)
+      }
       artistSearchResults.value = []
     } finally {
       artistSearching.value = false
