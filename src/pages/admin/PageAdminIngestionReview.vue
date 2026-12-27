@@ -41,6 +41,39 @@
       </template>
     </AdminSectionHeader>
 
+    <div v-if="reviewQueue.length > 1" class="glass-panel border-border-subtle mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2.5">
+      <div class="flex items-center gap-2 text-xs">
+        <span class="bg-accent-subtle text-accent rounded-full px-2.5 py-0.5 font-bold tabular-nums">
+          {{ toPersianDigits(currentQueueIndex + 1) }} از {{ toPersianDigits(reviewQueue.length) }}
+        </span>
+        <span class="text-secondary font-medium">در حال بررسی صف بارگذاری دسته‌ای</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <Button
+          :disabled="!prevQueueDraftId"
+          class="min-h-8! rounded-lg! px-2.5! text-xs!"
+          icon="pi pi-chevron-right"
+          label="قبلی"
+          outlined
+          severity="secondary"
+          size="small"
+          type="button"
+          @click="prevQueueDraftId && goToQueueDraft(prevQueueDraftId)"
+        />
+        <Button
+          :disabled="!nextQueueDraftId"
+          class="min-h-8! rounded-lg! px-2.5! text-xs!"
+          icon="pi pi-chevron-left"
+          icon-pos="right"
+          label="بعدی"
+          severity="info"
+          size="small"
+          type="button"
+          @click="nextQueueDraftId && goToQueueDraft(nextQueueDraftId)"
+        />
+      </div>
+    </div>
+
     <div v-if="loading" class="py-20 text-center">
       <Loader2
         aria-hidden="true"
@@ -53,13 +86,25 @@
       <Message :closable="false" severity="error">{{ error }}</Message>
     </div>
 
-    <IngestionReviewSuccess
-      v-else-if="published && publishResult"
-      :filename="draftDetail?.originalFilename || ''"
-      :final-metadata="finalMetadata"
-      :publish-result="publishResult"
-      @back="goBack"
-    />
+    <div v-else-if="published && publishResult" class="space-y-4">
+      <IngestionReviewSuccess
+        :filename="draftDetail?.originalFilename || ''"
+        :final-metadata="finalMetadata"
+        :publish-result="publishResult"
+        @back="goBack"
+      />
+      <div v-if="nextQueueDraftId" class="flex justify-center">
+        <Button
+          class="min-h-11! rounded-xl! px-6! text-sm! font-bold!"
+          icon="pi pi-chevron-left"
+          icon-pos="right"
+          :label="`بررسی قطعه بعدی (${toPersianDigits(currentQueueIndex + 2)} از ${toPersianDigits(reviewQueue.length)})`"
+          severity="success"
+          type="button"
+          @click="goToQueueDraft(nextQueueDraftId)"
+        />
+      </div>
+    </div>
 
     <template v-else>
       <!-- Extracted metadata summary -->
@@ -284,7 +329,32 @@ const toast = useToast()
 const ingestionApi = useIngestionApi()
 const { start: startPolling } = useEnrichmentPolling()
 
-const draftId = route.params.id as string
+const draftId = computed(() => String(route.params.id || ''))
+const reviewQueue = computed<string[]>(() => {
+  const raw = route.query.queue
+  const str = typeof raw === 'string' ? raw : Array.isArray(raw) && typeof raw[0] === 'string' ? raw[0] : ''
+  return str
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+})
+const currentQueueIndex = computed(() => reviewQueue.value.indexOf(draftId.value))
+const prevQueueDraftId = computed(() =>
+  currentQueueIndex.value > 0 ? (reviewQueue.value[currentQueueIndex.value - 1] ?? null) : null,
+)
+const nextQueueDraftId = computed(() =>
+  currentQueueIndex.value >= 0 && currentQueueIndex.value < reviewQueue.value.length - 1
+    ? (reviewQueue.value[currentQueueIndex.value + 1] ?? null)
+    : null,
+)
+
+function goToQueueDraft(nextId: string) {
+  void router.push({
+    name: 'admin.ingestion.review',
+    params: { id: nextId },
+    query: reviewQueue.value.length > 1 ? { queue: reviewQueue.value.join(',') } : undefined,
+  })
+}
 
 const loading = ref(true)
 const error = ref<null | string>(null)
@@ -580,7 +650,7 @@ async function fetchSection(section: 'album' | 'artist' | 'track') {
   enrichingAlbum.value = section === 'album'
   enrichingTrack.value = section === 'track'
   try {
-    await ingestionApi.enrichDraft(draftId, sectionEnrichScope(section))
+    await ingestionApi.enrichDraft(draftId.value, sectionEnrichScope(section))
     if (draftDetail.value) {
       draftDetail.value = { ...draftDetail.value, status: 'enriching' }
     }
@@ -633,7 +703,7 @@ async function loadDraft() {
   error.value = null
   enrichmentComplete.value = false
   try {
-    const detail = await ingestionApi.getDraftDetail(draftId)
+    const detail = await ingestionApi.getDraftDetail(draftId.value)
     if (!detail) {
       error.value = 'پیش‌نویس مورد نظر یافت نشد.'
       return
@@ -744,7 +814,7 @@ function parseSavedFinalMetadata(raw: unknown): null | Partial<SaveFinalMetadata
 }
 
 function pollEnrichment() {
-  startPolling(draftId, {
+  startPolling(draftId.value, {
     onComplete: (detail) => {
       enriching.value = false
       onEnrichmentComplete(detail)
@@ -923,13 +993,13 @@ async function publish() {
   publishing.value = true
   try {
     if (!alreadyAccepted || hasUnsavedChanges.value) {
-      await ingestionApi.saveFinalMetadata(draftId, payload)
+      await ingestionApi.saveFinalMetadata(draftId.value, payload)
       if (draftDetail.value) {
         draftDetail.value = { ...draftDetail.value, status: 'accepted' }
       }
       hasUnsavedChanges.value = false
     }
-    const result = await ingestionApi.finalizeDraft(draftId)
+    const result = await ingestionApi.finalizeDraft(draftId.value)
     publishResult.value = result
     hasUnsavedChanges.value = false
     published.value = true
@@ -953,7 +1023,7 @@ async function publish() {
 async function rejectDraft(reason: string) {
   rejecting.value = true
   try {
-    await ingestionApi.rejectDraft(draftId, reason)
+    await ingestionApi.rejectDraft(draftId.value, reason)
     hasUnsavedChanges.value = false
     rejectDialogVisible.value = false
     toast.add({
@@ -1079,7 +1149,7 @@ async function triggerEnrich() {
   enriching.value = true
   enrichmentComplete.value = false
   try {
-    await ingestionApi.enrichDraft(draftId)
+    await ingestionApi.enrichDraft(draftId.value)
     pollEnrichment()
   } catch (err) {
     console.error('Enrichment failed:', err)
@@ -1103,7 +1173,7 @@ async function uploadAlbumCover(e: Event) {
   const file = target.files?.[0]
   if (!file) return
   try {
-    const res = await ingestionApi.uploadDraftImage(draftId, 'album', file)
+    const res = await ingestionApi.uploadDraftImage(draftId.value, 'album', file)
     if (res?.url) {
       finalMetadata.album.coverUrl = res.url
       hasUnsavedChanges.value = true
@@ -1131,7 +1201,7 @@ async function uploadArtistImage(e: Event, index: number = 0) {
   const file = target.files?.[0]
   if (!file) return
   try {
-    const res = await ingestionApi.uploadDraftImage(draftId, 'artist', file)
+    const res = await ingestionApi.uploadDraftImage(draftId.value, 'artist', file)
     if (res?.url) {
       const artist = finalMetadata.artists[index]
       if (artist) {
@@ -1177,7 +1247,9 @@ provideIngestionReviewContext({
   debouncedAlbumSearch,
   debouncedArtistSearch,
   draftDetail,
-  draftId,
+  get draftId() {
+    return draftId.value
+  },
   embeddedCover,
   enriching,
   enrichingAlbum,
@@ -1239,6 +1311,20 @@ watch(
   },
   { deep: true },
 )
+
+watch(draftId, (nextId, prevId) => {
+  if (!nextId || nextId === prevId) return
+  step.value = 0
+  published.value = false
+  publishResult.value = null
+  publishingError.value = null
+  enriching.value = false
+  enrichmentComplete.value = false
+  draftDetail.value = null
+  enrichment.value = null
+  hasUnsavedChanges.value = false
+  void loadDraft()
+})
 
 onMounted(() => {
   loadDraft()

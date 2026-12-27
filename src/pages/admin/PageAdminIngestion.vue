@@ -106,7 +106,7 @@
                 severity="success"
                 size="small"
                 type="button"
-                @click="openReview(firstReadyBatchDraftId)"
+                @click="openReview(firstReadyBatchDraftId, readyBatchDraftIds)"
               />
               <Button
                 v-if="!uploading"
@@ -146,7 +146,7 @@
                     severity="info"
                     size="small"
                     type="button"
-                    @click="openReview(item.draftId)"
+                    @click="openReview(item.draftId, readyBatchDraftIds)"
                   />
                 </div>
               </div>
@@ -732,6 +732,11 @@ const batchErrorCount = computed(() => batchQueue.value.filter((i) => i.status =
 const firstReadyBatchDraftId = computed(
   () => batchQueue.value.find((i) => i.status === 'done' && Boolean(i.draftId))?.draftId ?? null,
 )
+const readyBatchDraftIds = computed(() =>
+  batchQueue.value
+    .filter((i) => i.status === 'done' && Boolean(i.draftId))
+    .map((i) => i.draftId as string),
+)
 const enrichableDrafts = computed(() =>
   drafts.value.filter((d) => d.status === 'pending' || d.status === 'enrichment_failed'),
 )
@@ -1164,8 +1169,12 @@ function onFilterChange() {
   loadDrafts()
 }
 
-function openReview(id: string) {
-  router.push({ name: 'admin.ingestion.review', params: { id } })
+function openReview(id: string, queueIds?: string[]) {
+  router.push({
+    name: 'admin.ingestion.review',
+    params: { id },
+    query: queueIds && queueIds.length > 1 ? { queue: queueIds.join(',') } : undefined,
+  })
 }
 
 function reviewActionIcon(status: string): string {
