@@ -673,7 +673,10 @@ function findSuggestion(field: string): EnrichedSuggestion | undefined {
 }
 
 function goBack() {
-  router.push({ name: 'admin.ingestion' })
+  router.push({
+    name: 'admin.ingestion',
+    query: reviewQueue.value.length > 1 ? { status: 'review' } : undefined,
+  })
 }
 
 function handleKeydown(e: KeyboardEvent) {

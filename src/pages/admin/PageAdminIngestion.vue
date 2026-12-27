@@ -368,6 +368,14 @@
         </h2>
 
         <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative w-full sm:w-56">
+            <input
+              v-model="searchQuery"
+              type="search"
+              placeholder="جستجوی عنوان، هنرمند یا فایل..."
+              class="bg-surface-1/80 border-border-default text-primary placeholder:text-tertiary focus:border-accent h-10 w-full rounded-xl border px-3 text-xs outline-none transition-colors"
+            />
+          </div>
           <Button
             v-if="enrichableDrafts.length > 0"
             class="border-accent/30! text-accent! hover:bg-accent-subtle! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
@@ -460,14 +468,14 @@
           </template>
 
           <AdminEmptyState
-            v-else-if="drafts.length === 0"
-            description="برای شروع، یک فایل صوتی بارگذاری کنید."
+            v-else-if="filteredDrafts.length === 0"
+            description="برای شروع، یک فایل صوتی بارگذاری کنید یا فیلتر را تغییر دهید."
             icon="pi pi-cloud-upload"
             title="پیش‌نویسی یافت نشد"
           />
 
           <article
-            v-for="draft in drafts"
+            v-for="draft in filteredDrafts"
             v-else
             :key="draft.id"
             class="border-border-subtle bg-surface-1/70 rounded-xl border p-3.5"
@@ -546,7 +554,7 @@
               loadingDrafts ? ' ' : 'پیش‌نویسی یافت نشد. برای شروع یک فایل صوتی بارگذاری کنید.'
             "
             :loading="loadingDrafts"
-            :value="drafts"
+            :value="filteredDrafts"
             class="w-full min-w-[760px]"
             size="small"
             striped-rows
@@ -767,7 +775,19 @@ const statusOptions = [
   { label: 'منتشر‌شده', value: 'published' },
   { label: 'خطای غنی‌سازی', value: 'enrichment_failed' },
 ]
-const statusFilter = ref<null | string>('')
+const statusFilter = ref<null | string>(
+  typeof route.query.status === 'string' ? route.query.status : '',
+)
+const searchQuery = ref('')
+
+const filteredDrafts = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return drafts.value
+  return drafts.value.filter((d) => {
+    const hay = `${d.title ?? ''} ${d.artist ?? ''} ${d.album ?? ''} ${d.originalFilename ?? ''}`.toLowerCase()
+    return hay.includes(q)
+  })
+})
 const drafts = ref<DraftListItem[]>([])
 const loadingDrafts = ref(false)
 const draftsError = ref<null | string>(null)
@@ -1166,6 +1186,9 @@ async function loadDrafts() {
 
 function onFilterChange() {
   currentPage.value = 1
+  void router.replace({
+    query: statusFilter.value ? { ...route.query, status: statusFilter.value } : { ...route.query, status: undefined },
+  })
   loadDrafts()
 }
 
