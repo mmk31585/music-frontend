@@ -5,7 +5,7 @@
       v-if="showNativeOrPwa"
       dir="rtl"
       role="status"
-      class="glass-panel border-border-default fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border px-3.5 py-3 shadow-2xl md:inset-x-auto md:inset-e-5 md:bottom-24 md:w-[390px]"
+      class="glass-panel border-border-default fixed inset-x-3 bottom-36 z-40 mx-auto flex max-w-md items-center gap-3 rounded-2xl border px-3.5 py-3 shadow-2xl md:inset-x-auto md:inset-e-5 md:bottom-24 md:w-[390px]"
       style="margin-bottom: env(safe-area-inset-bottom, 0px)"
     >
       <div class="bg-accent-subtle flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
@@ -76,7 +76,7 @@
       v-if="showIOS"
       dir="rtl"
       role="status"
-      class="glass-panel border-border-default fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-md items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-2xl"
+      class="glass-panel border-border-default fixed inset-x-3 bottom-36 z-40 mx-auto flex max-w-md items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-2xl"
       style="margin-bottom: env(safe-area-inset-bottom, 0px)"
     >
       <div class="bg-info-subtle text-info flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
@@ -114,10 +114,12 @@
 <script setup lang="ts">
 import { Download, Share2, X } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 
 import { useAppInstall } from '@/composables/useAppInstall'
 import { usePwa } from '@/composables/usePwa'
 
+const route = useRoute()
 const {
   dismissInstall,
   dismissIOSInstructions,
@@ -134,6 +136,11 @@ const readyToShow = ref(false)
 const nativeDismissed = ref(false)
 let delayTimer: null | ReturnType<typeof setTimeout> = null
 
+const isHomeRoute = computed(() => {
+  const name = String(route.name || '')
+  return name === 'app.home' || route.path === '/' || route.path === '/home'
+})
+
 function checkNativeDismissed(): boolean {
   try {
     const raw = localStorage.getItem(DISMISS_KEY)
@@ -145,12 +152,12 @@ function checkNativeDismissed(): boolean {
 }
 
 const showNativeOrPwa = computed(() => {
-  if (!readyToShow.value || isNative) return false
+  if (!readyToShow.value || isNative || !isHomeRoute.value) return false
   if (os === 'ios') return false
   return showInstallBanner.value || (Boolean(installOption.value) && !nativeDismissed.value)
 })
 
-const showIOS = computed(() => readyToShow.value && !isNative && showIOSBanner.value)
+const showIOS = computed(() => readyToShow.value && !isNative && isHomeRoute.value && showIOSBanner.value)
 
 async function onInstall() {
   await promptInstall()
