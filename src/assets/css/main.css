@@ -614,14 +614,14 @@ html:not(.app-dark) {
   /* Primary body/UI font — Persian-first with Latin fallback */
   --font-body: 'Vazirmatn', 'IRANYekanWeb', system-ui, -apple-system, sans-serif;
 
-  /* Display/heading font — optimized for large text, Latin-first with Persian fallback */
-  --font-display: 'Lexend', 'Vazirmatn', system-ui, sans-serif;
+  /* Display/heading font — unified with Vazirmatn for crisp Persian + Latin harmony */
+  --font-display: 'Vazirmatn', 'IRANYekanWeb', 'Inter', system-ui, sans-serif;
 
   /* Monospace — code, numbers, technical data */
   --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
 
-  /* UI font — interface elements, labels, buttons */
-  --font-ui: 'Inter', 'Vazirmatn', system-ui, sans-serif;
+  /* UI font — interface elements, labels, buttons, inputs */
+  --font-ui: 'Vazirmatn', 'IRANYekanWeb', 'Inter', system-ui, sans-serif;
 
   /* Legacy aliases — kept for backward compatibility, maps to new roles */
   --font-persian: var(--font-body);
