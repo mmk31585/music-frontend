@@ -1,11 +1,11 @@
 <template>
-  <!-- Android / Desktop native install banner -->
+  <!-- OS-aware Native Release + PWA Install Banner -->
   <Transition name="pwa-slide">
     <div
-      v-if="showBanner"
+      v-if="showNativeOrPwa"
       dir="rtl"
       role="status"
-      class="glass-panel border-border-default fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border px-3.5 py-3 shadow-2xl md:inset-x-auto md:inset-e-5 md:bottom-24 md:w-[360px]"
+      class="glass-panel border-border-default fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border px-3.5 py-3 shadow-2xl md:inset-x-auto md:inset-e-5 md:bottom-24 md:w-[390px]"
       style="margin-bottom: env(safe-area-inset-bottom, 0px)"
     >
       <div class="bg-accent-subtle flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
@@ -17,25 +17,53 @@
       </div>
 
       <div class="min-w-0 flex-1">
-        <p class="text-primary truncate text-sm font-bold">نصب اپلیکیشن MUSE</p>
+        <div class="flex items-center gap-1.5">
+          <p class="text-primary truncate text-sm font-bold">
+            {{ installOption?.title || 'نصب اپلیکیشن MUSE' }}
+          </p>
+          <span
+            v-if="installOption"
+            dir="ltr"
+            class="bg-accent-subtle text-accent shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold"
+          >
+            {{ installOption.badge }}
+          </span>
+        </div>
         <p class="text-tertiary mt-0.5 truncate text-xs">
-          دسترسی سریع‌تر، پنجره مستقل و تجربه روان‌تر
+          {{
+            installOption?.version
+              ? `نسخه رسمی ${installOption.version} • دسترسی سریع‌تر و پخش روان‌تر`
+              : 'دسترسی سریع‌تر، پنجره مستقل و تجربه روان‌تر'
+          }}
         </p>
       </div>
 
-      <button
-        type="button"
-        class="bg-accent text-accent-text hover:bg-accent-hover min-h-9 shrink-0 cursor-pointer rounded-full px-3.5 text-xs font-bold transition-transform duration-150 active:scale-95 motion-reduce:transition-none"
-        @click="onInstall"
-      >
-        نصب
-      </button>
+      <div class="flex shrink-0 items-center gap-1.5">
+        <a
+          v-if="installOption"
+          :href="installOption.downloadUrl"
+          rel="noopener noreferrer"
+          target="_blank"
+          class="bg-accent text-accent-text hover:bg-accent-hover inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-bold transition-transform duration-150 active:scale-95 motion-reduce:transition-none"
+        >
+          <Download aria-hidden="true" class="h-3.5 w-3.5" />
+          <span>دانلود</span>
+        </a>
+        <button
+          v-if="showInstallBanner"
+          type="button"
+          class="border-border-default text-primary hover:bg-surface-hover min-h-9 shrink-0 cursor-pointer rounded-full border px-3 text-xs font-semibold transition-colors motion-reduce:transition-none"
+          @click="onInstall"
+        >
+          وب‌اپ
+        </button>
+      </div>
 
       <button
         type="button"
         aria-label="بستن پیشنهاد نصب"
         class="text-tertiary hover:bg-surface-hover hover:text-primary flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors motion-reduce:transition-none"
-        @click="dismissInstall"
+        @click="onDismiss"
       >
         <X aria-hidden="true" class="h-4 w-4" />
       </button>
@@ -84,9 +112,10 @@
 </template>
 
 <script setup lang="ts">
-import { Share2, X } from 'lucide-vue-next'
+import { Download, Share2, X } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
+import { useAppInstall } from '@/composables/useAppInstall'
 import { usePwa } from '@/composables/usePwa'
 
 const {
@@ -96,19 +125,52 @@ const {
   showInstallBanner,
   showIOSBanner,
 } = usePwa()
+const { fetchLatestReleases, installOption, isNative, os } = useAppInstall()
 
-// Delay prompt slightly so it never interrupts the very first second of app load.
+const DISMISS_KEY = 'muse:native_install_dismissed_at'
+const DISMISS_TTL_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
+
 const readyToShow = ref(false)
+const nativeDismissed = ref(false)
 let delayTimer: null | ReturnType<typeof setTimeout> = null
 
-const showBanner = computed(() => readyToShow.value && showInstallBanner.value)
-const showIOS = computed(() => readyToShow.value && showIOSBanner.value)
+function checkNativeDismissed(): boolean {
+  try {
+    const raw = localStorage.getItem(DISMISS_KEY)
+    if (!raw) return false
+    return Date.now() - Number(raw) < DISMISS_TTL_MS
+  } catch {
+    return false
+  }
+}
+
+const showNativeOrPwa = computed(() => {
+  if (!readyToShow.value || isNative) return false
+  if (os === 'ios') return false
+  return showInstallBanner.value || (Boolean(installOption.value) && !nativeDismissed.value)
+})
+
+const showIOS = computed(() => readyToShow.value && !isNative && showIOSBanner.value)
 
 async function onInstall() {
   await promptInstall()
 }
 
+function onDismiss() {
+  nativeDismissed.value = true
+  try {
+    localStorage.setItem(DISMISS_KEY, String(Date.now()))
+  } catch {
+    // ignore storage errors
+  }
+  dismissInstall()
+}
+
 onMounted(() => {
+  nativeDismissed.value = checkNativeDismissed()
+  if (!isNative) {
+    void fetchLatestReleases()
+  }
   delayTimer = setTimeout(() => {
     readyToShow.value = true
   }, 4500)
