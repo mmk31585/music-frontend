@@ -240,6 +240,17 @@ function getInitialPalette(
   return { ...defaultPalette }
 }
 
+function withCorsBust(url: string): string {
+  // Home page <img> tags load covers WITHOUT crossOrigin, which causes browsers to cache
+  // the response without Access-Control-Allow-Origin. Appending a harmless query param
+  // forces a separate CORS-enabled request for canvas pixel extraction.
+  if (/[?&]muse_cors=1\b/.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
+    return url
+  }
+  const sep = url.includes('?') ? '&' : '?'
+  return `${url}${sep}muse_cors=1`
+}
+
 function loadAndExtract(url: string, cacheKey = url): Promise<AlbumColorPalette | null> {
   const failedAt = failedUrls.get(url)
   if (failedAt && Date.now() - failedAt < FAILED_RETRY_MS) {
@@ -304,8 +315,20 @@ function buildCoverProxyUrl(trackId?: null | string): null | string {
 
 function resolveCoverCandidates(url: string, trackId?: null | string): string[] {
   const proxy = buildCoverProxyUrl(trackId)
-  if (S3_URL_RE.test(url)) {
-    return proxy ? [proxy, url] : [url]
+  const corsUrl = withCorsBust(url)
+  const candidates: string[] = []
+  const add = (u: null | string) => {
+    if (u && !candidates.includes(u)) candidates.push(u)
   }
-  return proxy && proxy !== url ? [url, proxy] : [url]
+  if (S3_URL_RE.test(url)) {
+    add(proxy)
+    add(corsUrl)
+    add(url)
+  } else {
+    // Prefer CORS-busted URL before raw URL to bypass non-CORS <img> cache from Home page.
+    add(corsUrl)
+    add(proxy)
+    add(url)
+  }
+  return candidates
 }

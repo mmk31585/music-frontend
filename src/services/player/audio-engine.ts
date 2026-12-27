@@ -173,10 +173,17 @@ class AudioEngine {
     return this.analyser
   }
 
-  async load(src: string) {
-    if (this.audio.src === src) return
+  async load(src: string, useCors = true) {
+    if (this.audio.src === src && (useCors ? this.audio.crossOrigin === 'anonymous' : !this.audio.crossOrigin)) {
+      return
+    }
 
     this.audio.pause()
+    if (useCors) {
+      this.audio.crossOrigin = 'anonymous'
+    } else {
+      this.audio.removeAttribute('crossorigin')
+    }
     this.audio.src = src
     this.audio.load()
   }
@@ -195,6 +202,7 @@ class AudioEngine {
   }
 
   async play(src?: string) {
+    const targetSrc = src || this.audio.src
     if (src) {
       let resolvedSrc = src
       if (typeof window !== 'undefined') {
@@ -205,7 +213,7 @@ class AudioEngine {
         }
       }
       if (this.audio.src !== resolvedSrc) {
-        await this.load(src)
+        await this.load(src, true)
       }
     }
 
@@ -214,12 +222,22 @@ class AudioEngine {
       if (this.audio.readyState >= 3) {
         this.emit('canplay', undefined)
       }
-    } catch {
-      // HTMLAudioElement.play() rejects with a DOMException when the media
-      // resource is not suitable (e.g. 404). The native 'error' event already
-      // fired and will be handled upstream — swallow the rejection here to
-      // prevent "Uncaught (in promise) DOMException" from hitting Vue's
-      // global error handler.
+    } catch (err) {
+      // Classic browser first-play failure: if a new track's S3/CDN redirect lacks CORS headers
+      // (or hits a non-CORS cached entry), retry once without crossOrigin before surfacing error.
+      if (targetSrc && this.audio.crossOrigin) {
+        try {
+          await this.load(targetSrc, false)
+          await this.audio.play()
+          if (this.audio.readyState >= 3) {
+            this.emit('canplay', undefined)
+          }
+          return
+        } catch (retryErr) {
+          err = retryErr
+        }
+      }
+
       const mediaError = this.audio.error
       if (mediaError) {
         console.error('[audio-engine] play failed', {
@@ -227,6 +245,14 @@ class AudioEngine {
           errorMessage: mediaError.message,
           src: this.audio.src,
         })
+      }
+      // Emit error upstream instead of silently leaving playback stuck at 0:00.
+      const errorObj =
+        err instanceof Error
+          ? err
+          : new Error(mediaError?.message || 'خطا در پخش فایل صوتی')
+      if (errorObj.name !== 'AbortError') {
+        this.emit('error', errorObj)
       }
     }
   }
