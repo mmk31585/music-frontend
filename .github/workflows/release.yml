@@ -1,8 +1,7 @@
-name: Frontend Release
+name: Frontend Release (All Platforms)
 
 on:
   push:
-    branches: [main]
     tags: ['v*']
   workflow_dispatch:
     inputs:
@@ -16,33 +15,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  release:
-    name: Build & Publish Frontend Release
+  meta:
+    name: Determine release tag
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build frontend (typecheck + production build)
-        env:
-          VITE_API_BASE_URL: https://music-three-coral.vercel.app/api/v1
-        run: npm run build
-
-      - name: Determine release tag
-        id: meta
+      - id: tag
+        shell: bash
         run: |
           if [ -n "${{ github.event.inputs.tag_name }}" ]; then
             TAG="${{ github.event.inputs.tag_name }}"
@@ -62,40 +47,108 @@ jobs:
             fi
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "web_name=MUSE-web-${TAG}.zip" >> "$GITHUB_OUTPUT"
 
-      - name: Package dist and generate SHA-256
-        run: |
-          OUT="${{ steps.meta.outputs.web_name }}"
-          zip -r "$OUT" dist
-          ls -lh "$OUT"
-          sha256sum "$OUT" > "${OUT}.sha256"
-          cat "${OUT}.sha256"
+  build-android:
+    name: Build Android APK
+    needs: [meta]
+    uses: ./.github/workflows/android-build.yml
+    with:
+      tag_name: ${{ needs.meta.outputs.tag }}
+    secrets: inherit
 
-      - name: Push release tag (for pushes to main)
-        if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v')
-        run: |
-          TAG="${{ steps.meta.outputs.tag }}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -f "$TAG" "$GITHUB_SHA"
-          git push origin "$TAG" --force
+  build-ios:
+    name: Build iOS IPA
+    needs: [meta]
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      tag_name: ${{ needs.meta.outputs.tag }}
+    secrets: inherit
 
-      - name: Upload Frontend build artifact
-        uses: actions/upload-artifact@v4
+  build-linux:
+    name: Build Linux Desktop (AppImage, DEB, RPM)
+    needs: [meta]
+    uses: ./.github/workflows/linux-desktop-build.yml
+    with:
+      tag_name: ${{ needs.meta.outputs.tag }}
+    secrets: inherit
+
+  build-macos:
+    name: Build macOS DMG
+    needs: [meta]
+    uses: ./.github/workflows/macos-desktop-build.yml
+    with:
+      tag_name: ${{ needs.meta.outputs.tag }}
+    secrets: inherit
+
+  build-windows:
+    name: Build Windows Installers (EXE, MSI)
+    needs: [meta]
+    uses: ./.github/workflows/windows-desktop-build.yml
+    with:
+      tag_name: ${{ needs.meta.outputs.tag }}
+    secrets: inherit
+
+  release:
+    name: Publish Combined GitHub Release
+    needs: [meta, build-android, build-ios, build-linux, build-macos, build-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
-          name: ${{ steps.meta.outputs.web_name }}
-          path: |
-            ${{ steps.meta.outputs.web_name }}
-            ${{ steps.meta.outputs.web_name }}.sha256
-          retention-days: 30
+          fetch-depth: 0
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: MUSE-android-release-apk
+          path: dist/android
+
+      - name: Download iOS IPA
+        uses: actions/download-artifact@v4
+        with:
+          name: MUSE-ios-unsigned-ipa
+          path: dist/ios
+
+      - name: Download Linux packages
+        uses: actions/download-artifact@v4
+        with:
+          name: MUSE-linux-desktop-packages
+          path: dist/linux
+
+      - name: Download macOS DMG
+        uses: actions/download-artifact@v4
+        with:
+          name: MUSE-macos-desktop-dmg
+          path: dist/macos
+
+      - name: Download Windows installers
+        uses: actions/download-artifact@v4
+        with:
+          name: MUSE-windows-desktop-packages
+          path: dist/windows
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd dist
+          find . -type f -exec sha256sum {} \; | sort -k2 > "MUSE-${{ needs.meta.outputs.tag }}.sha256"
+          cat "MUSE-${{ needs.meta.outputs.tag }}.sha256"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: MUSE Frontend ${{ steps.meta.outputs.tag }}
+          tag_name: ${{ needs.meta.outputs.tag }}
+          name: MUSE ${{ needs.meta.outputs.tag }}
           generate_release_notes: true
           files: |
-            ${{ steps.meta.outputs.web_name }}
-            ${{ steps.meta.outputs.web_name }}.sha256
+            dist/android/MUSE-android.apk
+            dist/ios/MUSE-unsigned.ipa
+            dist/linux/*.AppImage
+            dist/linux/*.deb
+            dist/linux/*.rpm
+            dist/macos/*.dmg
+            dist/windows/*.exe
+            dist/windows/*.msi
+            dist/MUSE-${{ needs.meta.outputs.tag }}.sha256

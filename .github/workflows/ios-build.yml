@@ -2,9 +2,19 @@ name: Build iOS (Unsigned IPA)
 
 on:
   workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag (e.g. v1.0.2)'
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      tag_name:
+        description: 'Release tag (e.g. v1.0.2)'
+        required: false
+        type: string
   push:
     branches: [main]
-    tags: ['v*']
     paths:
       - 'ios/**'
       - 'capacitor.config.ts'
@@ -63,24 +73,3 @@ jobs:
           name: MUSE-ios-unsigned-ipa
           path: ios/App/MUSE-unsigned.ipa
           retention-days: 14
-
-      - name: Determine release version tag
-        id: version
-        shell: bash
-        run: |
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            TAG="${{ github.ref_name }}"
-          else
-            VER=$(node -p "require('./src-tauri/tauri.conf.json').version")
-            TAG="v${VER}"
-          fi
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-
-      - name: Publish iOS IPA to GitHub Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.version.outputs.tag }}
-          name: MUSE ${{ steps.version.outputs.tag }}
-          make_latest: "true"
-          body: Automatically built Android (APK), iOS (unsigned IPA), Linux (AppImage/DEB/RPM), Windows (EXE/MSI), and macOS (DMG) packages.
-          files: ios/App/MUSE-unsigned.ipa
