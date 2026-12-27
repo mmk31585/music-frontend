@@ -102,7 +102,7 @@
       <GuestPlayGate action="play" @proceed="props.togglePlayPause" #default="{ proceed }">
         <button
           type="button"
-          class="focus-visible:ring-accent/60 focus-visible:ring-offset-surface-1 relative flex size-11 cursor-pointer items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+          class="play-btn-dynamic focus-visible:ring-accent/60 focus-visible:ring-offset-surface-1 relative flex size-11 cursor-pointer items-center justify-center rounded-full hover:scale-105 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
           :style="playBtnStyle"
           :disabled="props.disabled || !props.currentTrack || props.isLoadingTrack"
           :aria-label="playAriaLabel"
@@ -490,6 +490,15 @@ function handleOutsideClick(e: MouseEvent) {
   animation: spin-slow 1.2s linear infinite;
 }
 
+.play-btn-dynamic {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 320ms ease,
+    box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
 .fade-scale-enter-active,
 .fade-scale-leave-active {
   transition:
@@ -549,6 +558,10 @@ function handleOutsideClick(e: MouseEvent) {
 .player-progress:focus-visible::-webkit-slider-thumb,
 .player-progress:active::-webkit-slider-thumb {
   opacity: 1;
+  background: var(--progress-color);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--progress-color) 32%, transparent),
+    0 1px 4px rgba(0 0 0 / 40%);
 }
 
 .player-progress:focus-visible::-webkit-slider-thumb {

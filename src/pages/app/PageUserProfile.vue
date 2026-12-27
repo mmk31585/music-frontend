@@ -170,11 +170,25 @@
             role="tabpanel"
             aria-labelledby="tab-tracks"
           >
-            <!-- View toggle + count -->
-            <div class="mb-4 flex items-center justify-between gap-3">
-              <p class="profile-meta text-xs font-medium tabular-nums">
-                {{ toPersianDigits(likedTracks.length) }} آهنگ
-              </p>
+            <!-- View toggle + privacy filter + count -->
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="profile-meta text-xs font-medium tabular-nums">
+                  {{ toPersianDigits(filteredLikedTracks.length) }} آهنگ
+                </p>
+                <div v-if="isOwnProfile" class="view-toggle flex gap-1 rounded-xl p-1">
+                  <button
+                    v-for="f in trackPrivacyFilters"
+                    :key="f.key"
+                    type="button"
+                    class="view-toggle-btn rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors"
+                    :class="trackPrivacyFilter === f.key ? 'view-toggle-btn--active' : ''"
+                    @click="trackPrivacyFilter = f.key"
+                  >
+                    {{ f.label }}
+                  </button>
+                </div>
+              </div>
               <div class="view-toggle flex gap-1 rounded-xl p-1">
                 <button
                   type="button"
@@ -201,11 +215,11 @@
 
             <!-- MOSAIC VIEW -->
             <div
-              v-if="likedTracks.length > 0 && trackViewMode === 'mosaic'"
+              v-if="filteredLikedTracks.length > 0 && trackViewMode === 'mosaic'"
               class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5"
             >
               <article
-                v-for="(track, i) in likedTracks"
+                v-for="(track, i) in filteredLikedTracks"
                 :key="track.id || track.track_id || i"
                 class="profile-card group relative overflow-hidden rounded-2xl p-2.5"
               >
@@ -279,11 +293,11 @@
 
             <!-- LIST VIEW -->
             <div
-              v-else-if="likedTracks.length > 0 && trackViewMode === 'list'"
+              v-else-if="filteredLikedTracks.length > 0 && trackViewMode === 'list'"
               class="profile-list space-y-1 rounded-2xl p-2"
             >
               <div
-                v-for="(track, i) in likedTracks"
+                v-for="(track, i) in filteredLikedTracks"
                 :key="track.id || track.track_id || i"
                 class="list-row group flex items-center gap-2 rounded-xl px-2.5 py-2.5 sm:gap-3 sm:px-3"
               >
@@ -465,6 +479,61 @@
             >
               بارگذاری بیشتر
             </button>
+          </section>
+
+          <!-- PLAYLISTS TAB (own profile) -->
+          <section
+            v-if="isOwnProfile"
+            v-show="activeTab === 'playlists'"
+            id="tabpanel-playlists"
+            role="tabpanel"
+            aria-labelledby="tab-playlists"
+          >
+            <div
+              v-if="playlists.length > 0"
+              class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5"
+            >
+              <RouterLink
+                v-for="pl in playlists"
+                :key="pl.id"
+                :to="`/playlists/${pl.id}`"
+                class="profile-card group relative overflow-hidden rounded-2xl p-2.5"
+              >
+                <div class="cover-frame relative aspect-square overflow-hidden rounded-xl">
+                  <img
+                    v-if="pl.cover_url"
+                    :src="pl.cover_url"
+                    :alt="pl.name || 'پلی‌لیست'"
+                    loading="lazy"
+                    class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    @error="onImgError"
+                  />
+                  <div v-else class="flex h-full items-center justify-center">
+                    <ListMusic aria-hidden="true" class="fallback-icon h-8 w-8" />
+                  </div>
+                </div>
+                <div class="pt-3 pb-1">
+                  <p class="card-title truncate text-sm font-semibold">
+                    <bdi>{{ pl.name || 'پلی‌لیست بدون عنوان' }}</bdi>
+                  </p>
+                  <p class="card-sub truncate text-xs">
+                    {{ toPersianDigits(pl.track_count ?? 0) }} آهنگ
+                  </p>
+                </div>
+              </RouterLink>
+            </div>
+            <div v-else class="empty-card flex flex-col items-center gap-3 rounded-3xl px-6 py-16 text-center">
+              <div class="state-icon-wrap flex h-14 w-14 items-center justify-center rounded-2xl">
+                <ListMusic aria-hidden="true" class="h-6 w-6" />
+              </div>
+              <p class="state-title text-base font-bold">هنوز پلی‌لیستی نساخته‌اید</p>
+              <RouterLink
+                to="/library"
+                class="accent-btn mt-2 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold"
+              >
+                ساخت پلی‌لیست
+              </RouterLink>
+            </div>
           </section>
 
           <!-- FOLLOWERS TAB — Avatar Wall -->
@@ -895,6 +964,7 @@ import {
   Heart,
   LayoutGrid,
   List,
+  ListMusic,
   Loader2,
   Lock,
   MoreHorizontal,
@@ -907,7 +977,7 @@ import {
   Users,
 } from 'lucide-vue-next'
 import Dialog from 'primevue/dialog'
-import { computed, onMounted, reactive, ref, watch, watchEffect } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import type { ProfileThemeId } from '@/components/music/profile/profileThemes'
@@ -1068,6 +1138,12 @@ const loading = ref(false)
 const error = ref<unknown>(null)
 const activeTab = ref('tracks')
 const trackViewMode = ref<'list' | 'mosaic'>('mosaic')
+const trackPrivacyFilter = ref<'all' | 'private' | 'public'>('all')
+const trackPrivacyFilters: Array<{ key: 'all' | 'private' | 'public'; label: string }> = [
+  { key: 'all', label: 'همه' },
+  { key: 'public', label: 'عمومی' },
+  { key: 'private', label: 'خصوصی' },
+]
 
 const followers = ref<FollowUser[]>([])
 const following = ref<FollowUser[]>([])
@@ -1209,16 +1285,14 @@ const pageAmbientStyle = computed(() => ({
   background: activeProfileTheme.value.pageGlow,
 }))
 
-const effectiveProfilePublic = computed(() =>
-  isOwnProfile.value ? savedPreferences.profilePublic : true,
-)
+const effectiveProfilePublic = computed(() => savedPreferences.profilePublic)
 
 const effectiveShowNowPlaying = computed(() =>
   isOwnProfile.value
     ? customizeDialogOpen.value
       ? editForm.showNowPlaying
       : savedPreferences.showNowPlaying
-    : true,
+    : savedPreferences.showNowPlaying,
 )
 
 const profileAvatar = computed(() => {
@@ -1254,8 +1328,18 @@ const gamificationProgressPercent = computed(() => {
   return Math.max(4, Math.min(100, Math.round((gp.current_xp / gp.next_level_xp) * 100)))
 })
 
+const filteredLikedTracks = computed(() => {
+  if (!isOwnProfile.value) return likedTracks.value
+  if (trackPrivacyFilter.value === 'public') return likedTracks.value.filter((t) => isTrackPublic(t))
+  if (trackPrivacyFilter.value === 'private') return likedTracks.value.filter((t) => !isTrackPublic(t))
+  return likedTracks.value
+})
+
 const tabs = computed(() => [
   { count: likedTracks.value.length, iconComponent: Music, key: 'tracks', label: 'آهنگ‌ها' },
+  ...(isOwnProfile.value
+    ? [{ count: playlists.value.length, iconComponent: ListMusic, key: 'playlists', label: 'پلی‌لیست‌ها' }]
+    : []),
   { count: likedAlbums.value.length, iconComponent: Disc3, key: 'albums', label: 'آلبوم‌ها' },
   { count: userVideos.value.length, iconComponent: Clapperboard, key: 'edits', label: 'ادیت‌ها' },
   { count: followerCount.value, iconComponent: Users, key: 'followers', label: 'دنبال‌کننده‌ها' },
@@ -1573,11 +1657,13 @@ async function toggleFollow() {
   }
 }
 
-async function toggleTrackVisibility(track: LikedTrackRow, index: number) {
+async function toggleTrackVisibility(track: LikedTrackRow, _index: number) {
   const newVisibility: 'private' | 'public' = isTrackPublic(track) ? 'private' : 'public'
   const trackId = String(track.track_id || track.id)
-  const prev = track.is_public
-  likedTracks.value[index] = { ...track, is_public: newVisibility === 'public' }
+  const realIndex = likedTracks.value.findIndex((t) => String(t.track_id || t.id) === trackId)
+  if (realIndex === -1) return
+  const prev = likedTracks.value[realIndex]!.is_public
+  likedTracks.value[realIndex] = { ...track, is_public: newVisibility === 'public' }
   try {
     await videoApi.setLikeVisibility(trackId, { visibility: newVisibility })
     toast.success(
@@ -1585,7 +1671,7 @@ async function toggleTrackVisibility(track: LikedTrackRow, index: number) {
       'موفق',
     )
   } catch {
-    likedTracks.value[index] = { ...track, is_public: prev }
+    likedTracks.value[realIndex] = { ...track, is_public: prev }
     toast.error('تغییر وضعیت نمایش آهنگ انجام نشد.', 'خطا')
   }
 }
@@ -1618,9 +1704,39 @@ watch(targetUserId, (nextId, prevId) => {
   }
 })
 
+const STATUS_POLL_MS = 12_000
+let statusPollTimer: ReturnType<typeof setInterval> | undefined
+
+async function refreshRemoteMusicStatus() {
+  if (isOwnProfile.value || !targetUserId.value || !savedPreferences.showNowPlaying) return
+  const ms = (await videoApi.getMusicStatus(targetUserId.value).catch(() => null)) as RawMusicStatus | null
+  if (!ms) return
+  if (ms.playing && ms.current_track) {
+    musicStatus.value = {
+      current_track_id: ms.current_track.id ?? null,
+      currentTrack: {
+        artist: ms.current_track.artist || ms.current_track.artist_name || '',
+        coverUrl: ms.current_track.cover_url || ms.current_track.coverUrl || '',
+        id: ms.current_track.id || '',
+        title: ms.current_track.title || '',
+      },
+      playing: true,
+    }
+  } else {
+    musicStatus.value = { currentTrack: null, playing: false }
+  }
+}
+
 onMounted(() => {
   hydratePreferencesFromSources()
   void fetchProfile()
+  statusPollTimer = setInterval(() => {
+    void refreshRemoteMusicStatus()
+  }, STATUS_POLL_MS)
+})
+
+onUnmounted(() => {
+  clearInterval(statusPollTimer)
 })
 
 // ── Context menu ──
