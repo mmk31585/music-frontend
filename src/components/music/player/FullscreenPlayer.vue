@@ -38,6 +38,7 @@
           @close="close"
           @back-to-artwork="mobileTab = 'now-playing'"
           @add-to-playlist="showAddToPlaylist = true"
+          @open-menu="showMobileActions = true"
         />
 
         <!-- ── Desktop Top bar (md+) ── -->
@@ -98,7 +99,7 @@
                 <div
                   class="aspect-square overflow-hidden rounded-3xl border border-white/10 shadow-2xl transition-transform duration-700"
                   :class="[
-                    isPlaying ? 'scale-100' : 'scale-95 opacity-85',
+                    isPlaying ? 'cover-breathe scale-100' : 'scale-95 opacity-85',
                     showDesktopPanel ? 'w-64 lg:w-88 xl:w-96' : 'w-72 sm:w-80 lg:w-[400px] xl:w-[440px]',
                   ]"
                   :style="isPlaying ? { boxShadow: `0 20px 64px color-mix(in srgb, ${progressColor} 30%, transparent)` } : undefined"
@@ -1010,6 +1011,95 @@
     :track-title="currentTrack?.title"
     @update:visible="showAddToPlaylist = $event"
   />
+
+  <!-- Mobile Three-Dot Action Sheet (accessible, spring-animated) -->
+  <Teleport to="body">
+    <Transition name="fade">
+      <div
+        v-if="showMobileActions && currentTrack"
+        class="fixed inset-0 z-[260] flex items-end justify-center bg-black/60 backdrop-blur-xs md:hidden"
+        @click.self="showMobileActions = false"
+      >
+        <Transition name="mobile-sheet" appear>
+          <div
+            class="border-border-default bg-surface-1 w-full rounded-t-3xl border-t px-4 pt-3 shadow-2xl"
+            style="padding-bottom: max(1.25rem, env(safe-area-inset-bottom))"
+            role="dialog"
+            aria-modal="true"
+            aria-label="گزینه‌های آهنگ"
+          >
+            <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" aria-hidden="true" />
+            <div class="mb-3 flex items-center gap-3 border-b border-white/10 pb-3">
+              <img
+                v-if="coverUrl"
+                :src="coverUrl"
+                :alt="currentTrack.title"
+                class="h-12 w-12 shrink-0 rounded-xl object-cover shadow-md"
+              />
+              <div
+                v-else
+                class="bg-surface-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl"
+              >
+                <Music aria-hidden="true" class="h-5 w-5 text-white/40" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-bold text-white"><bdi>{{ currentTrack.title }}</bdi></p>
+                <p class="truncate text-xs text-white/60"><bdi>{{ currentTrack.artistName }}</bdi></p>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <button
+                type="button"
+                class="flex min-h-[48px] w-full items-center gap-3.5 rounded-2xl px-3 text-sm font-medium text-white/90 transition-all duration-150 hover:bg-white/10 active:scale-[0.98]"
+                @click="onMobileActionLike"
+              >
+                <Heart
+                  aria-hidden="true"
+                  class="h-5 w-5 shrink-0"
+                  :class="liked ? 'fill-current text-accent' : 'text-white/75'"
+                />
+                <span>{{ liked ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها' }}</span>
+              </button>
+              <button
+                type="button"
+                class="flex min-h-[48px] w-full items-center gap-3.5 rounded-2xl px-3 text-sm font-medium text-white/90 transition-all duration-150 hover:bg-white/10 active:scale-[0.98]"
+                @click="onMobileActionAddToPlaylist"
+              >
+                <ListPlus aria-hidden="true" class="h-5 w-5 shrink-0 text-white/75" />
+                <span>افزودن به پلی‌لیست</span>
+              </button>
+              <button
+                type="button"
+                class="flex min-h-[48px] w-full items-center gap-3.5 rounded-2xl px-3 text-sm font-medium text-white/90 transition-all duration-150 hover:bg-white/10 active:scale-[0.98]"
+                @click="onMobileActionShare"
+              >
+                <Share2 aria-hidden="true" class="h-5 w-5 shrink-0 text-white/75" />
+                <span>اشتراک‌گذاری آهنگ</span>
+              </button>
+              <button
+                v-if="hasLyrics || lyricsLoading"
+                type="button"
+                class="flex min-h-[48px] w-full items-center gap-3.5 rounded-2xl px-3 text-sm font-medium text-white/90 transition-all duration-150 hover:bg-white/10 active:scale-[0.98]"
+                @click="onMobileActionLyrics"
+              >
+                <AlignLeft aria-hidden="true" class="h-5 w-5 shrink-0 text-white/75" />
+                <span>{{ mobileTab === 'lyrics' ? 'نمایش کاور آهنگ' : 'مشاهده متن آهنگ' }}</span>
+              </button>
+              <button
+                type="button"
+                class="flex min-h-[48px] w-full items-center gap-3.5 rounded-2xl px-3 text-sm font-medium text-white/90 transition-all duration-150 hover:bg-white/10 active:scale-[0.98]"
+                @click="onMobileActionQueue"
+              >
+                <ListMusic aria-hidden="true" class="h-5 w-5 shrink-0 text-white/75" />
+                <span>صف پخش</span>
+              </button>
+            </div>
+          </div>
+        </Transition>
+      </div>
+    </Transition>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -1032,6 +1122,7 @@ import {
   Play,
   Repeat,
   Repeat1,
+  Share2,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -1048,6 +1139,7 @@ import type { PlaybackTrack } from '@/services/api/player'
 import CoverImage from '@/components/common/CoverImage.vue'
 import { parseLRCLines, parsePlainLines } from '@/composables/lyrics'
 import { usePlayerControls, useTrackLike } from '@/composables/player'
+import { useSocialShare } from '@/composables/social/useSocialShare'
 import { useAlbumColors } from '@/composables/useAlbumColors'
 import { usePlayerPiPController } from '@/composables/usePlayerPiPController'
 import { useLyricsApi } from '@/services/api/lyrics'
@@ -1672,6 +1764,37 @@ function onSwipeStart(e: TouchEvent) {
 }
 
 const showAddToPlaylist = ref(false)
+const showMobileActions = ref(false)
+const { openShareStudio } = useSocialShare()
+
+function onMobileActionLike() {
+  showMobileActions.value = false
+  toggleLike()
+}
+function onMobileActionAddToPlaylist() {
+  showMobileActions.value = false
+  showAddToPlaylist.value = true
+}
+function onMobileActionShare() {
+  showMobileActions.value = false
+  if (!currentTrack.value) return
+  openShareStudio({
+    artistName: currentTrack.value.artistName,
+    coverUrl: currentTrack.value.coverUrl,
+    id: currentTrack.value.id,
+    lyricLines: parsedLines.value.map((l) => l.text).filter(Boolean).slice(0, 6),
+    title: currentTrack.value.title,
+    type: 'track',
+  })
+}
+function onMobileActionLyrics() {
+  showMobileActions.value = false
+  mobileTab.value = mobileTab.value === 'lyrics' ? 'now-playing' : 'lyrics'
+}
+function onMobileActionQueue() {
+  showMobileActions.value = false
+  showMobileQueue.value = true
+}
 const trackId = computed(() => currentTrack.value?.id)
 const { liked, toggleLike } = useTrackLike(trackId)
 
@@ -1988,6 +2111,38 @@ function isPersianText(text?: null | string): boolean {
       0 0 140px rgba(16, 185, 129, 0.14);
   }
 }
+@keyframes cover-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.022);
+  }
+}
+.cover-breathe {
+  animation: cover-breathe 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.mobile-sheet-enter-active,
+.mobile-sheet-leave-active {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mobile-sheet-enter-from,
+.mobile-sheet-leave-to {
+  transform: translateY(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover-breathe,
+  .mobile-sheet-enter-active,
+  .mobile-sheet-leave-active {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 .cover-glow {
   animation: cover-glow 3s ease-in-out infinite;
 }

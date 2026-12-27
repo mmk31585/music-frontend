@@ -35,11 +35,11 @@
     <button
       v-else
       type="button"
-      class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white active:scale-95 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none disabled:opacity-30"
+      class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white/80 transition-all duration-150 hover:bg-white/10 hover:text-white active:scale-90 focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none disabled:opacity-30"
       :disabled="!canAddToPlaylist"
-      aria-label="افزودن به پلی‌لیست"
-      title="افزودن به پلی‌لیست"
-      @click="$emit('add-to-playlist')"
+      aria-label="گزینه‌های بیشتر"
+      title="گزینه‌های بیشتر"
+      @click="$emit('open-menu')"
     >
       <MoreHorizontal aria-hidden="true" class="h-5 w-5" />
     </button>
@@ -60,5 +60,6 @@ defineEmits<{
   'add-to-playlist': []
   'back-to-artwork': []
   close: []
+  'open-menu': []
 }>()
 </script>
