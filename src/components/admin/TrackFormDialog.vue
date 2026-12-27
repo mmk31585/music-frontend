@@ -1704,10 +1704,14 @@ async function syncLyricsWithAI() {
       form.lyrics = result.data.content
       form.lyrics_type = 'synced'
       const sourceLabel = result.source === 'lrclib'
-        ? ' (دریافت از LRCLIB)'
-        : result.source === 'estimated_sync'
-          ? ' (همگام‌سازی هوشمند)'
-          : ''
+        ? ' (تطبیق دقیق از LRCLIB)'
+        : result.source === 'asr_forced_align'
+          ? ' (همگام‌سازی صوتی دقیق با Whisper)'
+          : result.source === 'audio_envelope_sync'
+            ? ' (تحلیل موج صوتی فایل)'
+            : result.source === 'estimated_sync'
+              ? ' (تخمین هوشمند متنی)'
+              : ''
       toast.add({
         life: 3500,
         severity: 'success',

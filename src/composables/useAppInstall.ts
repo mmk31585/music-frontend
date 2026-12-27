@@ -11,19 +11,20 @@ export interface InstallOption {
   version?: string
 }
 
-// Direct fallback download URLs (always download the actual installer file, never just a release page)
-const FALLBACK_ANDROID_APK = 'https://github.com/mmk31585/android-music/releases/latest'
+// Direct fallback download URLs (GitHub's `/releases/latest/download/` always resolves to the newest release)
+const FALLBACK_ANDROID_APK =
+  'https://github.com/mmk31585/android-music/releases/latest/download/MUSE-android.apk'
 const FALLBACK_WINDOWS_EXE =
-  'https://github.com/mmk31585/music-frontend/releases/download/latest/MUSE_1.0.0_x64-setup.exe'
+  'https://github.com/mmk31585/music-frontend/releases/latest/download/MUSE_1.0.0_x64-setup.exe'
 const FALLBACK_MACOS_DMG =
-  'https://github.com/mmk31585/music-frontend/releases/download/latest/MUSE_1.0.0_aarch64.dmg'
+  'https://github.com/mmk31585/music-frontend/releases/latest/download/MUSE_1.0.0_aarch64.dmg'
 const FALLBACK_LINUX_APPIMAGE =
-  'https://github.com/mmk31585/music-frontend/releases/download/latest/MUSE_1.0.0_amd64.AppImage'
+  'https://github.com/mmk31585/music-frontend/releases/latest/download/MUSE_1.0.0_amd64.AppImage'
 const FALLBACK_IOS_IPA =
-  'https://github.com/mmk31585/music-frontend/releases/download/latest/MUSE-unsigned.ipa'
+  'https://github.com/mmk31585/music-frontend/releases/latest/download/MUSE-unsigned.ipa'
 
-const CACHE_KEY = 'muse:app_install_releases:v2'
-const CACHE_TTL_MS = 30 * 60 * 1000 // 30 minutes
+const CACHE_KEY = 'muse:app_install_releases:v3'
+const CACHE_TTL_MS = 5 * 60 * 1000 // 5 minutes
 
 interface CachedReleases {
   androidApkUrl: string | null
