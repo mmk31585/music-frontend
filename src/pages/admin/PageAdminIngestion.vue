@@ -96,17 +96,30 @@
                 ({{ toPersianDigits(batchErrorCount) }} خطا)
               </span>
             </p>
-            <Button
-              v-if="!uploading"
-              class="text-tertiary! hover:text-primary! min-h-8! rounded-lg! px-2.5! text-xs!"
-              icon="pi pi-trash"
-              label="پاک کردن لیست"
-              severity="secondary"
-              size="small"
-              text
-              type="button"
-              @click="clearBatchQueue"
-            />
+            <div class="flex items-center gap-1.5">
+              <Button
+                v-if="!uploading && firstReadyBatchDraftId"
+                class="min-h-8! rounded-lg! px-3! text-xs!"
+                icon="pi pi-arrow-left"
+                icon-pos="right"
+                label="شروع بررسی اولین قطعه"
+                severity="success"
+                size="small"
+                type="button"
+                @click="openReview(firstReadyBatchDraftId)"
+              />
+              <Button
+                v-if="!uploading"
+                class="text-tertiary! hover:text-primary! min-h-8! rounded-lg! px-2.5! text-xs!"
+                icon="pi pi-trash"
+                label="پاک کردن لیست"
+                severity="secondary"
+                size="small"
+                text
+                type="button"
+                @click="clearBatchQueue"
+              />
+            </div>
           </div>
 
           <ul class="border-border-subtle bg-surface-1/60 max-h-64 divide-y divide-white/5 overflow-y-auto rounded-xl border">
@@ -119,11 +132,23 @@
                 <span class="text-primary min-w-0 flex-1 truncate text-xs font-medium" dir="ltr">
                   {{ item.file.name }}
                 </span>
-                <Badge
-                  :severity="batchItemSeverity(item.status)"
-                  :value="batchItemLabel(item.status)"
-                  class="shrink-0 text-[10px]!"
-                />
+                <div class="flex shrink-0 items-center gap-2">
+                  <Badge
+                    :severity="batchItemSeverity(item.status)"
+                    :value="batchItemLabel(item.status)"
+                    class="shrink-0 text-[10px]!"
+                  />
+                  <Button
+                    v-if="item.draftId && item.status === 'done'"
+                    class="min-h-7! rounded-lg! px-2.5! text-[11px]!"
+                    label="بررسی"
+                    outlined
+                    severity="info"
+                    size="small"
+                    type="button"
+                    @click="openReview(item.draftId)"
+                  />
+                </div>
               </div>
               <ProgressBar
                 v-if="item.status === 'uploading'"
@@ -704,6 +729,9 @@ const batchCompletedCount = computed(
   () => batchQueue.value.filter((i) => i.status === 'done' || i.status === 'enriching').length,
 )
 const batchErrorCount = computed(() => batchQueue.value.filter((i) => i.status === 'error').length)
+const firstReadyBatchDraftId = computed(
+  () => batchQueue.value.find((i) => i.status === 'done' && Boolean(i.draftId))?.draftId ?? null,
+)
 const enrichableDrafts = computed(() =>
   drafts.value.filter((d) => d.status === 'pending' || d.status === 'enrichment_failed'),
 )
