@@ -1110,8 +1110,9 @@ async function deleteUser() {
     showDeleteDialog.value = false
     deleteTarget.value = null
     await fetchUsers()
-  } catch {
-    toast.add({ life: 4000, severity: 'error', summary: 'حذف کاربر ناموفق بود' })
+  } catch (err: unknown) {
+    const msg = (err as { message?: string })?.message || 'حذف کاربر ناموفق بود'
+    toast.add({ life: 4500, severity: 'error', summary: msg })
   } finally {
     deleting.value = false
   }
@@ -1228,8 +1229,9 @@ async function saveEdit() {
     toast.add({ life: 3000, severity: 'success', summary: 'اطلاعات کاربر با موفقیت ذخیره شد' })
     showEditDialog.value = false
     await fetchUsers()
-  } catch {
-    toast.add({ life: 4000, severity: 'error', summary: 'بروزرسانی اطلاعات کاربر ناموفق بود' })
+  } catch (err: unknown) {
+    const msg = (err as { message?: string })?.message || 'بروزرسانی اطلاعات کاربر ناموفق بود'
+    toast.add({ life: 4500, severity: 'error', summary: msg })
   } finally {
     saving.value = false
   }
