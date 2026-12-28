@@ -47,6 +47,31 @@ if (import.meta.env.DEV) {
   })
 }
 
+// Optional Google Analytics 4 (env-gated: zero requests/cookies when VITE_GA_MEASUREMENT_ID is unset)
+const gaId = (import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined)?.trim()
+if (gaId && typeof window !== 'undefined' && /^G-[A-Z0-9]+$/i.test(gaId)) {
+  const script = document.createElement('script')
+  script.async = true
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`
+  document.head.appendChild(script)
+  const w = window as unknown as {
+    dataLayer?: unknown[]
+    gtag?: (...args: unknown[]) => void
+  }
+  w.dataLayer = w.dataLayer || []
+  w.gtag = (...args: unknown[]) => {
+    w.dataLayer!.push(args)
+  }
+  w.gtag('js', new Date())
+  w.gtag('config', gaId, { send_page_view: false })
+  router.afterEach((to) => {
+    w.gtag?.('event', 'page_view', {
+      page_path: to.fullPath,
+      page_title: document.title,
+    })
+  })
+}
+
 // Expose Pinia globally so the PiP controller (which mounts a separate
 // Vue app into the Document Picture-in-Picture window) can share the
 // same reactive store instances.

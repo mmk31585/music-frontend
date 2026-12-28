@@ -44,6 +44,38 @@
                 </Transition>
               </RouterView>
             </ErrorBoundary>
+
+            <footer
+              class="border-border-subtle/70 text-tertiary mx-auto mt-10 w-full max-w-6xl border-t px-4 pt-6 pb-8 text-xs sm:px-6 lg:px-8"
+              aria-label="پیوندهای مفید و اطلاعات میوز"
+            >
+              <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="space-y-1">
+                  <p class="text-secondary font-bold">میوز (MUSE) — پخش آنلاین موسیقی فارسی و بین‌المللی</p>
+                  <p class="text-tertiary leading-relaxed">
+                    کشف موسیقی بر اساس حال‌وهوا، پیشنهادهای هوشمند، متن همگام‌شده و کتابخانه شخصی.
+                  </p>
+                </div>
+                <nav class="flex flex-wrap items-center gap-x-4 gap-y-2" aria-label="لینک‌های پاورقی">
+                  <RouterLink to="/search" class="hover:text-primary transition-colors">
+                    جستجو و کشف
+                  </RouterLink>
+                  <RouterLink to="/recommendations" class="hover:text-primary transition-colors">
+                    پیشنهادها
+                  </RouterLink>
+                  <RouterLink to="/ai/mood-explorer" class="hover:text-primary transition-colors">
+                    کاوشگر حال‌وهوا
+                  </RouterLink>
+                  <RouterLink to="/help" class="hover:text-primary transition-colors">
+                    راهنما
+                  </RouterLink>
+                  <RouterLink to="/privacy" class="hover:text-primary transition-colors">
+                    حریم خصوصی
+                  </RouterLink>
+                </nav>
+              </div>
+              <p class="text-tertiary/80 mt-4 text-[11px]">© 2026 MUSE — میوز. تمامی حقوق محفوظ است.</p>
+            </footer>
           </div>
         </main>
       </div>
