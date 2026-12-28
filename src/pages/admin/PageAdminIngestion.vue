@@ -1620,15 +1620,24 @@ async function uploadFiles(rawFiles: File[]) {
   enrichmentResult.value = null
   uploadProgress.value = ''
 
-  const items: BatchUploadItem[] = audioFiles.map((file, idx) => ({
-    file,
-    localId: `${Date.now()}-${idx}-${file.name}`,
-    progress: 0,
-    retryCount: 0,
-    status: 'queued',
-  }))
+  const seenKeys = new Set<string>()
+  const items: BatchUploadItem[] = audioFiles.map((file, idx) => {
+    const fileKey = `${file.name.toLowerCase()}::${file.size}`
+    const isDuplicateInBatch = seenKeys.has(fileKey)
+    seenKeys.add(fileKey)
+    return {
+      error: isDuplicateInBatch ? 'این فایل تکراری در همین صف انتخاب شده است.' : undefined,
+      file,
+      localId: `${Date.now()}-${idx}-${file.name}`,
+      progress: 0,
+      retryCount: 0,
+      status: isDuplicateInBatch ? 'duplicate' : 'queued',
+    }
+  })
   batchQueue.value = items
-  await runBatchItems(items, audioFiles.length === 1)
+  const queuedItems = items.filter((item) => item.status === 'queued')
+  if (queuedItems.length === 0) return
+  await runBatchItems(queuedItems, queuedItems.length === 1)
 }
 
 function putFileWithProgress(
