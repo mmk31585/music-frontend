@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import GoogleAuthButton from '@/components/auth/GoogleAuthButton.vue'
 import OTPStep from '@/components/auth/OTPStep.vue'
 import PhoneStep from '@/components/auth/PhoneStep.vue'
 import { useUserAuthStore } from '@/stores/user-auth'
@@ -51,6 +52,21 @@ async function onResendCode() {
   } catch (error) {
     const normalized = store.normalizeOtpError(error)
     apiError.value = normalized.message ?? ''
+  }
+}
+
+async function onGoogleCredential(idToken: string) {
+  apiError.value = null
+  try {
+    const result = await store.loginWithGoogle(idToken)
+    if (result.isNewUser) {
+      await router.push({ name: 'onboarding.genres' })
+      return
+    }
+    await router.push(redirectTo)
+  } catch (error) {
+    const normalized = store.normalizeOtpError(error)
+    apiError.value = normalized.message ?? 'ورود با گوگل ناموفق بود'
   }
 }
 
@@ -169,6 +185,13 @@ watch(
         {{ $t('auth.join_muse') }}
       </h1>
     </div>
+
+    <!-- Google OAuth (ID Token flow) -->
+    <GoogleAuthButton
+      v-if="isPhoneStep"
+      @credential="onGoogleCredential"
+      @error="(msg) => (apiError = msg)"
+    />
 
     <!-- Phone step -->
     <PhoneStep

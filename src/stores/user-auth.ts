@@ -578,6 +578,27 @@ export const useUserAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function loginWithGoogle(idToken: string): Promise<{ isNewUser: boolean; user: User }> {
+    loading.value = true
+    try {
+      const response = await useAuthApi().loginWithGoogle(idToken)
+      if (!response.access_token || !response.user) {
+        throw new Error('Google login failed: missing session tokens')
+      }
+      setSession({
+        access_token: response.access_token,
+        refresh_token: response.refresh_token,
+        user: response.user,
+      })
+      stopResendCountdown()
+      clearOtpPersistence()
+      setAuthStatus('authenticated')
+      return { isNewUser: Boolean(response.isNewUser), user: response.user }
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function me(config: UseRequestConfig<unknown> = {}) {
     loading.value = true
 
@@ -746,6 +767,7 @@ export const useUserAuthStore = defineStore('auth', () => {
     isOtpSuccess: otpIsSuccess,
     loading: isLoading,
     login,
+    loginWithGoogle,
     logout,
     markBlocked,
     markExpired,

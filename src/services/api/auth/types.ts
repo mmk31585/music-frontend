@@ -403,3 +403,26 @@ export type DeletionRequest = z.infer<typeof DeletionRequestSchema>
 export interface DeletionRequestPayload {
   reason?: string
 }
+
+// --- Google OAuth (ID Token flow: /auth/google, /auth/providers*) ---
+
+export const GoogleAuthResponseSchema = z.object({
+  access_token: z.string(),
+  expires_in: z.number(),
+  isNewUser: z.boolean().default(false),
+  refresh_token: z.string(),
+  token_type: z.string(),
+  user: UserSchema,
+})
+
+export type GoogleAuthResponse = z.infer<typeof GoogleAuthResponseSchema>
+
+export const AuthProviderViewSchema = z.object({
+  email: z.string().nullable().optional(),
+  emailVerified: z.boolean().optional(),
+  linkedAt: z.string().nullable().optional(),
+  phoneMasked: z.string().nullable().optional(),
+  provider: z.string(),
+})
+
+export type AuthProviderView = z.infer<typeof AuthProviderViewSchema>

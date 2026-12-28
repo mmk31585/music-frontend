@@ -8,6 +8,7 @@ import {
   type AdminUserListResponse,
   AdminUserSchema,
   type AdminUserUpdatePayload,
+  type AuthProviderView,
   type AuthResponse,
   AuthResponseSchema,
   type CurrentUserResponse,
@@ -21,6 +22,8 @@ import {
   DeviceResponseSchema,
   type DevicesListResponse,
   DevicesListResponseSchema,
+  type GoogleAuthResponse,
+  GoogleAuthResponseSchema,
   type _ListSessionsResponse as ListSessionsResponse,
   type LoginPayload,
   type LogoutPayload,
@@ -59,6 +62,51 @@ export const useAuthApi = () => {
         schema: AuthResponseSchema,
         ...config,
       },
+    )
+  }
+
+  const loginWithGoogle = async (
+    idToken: string,
+    config?: UseRequestConfig<GoogleAuthResponse>,
+  ): Promise<GoogleAuthResponse> => {
+    return useRequest<GoogleAuthResponse>(
+      AuthApiRoutes.GOOGLE_LOGIN,
+      {
+        data: { id_token: idToken },
+        method: 'POST',
+      },
+      {
+        schema: GoogleAuthResponseSchema,
+        ...config,
+      },
+    )
+  }
+
+  const listAuthProviders = async (
+    config?: UseRequestConfig<{ providers: AuthProviderView[] }>,
+  ): Promise<AuthProviderView[]> => {
+    const raw = await useRequest<{ providers: AuthProviderView[] }>(
+      AuthApiRoutes.AUTH_PROVIDERS,
+      { method: 'GET' },
+      { silent: true, ...config },
+    )
+    return raw?.providers ?? []
+  }
+
+  const linkGoogle = async (idToken: string): Promise<void> => {
+    await useRequest<void>(
+      AuthApiRoutes.AUTH_PROVIDER_GOOGLE_LINK,
+      {
+        data: { id_token: idToken },
+        method: 'POST',
+      },
+    )
+  }
+
+  const unlinkGoogle = async (): Promise<void> => {
+    await useRequest<void>(
+      AuthApiRoutes.AUTH_PROVIDER_GOOGLE,
+      { method: 'DELETE' },
     )
   }
 
@@ -491,9 +539,12 @@ export const useAuthApi = () => {
     deleteSession,
     getDeletionRequest,
     getWsTicket,
+    linkGoogle,
+    listAuthProviders,
     listDevices,
     listSessions,
     login,
+    loginWithGoogle,
     logout,
     me,
     refresh,
@@ -504,6 +555,7 @@ export const useAuthApi = () => {
     revokeAllDevices,
     revokeDevice,
     startPhoneChange,
+    unlinkGoogle,
     verifyCurrentPhone,
     verifyNewPhone,
     verifyOTP,
