@@ -6,7 +6,11 @@ const emit = defineEmits<{
   error: [message: string]
 }>()
 
-const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() ?? ''
+const DEFAULT_PUBLIC_GOOGLE_CLIENT_ID =
+  '1002651523497-bmo9lj9in0jeoajq8e8el188lp5d9cmb.apps.googleusercontent.com'
+const clientId =
+  (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() ||
+  DEFAULT_PUBLIC_GOOGLE_CLIENT_ID
 const buttonContainer = ref<HTMLElement | null>(null)
 const ready = ref(false)
 

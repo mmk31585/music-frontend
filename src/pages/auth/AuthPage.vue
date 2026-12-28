@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import GoogleAuthButton from '@/components/auth/GoogleAuthButton.vue'
 import OTPStep from '@/components/auth/OTPStep.vue'
 import PhoneStep from '@/components/auth/PhoneStep.vue'
 import ProfileSetupStep from '@/components/auth/ProfileSetupStep.vue'
@@ -107,6 +108,42 @@ async function onCompleteProfile() {
     const normalized = store.normalizeOtpError(error)
 
     profileError.value = normalized.message || 'ثبت نام کاربری ناموفق بود.'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function onGoogleCredential(idToken: string) {
+  clearErrors()
+  busy.value = true
+
+  try {
+    const result = await store.loginWithGoogle(idToken)
+    if (result.isNewUser) {
+      await router.replace('/onboarding')
+      return
+    }
+
+    let shouldResumeOnboarding = false
+    try {
+      const onboardingStatus = await onboardingApi.getStatus()
+      if (onboardingStatus?.status === 'in_progress') {
+        shouldResumeOnboarding = true
+      }
+    } catch {
+      // Fail open so login never blocks on onboarding status.
+    }
+
+    if (shouldResumeOnboarding) {
+      await router.replace('/onboarding')
+      return
+    }
+
+    const destination = getSafeRedirect(route.query.redirect) ?? '/'
+    await router.replace(destination)
+  } catch (error: unknown) {
+    const normalized = store.normalizeOtpError(error)
+    apiError.value = normalized.message || 'ورود با گوگل ناموفق بود.'
   } finally {
     busy.value = false
   }
@@ -279,18 +316,22 @@ watch(
 
         <!-- Steps -->
         <Transition name="auth" mode="out-in">
-          <PhoneStep
-            v-if="step === 'phone'"
-            key="phone"
-            v-model:model-value="phone"
-            v-model:invite-code="inviteCode"
-            :error="phoneError"
-            :invite-code-error="null"
-            :invite-code-required="inviteCodeRequired"
-            :sending="sending"
-            :api-error="apiError"
-            @submit="onSendCode"
-          />
+          <div v-if="step === 'phone'" key="phone">
+            <GoogleAuthButton
+              @credential="onGoogleCredential"
+              @error="(msg) => (apiError = msg)"
+            />
+            <PhoneStep
+              v-model:model-value="phone"
+              v-model:invite-code="inviteCode"
+              :error="phoneError"
+              :invite-code-error="null"
+              :invite-code-required="inviteCodeRequired"
+              :sending="sending"
+              :api-error="apiError"
+              @submit="onSendCode"
+            />
+          </div>
 
           <OTPStep
             v-else-if="step === 'otp'"
