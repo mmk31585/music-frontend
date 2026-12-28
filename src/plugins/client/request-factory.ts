@@ -182,7 +182,15 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
           // Only force logout when the server explicitly rejects the refresh token
           // (401/403). Transient deploy restarts (502/503/500), timeouts, or offline
           // errors must NOT wipe a valid user session from storage.
-          const status = (refreshError as { response?: { status?: number } })?.response?.status
+          const refreshErrObj = refreshError as {
+            data?: { status?: number }
+            response?: { status?: number }
+            status?: number
+          }
+          const status =
+            refreshErrObj?.response?.status ??
+            refreshErrObj?.status ??
+            refreshErrObj?.data?.status
           const isExplicitAuthRejection =
             status === ResponseStatuses.HTTP_UNAUTHORIZED ||
             status === ResponseStatuses.HTTP_FORBIDDEN

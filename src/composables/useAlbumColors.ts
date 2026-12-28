@@ -241,10 +241,15 @@ function getInitialPalette(
 }
 
 function withCorsBust(url: string): string {
-  // Home page <img> tags load covers WITHOUT crossOrigin, which causes browsers to cache
-  // the response without Access-Control-Allow-Origin. Appending a harmless query param
-  // forces a separate CORS-enabled request for canvas pixel extraction.
-  if (/[?&]muse_cors=1\b/.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
+  // Never mutate presigned S3 URLs — SigV4 signs the exact query string, so
+  // appending any parameter causes AWS S3 to reject the request with 403.
+  if (
+    /[?&]muse_cors=1\b/.test(url) ||
+    /[?&](?:X-Amz-Algorithm|X-Amz-Signature)=/i.test(url) ||
+    S3_URL_RE.test(url) ||
+    url.startsWith('data:') ||
+    url.startsWith('blob:')
+  ) {
     return url
   }
   const sep = url.includes('?') ? '&' : '?'
@@ -321,8 +326,8 @@ function resolveCoverCandidates(url: string, trackId?: null | string): string[] 
     if (u && !candidates.includes(u)) candidates.push(u)
   }
   if (S3_URL_RE.test(url)) {
+    // Only use our CORS-enabled cover proxy or the unmodified presigned URL.
     add(proxy)
-    add(corsUrl)
     add(url)
   } else {
     // Prefer CORS-busted URL before raw URL to bypass non-CORS <img> cache from Home page.
