@@ -73,8 +73,11 @@
 
             <!-- Lyrics Template -->
             <template v-if="template === 'lyrics'">
-              <p class="line-clamp-4 text-xs leading-relaxed font-semibold text-white sm:text-sm">
-                <bdi>«{{ activeLyricText }}»</bdi>
+              <p
+                dir="auto"
+                class="line-clamp-4 w-full text-xs leading-relaxed font-semibold whitespace-pre-line text-white sm:text-sm"
+              >
+                {{ activeLyricText }}
               </p>
               <div>
                 <p class="truncate text-xs font-bold text-white/90">
@@ -218,17 +221,38 @@
           </div>
 
           <!-- Optional Lyric Quote (for lyrics template) -->
-          <div v-if="template === 'lyrics'">
-            <label for="share-lyric-quote" class="mb-1.5 block text-xs font-bold text-white/75">
+          <div v-if="template === 'lyrics'" class="space-y-2">
+            <label for="share-lyric-quote" class="block text-xs font-bold text-white/75">
               متن انتخابی روی کارت
             </label>
             <textarea
               id="share-lyric-quote"
               v-model="customLyric"
+              dir="auto"
               rows="2"
-              placeholder="بیتی از ترانه را بنویسید یا انتخاب کنید…"
+              placeholder="بیتی از ترانه را بنویسید یا از خطوط پایین انتخاب کنید…"
               class="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white outline-none focus:border-amber-400/60"
             />
+            <div
+              v-if="target.lyricLines && target.lyricLines.length > 0"
+              class="flex flex-wrap gap-1.5"
+            >
+              <button
+                v-for="(line, idx) in target.lyricLines"
+                :key="`${idx}-${line}`"
+                type="button"
+                dir="auto"
+                class="max-w-full truncate rounded-lg border px-2.5 py-1 text-[11px] transition"
+                :class="
+                  customLyric.includes(line)
+                    ? 'border-amber-400/60 bg-amber-500/15 text-amber-200 font-semibold'
+                    : 'border-white/10 bg-white/4 text-white/70 hover:bg-white/8 hover:text-white'
+                "
+                @click="customLyric = line"
+              >
+                {{ line }}
+              </button>
+            </div>
           </div>
 
           <!-- Optional Personal Note (for moment template) -->
