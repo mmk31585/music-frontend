@@ -87,6 +87,44 @@ export const useRecommendationsApi = () => {
     )
   }
 
+  const getByArtist = async (
+    artistId: string,
+    params?: { limit?: number },
+    config?: UseRequestConfig<RecommendationResponse>,
+  ) => {
+    return useRequest<RecommendationResponse>(
+      RecommendationApiRoutes.BY_ARTIST.replace(':artistId', encodeURIComponent(artistId)),
+      {
+        method: 'GET',
+        params,
+      },
+      {
+        schema: RecommendationResponseSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  const getByGenre = async (
+    genre: string,
+    params?: { limit?: number },
+    config?: UseRequestConfig<RecommendationResponse>,
+  ) => {
+    return useRequest<RecommendationResponse>(
+      RecommendationApiRoutes.BY_GENRE.replace(':genre', encodeURIComponent(genre)),
+      {
+        method: 'GET',
+        params,
+      },
+      {
+        schema: RecommendationResponseSchema,
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
   const getSimilar = async (
     trackId: string,
     params?: { limit?: number },
@@ -167,6 +205,8 @@ export const useRecommendationsApi = () => {
 
   return {
     getBest,
+    getByArtist,
+    getByGenre,
     getDiscoverWeekly,
     getForYou,
     getHomeFeed,

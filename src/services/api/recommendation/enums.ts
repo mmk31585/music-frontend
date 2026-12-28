@@ -1,5 +1,7 @@
 export enum RecommendationApiRoutes {
   BEST = '/recommendations/best',
+  BY_ARTIST = '/recommendations/artist/:artistId',
+  BY_GENRE = '/recommendations/genre/:genre',
   DISCOVER_WEEKLY = '/recommendations/discover-weekly',
   FOR_YOU = '/recommendations/for-you',
   HOME = '/recommendations/home',
