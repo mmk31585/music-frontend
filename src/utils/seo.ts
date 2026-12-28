@@ -2,7 +2,7 @@ import type { RouteLocationNormalized } from 'vue-router'
 
 export const SITE_ORIGIN = 'https://music-frontend-umber-delta.vercel.app'
 export const SITE_NAME = 'MUSE — میوز'
-export const DEFAULT_TITLE = 'MUSE — پلتفرم پخش موسیقی فارسی و بین‌المللی'
+export const DEFAULT_TITLE = 'میوز (MUSE) — پخش آنلاین موسیقی فارسی و بین‌المللی'
 export const DEFAULT_DESCRIPTION =
   'میوز (MUSE) پلتفرم پخش آنلاین موسیقی فارسی و بین‌المللی است. آهنگ‌های جدید و محبوب را بشنوید، پلی‌لیست بسازید و هنرمندان را دنبال کنید.'
 export const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/assets/brand/app-icons/icon-512x512.png`

@@ -7,9 +7,9 @@
   >
     <div class="flex h-16 items-center justify-between gap-2 px-3 sm:h-18 sm:px-6 md:px-8 lg:px-10">
       <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-3 md:flex-initial">
-        <h1 class="text-primary min-w-0 truncate text-base font-bold tracking-tight sm:text-xl">
+        <p class="text-primary min-w-0 truncate text-base font-bold tracking-tight sm:text-xl">
           {{ pageTitle }}
-        </h1>
+        </p>
       </div>
 
       <div class="hidden flex-1 items-center justify-center gap-2.5 px-6 md:flex lg:px-8">

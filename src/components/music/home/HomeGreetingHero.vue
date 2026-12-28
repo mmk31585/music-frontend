@@ -3,14 +3,12 @@
     class="hero-shell relative mb-5 overflow-hidden rounded-2xl p-3.5 sm:mb-7 sm:rounded-3xl sm:p-5"
     aria-labelledby="home-greeting-heading"
   >
-    <!-- Subtle ambient radial wash + spotlight cover backdrop -->
-    <img
+    <!-- Subtle ambient radial wash + spotlight cover backdrop (CSS background avoids decorative LCP img) -->
+    <div
       v-if="spotlightCover && !spotlightImgFailed"
-      :src="spotlightCover"
-      alt=""
-      class="hero-cover-wash pointer-events-none absolute inset-0 h-full w-full object-cover"
+      class="hero-cover-wash pointer-events-none absolute inset-0 h-full w-full bg-cover bg-center"
+      :style="{ backgroundImage: `url(${JSON.stringify(spotlightCover)})` }"
       aria-hidden="true"
-      @error="spotlightImgFailed = true"
     />
     <div class="hero-ambient pointer-events-none absolute inset-0" aria-hidden="true" />
 

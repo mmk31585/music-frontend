@@ -119,7 +119,16 @@ export function usePageMeta(route: RouteLocationNormalizedLoaded) {
   watch(
     pageTitle,
     (title) => {
-      document.title = title && title !== 'میوز' ? `${title} — میوز` : 'میوز'
+      // Never downgrade a rich SEO title (set by applyRouteSeo) to the short header label "خانه — میوز".
+      if (!title || title === 'میوز' || title === 'خانه') {
+        if (!document.title || document.title === 'میوز' || document.title.length < 20) {
+          document.title = 'میوز (MUSE) — پخش آنلاین موسیقی فارسی و بین‌المللی'
+        }
+        return
+      }
+      if (!document.title || document.title.length < 20 || !document.title.includes(title)) {
+        document.title = `${title} — میوز (MUSE)`
+      }
     },
     { immediate: true },
   )
