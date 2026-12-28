@@ -28,10 +28,10 @@ name: 'auth',
     }
     if (!isAdmin) {
       useGlobalToast()?.add({
-        detail: 'This area is for administrators only',
+        detail: 'این بخش فقط مخصوص مدیران است.',
         life: 4000,
         severity: 'warn',
-        summary: 'Access denied',
+        summary: 'دسترسی غیرمجاز',
       })
       return { name: 'app.home' }
     }
@@ -48,19 +48,19 @@ name: 'auth',
       const access = await usePermissionsApi().getMyAccess()
       if (!access.permissions.includes(to.meta.requiresPermission as string)) {
         useGlobalToast()?.add({
-          detail: "You don't have permission to access this page",
+          detail: 'شما مجوز دسترسی به این صفحه را ندارید.',
           life: 4000,
           severity: 'warn',
-          summary: 'Access denied',
+          summary: 'دسترسی غیرمجاز',
         })
         return { name: 'app.home' }
       }
     } catch {
       useGlobalToast()?.add({
-        detail: 'Unable to verify permissions right now. Please try again.',
+        detail: 'بررسی مجوزها در حال حاضر ممکن نیست. لطفاً دوباره تلاش کنید.',
         life: 4000,
         severity: 'error',
-        summary: 'Permission check failed',
+        summary: 'خطا در بررسی دسترسی',
       })
       return { name: 'app.home' }
     }

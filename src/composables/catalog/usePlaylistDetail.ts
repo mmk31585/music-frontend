@@ -54,13 +54,13 @@ export function usePlaylistDetail(id: string) {
         group: 'playlist-undo',
         life: 6000,
         severity: 'success',
-        summary: 'Track removed from playlist',
+        summary: 'آهنگ از پلی‌لیست حذف شد',
       })
     } catch {
       toast.add({
         life: 3000,
         severity: 'error',
-        summary: 'Failed to remove track',
+        summary: 'حذف آهنگ انجام نشد',
       })
     }
   }
@@ -73,9 +73,9 @@ export function usePlaylistDetail(id: string) {
     try {
       await playlistsApi.addTrack(id, { track_id: trackId })
       await fetchPlaylist()
-      toast.add({ life: 3000, severity: 'success', summary: 'Track re-added' })
+      toast.add({ life: 3000, severity: 'success', summary: 'آهنگ دوباره اضافه شد' })
     } catch {
-      toast.add({ life: 3000, severity: 'error', summary: 'Failed to undo' })
+      toast.add({ life: 3000, severity: 'error', summary: 'بازگردانی انجام نشد' })
     }
   }
 
@@ -87,7 +87,7 @@ export function usePlaylistDetail(id: string) {
       toast.add({
         life: 3000,
         severity: 'error',
-        summary: 'Failed to delete playlist',
+        summary: 'حذف پلی‌لیست انجام نشد',
       })
       return false
     }

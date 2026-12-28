@@ -194,11 +194,11 @@ const checkoutUrl = ref('')
 async function cancelSubscription() {
   try {
     await api.cancel()
-    toast.add({ life: 3000, severity: 'info', summary: 'Subscription canceled' })
+    toast.add({ life: 3000, severity: 'info', summary: 'اشتراک لغو شد' })
     await loadData()
   } catch (err) {
     console.error('Cancel failed:', err)
-    toast.add({ life: 3000, severity: 'error', summary: 'Cancel failed' })
+    toast.add({ life: 3000, severity: 'error', summary: 'لغو اشتراک انجام نشد' })
   }
 }
 
@@ -236,7 +236,7 @@ async function loadData() {
     payments.value = paymentsRes?.payments ?? []
   } catch (err) {
     console.error('Failed to load subscription data:', err)
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to load subscription data' })
+    toast.add({ life: 3000, severity: 'error', summary: 'دریافت اطلاعات اشتراک انجام نشد' })
   } finally {
     loading.value = false
   }
@@ -251,7 +251,7 @@ async function selectPlan(plan: Plan) {
       await loadData()
     } catch (err) {
       console.error('Failed to activate plan:', err)
-      toast.add({ life: 3000, severity: 'error', summary: 'Failed to activate plan' })
+      toast.add({ life: 3000, severity: 'error', summary: 'فعال‌سازی پلن انجام نشد' })
     }
     return
   }
@@ -267,7 +267,7 @@ async function selectPlan(plan: Plan) {
     }
   } catch (err) {
     console.error('Checkout failed:', err)
-    toast.add({ life: 3000, severity: 'error', summary: 'Checkout failed' })
+    toast.add({ life: 3000, severity: 'error', summary: 'پرداخت انجام نشد' })
   }
 }
 

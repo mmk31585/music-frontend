@@ -33,10 +33,10 @@ export function useAuth() {
       }
 
       toast.add({
-        detail: 'Logged in successfully',
+        detail: 'با موفقیت وارد شدید',
         life: 2500,
         severity: 'success',
-        summary: 'Welcome back',
+        summary: 'خوش آمدید',
       })
     } catch (error) {
       // Only show toast if not suppressed (caller can handle their own display)
@@ -55,7 +55,7 @@ export function useAuth() {
           detail: msg,
           life: 5000,
           severity: 'error',
-          summary: 'Login failed',
+          summary: 'ورود ناموفق بود',
         })
       }
       throw error
@@ -75,10 +75,10 @@ export function useAuth() {
       await router.push({ name: 'onboarding.genres' })
 
       toast.add({
-        detail: 'Welcome to your music app',
+        detail: 'به میوز خوش آمدید',
         life: 2500,
         severity: 'success',
-        summary: 'Account created',
+        summary: 'حساب کاربری ساخته شد',
       })
     } catch (error) {
       const msg =
@@ -88,7 +88,7 @@ export function useAuth() {
         detail: msg,
         life: 5000,
         severity: 'error',
-        summary: 'Registration failed',
+        summary: 'ثبت‌نام ناموفق بود',
       })
       throw error
     }

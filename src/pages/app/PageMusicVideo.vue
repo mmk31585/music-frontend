@@ -696,10 +696,10 @@ async function postComment() {
       { silent: true },
     )
     commentContent.value = ''
-    toast.add({ life: 3000, severity: 'success', summary: 'Comment posted' })
+    toast.add({ life: 3000, severity: 'success', summary: 'دیدگاه شما ثبت شد' })
     fetchComments()
   } catch {
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to post comment' })
+    toast.add({ life: 3000, severity: 'error', summary: 'ثبت دیدگاه انجام نشد' })
   } finally {
     submittingComment.value = false
   }
@@ -781,7 +781,7 @@ async function toggleLike() {
     }
   } catch {
     isLiked.value = prev
-    toast.add({ life: 3000, severity: 'error', summary: 'Failed to update like' })
+    toast.add({ life: 3000, severity: 'error', summary: 'ثبت پسندیدن انجام نشد' })
   }
 }
 

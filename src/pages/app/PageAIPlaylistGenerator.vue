@@ -442,10 +442,10 @@ async function handleGenerate() {
     }
   } catch {
     toast.add({
-      detail: 'Could not generate playlist. Try again.',
+      detail: 'ساخت پلی‌لیست انجام نشد. لطفاً دوباره تلاش کنید.',
       life: 3000,
       severity: 'error',
-      summary: 'Generation failed',
+      summary: 'خطا در ساخت پلی‌لیست',
     })
   } finally {
     generating.value = false

@@ -61,10 +61,10 @@ watch(
   (hasError) => {
     if (hasError) {
       toast.add({
-        detail: 'Your session has expired. Please log in again.',
+        detail: 'نشست کاربری شما منقضی شده است. لطفاً دوباره وارد شوید.',
         life: 5000,
         severity: 'warn',
-        summary: 'Session expired',
+        summary: 'انقضای نشست کاربری',
       })
     }
   },
@@ -85,7 +85,7 @@ async function undoPlaylistRemove() {
       summary: `Track re-added to ${data.playlistName}`,
     })
   } catch {
-    undoToast.add({ life: 3000, severity: 'error', summary: 'Failed to undo' })
+    undoToast.add({ life: 3000, severity: 'error', summary: 'بازگردانی انجام نشد' })
   }
 }
 
@@ -100,9 +100,9 @@ async function undoUnlike() {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('library-updated', { detail: { liked: true, trackId: String(trackId) } }))
     }
-    undoToast.add({ life: 3000, severity: 'success', summary: 'Track re-added to library' })
+    undoToast.add({ life: 3000, severity: 'success', summary: 'آهنگ به کتابخانه بازگردانده شد' })
   } catch {
-    undoToast.add({ life: 3000, severity: 'error', summary: 'Failed to undo' })
+    undoToast.add({ life: 3000, severity: 'error', summary: 'بازگردانی انجام نشد' })
   }
 }
 

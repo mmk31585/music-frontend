@@ -160,7 +160,7 @@ async function sendTip() {
     }
   } catch (err) {
     console.error('Failed to send tip:', err)
-    toast.add({ life: 3000, severity: 'error', summary: 'Tip failed' })
+    toast.add({ life: 3000, severity: 'error', summary: 'ارسال حمایت انجام نشد' })
   } finally {
     sending.value = false
   }
