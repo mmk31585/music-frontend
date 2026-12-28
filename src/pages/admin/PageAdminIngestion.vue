@@ -756,7 +756,7 @@ const isDragOver = ref(false)
 const MAX_UPLOAD_RETRIES = 3
 const BATCH_UPLOAD_PACING_MS = 650
 
-type BatchItemStatus = 'done' | 'enriching' | 'error' | 'queued' | 'retrying' | 'uploading'
+type BatchItemStatus = 'done' | 'duplicate' | 'enriching' | 'error' | 'queued' | 'retrying' | 'uploading'
 
 interface BatchUploadItem {
   draftId?: string
@@ -936,6 +936,8 @@ function batchItemLabel(status: BatchItemStatus): string {
   switch (status) {
     case 'done':
       return 'انجام شد'
+    case 'duplicate':
+      return 'تکراری'
     case 'enriching':
       return 'در حال غنی‌سازی'
     case 'error':
@@ -953,6 +955,8 @@ function batchItemSeverity(status: BatchItemStatus) {
   switch (status) {
     case 'done':
       return 'success'
+    case 'duplicate':
+      return 'warn'
     case 'enriching':
     case 'uploading':
       return 'info'
@@ -1486,10 +1490,27 @@ async function processBatchItem(
       }
       return true
     } catch (err) {
-      const errObj = err as null | { code?: string; message?: string; response?: { status?: number } }
+      const errObj = err as null | {
+        code?: string
+        message?: string
+        response?: { status?: number }
+        status?: number
+      }
       if (errObj?.code === 'ERR_CANCELED' || errObj?.message === 'canceled' || signal.aborted) {
         item.status = 'error'
         item.error = 'بارگذاری لغو شد.'
+        return false
+      }
+
+      const httpStatus = errObj?.response?.status ?? errObj?.status
+      const errMsg = (errObj?.message || '').toLowerCase()
+      if (
+        httpStatus === 409 ||
+        errMsg.includes('already exists') ||
+        errMsg.includes('duplicate')
+      ) {
+        item.status = 'duplicate'
+        item.error = 'این فایل قبلاً در کاتالوگ یا صف بررسی ثبت شده است.'
         return false
       }
 
