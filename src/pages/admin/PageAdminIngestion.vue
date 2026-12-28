@@ -1631,6 +1631,60 @@ async function uploadFiles(rawFiles: File[]) {
   await runBatchItems(items, audioFiles.length === 1)
 }
 
+function putFileWithProgress(
+  url: string,
+  file: File,
+  contentType: string,
+  onProgress: (pct: number, loadedBytes: number, totalBytes: number) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', url, true)
+    xhr.setRequestHeader('Content-Type', contentType)
+
+    const onAbort = () => xhr.abort()
+    signal.addEventListener('abort', onAbort, { once: true })
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        onProgress(Math.round((ev.loaded / ev.total) * 100), ev.loaded, ev.total)
+      }
+    }
+
+    xhr.onload = () => {
+      signal.removeEventListener('abort', onAbort)
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve()
+        return
+      }
+      const err = new Error(
+        `آپلود مستقیم به فضای ذخیره‌سازی ناموفق بود (HTTP ${xhr.status}${xhr.statusText ? ` ${xhr.statusText}` : ''})`,
+      ) as Error & { status?: number }
+      err.status = xhr.status
+      reject(err)
+    }
+
+    xhr.onerror = () => {
+      signal.removeEventListener('abort', onAbort)
+      const err = new Error('خطای شبکه در آپلود مستقیم به فضای ذخیره‌سازی (لطفاً CORS یا اتصال اینترنت را بررسی کنید)') as Error & {
+        code?: string
+      }
+      err.code = 'ERR_NETWORK'
+      reject(err)
+    }
+
+    xhr.onabort = () => {
+      signal.removeEventListener('abort', onAbort)
+      const err = new Error('canceled') as Error & { code?: string }
+      err.code = 'ERR_CANCELED'
+      reject(err)
+    }
+
+    xhr.send(file)
+  })
+}
+
 async function uploadSingleAudioFile(
   file: File,
   onProgress: (pct: number, loadedBytes: number, totalBytes: number) => void,
@@ -1655,28 +1709,10 @@ async function uploadSingleAudioFile(
       { signal },
     )
 
-    let directPutSucceeded = false
-    try {
-      const putRes = await fetch(prepared.uploadUrl, {
-        body: file,
-        headers: { 'Content-Type': contentType },
-        method: 'PUT',
-        signal,
-      })
-      if (!putRes.ok) {
-        throw new Error(`Direct upload failed: ${putRes.statusText}`)
-      }
-      directPutSucceeded = true
-    } catch (putErr) {
-      if (signal.aborted) {
-        throw putErr
-      }
-      uploadProgress.value = 'بارگذاری مستقیم در دسترس نیست؛ در حال انتقال از طریق سرور…'
-    }
-
-    if (directPutSucceeded) {
-      return ingestionApi.completeUpload(prepared.draftId, prepared.key, undefined, { signal })
-    }
+    // For files > 4MB, never fall back to the serverless multipart endpoint
+    // (Vercel hard limit is 4.5MB and returns 413 before reaching Go).
+    await putFileWithProgress(prepared.uploadUrl, file, contentType, onProgress, signal)
+    return ingestionApi.completeUpload(prepared.draftId, prepared.key, undefined, { signal })
   }
 
   return ingestionApi.uploadAudio(file, undefined, {
