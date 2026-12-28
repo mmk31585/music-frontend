@@ -6,7 +6,6 @@ import { AuthApiRoutes } from './enums'
 import {
   type AdminUser,
   type AdminUserListResponse,
-  AdminUserListResponseSchema,
   AdminUserSchema,
   type AdminUserUpdatePayload,
   type AuthProviderView,
@@ -348,7 +347,7 @@ export const useAuthApi = () => {
         params,
       },
       {
-        schema: AdminUserListResponseSchema,
+        schema: AdminUserSchema,
         silent: true,
         ...config,
       },

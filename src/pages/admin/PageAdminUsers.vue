@@ -1140,10 +1140,11 @@ async function fetchUsers() {
     users.value = Array.isArray(res?.items) ? res.items : []
     total.value = Number(res?.total ?? 0)
     page.value = Number(res?.page ?? 1)
-  } catch {
+  } catch (err: unknown) {
     loadError.value = true
     users.value = []
-    toast.add({ life: 4000, severity: 'error', summary: 'خطا در دریافت فهرست کاربران' })
+    const msg = (err as { message?: string })?.message || 'خطا در دریافت فهرست کاربران'
+    toast.add({ life: 4500, severity: 'error', summary: msg })
   } finally {
     loading.value = false
   }
