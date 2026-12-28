@@ -41,35 +41,44 @@
       </template>
     </AdminSectionHeader>
 
-    <div v-if="reviewQueue.length > 1" class="glass-panel border-border-subtle mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2.5">
-      <div class="flex items-center gap-2 text-xs">
-        <span class="bg-accent-subtle text-accent rounded-full px-2.5 py-0.5 font-bold tabular-nums">
-          {{ toPersianDigits(currentQueueIndex + 1) }} از {{ toPersianDigits(reviewQueue.length) }}
-        </span>
-        <span class="text-secondary font-medium">در حال بررسی صف بارگذاری دسته‌ای</span>
+    <div v-if="reviewQueue.length > 1" class="glass-panel border-border-subtle mb-4 space-y-2.5 rounded-2xl border px-4 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="bg-accent-subtle text-accent rounded-full px-2.5 py-0.5 font-bold tabular-nums">
+            {{ toPersianDigits(currentQueueIndex + 1) }} از {{ toPersianDigits(reviewQueue.length) }}
+          </span>
+          <span class="text-secondary font-medium">در حال بررسی صف بارگذاری دسته‌ای</span>
+          <span class="text-tertiary hidden text-[11px] sm:inline">(Alt + ← / →)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <Button
+            :disabled="!prevQueueDraftId"
+            class="min-h-8! rounded-lg! px-2.5! text-xs!"
+            icon="pi pi-chevron-right"
+            label="قبلی"
+            outlined
+            severity="secondary"
+            size="small"
+            type="button"
+            @click="prevQueueDraftId && goToQueueDraft(prevQueueDraftId)"
+          />
+          <Button
+            :disabled="!nextQueueDraftId"
+            class="min-h-8! rounded-lg! px-2.5! text-xs!"
+            icon="pi pi-chevron-left"
+            icon-pos="right"
+            label="بعدی"
+            severity="info"
+            size="small"
+            type="button"
+            @click="nextQueueDraftId && goToQueueDraft(nextQueueDraftId)"
+          />
+        </div>
       </div>
-      <div class="flex items-center gap-1.5">
-        <Button
-          :disabled="!prevQueueDraftId"
-          class="min-h-8! rounded-lg! px-2.5! text-xs!"
-          icon="pi pi-chevron-right"
-          label="قبلی"
-          outlined
-          severity="secondary"
-          size="small"
-          type="button"
-          @click="prevQueueDraftId && goToQueueDraft(prevQueueDraftId)"
-        />
-        <Button
-          :disabled="!nextQueueDraftId"
-          class="min-h-8! rounded-lg! px-2.5! text-xs!"
-          icon="pi pi-chevron-left"
-          icon-pos="right"
-          label="بعدی"
-          severity="info"
-          size="small"
-          type="button"
-          @click="nextQueueDraftId && goToQueueDraft(nextQueueDraftId)"
+      <div class="bg-surface-2 h-1.5 w-full overflow-hidden rounded-full">
+        <div
+          class="bg-accent h-full rounded-full transition-all duration-300"
+          :style="{ width: `${Math.round(((currentQueueIndex + 1) / reviewQueue.length) * 100)}%` }"
         />
       </div>
     </div>
@@ -680,7 +689,20 @@ function goBack() {
 }
 
 function handleKeydown(e: KeyboardEvent) {
-  if (rejectDialogVisible.value || loading.value || published.value) return
+  if (rejectDialogVisible.value || loading.value) return
+  if (e.altKey && reviewQueue.value.length > 1) {
+    if (e.key === 'ArrowLeft' && nextQueueDraftId.value) {
+      e.preventDefault()
+      goToQueueDraft(nextQueueDraftId.value)
+      return
+    }
+    if (e.key === 'ArrowRight' && prevQueueDraftId.value) {
+      e.preventDefault()
+      goToQueueDraft(prevQueueDraftId.value)
+      return
+    }
+  }
+  if (published.value) return
   const tag = (e.target as HTMLElement)?.tagName
   const isInteractive =
     tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A'
@@ -1080,12 +1102,19 @@ async function rejectDraft(reason: string) {
     hasUnsavedChanges.value = false
     rejectDialogVisible.value = false
     toast.add({
-      detail: 'پیش‌نویس رد شد.',
-      life: 4000,
+      detail: nextQueueDraftId.value
+        ? 'پیش‌نویس رد شد؛ در حال رفتن به قطعه بعدی صف…'
+        : 'پیش‌نویس رد شد.',
+      life: 3500,
       severity: 'info',
       summary: 'رد پیش‌نویس',
     })
-    setTimeout(() => router.push({ name: 'admin.ingestion' }), 1200)
+    if (nextQueueDraftId.value) {
+      const nextId = nextQueueDraftId.value
+      setTimeout(() => goToQueueDraft(nextId), 700)
+    } else {
+      setTimeout(() => router.push({ name: 'admin.ingestion' }), 900)
+    }
   } catch (err) {
     const msg =
       typeof err === 'object' && err !== null && 'message' in err

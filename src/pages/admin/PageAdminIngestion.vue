@@ -98,6 +98,17 @@
             </p>
             <div class="flex items-center gap-1.5">
               <Button
+                v-if="!uploading && batchErrorCount > 0"
+                class="min-h-8! rounded-lg! px-3! text-xs!"
+                icon="pi pi-refresh"
+                :label="`تلاش مجدد (${toPersianDigits(batchErrorCount)})`"
+                outlined
+                severity="warn"
+                size="small"
+                type="button"
+                @click="retryFailedBatchItems"
+              />
+              <Button
                 v-if="!uploading && firstReadyBatchDraftId"
                 class="min-h-8! rounded-lg! px-3! text-xs!"
                 icon="pi pi-arrow-left"
@@ -122,6 +133,13 @@
             </div>
           </div>
 
+          <ProgressBar
+            v-if="batchQueue.length > 1"
+            :show-value="false"
+            :value="Math.round((batchCompletedCount / batchQueue.length) * 100)"
+            class="h-1.5"
+          />
+
           <ul class="border-border-subtle bg-surface-1/60 max-h-64 divide-y divide-white/5 overflow-y-auto rounded-xl border">
             <li
               v-for="item in batchQueue"
@@ -135,8 +153,23 @@
                 <div class="flex shrink-0 items-center gap-2">
                   <Badge
                     :severity="batchItemSeverity(item.status)"
-                    :value="batchItemLabel(item.status)"
+                    :value="
+                      item.status === 'retrying' && item.retryCount
+                        ? `تلاش مجدد (${toPersianDigits(item.retryCount)}/${toPersianDigits(MAX_UPLOAD_RETRIES)})`
+                        : batchItemLabel(item.status)
+                    "
                     class="shrink-0 text-[10px]!"
+                  />
+                  <Button
+                    v-if="!uploading && item.status === 'error'"
+                    class="min-h-7! rounded-lg! px-2.5! text-[11px]!"
+                    icon="pi pi-refresh"
+                    label="تلاش مجدد"
+                    outlined
+                    severity="warn"
+                    size="small"
+                    type="button"
+                    @click="retrySingleBatchItem(item)"
                   />
                   <Button
                     v-if="item.draftId && item.status === 'done'"
@@ -720,7 +753,10 @@ const ingestionApi = useIngestionApi()
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const isDragOver = ref(false)
-type BatchItemStatus = 'done' | 'enriching' | 'error' | 'queued' | 'uploading'
+const MAX_UPLOAD_RETRIES = 3
+const BATCH_UPLOAD_PACING_MS = 650
+
+type BatchItemStatus = 'done' | 'enriching' | 'error' | 'queued' | 'retrying' | 'uploading'
 
 interface BatchUploadItem {
   draftId?: string
@@ -728,6 +764,7 @@ interface BatchUploadItem {
   file: File
   localId: string
   progress: number
+  retryCount?: number
   status: BatchItemStatus
 }
 
@@ -905,6 +942,8 @@ function batchItemLabel(status: BatchItemStatus): string {
       return 'خطا'
     case 'queued':
       return 'در صف'
+    case 'retrying':
+      return 'تلاش مجدد'
     case 'uploading':
       return 'در حال بارگذاری'
   }
@@ -920,6 +959,7 @@ function batchItemSeverity(status: BatchItemStatus) {
     case 'error':
       return 'danger'
     case 'queued':
+    case 'retrying':
       return 'warn'
   }
 }
@@ -1328,6 +1368,219 @@ function triggerFileInput() {
   }
 }
 
+function isRetryableUploadError(err: unknown): boolean {
+  const e = err as null | {
+    code?: string
+    message?: string
+    response?: { status?: number }
+    status?: number
+  }
+  const status = e?.response?.status ?? e?.status
+  if (status === 429 || status === 408 || (typeof status === 'number' && status >= 500 && status <= 504)) {
+    return true
+  }
+  const code = (e?.code || '').toUpperCase()
+  if (code === 'ERR_NETWORK' || code === 'ECONNABORTED' || code === 'ETIMEDOUT') {
+    return true
+  }
+  const msg = (e?.message || '').toLowerCase()
+  return msg.includes('too many requests') || msg.includes('rate limit') || msg.includes('network error') || msg.includes('429')
+}
+
+function getRetryDelayMs(err: unknown, attempt: number): number {
+  const e = err as null | {
+    response?: { headers?: Record<string, string | undefined>; status?: number }
+  }
+  const retryAfterHeader = e?.response?.headers?.['retry-after'] ?? e?.response?.headers?.['Retry-After']
+  if (retryAfterHeader) {
+    const secs = Number(retryAfterHeader)
+    if (Number.isFinite(secs) && secs > 0) {
+      return Math.min(20_000, Math.round(secs * 1000))
+    }
+  }
+  const base = 1500 * Math.pow(2, attempt - 1)
+  const jitter = Math.round(Math.random() * 400)
+  return Math.min(15_000, base + jitter)
+}
+
+function sleepAbortable(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve()
+      return
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    const onAbort = () => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', onAbort)
+      resolve()
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+async function processBatchItem(
+  item: BatchUploadItem,
+  displayIndex: number,
+  totalCount: number,
+  signal: AbortSignal,
+  isSingle: boolean,
+): Promise<boolean> {
+  item.error = undefined
+  item.retryCount = 0
+
+  for (let attempt = 0; attempt <= MAX_UPLOAD_RETRIES; attempt++) {
+    if (signal.aborted) return false
+    if (attempt > 0) {
+      item.status = 'retrying'
+      item.retryCount = attempt
+      uploadProgress.value = `فایل ${toPersianDigits(displayIndex)} از ${toPersianDigits(totalCount)} — تلاش مجدد ${toPersianDigits(attempt)}/${toPersianDigits(MAX_UPLOAD_RETRIES)}...`
+    } else {
+      item.status = 'uploading'
+      item.progress = 0
+      uploadProgress.value = `فایل ${toPersianDigits(displayIndex)} از ${toPersianDigits(totalCount)}: ${item.file.name}`
+    }
+
+    try {
+      const result = await uploadSingleAudioFile(
+        item.file,
+        (pct, loaded, total) => {
+          item.progress = pct
+          const mbLoaded = (loaded / 1024 / 1024).toFixed(1)
+          const mbTotal = (total / 1024 / 1024).toFixed(1)
+          uploadProgress.value = `فایل ${toPersianDigits(displayIndex)} از ${toPersianDigits(totalCount)} — ${toPersianDigits(pct)}٪ (${toPersianDigits(mbLoaded)} از ${toPersianDigits(mbTotal)} مگابایت)`
+        },
+        signal,
+      )
+
+      item.draftId = result.draftId
+      item.progress = 100
+      item.retryCount = 0
+
+      if (isSingle) {
+        uploadResult.value = result
+      }
+
+      // Automatically trigger enrichment if not already running (best-effort with gentle delay)
+      if (result.status === 'pending' || result.status === 'enrichment_failed') {
+        item.status = 'enriching'
+        try {
+          await sleepAbortable(250, signal)
+          await ingestionApi.enrichDraft(result.draftId)
+          item.status = 'done'
+          if (isSingle) {
+            enrichPollingStart(result.draftId)
+          }
+        } catch {
+          // Upload succeeded even if auto-enrich could not be queued immediately
+          item.status = 'done'
+        }
+      } else {
+        item.status = result.status === 'enriching' || result.status === 'refetching' ? 'enriching' : 'done'
+        if (isSingle && (result.status === 'enriching' || result.status === 'refetching')) {
+          enrichPollingStart(result.draftId)
+        }
+      }
+      return true
+    } catch (err) {
+      const errObj = err as null | { code?: string; message?: string; response?: { status?: number } }
+      if (errObj?.code === 'ERR_CANCELED' || errObj?.message === 'canceled' || signal.aborted) {
+        item.status = 'error'
+        item.error = 'بارگذاری لغو شد.'
+        return false
+      }
+
+      const canRetry = attempt < MAX_UPLOAD_RETRIES && isRetryableUploadError(err)
+      if (canRetry) {
+        const delayMs = getRetryDelayMs(err, attempt + 1)
+        item.status = 'retrying'
+        item.retryCount = attempt + 1
+        item.error =
+          errObj?.response?.status === 429
+            ? `محدودیت درخواست سرور (429) — تلاش مجدد پس از ${toPersianDigits(Math.ceil(delayMs / 1000))} ثانیه...`
+            : `خطای موقت — تلاش مجدد پس از ${toPersianDigits(Math.ceil(delayMs / 1000))} ثانیه...`
+        await sleepAbortable(delayMs, signal)
+        continue
+      }
+
+      item.status = 'error'
+      item.error =
+        errObj?.response?.status === 429
+          ? 'تعداد درخواست‌ها بیش از حد مجاز بود. چند لحظه صبر کنید و «تلاش مجدد» را بزنید.'
+          : errObj?.message || 'بارگذاری فایل ناموفق بود.'
+      return false
+    }
+  }
+  return false
+}
+
+async function runBatchItems(items: BatchUploadItem[], isSingle: boolean) {
+  uploading.value = true
+  uploadError.value = null
+  uploadAbort = new AbortController()
+  const signal = uploadAbort.signal
+
+  let successCount = 0
+  let failCount = 0
+
+  try {
+    for (let i = 0; i < items.length; i++) {
+      if (signal.aborted) break
+      const ok = await processBatchItem(items[i]!, i + 1, items.length, signal, isSingle)
+      if (ok) successCount++
+      else failCount++
+
+      // Pace consecutive uploads to avoid tripping backend rate limiters (HTTP 429)
+      if (i < items.length - 1 && !signal.aborted) {
+        await sleepAbortable(BATCH_UPLOAD_PACING_MS, signal)
+      }
+    }
+
+    await loadDrafts()
+
+    if (!isSingle && (successCount > 0 || failCount > 0)) {
+      toast.add({
+        detail:
+          failCount > 0
+            ? `${toPersianDigits(successCount)} فایل با موفقیت بارگذاری شد (${toPersianDigits(failCount)} خطا — می‌توانید دوباره تلاش کنید).`
+            : `${toPersianDigits(successCount)} فایل با موفقیت بارگذاری و برای غنی‌سازی ارسال شد.`,
+        life: 4500,
+        severity: failCount > 0 ? 'warn' : 'success',
+        summary: 'بارگذاری دسته‌ای انجام شد',
+      })
+    } else if (failCount > 0 && isSingle) {
+      uploadError.value = items[0]?.error || 'بارگذاری فایل ناموفق بود. لطفاً دوباره تلاش کنید.'
+    }
+  } finally {
+    uploading.value = false
+    uploadProgress.value = ''
+    uploadAbort = null
+  }
+}
+
+async function retrySingleBatchItem(item: BatchUploadItem) {
+  if (uploading.value) return
+  item.status = 'queued'
+  item.error = undefined
+  item.progress = 0
+  await runBatchItems([item], false)
+}
+
+async function retryFailedBatchItems() {
+  if (uploading.value) return
+  const failed = batchQueue.value.filter((i) => i.status === 'error')
+  if (failed.length === 0) return
+  for (const item of failed) {
+    item.status = 'queued'
+    item.error = undefined
+    item.progress = 0
+  }
+  await runBatchItems(failed, false)
+}
+
 async function uploadFiles(rawFiles: File[]) {
   const audioFiles = rawFiles.filter(isSupportedAudioFile)
   const skipped = rawFiles.length - audioFiles.length
@@ -1341,9 +1594,7 @@ async function uploadFiles(rawFiles: File[]) {
   }
   if (audioFiles.length === 0) return
 
-  uploading.value = true
   enrichPollingStop()
-  uploadError.value = null
   uploadResult.value = null
   enrichmentResult.value = null
   uploadProgress.value = ''
@@ -1352,93 +1603,11 @@ async function uploadFiles(rawFiles: File[]) {
     file,
     localId: `${Date.now()}-${idx}-${file.name}`,
     progress: 0,
+    retryCount: 0,
     status: 'queued',
   }))
   batchQueue.value = items
-  uploadAbort = new AbortController()
-  const signal = uploadAbort.signal
-
-  let successCount = 0
-  let failCount = 0
-
-  try {
-    for (let i = 0; i < items.length; i++) {
-      if (signal.aborted) break
-      const item = items[i]!
-      item.status = 'uploading'
-      item.progress = 0
-      uploadProgress.value = `فایل ${toPersianDigits(i + 1)} از ${toPersianDigits(items.length)}: ${item.file.name}`
-
-      try {
-        const result = await uploadSingleAudioFile(
-          item.file,
-          (pct, loaded, total) => {
-            item.progress = pct
-            const mbLoaded = (loaded / 1024 / 1024).toFixed(1)
-            const mbTotal = (total / 1024 / 1024).toFixed(1)
-            uploadProgress.value = `فایل ${toPersianDigits(i + 1)} از ${toPersianDigits(items.length)} — ${toPersianDigits(pct)}٪ (${toPersianDigits(mbLoaded)} از ${toPersianDigits(mbTotal)} مگابایت)`
-          },
-          signal,
-        )
-
-        item.draftId = result.draftId
-        item.progress = 100
-        successCount++
-
-        if (audioFiles.length === 1) {
-          uploadResult.value = result
-        }
-
-        // Automatically trigger enrichment if not already running
-        if (result.status === 'pending' || result.status === 'enrichment_failed') {
-          item.status = 'enriching'
-          try {
-            await ingestionApi.enrichDraft(result.draftId)
-            item.status = 'done'
-            if (audioFiles.length === 1) {
-              enrichPollingStart(result.draftId)
-            }
-          } catch {
-            // Upload succeeded even if auto-enrich could not be queued immediately
-            item.status = 'done'
-          }
-        } else {
-          item.status = result.status === 'enriching' || result.status === 'refetching' ? 'enriching' : 'done'
-          if (audioFiles.length === 1 && (result.status === 'enriching' || result.status === 'refetching')) {
-            enrichPollingStart(result.draftId)
-          }
-        }
-      } catch (err) {
-        const errObj = err as null | { code?: string; message?: string }
-        if (errObj?.code === 'ERR_CANCELED' || errObj?.message === 'canceled' || signal.aborted) {
-          break
-        }
-        failCount++
-        item.status = 'error'
-        item.error = errObj?.message || 'بارگذاری فایل ناموفق بود.'
-      }
-    }
-
-    await loadDrafts()
-
-    if (audioFiles.length > 1 && successCount > 0) {
-      toast.add({
-        detail:
-          failCount > 0
-            ? `${toPersianDigits(successCount)} فایل با موفقیت بارگذاری و برای غنی‌سازی ارسال شد (${toPersianDigits(failCount)} خطا).`
-            : `${toPersianDigits(successCount)} فایل با موفقیت بارگذاری و برای غنی‌سازی ارسال شد.`,
-        life: 4500,
-        severity: failCount > 0 ? 'warn' : 'success',
-        summary: 'بارگذاری دسته‌ای انجام شد',
-      })
-    } else if (failCount > 0 && audioFiles.length === 1) {
-      uploadError.value = items[0]?.error || 'بارگذاری فایل ناموفق بود. لطفاً دوباره تلاش کنید.'
-    }
-  } finally {
-    uploading.value = false
-    uploadProgress.value = ''
-    uploadAbort = null
-  }
+  await runBatchItems(items, audioFiles.length === 1)
 }
 
 async function uploadSingleAudioFile(
