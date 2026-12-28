@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ir.muse.app",
+      "sha256_cert_fingerprints": [
+        "AF:51:A9:88:12:FE:80:67:6A:35:CE:AF:E5:5B:1A:FB:C2:98:D8:7B:77:6E:DA:30:2F:85:6E:E2:D5:54:24:64"
+      ]
+    }
+  }
+]
