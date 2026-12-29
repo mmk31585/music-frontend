@@ -377,13 +377,13 @@ function stageIndexForStatus(status: QueueItemStatus): number {
   switch (status) {
     case 'checking':
       return 0
+    case 'done':
+      return 3
+    case 'processing':
+      return 2
     case 'retrying':
     case 'uploading':
       return 1
-    case 'processing':
-      return 2
-    case 'done':
-      return 3
     default:
       return -1
   }
@@ -431,22 +431,22 @@ function statusLabel(item: IngestionQueueItem): string {
 
 function statusSeverity(status: QueueItemStatus) {
   switch (status) {
-    case 'done':
-      return 'success'
-    case 'duplicate':
-      return 'warn'
-    case 'checking':
-    case 'retrying':
-      return 'warn'
-    case 'processing':
-    case 'uploading':
-      return 'info'
-    case 'error':
-      return 'danger'
     case 'canceled':
     case 'queued':
     case 'skipped':
       return 'secondary'
+    case 'checking':
+    case 'retrying':
+      return 'warn'
+    case 'done':
+      return 'success'
+    case 'duplicate':
+      return 'warn'
+    case 'error':
+      return 'danger'
+    case 'processing':
+    case 'uploading':
+      return 'info'
   }
 }
 </script>
