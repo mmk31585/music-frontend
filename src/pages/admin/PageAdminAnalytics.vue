@@ -966,7 +966,7 @@ function exportAnalyticsBundle() {
       },
     ],
     system_analytics: {
-      storage_source: 'media_storage',
+      storage_source: 'media_assets+ingestion_drafts',
       storage_used_mb: Number(overview.value.storage_used_mb.toFixed(2)),
     },
   }
