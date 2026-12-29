@@ -735,6 +735,15 @@
         </div>
 
         <button
+          type="button"
+          class="border-accent/40 bg-accent/12 text-accent hover:bg-accent/20 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition"
+          @click="openPlaylistShareStudio"
+        >
+          <Sparkles aria-hidden="true" class="h-4 w-4" />
+          <span>ساخت کارت اشتراک‌گذاری</span>
+        </button>
+
+        <button
           v-if="canNativeShare"
           type="button"
           class="bg-surface-2 border-border-default text-primary hover:bg-surface-3 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition"
@@ -1001,6 +1010,7 @@ import CoverImage from '@/components/common/CoverImage.vue'
 import { PlaylistCoverGrid } from '@/components/music'
 import PlaylistCollabDialog from '@/components/music/playlist/PlaylistCollabDialog.vue'
 import { usePlaylistDetail } from '@/composables/catalog/usePlaylistDetail'
+import { useSocialShare } from '@/composables/social/useSocialShare'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCollaborativePlaylist } from '@/composables/useCollaborativePlaylist'
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
@@ -1025,6 +1035,7 @@ type SearchTrackItem = SearchResult['tracks'][number]
 const route = useRoute()
 const router = useRouter()
 const toast = useAppToast()
+const { openShareStudio } = useSocialShare()
 const playlistId = String(route.params.id)
 
 const {
@@ -1281,6 +1292,18 @@ function openEditDialog() {
 }
 
 // ── Share ──
+function openPlaylistShareStudio() {
+  if (!playlist.value) return
+  shareDialogVisible.value = false
+  openShareStudio({
+    coverUrl: playlist.value.cover_url || trackCoverUrls.value.find(Boolean) || null,
+    id: playlistId,
+    subtitle: tracks.value.length > 0 ? `${toPersianDigits(tracks.value.length)} آهنگ` : undefined,
+    title: playlist.value.name,
+    type: 'playlist',
+  })
+}
+
 function openShareDialog() {
   copiedShareLink.value = false
   shareDialogVisible.value = true
