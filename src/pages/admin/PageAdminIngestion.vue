@@ -871,6 +871,7 @@ const loadingDraftAudioIds = ref<Set<string>>(new Set())
 const draftAudioUrlCache = new Map<string, string>()
 const brokenCoverIds = ref<Set<string>>(new Set())
 let batchCanceled = false
+let paceAbortController: AbortController | null = null
 const enrichingAll = ref(false)
 
 const enrichableDrafts = computed(() =>
@@ -1231,6 +1232,10 @@ function cancelSingleBatchItem(item: IngestionQueueItem) {
 
 function cancelAllUploads() {
   batchCanceled = true
+  if (paceAbortController) {
+    paceAbortController.abort()
+    paceAbortController = null
+  }
   for (const [id, controller] of itemAbortControllers) {
     controller.abort()
     itemAbortControllers.delete(id)
@@ -1400,11 +1405,26 @@ function formatTrack(num?: number, total?: number): string {
   return ''
 }
 
-function openNextReview() {
+async function openNextReview() {
   const queue = reviewQueueIds.value
   const firstId = queue[0]
   if (firstId) {
     openReview(firstId, queue)
+    return
+  }
+  try {
+    const res = await ingestionApi.listDrafts({ limit: 50, page: 1, sort: 'review' })
+    const fallbackQueue = buildReviewQueueIds(res.items || [], 'review_first')
+    if (fallbackQueue[0]) {
+      openReview(fallbackQueue[0], fallbackQueue)
+    }
+  } catch {
+    toast.add({
+      detail: 'دریافت صف بررسی با خطا مواجه شد.',
+      life: 4000,
+      severity: 'error',
+      summary: 'خطا',
+    })
   }
 }
 
@@ -1506,6 +1526,7 @@ function handleFileSelect(e: Event) {
 }
 
 function onPageChange(nextPage: number) {
+  if (nextPage === currentPage.value) return
   currentPage.value = nextPage
   syncQueryParams()
   void loadDrafts()
@@ -1775,7 +1796,7 @@ async function checkCatalogForDuplicate(file: File): Promise<ReturnType<typeof f
       parsed,
       tracks.map((t) => ({
         artistName:
-          (t as unknown as { artistName?: string; artist?: { name?: string } }).artistName ??
+          (t as unknown as { artist?: { name?: string }; artistName?: string }).artistName ??
           (t as unknown as { artist?: { name?: string } }).artist?.name,
         artists: (t as unknown as { artists?: Array<{ name?: string }> }).artists,
         id: t.id,
@@ -2034,7 +2055,11 @@ async function runBatchItems(
 
       if (i < items.length - 1 && !batchCanceled) {
         const paceController = new AbortController()
+        paceAbortController = paceController
         await sleepAbortable(BATCH_UPLOAD_PACING_MS, paceController.signal)
+        if (paceAbortController === paceController) {
+          paceAbortController = null
+        }
       }
     }
 
@@ -2172,8 +2197,9 @@ function putFileWithProgress(
     signal.addEventListener('abort', onAbort, { once: true })
 
     xhr.upload.onprogress = (ev) => {
-      if (ev.lengthComputable && ev.total > 0) {
-        onProgress(Math.round((ev.loaded / ev.total) * 100), ev.loaded, ev.total)
+      const total = ev.lengthComputable && ev.total > 0 ? ev.total : file.size
+      if (total > 0) {
+        onProgress(Math.min(100, Math.round((ev.loaded / total) * 100)), ev.loaded, total)
       }
     }
 
@@ -2219,9 +2245,11 @@ async function uploadSingleAudioFile(
   const LARGE_FILE_THRESHOLD = 4 * 1024 * 1024
 
   const onUploadProgress = (progressEvent: { loaded: number; total?: number }) => {
-    if (progressEvent.total) {
-      const pct = Math.round((progressEvent.loaded / progressEvent.total) * 100)
-      onProgress(pct, progressEvent.loaded, progressEvent.total)
+    const total =
+      progressEvent.total && progressEvent.total > 0 ? progressEvent.total : file.size
+    if (total > 0) {
+      const pct = Math.min(100, Math.round((progressEvent.loaded / total) * 100))
+      onProgress(pct, progressEvent.loaded, total)
     }
   }
 

@@ -12,7 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 
 import { useReputation } from '@/composables/useReputation'
 import { type UploadFileState, useUpload } from '@/composables/useUpload'
@@ -36,9 +36,16 @@ const coverInput = ref<HTMLInputElement | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
 const dragActive = ref(false)
 
+function revokeCoverPreview() {
+  if (coverPreviewUrl.value) {
+    URL.revokeObjectURL(coverPreviewUrl.value)
+    coverPreviewUrl.value = null
+  }
+}
+
 function clearCover() {
   coverFile.value = null
-  coverPreviewUrl.value = null
+  revokeCoverPreview()
 }
 
 function formatBytes(bytes: number): string {
@@ -78,11 +85,12 @@ function getStatusIcon(status: UploadFileState['status']) {
 function handleCoverSelected(e: Event) {
   const target = e.target as HTMLInputElement
   if (target.files?.length) {
+    revokeCoverPreview()
     coverFile.value = target.files[0] as File
     coverPreviewUrl.value = URL.createObjectURL(coverFile.value)
   } else {
     coverFile.value = null
-    coverPreviewUrl.value = null
+    revokeCoverPreview()
   }
   target.value = ''
 }
@@ -110,8 +118,7 @@ function handleDrop(e: DragEvent) {
     if (file && (file.type.startsWith('audio/') || file.name.match(/\.(mp3|flac|wav|ogg|opus|aac|m4a)$/i))) {
       const cover = coverFile.value
       addFile(file, cover || undefined)
-      coverFile.value = null
-      coverPreviewUrl.value = null
+      clearCover()
     }
   }
 }
@@ -123,8 +130,7 @@ function handleFileSelected(e: Event) {
     const cover = coverFile.value
     addFile(file, cover || undefined)
     target.value = ''
-    coverFile.value = null
-    coverPreviewUrl.value = null
+    clearCover()
   }
 }
 
@@ -138,6 +144,10 @@ function selectFile() {
 
 onMounted(async () => {
   await rep.fetchReputation()
+})
+
+onUnmounted(() => {
+  revokeCoverPreview()
 })
 </script>
 

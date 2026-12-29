@@ -1,11 +1,12 @@
+/* eslint-disable @typescript-eslint/no-duplicate-enum-values */
 export enum CreatorApiRoutes {
   AUDIENCE = '/creator/audience',
   CONTENT = '/creator/content',
   DAILY_STATS = '/creator/daily',
 
-  DELETE_ALBUM = '/creator/albums/:albumId/delete',
+  DELETE_ALBUM = '/creator/albums/:albumId',
 
-  DELETE_TRACK = '/creator/tracks/:trackId/delete',
+  DELETE_TRACK = '/creator/tracks/:trackId',
 
   EARNINGS = '/creator/earnings',
   IS_CREATOR = '/creator/check',

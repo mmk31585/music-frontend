@@ -76,7 +76,7 @@ export const usePlaylistsApi = () => {
 
   const deletePlaylist = async (id: string, config?: UseRequestConfig<void>) => {
     return useRequest<void>(
-      PlaylistApiRoutes.DELETE.replace(':playlistId', id),
+      PlaylistApiRoutes.DELETE.replace(':id', id),
       { method: 'DELETE' },
       { silent: false, ...config },
     )

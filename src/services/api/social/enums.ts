@@ -46,5 +46,5 @@ export enum SocialApiRoutes {
   ROOMS = '/social/rooms',
 
   TRACK_RATINGS = '/social/ratings/:trackId',
-  UNFOLLOW = '/social/unfollow/:userId',
+  UNFOLLOW = '/social/follow/:userId',
 }

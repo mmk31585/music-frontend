@@ -101,9 +101,12 @@ export const useUploadsApi = () => {
   }
 
   const listPendingDrafts = async (source?: string, limit = 20, offset = 0) => {
-    const qs = source ? `?source=${source}` : ''
-    return useRequest<Draft>(
-      `/uploads/review${qs}&limit=${limit}&offset=${offset}`,
+    const params = new URLSearchParams()
+    if (source) params.set('source', source)
+    params.set('limit', String(limit))
+    params.set('offset', String(offset))
+    return useRequest<Draft, true>(
+      `/uploads/review?${params.toString()}`,
       { method: 'GET' },
       { schema: DraftSchema, silent: true },
     )
