@@ -128,36 +128,30 @@
 
               <!-- Track info -->
               <div class="w-full max-w-sm text-center">
-                <MarqueeText
-                  as="h2"
-                  align="center"
-                  :text="currentTrack?.title || 'آهنگی در حال پخش نیست'"
-                  :speed="36"
-                  class="mx-auto w-full max-w-sm leading-snug font-bold tracking-tight text-white"
+                <h2
+                  class="mx-auto line-clamp-2 max-w-sm leading-snug font-bold tracking-tight text-white"
                   :class="[
                     isPersianText(currentTrack?.title) ? 'fs-font-fa' : 'fs-font-latin',
                     desktopTitleSizeClass,
                   ]"
-                />
+                >
+                  <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
+                </h2>
                 <button
                   v-if="currentArtistId"
                   type="button"
-                  class="mx-auto mt-1.5 block w-full max-w-xs rounded text-sm font-medium text-white/80 transition-colors hover:text-white hover:underline focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none lg:text-base"
+                  class="mx-auto mt-1.5 block max-w-72 truncate rounded text-sm font-medium text-white/80 transition-colors hover:text-white hover:underline focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none lg:text-base"
                   :class="isPersianText(currentTrack?.artistName) ? 'fs-font-fa' : 'fs-font-latin'"
                   @click="goToArtist"
                 >
-                  <MarqueeText align="center" :text="currentTrack?.artistName || ''" :speed="32" />
+                  <bdi>{{ currentTrack?.artistName }}</bdi>
                 </button>
                 <p
                   v-else
-                  class="mx-auto mt-1.5 w-full max-w-xs text-sm font-medium text-white/80 lg:text-base"
+                  class="mx-auto mt-1.5 max-w-72 truncate text-sm font-medium text-white/80 lg:text-base"
                   :class="isPersianText(currentTrack?.artistName) ? 'fs-font-fa' : 'fs-font-latin'"
                 >
-                  <MarqueeText
-                    align="center"
-                    :text="currentTrack?.artistName || 'هنرمند ناشناس'"
-                    :speed="32"
-                  />
+                  <bdi>{{ currentTrack?.artistName || 'هنرمند ناشناس' }}</bdi>
                 </p>
               </div>
 
@@ -586,19 +580,13 @@
                 </div>
                 <div class="min-w-0 flex-1">
                   <p
-                    class="text-sm font-bold text-white"
+                    class="truncate text-sm font-bold text-white"
                     :class="isPersianText(currentTrack?.title) ? 'fs-font-fa' : 'fs-font-latin'"
                   >
-                    <MarqueeText
-                      :text="currentTrack?.title || 'آهنگی در حال پخش نیست'"
-                      :speed="34"
-                    />
+                    <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
                   </p>
-                  <p class="text-xs font-medium text-white/75">
-                    <MarqueeText
-                      :text="currentTrack?.artistName || 'هنرمند ناشناس'"
-                      :speed="30"
-                    />
+                  <p class="truncate text-xs font-medium text-white/75">
+                    <bdi>{{ currentTrack?.artistName || 'هنرمند ناشناس' }}</bdi>
                   </p>
                 </div>
                 <Heart
@@ -752,36 +740,30 @@
 
                 <!-- Track info -->
                 <div class="w-full px-2 text-center">
-                  <MarqueeText
-                    as="h2"
-                    align="center"
-                    :text="currentTrack?.title || 'آهنگی در حال پخش نیست'"
-                    :speed="34"
-                    class="mx-auto w-full max-w-sm leading-snug font-bold tracking-tight text-white"
+                  <h2
+                    class="mx-auto line-clamp-2 max-w-sm leading-snug font-bold tracking-tight text-white"
                     :class="[
                       isPersianText(currentTrack?.title) ? 'fs-font-fa' : 'fs-font-latin',
                       mobileTitleSizeClass,
                     ]"
-                  />
+                  >
+                    <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
+                  </h2>
                   <button
                     v-if="currentArtistId"
                     type="button"
-                    class="mx-auto mt-1.5 block w-full max-w-xs rounded text-sm font-medium text-white/80 transition-colors hover:text-white hover:underline"
+                    class="mx-auto mt-1.5 block max-w-xs truncate rounded text-sm font-medium text-white/80 transition-colors hover:text-white hover:underline"
                     :class="isPersianText(currentTrack?.artistName) ? 'fs-font-fa' : 'fs-font-latin'"
                     @click="goToArtist"
                   >
-                    <MarqueeText align="center" :text="currentTrack?.artistName || ''" :speed="30" />
+                    <bdi>{{ currentTrack?.artistName }}</bdi>
                   </button>
                   <p
                     v-else
-                    class="mx-auto mt-1.5 w-full max-w-xs text-sm font-medium text-white/80"
+                    class="mx-auto mt-1.5 max-w-xs truncate text-sm font-medium text-white/80"
                     :class="isPersianText(currentTrack?.artistName) ? 'fs-font-fa' : 'fs-font-latin'"
                   >
-                    <MarqueeText
-                      align="center"
-                      :text="currentTrack?.artistName || 'هنرمند ناشناس'"
-                      :speed="30"
-                    />
+                    <bdi>{{ currentTrack?.artistName || 'هنرمند ناشناس' }}</bdi>
                   </p>
                 </div>
 
@@ -1155,7 +1137,6 @@ import type { ParsedLine } from '@/composables/lyrics'
 import type { PlaybackTrack } from '@/services/api/player'
 
 import CoverImage from '@/components/common/CoverImage.vue'
-import MarqueeText from '@/components/common/MarqueeText.vue'
 import { parseLRCLines, parsePlainLines } from '@/composables/lyrics'
 import { usePlayerControls, useTrackLike } from '@/composables/player'
 import { useSocialShare } from '@/composables/social/useSocialShare'

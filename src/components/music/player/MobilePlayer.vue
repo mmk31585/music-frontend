@@ -58,12 +58,12 @@
             </div>
           </div>
 
-          <div class="min-w-0 flex-1 space-y-0.5">
-            <p class="mobile-track-title text-primary text-[13.5px] font-semibold">
-              <MarqueeText :text="title" />
+          <div class="min-w-0 flex-1">
+            <p class="mobile-track-title text-primary truncate text-sm font-semibold">
+              <bdi>{{ title }}</bdi>
             </p>
-            <p class="mobile-track-artist text-secondary text-xs font-medium">
-              <MarqueeText :text="artistName" :speed="32" />
+            <p class="mobile-track-artist text-secondary truncate text-xs">
+              <bdi>{{ artistName }}</bdi>
             </p>
             <p
               v-if="deviceName"
@@ -143,7 +143,6 @@ import { computed, ref, watch } from 'vue'
 import type { PlaybackTrack } from '@/services/api/player'
 
 import GuestPlayGate from '@/components/common/GuestPlayGate.vue'
-import MarqueeText from '@/components/common/MarqueeText.vue'
 import { getTextColor } from '@/utils/helpers'
 
 interface Props {

@@ -264,9 +264,6 @@ defineExpose({ measure, metrics, resolvedDir, shouldAnimate })
 .marquee-track {
   display: inline-block;
   white-space: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
   vertical-align: bottom;
 }
 

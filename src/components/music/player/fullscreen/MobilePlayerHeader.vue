@@ -17,8 +17,8 @@
       <p class="truncate text-[11px] font-semibold tracking-wide text-white/70">
         {{ subtitle }}
       </p>
-      <p v-if="title" class="text-xs font-bold text-white/90">
-        <MarqueeText align="center" :text="title" :speed="34" />
+      <p v-if="title" class="truncate text-xs font-bold text-white/85">
+        <bdi>{{ title }}</bdi>
       </p>
     </div>
 
@@ -48,8 +48,6 @@
 
 <script setup lang="ts">
 import { ChevronDown, Disc3, MoreHorizontal } from 'lucide-vue-next'
-
-import MarqueeText from '@/components/common/MarqueeText.vue'
 
 defineProps<{
   canAddToPlaylist?: boolean

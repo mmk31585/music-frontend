@@ -91,11 +91,11 @@
           class="focus-visible:ring-accent/60 min-w-0 flex-1 rounded text-start focus-visible:ring-2 focus-visible:outline-none"
           @click="$emit('toggle-fullscreen')"
         >
-          <p class="text-primary text-sm leading-snug font-semibold">
-            <MarqueeText :text="title" />
+          <p class="text-primary truncate text-sm leading-tight font-semibold">
+            <bdi>{{ title }}</bdi>
           </p>
-          <p class="text-secondary text-xs leading-snug font-medium">
-            <MarqueeText :text="artistName" :speed="32" />
+          <p class="text-secondary truncate text-xs leading-tight">
+            <bdi>{{ artistName }}</bdi>
           </p>
         </button>
 
@@ -347,7 +347,6 @@ import type { ContextMenuHeader, ContextMenuSection } from '@/types/context-menu
 
 import ContextMenu from '@/components/common/ContextMenu.vue'
 import GuestPlayGate from '@/components/common/GuestPlayGate.vue'
-import MarqueeText from '@/components/common/MarqueeText.vue'
 import DevicePicker from '@/components/music/player/DevicePicker.vue'
 import { usePlayerControls, useTrackLike } from '@/composables/player'
 import { useRadio } from '@/composables/recommendation/useRadio'
