@@ -1,5 +1,21 @@
 import { z } from 'zod'
 
+/** Backend wire contract for POST /events (internal/modules/home/model.go). */
+export const BackendPlaybackEventTypeSchema = z.enum(['playback_started', 'qualified_play'])
+
+export type BackendPlaybackEventType = z.infer<typeof BackendPlaybackEventTypeSchema>
+
+export const BackendPlaybackEventPayloadSchema = z.object({
+  anonymous_id: z.string().optional(),
+  event_type: BackendPlaybackEventTypeSchema,
+  listened_ms: z.number().int().nonnegative().optional(),
+  play_session_id: z.string().uuid(),
+  track_id: z.string().uuid(),
+})
+
+export type BackendPlaybackEventPayload = z.infer<typeof BackendPlaybackEventPayloadSchema>
+
+/** Client-side queued playback lifecycle event. */
 export const PlaybackEventSchema = z.object({
   duration_ms: z.number().nonnegative().optional().nullable(),
   play_session_id: z.string().uuid(),
@@ -12,15 +28,10 @@ export const PlaybackEventSchema = z.object({
 
 export type PlaybackEvent = z.infer<typeof PlaybackEventSchema>
 
-export const PlaybackEventRequestSchema = z.object({
-  events: z.array(PlaybackEventSchema).nonempty().max(100),
-})
-
-export type PlaybackEventRequest = z.infer<typeof PlaybackEventRequestSchema>
-
 export const PlaybackEventResponseSchema = z.object({
-  accepted: z.number().default(0),
-  rejected: z.number().default(0),
+  event_id: z.string().optional(),
+  reason: z.string().optional(),
+  status: z.enum(['accepted', 'duplicate', 'rejected']).default('accepted'),
 })
 
 export type PlaybackEventResponse = z.infer<typeof PlaybackEventResponseSchema>

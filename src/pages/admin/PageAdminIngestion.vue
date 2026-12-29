@@ -1091,145 +1091,6 @@ const lastFmInfo = computed(() => {
   return parts.join(' \u00B7 ')
 })
 
-// ── Shared Audio Preview helpers ──
-function createObjectUrlSafe(file: File): null | string {
-  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null
-  try {
-    return URL.createObjectURL(file)
-  } catch {
-    return null
-  }
-}
-
-function revokeObjectUrlSafe(url: null | string | undefined) {
-  if (!url) return
-  if (typeof URL === 'undefined' || typeof URL.revokeObjectURL !== 'function') return
-  try {
-    URL.revokeObjectURL(url)
-  } catch {
-    // Ignore revoke errors
-  }
-}
-
-function toggleQueueItemPreview(item: IngestionQueueItem) {
-  if (!item.previewUrl) return
-  const parsed = parseArtistTitleFromFilename(item.file.name)
-  void sharedPreview.togglePreview({
-    id: `queue:${item.localId}`,
-    src: item.previewUrl,
-    subtitle: parsed.artist || 'پیش‌نمایش فایل محلی',
-    title: parsed.title || item.file.name,
-  })
-}
-
-function isDraftPlaying(draftId: string): boolean {
-  return sharedPreview.isItemPlaying(`draft:${draftId}`)
-}
-
-function isDraftAudioLoading(draftId: string): boolean {
-  return loadingDraftAudioIds.value.has(draftId) || sharedPreview.isItemLoading(`draft:${draftId}`)
-}
-
-async function toggleDraftPreview(draft: DraftListItem) {
-  const previewKey = `draft:${draft.id}`
-  const cached = draftAudioUrlCache.get(draft.id)
-  if (cached) {
-    void sharedPreview.togglePreview({
-      id: previewKey,
-      src: cached,
-      subtitle: draft.artist || draft.originalFilename,
-      title: draft.title || draft.originalFilename,
-    })
-    return
-  }
-
-  const nextLoading = new Set(loadingDraftAudioIds.value)
-  nextLoading.add(draft.id)
-  loadingDraftAudioIds.value = nextLoading
-  try {
-    const detail = await ingestionApi.getDraftDetail(draft.id)
-    const audioUrl = detail?.assets?.find((a) => a.assetType === 'audio')?.url
-    if (!audioUrl) {
-      toast.add({
-        detail: 'فایل صوتی برای پیش‌نمایش این پیش‌نویس یافت نشد.',
-        life: 3500,
-        severity: 'warn',
-        summary: 'پیش‌نمایش در دسترس نیست',
-      })
-      return
-    }
-    draftAudioUrlCache.set(draft.id, audioUrl)
-    await sharedPreview.togglePreview({
-      id: previewKey,
-      src: audioUrl,
-      subtitle: draft.artist || draft.originalFilename,
-      title: draft.title || draft.originalFilename,
-    })
-  } catch {
-    toast.add({
-      detail: 'دریافت نشانی پیش‌نمایش صوتی با خطا مواجه شد.',
-      life: 4000,
-      severity: 'error',
-      summary: 'خطا در پیش‌نمایش',
-    })
-  } finally {
-    const afterLoading = new Set(loadingDraftAudioIds.value)
-    afterLoading.delete(draft.id)
-    loadingDraftAudioIds.value = afterLoading
-  }
-}
-
-function markCoverBroken(id: string) {
-  if (brokenCoverIds.value.has(id)) return
-  const next = new Set(brokenCoverIds.value)
-  next.add(id)
-  brokenCoverIds.value = next
-}
-
-// ── Queue lifecycle actions ──
-function canReviewDraft(status: string): boolean {
-  return isReviewableDraftStatus(status)
-}
-
-function clearBatchQueue() {
-  for (const item of batchQueue.value) {
-    sharedPreview.stopIfMatches(`queue:${item.localId}`)
-    revokeObjectUrlSafe(item.previewUrl)
-  }
-  batchQueue.value = []
-}
-
-function removeBatchItem(item: IngestionQueueItem) {
-  itemAbortControllers.get(item.localId)?.abort()
-  itemAbortControllers.delete(item.localId)
-  sharedPreview.stopIfMatches(`queue:${item.localId}`)
-  revokeObjectUrlSafe(item.previewUrl)
-  batchQueue.value = batchQueue.value.filter((i) => i.localId !== item.localId)
-}
-
-function skipBatchItem(item: IngestionQueueItem) {
-  item.status = 'skipped'
-  item.error = undefined
-}
-
-function cancelSingleBatchItem(item: IngestionQueueItem) {
-  const controller = itemAbortControllers.get(item.localId)
-  if (controller) {
-    controller.abort()
-    itemAbortControllers.delete(item.localId)
-  }
-  if (
-    item.status === 'queued' ||
-    item.status === 'checking' ||
-    item.status === 'uploading' ||
-    item.status === 'retrying'
-  ) {
-    item.status = 'canceled'
-    item.error = 'بارگذاری این فایل لغو شد.'
-    item.speedBytesPerSec = 0
-  }
-}
-
 function cancelAllUploads() {
   batchCanceled = true
   if (paceAbortController) {
@@ -1257,35 +1118,60 @@ function cancelAllUploads() {
   enrichPollingStop()
 }
 
-function viewExistingMatch(item: IngestionQueueItem) {
-  const match = item.duplicate
-  if (!match?.existingId) return
-  if (match.kind === 'catalog') {
-    void router.push({
-      name: 'admin.track.detail',
-      params: { id: match.existingId },
+function cancelSingleBatchItem(item: IngestionQueueItem) {
+  const controller = itemAbortControllers.get(item.localId)
+  if (controller) {
+    controller.abort()
+    itemAbortControllers.delete(item.localId)
+  }
+  if (
+    item.status === 'queued' ||
+    item.status === 'checking' ||
+    item.status === 'uploading' ||
+    item.status === 'retrying'
+  ) {
+    item.status = 'canceled'
+    item.error = 'بارگذاری این فایل لغو شد.'
+    item.speedBytesPerSec = 0
+  }
+}
+
+// ── Queue lifecycle actions ──
+function canReviewDraft(status: string): boolean {
+  return isReviewableDraftStatus(status)
+}
+
+async function checkCatalogForDuplicate(file: File): Promise<ReturnType<typeof findCatalogDuplicate>> {
+  const parsed = parseArtistTitleFromFilename(file.name)
+  if (!parsed.artist || parsed.title.length < 3) return null
+  try {
+    const tracks = await tracksApi.adminGetTracks({
+      params: { limit: 10, search: parsed.title },
+      silent: true,
     })
-    return
+    if (!Array.isArray(tracks) || tracks.length === 0) return null
+    return findCatalogDuplicate(
+      parsed,
+      tracks.map((t) => ({
+        artistName:
+          (t as unknown as { artist?: { name?: string }; artistName?: string }).artistName ??
+          (t as unknown as { artist?: { name?: string } }).artist?.name,
+        artists: (t as unknown as { artists?: Array<{ name?: string }> }).artists,
+        id: t.id,
+        title: t.title,
+      })),
+    )
+  } catch {
+    return null
   }
-  openReview(match.existingId)
 }
 
-function readyBatchDraftIds(): string[] {
-  return batchQueue.value
-    .filter((i) => (i.status === 'done' || i.status === 'processing') && Boolean(i.draftId))
-    .map((i) => i.draftId as string)
-}
-
-function openFirstReadyBatchReview() {
-  const ids = readyBatchDraftIds()
-  if (ids[0]) {
-    openReview(ids[0], ids)
+function clearBatchQueue() {
+  for (const item of batchQueue.value) {
+    sharedPreview.stopIfMatches(`queue:${item.localId}`)
+    revokeObjectUrlSafe(item.previewUrl)
   }
-}
-
-function openBatchItemReview(item: IngestionQueueItem) {
-  if (!item.draftId) return
-  openReview(item.draftId, readyBatchDraftIds())
+  batchQueue.value = []
 }
 
 // ── Labels & formatting ──
@@ -1319,6 +1205,16 @@ function confirmDelete(draft: DraftListItem) {
   deleteTargetId.value = draft.id
   deleteTargetName.value = draft.title || draft.originalFilename || null
   deleteDialogVisible.value = true
+}
+
+// ── Shared Audio Preview helpers ──
+function createObjectUrlSafe(file: File): null | string {
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null
+  try {
+    return URL.createObjectURL(file)
+  } catch {
+    return null
+  }
 }
 
 async function enrichAllPending() {
@@ -1381,6 +1277,30 @@ function enrichPollingStop() {
   stopPolling()
 }
 
+async function fetchKnownDraftsForDedupe(): Promise<DraftListItem[]> {
+  try {
+    const res = await ingestionApi.listDrafts({ limit: 100, page: 1, sort: 'newest' })
+    const fetched = res?.items || []
+    const byId = new Map<string, DraftListItem>()
+    for (const d of drafts.value) byId.set(d.id, d)
+    for (const d of fetched) byId.set(d.id, d)
+    return Array.from(byId.values())
+  } catch {
+    return [...drafts.value]
+  }
+}
+
+async function forceUploadBatchItem(item: IngestionQueueItem) {
+  if (uploading.value || item.duplicate?.hard) return
+  item.status = 'queued'
+  item.error = undefined
+  item.duplicate = undefined
+  item.progress = 0
+  item.loadedBytes = 0
+  item.speedBytesPerSec = 0
+  await runBatchItems([item], false, true)
+}
+
 function formatDateFa(dateStr: string): string {
   try {
     const d = new Date(dateStr)
@@ -1403,48 +1323,6 @@ function formatTrack(num?: number, total?: number): string {
   if (num && total) return `${toPersianDigits(num)} از ${toPersianDigits(total)}`
   if (num) return toPersianDigits(num)
   return ''
-}
-
-async function openNextReview() {
-  const queue = reviewQueueIds.value
-  const firstId = queue[0]
-  if (firstId) {
-    openReview(firstId, queue)
-    return
-  }
-  try {
-    const res = await ingestionApi.listDrafts({ limit: 50, page: 1, sort: 'review' })
-    const fallbackQueue = buildReviewQueueIds(res.items || [], 'review_first')
-    if (fallbackQueue[0]) {
-      openReview(fallbackQueue[0], fallbackQueue)
-    }
-  } catch {
-    toast.add({
-      detail: 'دریافت صف بررسی با خطا مواجه شد.',
-      life: 4000,
-      severity: 'error',
-      summary: 'خطا',
-    })
-  }
-}
-
-function syncQueryParams() {
-  void router.replace({
-    query: {
-      ...route.query,
-      page: currentPage.value > 1 ? String(currentPage.value) : undefined,
-      sort: sortBy.value === 'review_first' ? undefined : sortBy.value,
-      status: statusFilter.value || undefined,
-    },
-  })
-}
-
-async function loadStats() {
-  try {
-    ingestionStats.value = await ingestionApi.getIngestionStats()
-  } catch {
-    // Non-blocking: pills fall back to loaded page counts
-  }
 }
 
 async function handleDelete() {
@@ -1525,20 +1403,6 @@ function handleFileSelect(e: Event) {
   }
 }
 
-function onPageChange(nextPage: number) {
-  if (nextPage === currentPage.value) return
-  currentPage.value = nextPage
-  syncQueryParams()
-  void loadDrafts()
-}
-
-function onPageSizeChange(nextSize: number) {
-  pageSize.value = persistIngestionPageSize(nextSize)
-  currentPage.value = 1
-  syncQueryParams()
-  void loadDrafts()
-}
-
 function hasFeatArtists(artist: string): boolean {
   if (!artist) return false
   return (
@@ -1568,6 +1432,14 @@ function inferAudioMimeType(file: File): string {
   }
 }
 
+function isDraftAudioLoading(draftId: string): boolean {
+  return loadingDraftAudioIds.value.has(draftId) || sharedPreview.isItemLoading(`draft:${draftId}`)
+}
+
+function isDraftPlaying(draftId: string): boolean {
+  return sharedPreview.isItemPlaying(`draft:${draftId}`)
+}
+
 function isSupportedAudioFile(file: File): boolean {
   const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
   return ['aac', 'flac', 'm4a', 'mp3', 'ogg'].includes(ext) || file.type.startsWith('audio/')
@@ -1595,21 +1467,80 @@ async function loadDrafts() {
   }
 }
 
+async function loadStats() {
+  try {
+    ingestionStats.value = await ingestionApi.getIngestionStats()
+  } catch {
+    // Non-blocking: pills fall back to loaded page counts
+  }
+}
+
+function markCoverBroken(id: string) {
+  if (brokenCoverIds.value.has(id)) return
+  const next = new Set(brokenCoverIds.value)
+  next.add(id)
+  brokenCoverIds.value = next
+}
+
 function onFilterChange() {
   currentPage.value = 1
   syncQueryParams()
   void loadDrafts()
 }
 
-function selectStatusPill(value: string) {
-  statusFilter.value = value
-  onFilterChange()
+function onPageChange(nextPage: number) {
+  if (nextPage === currentPage.value) return
+  currentPage.value = nextPage
+  syncQueryParams()
+  void loadDrafts()
+}
+
+function onPageSizeChange(nextSize: number) {
+  pageSize.value = persistIngestionPageSize(nextSize)
+  currentPage.value = 1
+  syncQueryParams()
+  void loadDrafts()
 }
 
 function onSortChange() {
   currentPage.value = 1
   syncQueryParams()
   void loadDrafts()
+}
+
+function openBatchItemReview(item: IngestionQueueItem) {
+  if (!item.draftId) return
+  openReview(item.draftId, readyBatchDraftIds())
+}
+
+function openFirstReadyBatchReview() {
+  const ids = readyBatchDraftIds()
+  if (ids[0]) {
+    openReview(ids[0], ids)
+  }
+}
+
+async function openNextReview() {
+  const queue = reviewQueueIds.value
+  const firstId = queue[0]
+  if (firstId) {
+    openReview(firstId, queue)
+    return
+  }
+  try {
+    const res = await ingestionApi.listDrafts({ limit: 50, page: 1, sort: 'review' })
+    const fallbackQueue = buildReviewQueueIds(res.items || [], 'review_first')
+    if (fallbackQueue[0]) {
+      openReview(fallbackQueue[0], fallbackQueue)
+    }
+  } catch {
+    toast.add({
+      detail: 'دریافت صف بررسی با خطا مواجه شد.',
+      life: 4000,
+      severity: 'error',
+      summary: 'خطا',
+    })
+  }
 }
 
 function openReview(id: string, queueIds?: string[]) {
@@ -1627,185 +1558,6 @@ function openReview(id: string, queueIds?: string[]) {
       ...(sortBy.value !== 'review_first' ? { sort: sortBy.value } : {}),
     },
   })
-}
-
-function reviewActionIcon(status: string): string {
-  return status === 'accepted' || status === 'approved' ? 'pi pi-check-circle' : 'pi pi-eye'
-}
-
-function reviewActionLabel(status: string): string {
-  return status === 'accepted' || status === 'approved' ? 'بررسی و انتشار' : 'بررسی'
-}
-
-function sourceLabel(source: string): string {
-  switch (source) {
-    case 'file':
-      return 'فایل'
-    case 'lastfm':
-      return 'Last.fm'
-    case 'lrclib':
-      return 'LRCLIB'
-    case 'ml':
-      return 'ML'
-    case 'musicbrainz':
-      return 'MusicBrainz'
-    case 'spotify':
-      return 'Spotify'
-    default:
-      return source
-  }
-}
-
-function sourceSeverity(source: string) {
-  switch (source) {
-    case 'file':
-      return 'info'
-    case 'lastfm':
-      return 'help'
-    case 'musicbrainz':
-      return 'warn'
-    case 'spotify':
-      return 'success'
-    default:
-      return undefined
-  }
-}
-
-function statusLabel(status: string): string {
-  switch (status) {
-    case 'accepted':
-    case 'approved':
-      return 'تأیید‌شده'
-    case 'enriching':
-      return 'در حال غنی‌سازی'
-    case 'enrichment_failed':
-      return 'خطای غنی‌سازی'
-    case 'needs_review':
-      return 'نیازمند بررسی'
-    case 'pending':
-      return 'در انتظار'
-    case 'published':
-      return 'منتشر‌شده'
-    case 'refetching':
-      return 'در حال دریافت مجدد'
-    case 'rejected':
-      return 'رد‌شده'
-    case 'review':
-      return 'آماده بررسی'
-    default:
-      return status
-  }
-}
-
-function statusSeverity(status: string) {
-  switch (status) {
-    case 'accepted':
-    case 'approved':
-    case 'published':
-      return 'success'
-    case 'enriching':
-    case 'needs_review':
-    case 'refetching':
-    case 'review':
-      return 'info'
-    case 'enrichment_failed':
-    case 'rejected':
-      return 'danger'
-    case 'pending':
-      return 'warn'
-    default:
-      return undefined
-  }
-}
-
-function suggestionFieldLabel(field: string): string {
-  const map: Record<string, string> = {
-    album: 'آلبوم',
-    album_cover_url: 'کاور آلبوم',
-    album_cover_url_lastfm: 'کاور آلبوم',
-    artist: 'هنرمند',
-    artist_bio: 'زندگی‌نامه',
-    artist_image_url: 'تصویر هنرمند',
-    genre: 'ژانر',
-    lyrics: 'متن ترانه',
-    lyrics_type: 'نوع متن',
-    title: 'عنوان',
-    year: 'سال انتشار',
-  }
-  return map[field] || field
-}
-
-async function triggerEnrich(draftId: string) {
-  try {
-    await ingestionApi.enrichDraft(draftId)
-    enrichPollingStart(draftId)
-  } catch (err) {
-    console.error('Failed to start enrichment:', err)
-    uploadError.value = 'شروع غنی‌سازی متادیتا با خطا مواجه شد.'
-  }
-}
-
-function triggerFileInput() {
-  if (!uploading.value) {
-    fileInputRef.value?.click()
-  }
-}
-
-function sleepAbortable(ms: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve) => {
-    if (signal.aborted) {
-      resolve()
-      return
-    }
-    const timer = setTimeout(() => {
-      signal.removeEventListener('abort', onAbort)
-      resolve()
-    }, ms)
-    const onAbort = () => {
-      clearTimeout(timer)
-      signal.removeEventListener('abort', onAbort)
-      resolve()
-    }
-    signal.addEventListener('abort', onAbort, { once: true })
-  })
-}
-
-async function fetchKnownDraftsForDedupe(): Promise<DraftListItem[]> {
-  try {
-    const res = await ingestionApi.listDrafts({ limit: 100, page: 1, sort: 'newest' })
-    const fetched = res?.items || []
-    const byId = new Map<string, DraftListItem>()
-    for (const d of drafts.value) byId.set(d.id, d)
-    for (const d of fetched) byId.set(d.id, d)
-    return Array.from(byId.values())
-  } catch {
-    return [...drafts.value]
-  }
-}
-
-async function checkCatalogForDuplicate(file: File): Promise<ReturnType<typeof findCatalogDuplicate>> {
-  const parsed = parseArtistTitleFromFilename(file.name)
-  if (!parsed.artist || parsed.title.length < 3) return null
-  try {
-    const tracks = await tracksApi.adminGetTracks({
-      params: { limit: 10, search: parsed.title },
-      silent: true,
-    })
-    if (!Array.isArray(tracks) || tracks.length === 0) return null
-    return findCatalogDuplicate(
-      parsed,
-      tracks.map((t) => ({
-        artistName:
-          (t as unknown as { artist?: { name?: string }; artistName?: string }).artistName ??
-          (t as unknown as { artist?: { name?: string } }).artist?.name,
-        artists: (t as unknown as { artists?: Array<{ name?: string }> }).artists,
-        id: t.id,
-        title: t.title,
-      })),
-    )
-  } catch {
-    return null
-  }
 }
 
 async function processBatchItem(
@@ -2019,6 +1771,117 @@ async function processBatchItem(
   }
 }
 
+function putFileWithProgress(
+  url: string,
+  file: File,
+  contentType: string,
+  onProgress: (pct: number, loadedBytes: number, totalBytes: number) => void,
+  signal: AbortSignal,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('PUT', url, true)
+    xhr.setRequestHeader('Content-Type', contentType)
+
+    const onAbort = () => xhr.abort()
+    signal.addEventListener('abort', onAbort, { once: true })
+
+    xhr.upload.onprogress = (ev) => {
+      const total = ev.lengthComputable && ev.total > 0 ? ev.total : file.size
+      if (total > 0) {
+        onProgress(Math.min(100, Math.round((ev.loaded / total) * 100)), ev.loaded, total)
+      }
+    }
+
+    xhr.onload = () => {
+      signal.removeEventListener('abort', onAbort)
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve()
+        return
+      }
+      const err = new Error(
+        `آپلود مستقیم به فضای ذخیره‌سازی ناموفق بود (HTTP ${xhr.status}${xhr.statusText ? ` ${xhr.statusText}` : ''})`,
+      ) as Error & { status?: number }
+      err.status = xhr.status
+      reject(err)
+    }
+
+    xhr.onerror = () => {
+      signal.removeEventListener('abort', onAbort)
+      const err = new Error(
+        'خطای شبکه در آپلود مستقیم به فضای ذخیره‌سازی (لطفاً CORS یا اتصال اینترنت را بررسی کنید)',
+      ) as Error & { code?: string }
+      err.code = 'ERR_NETWORK'
+      reject(err)
+    }
+
+    xhr.onabort = () => {
+      signal.removeEventListener('abort', onAbort)
+      const err = new Error('canceled') as Error & { code?: string }
+      err.code = 'ERR_CANCELED'
+      reject(err)
+    }
+
+    xhr.send(file)
+  })
+}
+
+function readyBatchDraftIds(): string[] {
+  return batchQueue.value
+    .filter((i) => (i.status === 'done' || i.status === 'processing') && Boolean(i.draftId))
+    .map((i) => i.draftId as string)
+}
+
+function removeBatchItem(item: IngestionQueueItem) {
+  itemAbortControllers.get(item.localId)?.abort()
+  itemAbortControllers.delete(item.localId)
+  sharedPreview.stopIfMatches(`queue:${item.localId}`)
+  revokeObjectUrlSafe(item.previewUrl)
+  batchQueue.value = batchQueue.value.filter((i) => i.localId !== item.localId)
+}
+
+async function retryFailedBatchItems() {
+  if (uploading.value) return
+  const failed = batchQueue.value.filter((i) => i.status === 'error' || i.status === 'canceled')
+  if (failed.length === 0) return
+  for (const item of failed) {
+    item.status = 'queued'
+    item.error = undefined
+    item.progress = 0
+    item.loadedBytes = 0
+    item.speedBytesPerSec = 0
+  }
+  await runBatchItems(failed, false)
+}
+
+async function retrySingleBatchItem(item: IngestionQueueItem) {
+  if (uploading.value) return
+  item.status = 'queued'
+  item.error = undefined
+  item.progress = 0
+  item.loadedBytes = 0
+  item.speedBytesPerSec = 0
+  await runBatchItems([item], false)
+}
+
+function reviewActionIcon(status: string): string {
+  return status === 'accepted' || status === 'approved' ? 'pi pi-check-circle' : 'pi pi-eye'
+}
+
+function reviewActionLabel(status: string): string {
+  return status === 'accepted' || status === 'approved' ? 'بررسی و انتشار' : 'بررسی'
+}
+
+function revokeObjectUrlSafe(url: null | string | undefined) {
+  if (!url) return
+  if (typeof URL === 'undefined' || typeof URL.revokeObjectURL !== 'function') return
+  try {
+    URL.revokeObjectURL(url)
+  } catch {
+    // Ignore revoke errors
+  }
+}
+
 async function runBatchItems(
   items: IngestionQueueItem[],
   isSingle: boolean,
@@ -2085,39 +1948,218 @@ async function runBatchItems(
   }
 }
 
-async function retrySingleBatchItem(item: IngestionQueueItem) {
-  if (uploading.value) return
-  item.status = 'queued'
-  item.error = undefined
-  item.progress = 0
-  item.loadedBytes = 0
-  item.speedBytesPerSec = 0
-  await runBatchItems([item], false)
+function selectStatusPill(value: string) {
+  statusFilter.value = value
+  onFilterChange()
 }
 
-async function forceUploadBatchItem(item: IngestionQueueItem) {
-  if (uploading.value || item.duplicate?.hard) return
-  item.status = 'queued'
+function skipBatchItem(item: IngestionQueueItem) {
+  item.status = 'skipped'
   item.error = undefined
-  item.duplicate = undefined
-  item.progress = 0
-  item.loadedBytes = 0
-  item.speedBytesPerSec = 0
-  await runBatchItems([item], false, true)
 }
 
-async function retryFailedBatchItems() {
-  if (uploading.value) return
-  const failed = batchQueue.value.filter((i) => i.status === 'error' || i.status === 'canceled')
-  if (failed.length === 0) return
-  for (const item of failed) {
-    item.status = 'queued'
-    item.error = undefined
-    item.progress = 0
-    item.loadedBytes = 0
-    item.speedBytesPerSec = 0
+function sleepAbortable(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve()
+      return
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    const onAbort = () => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', onAbort)
+      resolve()
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+function sourceLabel(source: string): string {
+  switch (source) {
+    case 'file':
+      return 'فایل'
+    case 'lastfm':
+      return 'Last.fm'
+    case 'lrclib':
+      return 'LRCLIB'
+    case 'ml':
+      return 'ML'
+    case 'musicbrainz':
+      return 'MusicBrainz'
+    case 'spotify':
+      return 'Spotify'
+    default:
+      return source
   }
-  await runBatchItems(failed, false)
+}
+
+function sourceSeverity(source: string) {
+  switch (source) {
+    case 'file':
+      return 'info'
+    case 'lastfm':
+      return 'help'
+    case 'musicbrainz':
+      return 'warn'
+    case 'spotify':
+      return 'success'
+    default:
+      return undefined
+  }
+}
+
+function statusLabel(status: string): string {
+  switch (status) {
+    case 'accepted':
+    case 'approved':
+      return 'تأیید‌شده'
+    case 'enriching':
+      return 'در حال غنی‌سازی'
+    case 'enrichment_failed':
+      return 'خطای غنی‌سازی'
+    case 'needs_review':
+      return 'نیازمند بررسی'
+    case 'pending':
+      return 'در انتظار'
+    case 'published':
+      return 'منتشر‌شده'
+    case 'refetching':
+      return 'در حال دریافت مجدد'
+    case 'rejected':
+      return 'رد‌شده'
+    case 'review':
+      return 'آماده بررسی'
+    default:
+      return status
+  }
+}
+
+function statusSeverity(status: string) {
+  switch (status) {
+    case 'accepted':
+    case 'approved':
+    case 'published':
+      return 'success'
+    case 'enriching':
+    case 'needs_review':
+    case 'refetching':
+    case 'review':
+      return 'info'
+    case 'enrichment_failed':
+    case 'rejected':
+      return 'danger'
+    case 'pending':
+      return 'warn'
+    default:
+      return undefined
+  }
+}
+
+function suggestionFieldLabel(field: string): string {
+  const map: Record<string, string> = {
+    album: 'آلبوم',
+    album_cover_url: 'کاور آلبوم',
+    album_cover_url_lastfm: 'کاور آلبوم',
+    artist: 'هنرمند',
+    artist_bio: 'زندگی‌نامه',
+    artist_image_url: 'تصویر هنرمند',
+    genre: 'ژانر',
+    lyrics: 'متن ترانه',
+    lyrics_type: 'نوع متن',
+    title: 'عنوان',
+    year: 'سال انتشار',
+  }
+  return map[field] || field
+}
+
+function syncQueryParams() {
+  void router.replace({
+    query: {
+      ...route.query,
+      page: currentPage.value > 1 ? String(currentPage.value) : undefined,
+      sort: sortBy.value === 'review_first' ? undefined : sortBy.value,
+      status: statusFilter.value || undefined,
+    },
+  })
+}
+
+async function toggleDraftPreview(draft: DraftListItem) {
+  const previewKey = `draft:${draft.id}`
+  const cached = draftAudioUrlCache.get(draft.id)
+  if (cached) {
+    void sharedPreview.togglePreview({
+      id: previewKey,
+      src: cached,
+      subtitle: draft.artist || draft.originalFilename,
+      title: draft.title || draft.originalFilename,
+    })
+    return
+  }
+
+  const nextLoading = new Set(loadingDraftAudioIds.value)
+  nextLoading.add(draft.id)
+  loadingDraftAudioIds.value = nextLoading
+  try {
+    const detail = await ingestionApi.getDraftDetail(draft.id)
+    const audioUrl = detail?.assets?.find((a) => a.assetType === 'audio')?.url
+    if (!audioUrl) {
+      toast.add({
+        detail: 'فایل صوتی برای پیش‌نمایش این پیش‌نویس یافت نشد.',
+        life: 3500,
+        severity: 'warn',
+        summary: 'پیش‌نمایش در دسترس نیست',
+      })
+      return
+    }
+    draftAudioUrlCache.set(draft.id, audioUrl)
+    await sharedPreview.togglePreview({
+      id: previewKey,
+      src: audioUrl,
+      subtitle: draft.artist || draft.originalFilename,
+      title: draft.title || draft.originalFilename,
+    })
+  } catch {
+    toast.add({
+      detail: 'دریافت نشانی پیش‌نمایش صوتی با خطا مواجه شد.',
+      life: 4000,
+      severity: 'error',
+      summary: 'خطا در پیش‌نمایش',
+    })
+  } finally {
+    const afterLoading = new Set(loadingDraftAudioIds.value)
+    afterLoading.delete(draft.id)
+    loadingDraftAudioIds.value = afterLoading
+  }
+}
+
+function toggleQueueItemPreview(item: IngestionQueueItem) {
+  if (!item.previewUrl) return
+  const parsed = parseArtistTitleFromFilename(item.file.name)
+  void sharedPreview.togglePreview({
+    id: `queue:${item.localId}`,
+    src: item.previewUrl,
+    subtitle: parsed.artist || 'پیش‌نمایش فایل محلی',
+    title: parsed.title || item.file.name,
+  })
+}
+
+async function triggerEnrich(draftId: string) {
+  try {
+    await ingestionApi.enrichDraft(draftId)
+    enrichPollingStart(draftId)
+  } catch (err) {
+    console.error('Failed to start enrichment:', err)
+    uploadError.value = 'شروع غنی‌سازی متادیتا با خطا مواجه شد.'
+  }
+}
+
+function triggerFileInput() {
+  if (!uploading.value) {
+    fileInputRef.value?.click()
+  }
 }
 
 async function uploadFiles(rawFiles: File[]) {
@@ -2181,61 +2223,6 @@ async function uploadFiles(rawFiles: File[]) {
   await runBatchItems(queuedItems, queuedItems.length === 1)
 }
 
-function putFileWithProgress(
-  url: string,
-  file: File,
-  contentType: string,
-  onProgress: (pct: number, loadedBytes: number, totalBytes: number) => void,
-  signal: AbortSignal,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('PUT', url, true)
-    xhr.setRequestHeader('Content-Type', contentType)
-
-    const onAbort = () => xhr.abort()
-    signal.addEventListener('abort', onAbort, { once: true })
-
-    xhr.upload.onprogress = (ev) => {
-      const total = ev.lengthComputable && ev.total > 0 ? ev.total : file.size
-      if (total > 0) {
-        onProgress(Math.min(100, Math.round((ev.loaded / total) * 100)), ev.loaded, total)
-      }
-    }
-
-    xhr.onload = () => {
-      signal.removeEventListener('abort', onAbort)
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve()
-        return
-      }
-      const err = new Error(
-        `آپلود مستقیم به فضای ذخیره‌سازی ناموفق بود (HTTP ${xhr.status}${xhr.statusText ? ` ${xhr.statusText}` : ''})`,
-      ) as Error & { status?: number }
-      err.status = xhr.status
-      reject(err)
-    }
-
-    xhr.onerror = () => {
-      signal.removeEventListener('abort', onAbort)
-      const err = new Error(
-        'خطای شبکه در آپلود مستقیم به فضای ذخیره‌سازی (لطفاً CORS یا اتصال اینترنت را بررسی کنید)',
-      ) as Error & { code?: string }
-      err.code = 'ERR_NETWORK'
-      reject(err)
-    }
-
-    xhr.onabort = () => {
-      signal.removeEventListener('abort', onAbort)
-      const err = new Error('canceled') as Error & { code?: string }
-      err.code = 'ERR_CANCELED'
-      reject(err)
-    }
-
-    xhr.send(file)
-  })
-}
-
 async function uploadSingleAudioFile(
   file: File,
   onProgress: (pct: number, loadedBytes: number, totalBytes: number) => void,
@@ -2269,6 +2256,19 @@ async function uploadSingleAudioFile(
   }
 
   return ingestionApi.uploadAudio(file, { silent: true }, { onUploadProgress, signal })
+}
+
+function viewExistingMatch(item: IngestionQueueItem) {
+  const match = item.duplicate
+  if (!match?.existingId) return
+  if (match.kind === 'catalog') {
+    void router.push({
+      name: 'admin.track.detail',
+      params: { id: match.existingId },
+    })
+    return
+  }
+  openReview(match.existingId)
 }
 
 onMounted(() => {

@@ -1,13 +1,18 @@
 /**
  * Playback-event client.
  *
- * NOTE: Backend routes POST /playback-events and POST /playback-events/batch
- * do not exist yet (no matching handlers in the Go backend). Events are
- * queued locally and flush() calls api.sendBatch(), which silently fails
- * (silent: true) against a non-existent endpoint. This client is a stub
- * awaiting backend implementation — do not rely on events being persisted.
+ * Aligns with backend `POST /events` (single event, no batch route).
+ * Only `playback_started` (from `started`) and `qualified_play` (from
+ * `completed`) are supported by the backend; other client lifecycle events
+ * are kept only in the local dedupe queue and skipped on flush.
  */
 import { computed, ref } from 'vue'
+
+import type {
+  BackendPlaybackEventPayload,
+  BackendPlaybackEventType,
+  PlaybackEvent,
+} from '@/services/api/playback-events/types'
 
 import { usePlaybackEventsApi } from '@/services/api/playback-events'
 
@@ -16,9 +21,10 @@ import { useAnonymousId } from './useAnonymousId'
 const MAX_QUEUE_SIZE = 100
 const TTL_MS = 24 * 60 * 60 * 1000 // 24 hours
 const QUEUE_KEY = 'moja_playback_events_queue'
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 interface QueuedEvent {
-  event: import('@/services/api/playback-events/types').PlaybackEvent
+  event: PlaybackEvent
   queuedAt: number
 }
 
@@ -37,12 +43,7 @@ export function usePlaybackEvents() {
     }
   }
 
-  function enqueue(
-    event: Omit<
-      import('@/services/api/playback-events/types').PlaybackEvent,
-      'play_session_id' | 'timestamp'
-    >,
-  ): void {
+  function enqueue(event: Omit<PlaybackEvent, 'play_session_id' | 'timestamp'>): void {
     const anonId = getAnonId()
     const now = new Date().toISOString()
 
@@ -74,25 +75,23 @@ export function usePlaybackEvents() {
     if (isFlushing || queue.value.length === 0) return
     isFlushing = true
 
+    const batch = [...queue.value]
+    queue.value = []
+    saveQueue()
+
     try {
-      const batch = [...queue.value]
-      queue.value = []
-      saveQueue()
+      const anonId = getAnonId()
+      const payloads = batch
+        .map((q) => toBackendEvent(q.event, anonId))
+        .filter((p): p is BackendPlaybackEventPayload => p !== null)
 
-      const payload = {
-        events: batch.map((q) => q.event),
+      for (const payload of payloads) {
+        try {
+          await api.sendEvent(payload)
+        } catch {
+          // Best-effort silent delivery; avoid infinite retries on 4xx rejections.
+        }
       }
-
-      await api.sendBatch(payload as never)
-    } catch {
-      // Re-queue failed events
-      const batch = [...queue.value]
-      queue.value = []
-      saveQueue()
-      // Prepend failed events back to queue
-      const failed = batch.filter((q) => Date.now() - q.queuedAt < TTL_MS)
-      queue.value = [...failed, ...queue.value]
-      saveQueue()
     } finally {
       isFlushing = false
     }
@@ -121,7 +120,6 @@ export function usePlaybackEvents() {
       }
     }
     const handlePageHide = () => {
-      // Backend routes don't exist yet — flush is best-effort and silently fails.
       void flush()
     }
     window.addEventListener('visibilitychange', handleVisibility)
@@ -151,4 +149,23 @@ function parseQueue(raw: null | string): QueuedEvent[] {
 
 function serialize(queue: QueuedEvent[]): string {
   return JSON.stringify(queue)
+}
+
+function toBackendEvent(
+  event: PlaybackEvent,
+  anonymousId: string,
+): BackendPlaybackEventPayload | null {
+  let eventType: BackendPlaybackEventType | null = null
+  if (event.type === 'started') eventType = 'playback_started'
+  else if (event.type === 'completed') eventType = 'qualified_play'
+  if (!eventType) return null
+  if (!UUID_RE.test(event.play_session_id) || !UUID_RE.test(event.track_id)) return null
+
+  return {
+    anonymous_id: anonymousId,
+    event_type: eventType,
+    listened_ms: Math.max(0, Math.round(event.position_ms ?? 0)),
+    play_session_id: event.play_session_id,
+    track_id: event.track_id,
+  }
 }

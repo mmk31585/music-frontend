@@ -172,18 +172,6 @@ export const HomeSectionSchema = z.object({
 
 export type HomeSection = z.infer<typeof HomeSectionSchema>
 
-export const HomeSectionsResponseSchema = z.object({
-  sections: z.array(HomeSectionSchema).default([]),
-})
-
-export type HomeSectionsResponse = z.infer<typeof HomeSectionsResponseSchema>
-
-export const HomeSectionResponseSchema = z.object({
-  section: HomeSectionSchema.optional(),
-})
-
-export type HomeSectionResponse = z.infer<typeof HomeSectionResponseSchema>
-
 // ── Actual backend endpoint schemas ──────────────────────────────────────────
 
 /** GET /tracks/new-releases → { items, has_more, next_cursor? } */

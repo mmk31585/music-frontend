@@ -51,6 +51,9 @@ import {
 } from './types'
 
 export const useAuthApi = () => {
+  /**
+   * @deprecated Legacy email/password login — backend uses Phone+OTP (`/auth/otp/*`) and Google OAuth (`/auth/google`).
+   */
   const login = async (payload: LoginPayload, config?: UseRequestConfig<AuthResponse>) => {
     return useRequest<AuthResponse>(
       AuthApiRoutes.LOGIN,
@@ -110,6 +113,9 @@ export const useAuthApi = () => {
     )
   }
 
+  /**
+   * @deprecated Legacy email/password registration — backend uses Phone+OTP (`/auth/otp/*`) and Google OAuth (`/auth/google`).
+   */
   const register = async (payload: RegisterPayload, config?: UseRequestConfig<AuthResponse>) => {
     return useRequest<AuthResponse>(
       AuthApiRoutes.REGISTER,

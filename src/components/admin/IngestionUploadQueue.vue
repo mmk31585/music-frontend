@@ -283,18 +283,6 @@ import { useSharedAudioPreview } from '@/composables/admin/useSharedAudioPreview
 import { formatMB, formatSpeedMBps } from '@/utils/ingestionUpload'
 import { toPersianDigits } from '@/utils/persian'
 
-export type QueueItemStatus =
-  | 'canceled'
-  | 'checking'
-  | 'done'
-  | 'duplicate'
-  | 'error'
-  | 'processing'
-  | 'queued'
-  | 'retrying'
-  | 'skipped'
-  | 'uploading'
-
 export interface IngestionQueueItem {
   draftId?: string
   duplicate?: DuplicateMatch
@@ -310,6 +298,18 @@ export interface IngestionQueueItem {
   status: QueueItemStatus
   totalBytes: number
 }
+
+export type QueueItemStatus =
+  | 'canceled'
+  | 'checking'
+  | 'done'
+  | 'duplicate'
+  | 'error'
+  | 'processing'
+  | 'queued'
+  | 'retrying'
+  | 'skipped'
+  | 'uploading'
 
 const props = defineProps<{
   items: IngestionQueueItem[]
@@ -369,6 +369,12 @@ const batchPercent = computed(() => {
   return Math.round((settledCount.value / props.items.length) * 100)
 })
 
+function barWidth(item: IngestionQueueItem): number {
+  if (item.status === 'checking') return 18
+  if (item.status === 'processing') return 100
+  return Math.max(2, Math.min(100, item.progress))
+}
+
 function previewKey(item: IngestionQueueItem): string {
   return `queue:${item.localId}`
 }
@@ -394,12 +400,6 @@ function stageTextClass(status: QueueItemStatus, idx: number): string {
   if (active === 3 || idx < active) return 'text-success'
   if (idx === active) return 'text-accent font-semibold'
   return 'text-tertiary/60'
-}
-
-function barWidth(item: IngestionQueueItem): number {
-  if (item.status === 'checking') return 18
-  if (item.status === 'processing') return 100
-  return Math.max(2, Math.min(100, item.progress))
 }
 
 function statusLabel(item: IngestionQueueItem): string {

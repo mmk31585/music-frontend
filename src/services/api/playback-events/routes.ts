@@ -4,8 +4,7 @@ import { useRequest } from '@/composables/useRequest'
 
 import { PlaybackEventsApiRoutes } from './enums'
 import {
-  type PlaybackEvent,
-  type PlaybackEventRequest,
+  type BackendPlaybackEventPayload,
   type PlaybackEventResponse,
   PlaybackEventResponseSchema,
 } from './types'
@@ -13,10 +12,10 @@ import {
 export const usePlaybackEventsApi = () => {
   /**
    * Send a single playback event.
-   * Backend: POST /playback-events → PlaybackEventResponse
+   * Backend: POST /events → PlaybackEventResponse
    */
   const sendEvent = async (
-    event: PlaybackEvent,
+    event: BackendPlaybackEventPayload,
     config?: UseRequestConfig<PlaybackEventResponse>,
   ) => {
     return useRequest<PlaybackEventResponse>(
@@ -33,30 +32,7 @@ export const usePlaybackEventsApi = () => {
     )
   }
 
-  /**
-   * Send a batch of playback events.
-   * Backend: POST /playback-events/batch → PlaybackEventResponse
-   */
-  const sendBatch = async (
-    payload: PlaybackEventRequest,
-    config?: UseRequestConfig<PlaybackEventResponse>,
-  ) => {
-    return useRequest<PlaybackEventResponse>(
-      PlaybackEventsApiRoutes.EVENTS_BATCH,
-      {
-        data: payload,
-        method: 'POST',
-      },
-      {
-        schema: PlaybackEventResponseSchema,
-        silent: true,
-        ...config,
-      },
-    )
-  }
-
   return {
-    sendBatch,
     sendEvent,
   }
 }

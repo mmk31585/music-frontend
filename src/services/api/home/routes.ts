@@ -8,10 +8,6 @@ import {
   FeaturedListResponseSchema,
   type HomeSection,
   type HomeSectionItem,
-  type HomeSectionResponse,
-  HomeSectionResponseSchema,
-  type HomeSectionsResponse,
-  HomeSectionsResponseSchema,
   type NewReleasesResponse,
   NewReleasesResponseSchema,
   normalizeTrackCard,
@@ -33,36 +29,6 @@ export interface NormalizedHomeSectionResult {
 }
 
 export const useHomeApi = () => {
-  /**
-   * Get all home sections in one request (legacy contract if mounted).
-   */
-  const getSections = async (config?: UseRequestConfig<HomeSectionsResponse>) => {
-    return useRequest<HomeSectionsResponse>(
-      HomeApiRoutes.SECTIONS,
-      { method: 'GET' },
-      {
-        schema: HomeSectionsResponseSchema,
-        silent: true,
-        ...config,
-      },
-    )
-  }
-
-  /**
-   * Get a single home section by ID (legacy contract if mounted).
-   */
-  const getSection = async (id: string, config?: UseRequestConfig<HomeSectionResponse>) => {
-    return useRequest<HomeSectionResponse>(
-      `${HomeApiRoutes.SECTIONS}/${id}`,
-      { method: 'GET' },
-      {
-        schema: HomeSectionResponseSchema,
-        silent: true,
-        ...config,
-      },
-    )
-  }
-
   /**
    * Get new releases.
    * Backend: GET /tracks/new-releases → { items: TrackCardResponse[], has_more, next_cursor? }
@@ -264,8 +230,6 @@ export const useHomeApi = () => {
     getNewReleases,
     getPopular,
     getRecentlyPlayed,
-    getSection,
-    getSections,
     lookupTracks,
   }
 }
