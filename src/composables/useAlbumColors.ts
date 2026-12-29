@@ -1,7 +1,12 @@
 import { ref, type Ref, watch } from 'vue'
 
 import { useUserAuthStore } from '@/stores/user-auth'
-import { COVER_LOAD_TIMEOUT_MS, isExternalObjectStorageUrl, isPresignedUrl } from '@/utils/coverFallback'
+import {
+  COVER_LOAD_TIMEOUT_MS,
+  getMonogramStyle,
+  isExternalObjectStorageUrl,
+  isPresignedUrl,
+} from '@/utils/coverFallback'
 import { normalizeMediaUrl } from '@/utils/helpers'
 
 export interface AlbumColorPalette {
@@ -23,6 +28,19 @@ const defaultPalette: AlbumColorPalette = {
   light: '#404060',
   muted: '#1a1a2e',
   vibrant: '#2dd4bf',
+}
+
+function buildDeterministicPalette(seed?: null | string): AlbumColorPalette {
+  if (!seed) return { ...defaultPalette }
+  const { accent } = getMonogramStyle(seed)
+  return {
+    dark: '#0a0c12',
+    dominant: '#131620',
+    gradient: `linear-gradient(135deg, #0a0c12 0%, #131620 52%, ${accent}33 100%)`,
+    light: '#3a4258',
+    muted: '#161923',
+    vibrant: accent,
+  }
 }
 
 /**
@@ -180,7 +198,7 @@ export function useAlbumColors(
 
     const candidates = resolveCoverCandidates(url, trackId?.value)
     if (candidates.length === 0) {
-      palette.value = { ...defaultPalette }
+      palette.value = buildDeterministicPalette(trackId?.value || url)
       loading.value = false
       return
     }
@@ -196,7 +214,7 @@ export function useAlbumColors(
       }
     }
 
-    palette.value = result ?? { ...defaultPalette }
+    palette.value = result ?? buildDeterministicPalette(trackId?.value || url)
     loading.value = false
   }
 
@@ -338,9 +356,10 @@ function resolveCoverCandidates(url: string, trackId?: null | string): string[] 
     if (u && !candidates.includes(u)) candidates.push(u)
   }
   if (isPresignedUrl(url) || isExternalObjectStorageUrl(url) || S3_URL_RE.test(url)) {
-    // Only use our CORS-enabled cover proxy or the unmodified presigned URL.
+    // NEVER probe external S3/R2/Arvan/GCS presigned URLs with crossOrigin='anonymous'
+    // because missing bucket CORS headers spam browser console errors. Only use our
+    // CORS-enabled backend cover proxy; otherwise callers fall back deterministically.
     add(proxy)
-    add(url)
   } else {
     // Prefer CORS-busted URL before raw URL to bypass non-CORS <img> cache from Home page.
     const corsUrl = withCorsBust(url)

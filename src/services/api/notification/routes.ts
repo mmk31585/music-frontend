@@ -3,6 +3,7 @@ import type { UseRequestConfig } from '@/plugins/client/types'
 import { useRequest } from '@/composables/useRequest'
 
 import { NotificationApiRoutes } from './enums'
+import { ListNotificationsResponseSchema } from './types'
 
 export const NotificationType = {
   ArtistPublishedTrack: 'artist_published_track',
@@ -47,7 +48,7 @@ export const useNotificationApi = () => {
     return useRequest<ListNotificationsResponse>(
       NotificationApiRoutes.LIST,
       { method: 'GET', params: { limit, offset } },
-      { silent: true, ...config },
+      { schema: ListNotificationsResponseSchema, silent: true, ...config },
     )
   }
 

@@ -404,14 +404,14 @@ async function submitCreateParty() {
     })
     showCreate.value = false
     startingTrackId.value = undefined
-    toast.success('Party ساخته شد!')
+    toast.success('مهمانی شنیدن ساخته شد!')
     if (created?.id) {
       await router.push(`/social/parties/${created.id}`)
     } else {
       await loadParties()
     }
   } catch (err: any) {
-    toast.apiError(err, 'ساخت Party انجام نشد')
+    toast.apiError(err, 'ساخت مهمانی انجام نشد')
   } finally {
     creating.value = false
   }

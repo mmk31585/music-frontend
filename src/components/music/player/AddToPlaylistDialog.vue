@@ -156,14 +156,14 @@
           <div
             class="bg-surface-2 border-border-subtle flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border"
           >
-            <img
-              v-if="p.cover_url"
+            <CoverImage
               :src="p.cover_url"
               :alt="p.name"
-              class="h-full w-full object-cover"
-              @error="onImgError"
+              :label="p.name"
+              variant="playlist"
+              fallback-size="xs"
+              container-class="h-full w-full"
             />
-            <ListMusic v-else aria-hidden="true" class="text-muted h-4 w-4" />
           </div>
           <div class="min-w-0 flex-1 text-start">
             <p class="text-primary truncate text-sm font-semibold">
@@ -206,9 +206,13 @@ import Dialog from 'primevue/dialog'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 
+import CoverImage from '@/components/common/CoverImage.vue'
 import { useAppToast } from '@/composables/useAppToast'
-import { type PlaylistListItem, usePlaylistsApi } from '@/services/api/playlist'
-import { onImgError } from '@/utils/helpers'
+import {
+  normalizePlaylistTrackId,
+  type PlaylistListItem,
+  usePlaylistsApi,
+} from '@/services/api/playlist'
 import { toEnglishDigits, toPersianDigits } from '@/utils/persian'
 
 const props = defineProps<{
@@ -280,7 +284,9 @@ async function addTo(playlistId: string) {
   addingId.value = playlistId
   try {
     const detail = await playlistsApi.getPlaylist(playlistId)
-    const alreadyIn = (detail.tracks || []).some((t) => t.track_id === props.trackId)
+    const alreadyIn = (detail.tracks || []).some(
+      (t) => normalizePlaylistTrackId(t) === String(props.trackId),
+    )
     if (alreadyIn) {
       toast.info('این آهنگ قبلاً در این پلی‌لیست اضافه شده است.', 'اطلاعات')
       return

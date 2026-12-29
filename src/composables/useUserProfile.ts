@@ -31,7 +31,7 @@ export function useUserProfile(userId?: string) {
   const error = ref<unknown>(null)
 
   const displayName = computed(() => {
-    return auth.user?.displayName || auth.user?.username || auth.user?.name || 'User'
+    return auth.user?.displayName || auth.user?.username || auth.user?.name || 'کاربر میوز'
   })
 
   async function fetchProfile() {
@@ -74,7 +74,7 @@ export function useUserProfile(userId?: string) {
       }
     } catch (err: unknown) {
       error.value = err
-      const msg = err instanceof Error ? err.message : 'Failed to load profile'
+      const msg = err instanceof Error ? err.message : 'بارگذاری پروفایل انجام نشد'
       toast.add({
         detail: translateMessage(msg) ?? msg,
         life: 5000,

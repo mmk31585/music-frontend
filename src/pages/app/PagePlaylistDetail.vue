@@ -75,26 +75,27 @@
           <div
             class="bg-surface-2 group relative mx-auto aspect-square w-[min(70vw,248px)] shrink-0 overflow-hidden rounded-[24px] border border-white/12 shadow-[0_24px_64px_rgba(0,0,0,0.55)] md:mx-0 md:h-52 md:w-52 md:rounded-2xl lg:h-56 lg:w-56"
           >
-            <img
+            <CoverImage
               v-if="playlist.cover_url"
               :src="playlist.cover_url"
               :alt="playlist.name"
-              loading="lazy"
-              class="h-full w-full object-cover"
-              @error="onImgError"
+              :label="playlist.name"
+              variant="playlist"
+              fallback-size="lg"
+              container-class="h-full w-full"
             />
             <PlaylistCoverGrid
               v-else-if="tracks.length > 0"
               :covers="trackCoverUrls"
+              :label="playlist.name"
               class="h-full w-full"
             />
-            <div
+            <ArtworkFallback
               v-else
-              class="playlist-fallback flex h-full w-full flex-col items-center justify-center gap-2"
-            >
-              <ListMusic aria-hidden="true" class="text-muted h-12 w-12" />
-              <span class="text-tertiary text-xs font-medium">پلی‌لیست خالی</span>
-            </div>
+              :label="playlist.name"
+              variant="playlist"
+              size="lg"
+            />
 
             <!-- Edit cover overlay (owner only) -->
             <div
@@ -147,7 +148,22 @@
             <div class="flex flex-wrap items-center justify-center gap-2 md:justify-start">
               <span class="text-accent text-xs font-bold">پلی‌لیست</span>
 
+              <button
+                v-if="isOwner"
+                type="button"
+                :disabled="togglingVisibility"
+                :aria-label="playlist.is_public ? 'تغییر وضعیت به خصوصی' : 'تغییر وضعیت به عمومی'"
+                :title="playlist.is_public ? 'کلیک برای خصوصی کردن' : 'کلیک برای عمومی کردن'"
+                class="bg-surface-2 border-border-subtle text-secondary hover:border-accent/40 hover:text-primary inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition disabled:opacity-60"
+                @click="toggleVisibility"
+              >
+                <Loader2 v-if="togglingVisibility" aria-hidden="true" class="h-3 w-3 animate-spin" />
+                <Globe v-else-if="playlist.is_public" aria-hidden="true" class="h-3 w-3 text-accent" />
+                <Lock v-else aria-hidden="true" class="h-3 w-3" />
+                <span>{{ playlist.is_public ? 'عمومی' : 'خصوصی' }}</span>
+              </button>
               <span
+                v-else
                 class="bg-surface-2 border-border-subtle text-secondary inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
               >
                 <Globe v-if="playlist.is_public" aria-hidden="true" class="h-3 w-3 text-accent" />
@@ -383,17 +399,14 @@
               <div
                 class="bg-surface-2 border-border-subtle relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border"
               >
-                <img
-                  v-if="item.cover_url"
+                <CoverImage
                   :src="item.cover_url"
                   :alt="item.title"
-                  loading="lazy"
-                  class="h-full w-full object-cover"
-                  @error="onImgError"
+                  :label="item.title"
+                  variant="track"
+                  fallback-size="xs"
+                  container-class="h-full w-full"
                 />
-                <div v-else class="flex h-full items-center justify-center">
-                  <Music aria-hidden="true" class="text-muted h-4 w-4" />
-                </div>
                 <button
                   type="button"
                   :aria-label="`پخش ${item.title}`"
@@ -450,7 +463,7 @@
                 type="button"
                 :aria-label="`حذف ${item.title} از پلی‌لیست`"
                 class="text-tertiary hover:bg-danger-subtle hover:text-danger-hover shrink-0 rounded-full p-2 opacity-100 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
-                @click="handleRemoveTrack(item.track_id)"
+                @click="handleRemoveTrack(resolveTrackId(item))"
               >
                 <X aria-hidden="true" class="h-4 w-4" />
               </button>
@@ -494,6 +507,77 @@
               >
                 <span>صفحه اصلی</span>
               </RouterLink>
+            </div>
+          </div>
+
+          <!-- Smart Track Suggestions (empty or short playlists) -->
+          <div
+            v-if="canEdit && tracks.length < 5 && (suggestionsLoading || availableSuggestions.length > 0)"
+            class="mt-8"
+          >
+            <div class="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="bg-accent/15 text-accent flex h-8 w-8 items-center justify-center rounded-xl">
+                  <Sparkles aria-hidden="true" class="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 class="text-primary text-base font-bold">پیشنهاد برای تکمیل پلی‌لیست</h3>
+                  <p class="text-tertiary text-xs">با یک کلیک آهنگ‌های پیشنهادی را اضافه کن</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                :disabled="suggestionsLoading"
+                class="bg-surface-2 border-border-subtle text-secondary hover:bg-surface-3 hover:text-primary inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition disabled:opacity-50"
+                @click="loadSuggestions"
+              >
+                <RefreshCw aria-hidden="true" class="h-3.5 w-3.5" :class="suggestionsLoading ? 'animate-spin' : ''" />
+                <span>تازه‌سازی</span>
+              </button>
+            </div>
+
+            <div v-if="suggestionsLoading" class="glass-panel space-y-2 rounded-2xl p-3">
+              <div v-for="i in 4" :key="`sug-sk-${i}`" class="shimmer h-14 rounded-xl" />
+            </div>
+
+            <div v-else class="glass-panel divide-border-subtle divide-y overflow-hidden rounded-2xl p-1.5 sm:p-2">
+              <div
+                v-for="s in availableSuggestions"
+                :key="s.id"
+                class="hover:bg-surface-hover flex items-center gap-3 rounded-xl px-2.5 py-2 transition sm:px-3"
+              >
+                <div class="bg-surface-2 border-border-subtle h-10 w-10 shrink-0 overflow-hidden rounded-lg border">
+                  <CoverImage
+                    :src="s.cover_url"
+                    :alt="s.title"
+                    :label="s.title"
+                    variant="track"
+                    fallback-size="xs"
+                    container-class="h-full w-full"
+                  />
+                </div>
+                <div class="min-w-0 flex-1 text-start">
+                  <p class="text-primary truncate text-sm font-semibold">
+                    <bdi>{{ s.title }}</bdi>
+                  </p>
+                  <p class="text-tertiary truncate text-xs">
+                    <bdi>{{ s.artist_name || 'هنرمند ناشناس' }}</bdi>
+                  </p>
+                </div>
+                <span class="text-tertiary hidden shrink-0 text-xs tabular-nums sm:inline">
+                  {{ s.duration_seconds && s.duration_seconds > 0 ? formatTimePersian(s.duration_seconds) : '—' }}
+                </span>
+                <button
+                  type="button"
+                  :disabled="addingSuggestionIds.has(s.id)"
+                  class="bg-surface-2 border-border-default hover:border-accent/50 hover:bg-accent hover:text-accent-text text-primary inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full border px-3.5 py-1 text-xs font-bold transition disabled:opacity-50"
+                  @click="addSuggestedTrack(s)"
+                >
+                  <Loader2 v-if="addingSuggestionIds.has(s.id)" aria-hidden="true" class="h-3.5 w-3.5 animate-spin" />
+                  <Plus v-else aria-hidden="true" class="h-3.5 w-3.5" />
+                  <span>افزودن</span>
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -804,21 +888,19 @@
             type="button"
             :disabled="addingTrackId === t.id"
             class="hover:bg-surface-hover flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start transition disabled:opacity-50"
-            @click="addSelectedTrack(t.id)"
+            @click="addSelectedTrack(t)"
           >
             <div
               class="bg-surface-2 border-border-subtle relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border"
             >
-              <img
-                v-if="t.coverUrl"
+              <CoverImage
                 :src="t.coverUrl"
                 :alt="t.title"
-                class="h-full w-full object-cover"
-                @error="onImgError"
+                :label="t.title"
+                variant="track"
+                fallback-size="xs"
+                container-class="h-full w-full"
               />
-              <div v-else class="flex h-full items-center justify-center">
-                <Music aria-hidden="true" class="text-muted h-4 w-4" />
-              </div>
             </div>
             <div class="min-w-0 flex-1">
               <p class="text-primary truncate text-sm font-semibold">
@@ -889,9 +971,11 @@ import {
   Pencil,
   Play,
   Plus,
+  RefreshCw,
   Search,
   Share2,
   Shuffle,
+  Sparkles,
   Trash2,
   User,
   Users,
@@ -911,7 +995,9 @@ import type {
   PlaylistTrackItem,
 } from '@/services/api/playlist'
 
+import ArtworkFallback from '@/components/common/ArtworkFallback.vue'
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import CoverImage from '@/components/common/CoverImage.vue'
 import { PlaylistCoverGrid } from '@/components/music'
 import PlaylistCollabDialog from '@/components/music/playlist/PlaylistCollabDialog.vue'
 import { usePlaylistDetail } from '@/composables/catalog/usePlaylistDetail'
@@ -920,12 +1006,14 @@ import { useCollaborativePlaylist } from '@/composables/useCollaborativePlaylist
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { mapToPlaybackTracks } from '@/factories/playbackTrack'
 import { useSearchApi } from '@/services/api/catalog/search'
+import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useMediaApi } from '@/services/api/media'
-import { usePlaylistsApi } from '@/services/api/playlist'
+import { normalizePlaylistTrackId, usePlaylistsApi } from '@/services/api/playlist'
+import { useRecommendationsApi } from '@/services/api/recommendation'
 import { wsClient } from '@/services/socket'
 import { usePlayerStore } from '@/stores/player'
 import { useUserAuthStore } from '@/stores/user-auth'
-import { onImgError } from '@/utils/helpers'
+import { normalizeMediaUrl } from '@/utils/helpers'
 import {
   formatRelativeTimeAgo,
   formatTimePersian,
@@ -953,6 +1041,31 @@ const auth = useUserAuthStore()
 const playlistsApi = usePlaylistsApi()
 const mediaApi = useMediaApi()
 const searchApi = useSearchApi()
+const tracksApi = useTracksApi()
+const recommendationsApi = useRecommendationsApi()
+
+interface SuggestedTrack {
+  artist_name: null | string
+  audio_url: null | string
+  cover_url: null | string
+  duration_seconds: null | number
+  id: string
+  title: string
+}
+
+const togglingVisibility = ref(false)
+const suggestions = ref<SuggestedTrack[]>([])
+const suggestionsLoading = ref(false)
+const addingSuggestionIds = ref<Set<string>>(new Set())
+
+function resolveTrackId(item: PlaylistTrackItem): string {
+  return normalizePlaylistTrackId(item)
+}
+
+const existingTrackIds = computed(() => new Set(tracks.value.map((t) => resolveTrackId(t)).filter(Boolean)))
+const availableSuggestions = computed(() =>
+  suggestions.value.filter((s) => s.id && !existingTrackIds.value.has(s.id)).slice(0, 6),
+)
 
 const collaborators = ref<CollaboratorResponse[]>([])
 const isCollaborator = ref(false)
@@ -997,9 +1110,10 @@ const canEdit = computed(
 
 const trackCoverUrls = computed(() => tracks.value.map((t) => t.cover_url))
 
-const heroBackdropUrl = computed(
-  () => playlist.value?.cover_url || trackCoverUrls.value.find(Boolean) || null,
-)
+const heroBackdropUrl = computed(() => {
+  const raw = playlist.value?.cover_url || trackCoverUrls.value.find(Boolean) || null
+  return normalizeMediaUrl(raw)
+})
 
 const totalDurationSeconds = computed(() =>
   tracks.value.reduce((sum, item) => sum + (item.duration_seconds ?? 0), 0),
@@ -1064,7 +1178,7 @@ async function moveTrack(fromIndex: number, toIndex: number) {
   try {
     await playlistsApi.reorderTracks(
       playlistId,
-      moved.track_id,
+      resolveTrackId(moved),
       toIndex + 1,
       playlist.value?.version,
     )
@@ -1244,9 +1358,138 @@ const loadingCollabMembers = ref(false)
 const loadingCollabActivities = ref(false)
 const invitingMember = ref(false)
 
-// ── Add / Remove / Delete ──
-async function addSelectedTrack(trackId: string) {
+// ── Add / Remove / Delete / Visibility / Suggestions ──
+async function toggleVisibility() {
+  if (!playlist.value || !isOwner.value || togglingVisibility.value) return
+  const prev = playlist.value.is_public
+  const next = !prev
+  togglingVisibility.value = true
+  playlist.value.is_public = next
+  try {
+    const updated = await playlistsApi.updatePlaylist(playlistId, {
+      is_public: next,
+      name: playlist.value.name,
+    })
+    playlist.value.is_public = updated?.is_public ?? next
+    notifyLibraryUpdated()
+    toast.success(
+      playlist.value.is_public ? 'پلی‌لیست عمومی شد.' : 'پلی‌لیست خصوصی شد.',
+      'موفق',
+    )
+  } catch {
+    playlist.value.is_public = prev
+    toast.error('تغییر وضعیت نمایش پلی‌لیست انجام نشد.', 'خطا')
+  } finally {
+    togglingVisibility.value = false
+  }
+}
+
+async function loadSuggestions() {
+  if (!canEdit.value || tracks.value.length >= 5) return
+  suggestionsLoading.value = true
+  try {
+    const seedId = tracks.value.length > 0 ? resolveTrackId(tracks.value[0]!) : ''
+    let rawItems: Array<Record<string, any>> = []
+    if (seedId) {
+      const similar = await recommendationsApi.getSimilar(seedId, { limit: 12 }).catch(() => null)
+      rawItems = Array.isArray(similar?.items) ? (similar.items as Array<Record<string, any>>) : []
+    }
+    if (rawItems.length < 6) {
+      const randomTracks = await tracksApi.getRandomTracks({ limit: 12 }).catch(() => null)
+      if (Array.isArray(randomTracks)) {
+        rawItems = [...rawItems, ...(randomTracks as Array<Record<string, any>>)]
+      }
+    }
+    const seen = new Set<string>()
+    const normalized: SuggestedTrack[] = []
+    for (const item of rawItems) {
+      const tid = String(item.track_id ?? item.id ?? item.track?.id ?? '').trim()
+      if (!tid || seen.has(tid)) continue
+      seen.add(tid)
+      normalized.push({
+        artist_name: item.artist_name ?? item.artistName ?? item.artists?.[0]?.name ?? null,
+        audio_url: item.audio_url ?? item.audioUrl ?? null,
+        cover_url: item.cover_url ?? item.coverUrl ?? null,
+        duration_seconds: item.duration_seconds ?? item.durationSeconds ?? null,
+        id: tid,
+        title: item.title ?? item.track_title ?? 'آهنگ بدون عنوان',
+      })
+    }
+    suggestions.value = normalized
+  } catch {
+    suggestions.value = []
+  } finally {
+    suggestionsLoading.value = false
+  }
+}
+
+async function addSuggestedTrack(track: SuggestedTrack) {
+  if (addingSuggestionIds.value.has(track.id)) return
+  if (existingTrackIds.value.has(track.id)) return
+
+  const nextAdding = new Set(addingSuggestionIds.value)
+  nextAdding.add(track.id)
+  addingSuggestionIds.value = nextAdding
+
+  const optimisticItem: PlaylistTrackItem = {
+    added_by: auth.user?.id ? String(auth.user.id) : null,
+    added_by_username: auth.user?.username ?? null,
+    album_title: null,
+    artist_name: track.artist_name,
+    audio_url: track.audio_url,
+    cover_url: track.cover_url,
+    duration_seconds: track.duration_seconds,
+    id: track.id,
+    playlist_track_id: `opt-${track.id}-${Date.now()}`,
+    position: tracks.value.length + 1,
+    title: track.title,
+    track_id: track.id,
+  }
+  tracks.value = [...tracks.value, optimisticItem]
+
+  try {
+    await playlistsApi.addTrack(playlistId, { track_id: track.id })
+    if (playlist.value && typeof playlist.value.version === 'number') {
+      playlist.value.version += 1
+    }
+    toast.success(`«${track.title}» اضافه شد.`, 'موفق')
+    notifyLibraryUpdated()
+    void fetchPlaylist()
+  } catch {
+    tracks.value = tracks.value.filter((t) => t.playlist_track_id !== optimisticItem.playlist_track_id)
+    toast.error('افزودن آهنگ انجام نشد.', 'خطا')
+  } finally {
+    const done = new Set(addingSuggestionIds.value)
+    done.delete(track.id)
+    addingSuggestionIds.value = done
+  }
+}
+
+async function addSelectedTrack(track: SearchTrackItem) {
+  const trackId = String(track.id)
+  if (!trackId) return
+  if (existingTrackIds.value.has(trackId)) {
+    toast.info('این آهنگ قبلاً در پلی‌لیست وجود دارد.', 'اطلاعات')
+    return
+  }
+
   addingTrackId.value = trackId
+  const optimisticItem: PlaylistTrackItem = {
+    added_by: auth.user?.id ? String(auth.user.id) : null,
+    added_by_username: auth.user?.username ?? null,
+    album_title: null,
+    artist_name: getSearchTrackArtist(track),
+    audio_url: track.audioUrl ?? null,
+    cover_url: track.coverUrl ?? null,
+    duration_seconds: track.durationSeconds ?? null,
+    id: trackId,
+    playlist_track_id: `opt-${trackId}-${Date.now()}`,
+    position: tracks.value.length + 1,
+    title: track.title,
+    track_id: trackId,
+  }
+  tracks.value = [...tracks.value, optimisticItem]
+
   try {
     await playlistsApi.addTrack(playlistId, { track_id: trackId })
     toast.success('آهنگ به پلی‌لیست اضافه شد.', 'موفق')
@@ -1256,6 +1499,7 @@ async function addSelectedTrack(trackId: string) {
     await fetchPlaylist()
     notifyLibraryUpdated()
   } catch {
+    tracks.value = tracks.value.filter((t) => t.playlist_track_id !== optimisticItem.playlist_track_id)
     toast.error('افزودن آهنگ انجام نشد.', 'خطا')
   } finally {
     addingTrackId.value = null
@@ -1388,12 +1632,16 @@ function playShuffled() {
     shuffled[i] = shuffled[j]!
     shuffled[j] = current
   }
-  const queue = mapToPlaybackTracks(shuffled.map((t) => ({ ...t, id: t.track_id })))
+  const queue = mapToPlaybackTracks(
+    shuffled.map((t) => ({ ...t, id: resolveTrackId(t) })),
+  )
   void playerStore.setQueueAndPlay(queue, 0)
 }
 
 function playTrack(index: number) {
-  const queue = mapToPlaybackTracks(tracks.value.map((t) => ({ ...t, id: t.track_id })))
+  const queue = mapToPlaybackTracks(
+    tracks.value.map((t) => ({ ...t, id: resolveTrackId(t) })),
+  )
   void playerStore.setQueueAndPlay(queue, index)
 }
 
@@ -1421,7 +1669,14 @@ const contextTrack = ref<null | TrackContextItem>(null)
 function openContextMenu(e: MouseEvent, item: PlaylistTrackItem) {
   menuX.value = e.clientX
   menuY.value = e.clientY
-  contextTrack.value = item as unknown as TrackContextItem
+  contextTrack.value = {
+    album_title: item.album_title ?? null,
+    artist_name: item.artist_name ?? null,
+    cover_url: item.cover_url ?? null,
+    duration_seconds: item.duration_seconds ?? null,
+    id: resolveTrackId(item),
+    title: item.title,
+  }
   menuVisible.value = true
 }
 
@@ -1437,6 +1692,9 @@ onMounted(async () => {
     isCollaborator.value = collaborators.value.some(
       (c) => String(c.user_id) === String(auth.user?.id) && c.is_creator,
     )
+  }
+  if (canEdit.value && tracks.value.length < 5) {
+    void loadSuggestions()
   }
 })
 

@@ -413,6 +413,7 @@ import { useLibraryApi } from '@/services/api/library'
 import { usePlaylistsApi } from '@/services/api/playlist'
 import { usePlayerStore } from '@/stores/player'
 import { useUserAuthStore } from '@/stores/user-auth'
+import { normalizeMediaUrl } from '@/utils/helpers'
 import { toPersianDigits } from '@/utils/persian'
 
 import SidebarLogo from './sidebar/SidebarLogo.vue'
@@ -504,7 +505,8 @@ const userAvatarUrl = computed(() => {
     avatarUrl?: null | string
   }
   const raw = user?.avatarUrl || user?.avatar_url || null
-  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null
+  if (typeof raw !== 'string' || raw.trim().length === 0) return null
+  return normalizeMediaUrl(raw.trim())
 })
 
 watch(userAvatarUrl, () => {

@@ -246,20 +246,15 @@
                       :to="`/playlist/${playlist.id}`"
                       class="block h-full w-full"
                     >
-                      <img
-                        v-if="playlist.cover_url"
+                      <CoverImage
                         :src="playlist.cover_url"
                         :alt="playlist.name"
-                        loading="lazy"
-                        class="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
-                        @error="onImgError"
+                        :label="playlist.name"
+                        variant="playlist"
+                        fallback-size="md"
+                        container-class="h-full w-full"
+                        img-class="transition-transform duration-300 motion-safe:group-hover:scale-105"
                       />
-                      <div
-                        v-else
-                        class="playlist-fallback flex h-full w-full items-center justify-center"
-                      >
-                        <ListMusic aria-hidden="true" class="text-muted h-8 w-8" />
-                      </div>
                     </RouterLink>
 
                     <span
@@ -809,27 +804,15 @@
                     :to="`/playlist/${playlist.id}`"
                     class="block h-full w-full"
                   >
-                    <img
-                      v-if="playlist.cover_url"
+                    <CoverImage
                       :src="playlist.cover_url"
                       :alt="playlist.name"
-                      loading="lazy"
-                      class="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
-                      @error="onImgError"
+                      :label="playlist.name"
+                      variant="playlist"
+                      fallback-size="md"
+                      container-class="h-full w-full"
+                      img-class="transition-transform duration-300 motion-safe:group-hover:scale-105"
                     />
-                    <div
-                      v-else
-                      class="playlist-fallback flex h-full w-full flex-col items-center justify-center gap-2"
-                    >
-                      <ListMusic aria-hidden="true" class="text-muted h-8 w-8" />
-                      <span class="text-tertiary text-xs font-medium tabular-nums">
-                        {{
-                          playlist.track_count
-                            ? `${toPersianDigits(playlist.track_count)} آهنگ`
-                            : 'بدون آهنگ'
-                        }}
-                      </span>
-                    </div>
                   </RouterLink>
 
                   <span
@@ -1676,6 +1659,7 @@ import { useRoute, useRouter } from 'vue-router'
 import type { LibraryAlbum, LibraryArtist, LibraryTrack } from '@/services/api/library'
 import type { PlaylistListItem } from '@/services/api/playlist'
 
+import CoverImage from '@/components/common/CoverImage.vue'
 import { TrackRow } from '@/components/music'
 import { syncLikedTrackState } from '@/composables/player/useTrackLike'
 import { useAppToast } from '@/composables/useAppToast'
@@ -1683,7 +1667,7 @@ import { useOfflineDownloads } from '@/composables/useOfflineDownloads'
 import { mapToPlaybackTracks } from '@/factories/playbackTrack'
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useLibraryApi } from '@/services/api/library'
-import { usePlaylistsApi } from '@/services/api/playlist'
+import { normalizePlaylistTrackId, usePlaylistsApi } from '@/services/api/playlist'
 import { usePlayerStore } from '@/stores/player'
 import { onImgError } from '@/utils/helpers'
 import { toEnglishDigits, toPersianDigits } from '@/utils/persian'
@@ -2190,7 +2174,7 @@ async function playPlaylist(playlistId: string) {
       return
     }
     await playerStore.setQueueAndPlay(
-      mapToPlaybackTracks(tracks.map((t) => ({ ...t, id: t.track_id }))),
+      mapToPlaybackTracks(tracks.map((t) => ({ ...t, id: normalizePlaylistTrackId(t) }))),
       0,
     )
   } catch {

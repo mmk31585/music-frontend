@@ -4,7 +4,7 @@ import { IdSchema } from '../common'
 
 export const AlbumArtistSchema = z.object({
   artist_id: IdSchema.optional().nullable().default(null),
-  name: z.string(),
+  name: z.string().nullable().optional().transform((v) => v ?? ''),
   position: z.number().optional(),
   role: z.string().optional(),
   slug: z.string().optional(),
@@ -21,16 +21,16 @@ export const AlbumTrackSchema = z.object({
   cover_url: z.string().optional().nullable().default(null),
   created_at: z.string().optional().nullable().default(null),
   disc_number: z.number().optional().nullable().default(null),
-  duration_seconds: z.number().default(0),
-  explicit: z.boolean().default(false),
-  genres: z.array(z.any()).optional().default([]),
+  duration_seconds: z.number().nullable().optional().transform((v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)),
+  explicit: z.boolean().nullable().optional().transform((v) => Boolean(v)),
+  genres: z.array(z.any()).nullable().optional().transform((v) => v ?? []),
   hls_url: z.string().optional().nullable().default(null),
   id: IdSchema,
-  is_public: z.boolean().optional().default(true),
-  play_count: z.number().default(0),
+  is_public: z.boolean().nullable().optional().transform((v) => v ?? true),
+  play_count: z.number().nullable().optional().transform((v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)),
   published_at: z.string().optional().nullable().default(null),
   slug: z.string().optional(),
-  title: z.string(),
+  title: z.string().nullable().optional().transform((v) => v ?? ''),
   track_number: z.number().optional().nullable().default(null),
   updated_at: z.string().optional().nullable().default(null),
 })
@@ -52,9 +52,9 @@ export const AlbumSchema = z.object({
   release_date: z.string().optional().nullable().default(null),
   release_type: z.string().optional().nullable().default(null),
   slug: z.string().optional(),
-  title: z.string(),
+  title: z.string().nullable().optional().transform((v) => v ?? ''),
   total_duration_seconds: z.number().optional().nullable().default(null),
-  track_count: z.number().default(0),
+  track_count: z.number().nullable().optional().transform((v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)),
   updated_at: z.string().optional().nullable().default(null),
 })
 

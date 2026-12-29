@@ -31,10 +31,12 @@
         <!-- Album art -->
         <div class="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-white/10">
           <img
-            v-if="currentTrackData.coverUrl || currentTrackData.cover_url"
-            :src="(currentTrackData.coverUrl || currentTrackData.cover_url)!"
+            v-if="resolvedCoverUrl && !coverFailed"
+            :src="resolvedCoverUrl"
             :alt="currentTrackData.title"
+            referrerpolicy="no-referrer"
             class="h-full w-full object-cover"
+            @error="coverFailed = true"
           />
           <div v-else class="flex h-full items-center justify-center">
             <Music aria-hidden="true" class="text-sm text-slate-500" />
@@ -57,7 +59,7 @@
           type="button"
           class="hover:bg-spotify flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition hover:text-black"
           @click="playTrack"
-          aria-label="Play track"
+          aria-label="پخش آهنگ"
         >
           <Play aria-hidden="true" class="text-sm" />
         </button>
@@ -89,11 +91,12 @@
 
 <script setup lang="ts">
 import { Music, Play } from 'lucide-vue-next'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useVideoApi } from '@/services/api/video'
 import { usePlayerStore } from '@/stores/player'
+import { normalizeMediaUrl } from '@/utils/helpers'
 
 const props = defineProps<{
   isOwnProfile: boolean
@@ -128,6 +131,14 @@ const currentTrackData = ref<null | {
   id: string
   title: string
 }>(null)
+
+const coverFailed = ref(false)
+const resolvedCoverUrl = computed(
+  () => normalizeMediaUrl(currentTrackData.value?.coverUrl || currentTrackData.value?.cover_url) ?? '',
+)
+watch(resolvedCoverUrl, () => {
+  coverFailed.value = false
+})
 
 // ── Lifecycle ───────────────────────────────────────────────────────────
 

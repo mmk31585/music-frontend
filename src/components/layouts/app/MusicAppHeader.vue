@@ -131,6 +131,7 @@ import { useRoute } from 'vue-router'
 
 import { useRTL } from '@/composables'
 import { useUserAuthStore } from '@/stores'
+import { normalizeMediaUrl } from '@/utils/helpers'
 
 import ProfileMenu from './ProfileMenu.vue'
 
@@ -164,7 +165,8 @@ const avatarFailed = ref(false)
 const userAvatarUrl = computed(() => {
   const raw = user.value as null | { avatar_url?: null | string; avatarUrl?: null | string }
   const val = raw?.avatarUrl || raw?.avatar_url || null
-  return typeof val === 'string' && val.trim().length > 0 ? val.trim() : null
+  if (typeof val !== 'string' || val.trim().length === 0) return null
+  return normalizeMediaUrl(val.trim())
 })
 
 watch(userAvatarUrl, () => {

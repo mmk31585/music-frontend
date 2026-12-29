@@ -136,8 +136,11 @@ export function updateMediaSession(
 
   const seq = ++currentCoverProbeSeq
   if (absoluteCover && typeof Image !== 'undefined') {
+    // Do NOT set crossOrigin='anonymous' here: Media Session artwork does not
+    // require canvas pixel access, and forcing CORS triggers console errors on
+    // presigned S3/R2/Arvan URLs that omit CORS headers.
     const img = new Image()
-    img.crossOrigin = 'anonymous'
+    img.referrerPolicy = 'no-referrer'
     img.onerror = () => {
       if (seq !== currentCoverProbeSeq) return
       applyMetadata(track, fallbackArtwork)

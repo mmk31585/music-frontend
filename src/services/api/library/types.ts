@@ -3,50 +3,80 @@ import { z } from 'zod'
 const NullableString = z.string().nullable().optional()
 const NullableNumber = z.number().nullable().optional()
 
-export const LibraryTrackSchema = z.object({
-  added_at: z.string(),
-  album_id: NullableString,
-  album_title: NullableString,
-  artist_id: NullableString,
-  artist_name: NullableString,
-  audio_url: NullableString,
-  cover_url: NullableString,
-  duration_seconds: NullableNumber,
-  last_played_at: z.string().nullable().optional(),
-  title: z.string(),
-  track_id: z.string(),
-})
+export const LibraryTrackSchema = z
+  .object({
+    added_at: NullableString.transform((v) => v ?? ''),
+    album_id: NullableString,
+    album_title: NullableString,
+    artist_id: NullableString,
+    artist_name: NullableString,
+    audio_url: NullableString,
+    cover_url: NullableString,
+    duration_seconds: NullableNumber,
+    id: z.union([z.string(), z.number()]).nullable().optional(),
+    last_played_at: NullableString,
+    title: NullableString.transform((v) => v ?? ''),
+    track_id: z.union([z.string(), z.number()]).nullable().optional(),
+  })
+  .passthrough()
+  .transform((raw) => ({
+    ...raw,
+    track_id: raw.track_id != null ? String(raw.track_id) : raw.id != null ? String(raw.id) : '',
+  }))
 
-export const LibraryAlbumSchema = z.object({
-  added_at: z.string(),
-  album_id: z.string(),
-  artist_id: NullableString,
-  artist_name: NullableString,
-  cover_url: NullableString,
-  release_date: z.string().nullable().optional(),
-  title: z.string(),
-})
+export const LibraryAlbumSchema = z
+  .object({
+    added_at: NullableString.transform((v) => v ?? ''),
+    album_id: z.union([z.string(), z.number()]).nullable().optional(),
+    artist_id: NullableString,
+    artist_name: NullableString,
+    cover_url: NullableString,
+    id: z.union([z.string(), z.number()]).nullable().optional(),
+    release_date: NullableString,
+    title: NullableString.transform((v) => v ?? ''),
+  })
+  .passthrough()
+  .transform((raw) => ({
+    ...raw,
+    album_id: raw.album_id != null ? String(raw.album_id) : raw.id != null ? String(raw.id) : '',
+  }))
 
-export const LibraryArtistSchema = z.object({
-  artist_id: z.string(),
-  cover_url: NullableString,
-  followed_at: z.string(),
-  name: z.string(),
-})
+export const LibraryArtistSchema = z
+  .object({
+    artist_id: z.union([z.string(), z.number()]).nullable().optional(),
+    cover_url: NullableString,
+    followed_at: NullableString.transform((v) => v ?? ''),
+    id: z.union([z.string(), z.number()]).nullable().optional(),
+    image_url: NullableString,
+    name: NullableString.transform((v) => v ?? ''),
+  })
+  .passthrough()
+  .transform((raw) => ({
+    ...raw,
+    artist_id: raw.artist_id != null ? String(raw.artist_id) : raw.id != null ? String(raw.id) : '',
+    cover_url: raw.cover_url ?? raw.image_url ?? null,
+  }))
 
-export const PlayHistoryItemSchema = z.object({
-  added_at: z.string(),
-  album_id: NullableString,
-  album_title: NullableString,
-  artist_id: NullableString,
-  artist_name: NullableString,
-  audio_url: NullableString,
-  cover_url: NullableString,
-  duration_seconds: NullableNumber,
-  last_played_at: z.string().nullable().optional(),
-  title: z.string(),
-  track_id: z.string(),
-})
+export const PlayHistoryItemSchema = z
+  .object({
+    added_at: NullableString.transform((v) => v ?? ''),
+    album_id: NullableString,
+    album_title: NullableString,
+    artist_id: NullableString,
+    artist_name: NullableString,
+    audio_url: NullableString,
+    cover_url: NullableString,
+    duration_seconds: NullableNumber,
+    id: z.union([z.string(), z.number()]).nullable().optional(),
+    last_played_at: NullableString,
+    title: NullableString.transform((v) => v ?? ''),
+    track_id: z.union([z.string(), z.number()]).nullable().optional(),
+  })
+  .passthrough()
+  .transform((raw) => ({
+    ...raw,
+    track_id: raw.track_id != null ? String(raw.track_id) : raw.id != null ? String(raw.id) : '',
+  }))
 
 export const LibraryTrackLikePayloadSchema = z.object({
   track_id: z.string(),

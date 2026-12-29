@@ -164,6 +164,7 @@ import { useRTL } from '@/composables'
 import { useAuth } from '@/composables/auth/useAuth'
 import { usePwa } from '@/composables/usePwa'
 import { useUserAuthStore } from '@/stores'
+import { normalizeMediaUrl } from '@/utils/helpers'
 
 import AppearancePanel from './AppearancePanel.vue'
 
@@ -240,7 +241,8 @@ onUnmounted(() => {
 
 const userAvatarUrl = computed(() => {
   const val = props.user?.avatarUrl || props.user?.avatar_url || null
-  return typeof val === 'string' && val.trim().length > 0 ? val.trim() : null
+  if (typeof val !== 'string' || val.trim().length === 0) return null
+  return normalizeMediaUrl(val.trim())
 })
 
 watch(userAvatarUrl, () => {

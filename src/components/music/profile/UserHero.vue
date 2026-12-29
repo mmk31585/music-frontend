@@ -25,9 +25,10 @@
             aria-hidden="true"
           />
           <img
-            v-if="avatarUrl && !avatarFailed"
-            :src="avatarUrl"
+            v-if="resolvedAvatarUrl && !avatarFailed"
+            :src="resolvedAvatarUrl"
             :alt="displayName"
+            referrerpolicy="no-referrer"
             class="h-full w-full object-cover"
             loading="lazy"
             @error="avatarFailed = true"
@@ -37,7 +38,7 @@
             class="user-hero-avatar-fallback flex h-full w-full items-center justify-center"
           >
             <span class="text-3xl font-black sm:text-4xl">{{
-              displayName.charAt(0).toUpperCase()
+              avatarMonogram
             }}</span>
           </div>
         </div>
@@ -181,6 +182,8 @@
 import { BadgeCheck, Lock, Play, Settings, Share2, Sparkles } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 
+import { getMonogram } from '@/utils/coverFallback'
+import { normalizeMediaUrl } from '@/utils/helpers'
 import { toPersianDigits } from '@/utils/persian'
 
 import NowPlayingBadge from './NowPlayingBadge.vue'
@@ -235,8 +238,15 @@ defineEmits<{
 }>()
 
 const avatarFailed = ref(false)
+const resolvedAvatarUrl = computed(() => {
+  if (!props.avatarUrl) return ''
+  const trimmed = props.avatarUrl.trim()
+  if (!trimmed) return ''
+  return normalizeMediaUrl(trimmed) ?? trimmed
+})
+const avatarMonogram = computed(() => getMonogram(props.displayName) || '?')
 watch(
-  () => props.avatarUrl,
+  resolvedAvatarUrl,
   () => {
     avatarFailed.value = false
   },

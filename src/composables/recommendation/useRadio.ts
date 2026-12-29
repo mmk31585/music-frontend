@@ -45,8 +45,26 @@ export function useRadio() {
     )
   }
 
-  function mapToPlaybackTrack(t: any): PlaybackTrack {
-    return buildPlaybackTrack(t)
+  function mapToPlaybackTrack(t: any): PlaybackTrack | null {
+    if (!t || typeof t !== 'object') return null
+    const id = String(t.id ?? t.track_id ?? t.track?.id ?? t.track?.track_id ?? '').trim()
+    if (!id) return null
+    const nested = t.track && typeof t.track === 'object' ? t.track : {}
+    return buildPlaybackTrack({
+      ...nested,
+      ...t,
+      id,
+    })
+  }
+
+  function mapTracks(rawList: unknown): PlaybackTrack[] {
+    if (!Array.isArray(rawList)) return []
+    const mapped: PlaybackTrack[] = []
+    for (const item of rawList) {
+      const pt = mapToPlaybackTrack(item)
+      if (pt) mapped.push(pt)
+    }
+    return mapped
   }
 
   function mergeUniqueTracks(existing: PlaybackTrack[], incoming: PlaybackTrack[]): PlaybackTrack[] {
@@ -71,7 +89,7 @@ export function useRadio() {
       isRadioActive.value = true
       radioSeedLabel.value = trackName || ''
       radioSeedType.value = 'track'
-      const tracks: PlaybackTrack[] = (result.tracks || []).map(mapToPlaybackTrack)
+      const tracks: PlaybackTrack[] = mapTracks(result.tracks)
       hasMore.value = tracks.length > 0
 
       const current = player.currentTrack.value
@@ -99,7 +117,7 @@ export function useRadio() {
     radioError.value = ''
     try {
       const result = await radioApi.getNextRadioBatch(currentSession.value.session_id, BATCH_SIZE)
-      const incoming: PlaybackTrack[] = (result.tracks || []).map(mapToPlaybackTrack)
+      const incoming: PlaybackTrack[] = mapTracks(result.tracks)
       hasMore.value = Boolean(result.has_more) && incoming.length > 0
       if (incoming.length > 0) {
         const merged = mergeUniqueTracks(player.queue.value, incoming)

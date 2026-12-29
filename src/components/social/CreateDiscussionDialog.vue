@@ -87,13 +87,13 @@ async function handleCreate() {
       title: title.value.trim(),
     })
     if (d?.id) {
-      toast.success('Discussion created!')
+      toast.success('گفت‌وگو ایجاد شد!')
       emit('created', d.id)
     }
   } catch (err: any) {
-    const msg = err?.response?.data?.message || err.message || 'Failed to create discussion'
+    const msg = err?.response?.data?.message || err.message || 'ایجاد گفت‌وگو انجام نشد'
     errorMessage.value = msg
-    toast.apiError(err, 'Failed to create discussion')
+    toast.apiError(err, 'ایجاد گفت‌وگو انجام نشد')
   } finally {
     creating.value = false
   }

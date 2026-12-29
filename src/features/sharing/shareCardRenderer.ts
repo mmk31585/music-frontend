@@ -1,3 +1,4 @@
+import { isExternalObjectStorageUrl, isPresignedUrl } from '@/utils/coverFallback'
 import { normalizeMediaUrl } from '@/utils/helpers'
 
 import { encodeQRMatrix, generateMuseCodeBars } from './qrEncoder'
@@ -298,10 +299,9 @@ function drawWrappedText(
 
 function loadImage(url: string): Promise<HTMLImageElement | null> {
   const src = normalizeMediaUrl(url) || url
-  const lower = src.toLowerCase()
   const isCrossOriginS3 =
     typeof window !== 'undefined' &&
-    (lower.includes('.amazonaws.com') || lower.includes('x-amz-signature=')) &&
+    (isExternalObjectStorageUrl(src) || isPresignedUrl(src)) &&
     !src.startsWith(window.location.origin)
   if (isCrossOriginS3) return Promise.resolve(null)
 

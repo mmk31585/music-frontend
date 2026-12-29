@@ -422,7 +422,7 @@ function resolveArtistName(t: TrackContextItem): string {
     t.artist_name ||
     t.artist?.name ||
     (Array.isArray(t.artists) && t.artists[0]?.name) ||
-    'Unknown artist'
+    'هنرمند ناشناس'
   )
 }
 
@@ -437,5 +437,5 @@ function resolveDuration(t: TrackContextItem): null | number {
 // ── Composable ───────────────────────────────────────────────────
 
 function resolveTitle(t: TrackContextItem): string {
-  return t.title || 'Untitled'
+  return t.title || 'بدون عنوان'
 }

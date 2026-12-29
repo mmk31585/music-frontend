@@ -4,38 +4,28 @@
   >
     <!-- Single cover (1 unique valid cover) -->
     <div v-if="uniqueCovers.length === 1" class="relative h-full w-full overflow-hidden">
-      <img
-        v-if="!failedUrls.has(uniqueCovers[0]!)"
+      <CoverImage
         :src="uniqueCovers[0]"
-        alt="کاور پلی‌لیست"
-        class="h-full w-full object-cover"
-        loading="lazy"
-        @error="markFailed(uniqueCovers[0]!)"
+        :alt="label || 'کاور پلی‌لیست'"
+        :label="label"
+        variant="playlist"
+        fallback-size="lg"
+        container-class="h-full w-full"
       />
-      <div v-else class="flex h-full w-full items-center justify-center">
-        <Music aria-hidden="true" class="text-muted h-12 w-12" />
-      </div>
     </div>
 
     <!-- 2-cover split collage -->
     <div v-else-if="uniqueCovers.length === 2" class="grid h-full w-full grid-cols-2 gap-px bg-black/20">
-      <div
+      <CoverImage
         v-for="(cover, index) in uniqueCovers"
         :key="cover"
-        class="relative h-full w-full overflow-hidden bg-surface-2"
-      >
-        <img
-          v-if="!failedUrls.has(cover)"
-          :src="cover"
-          :alt="`کاور ${index + 1}`"
-          class="h-full w-full object-cover"
-          loading="lazy"
-          @error="markFailed(cover)"
-        />
-        <div v-else class="flex h-full w-full items-center justify-center">
-          <Music aria-hidden="true" class="text-muted h-7 w-7" />
-        </div>
-      </div>
+        :src="cover"
+        :alt="`کاور ${index + 1}`"
+        :label="label"
+        variant="playlist"
+        fallback-size="md"
+        container-class="h-full w-full bg-surface-2"
+      />
     </div>
 
     <!-- 2x2 Grid (3 or 4+ unique covers) -->
@@ -48,28 +38,22 @@
         :key="cover ? `${cover}-${index}` : `empty-${index}`"
         class="relative h-full w-full overflow-hidden bg-surface-2"
       >
-        <img
-          v-if="cover && !failedUrls.has(cover)"
+        <CoverImage
+          v-if="cover"
           :src="cover"
           :alt="`کاور ${index + 1}`"
-          class="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-          loading="lazy"
-          @error="markFailed(cover)"
+          :label="label"
+          variant="playlist"
+          fallback-size="sm"
+          container-class="h-full w-full"
+          img-class="transition-transform duration-500 hover:scale-105"
         />
-        <div v-else class="bg-surface-overlay/50 flex h-full w-full items-center justify-center">
-          <Music aria-hidden="true" class="text-muted h-6 w-6" />
-        </div>
+        <ArtworkFallback v-else :label="label" variant="playlist" size="sm" />
       </div>
     </div>
 
     <!-- Empty state -->
-    <div
-      v-else
-      class="flex h-full w-full flex-col items-center justify-center gap-2"
-    >
-      <ListMusic aria-hidden="true" class="text-muted h-10 w-10" />
-      <span class="text-tertiary text-xs font-medium">پلی‌لیست خالی</span>
-    </div>
+    <ArtworkFallback v-else :label="label" variant="playlist" size="lg" />
 
     <!-- Optional track count badge -->
     <div
@@ -83,25 +67,20 @@
 </template>
 
 <script setup lang="ts">
-import { ListMusic, Music } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
+
+import ArtworkFallback from '@/components/common/ArtworkFallback.vue'
+import CoverImage from '@/components/common/CoverImage.vue'
 
 const props = withDefaults(
   defineProps<{
     covers: (null | string | undefined)[]
+    label?: string
     trackCount?: number
   }>(),
   {
+    label: '',
     trackCount: undefined,
-  },
-)
-
-const failedUrls = ref(new Set<string>())
-
-watch(
-  () => props.covers,
-  () => {
-    failedUrls.value = new Set()
   },
 )
 
@@ -109,10 +88,11 @@ const uniqueCovers = computed(() => {
   const seen = new Set<string>()
   const result: string[] = []
   for (const raw of props.covers) {
-    if (!raw) continue
-    if (seen.has(raw)) continue
-    seen.add(raw)
-    result.push(raw)
+    if (!raw || typeof raw !== 'string' || !raw.trim()) continue
+    const trimmed = raw.trim()
+    if (seen.has(trimmed)) continue
+    seen.add(trimmed)
+    result.push(trimmed)
     if (result.length >= 4) break
   }
   return result
@@ -124,10 +104,4 @@ const gridCells = computed<(null | string)[]>(() => {
   if (list.length === 3) return [list[0]!, list[1]!, list[2]!, null]
   return list.slice(0, 4)
 })
-
-function markFailed(url: string) {
-  const next = new Set(failedUrls.value)
-  next.add(url)
-  failedUrls.value = next
-}
 </script>

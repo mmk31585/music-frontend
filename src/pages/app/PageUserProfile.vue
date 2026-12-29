@@ -496,21 +496,27 @@
               <RouterLink
                 v-for="pl in playlists"
                 :key="pl.id"
-                :to="`/playlists/${pl.id}`"
+                :to="`/playlist/${pl.id}`"
                 class="profile-card group relative overflow-hidden rounded-2xl p-2.5"
               >
                 <div class="cover-frame relative aspect-square overflow-hidden rounded-xl">
-                  <img
-                    v-if="pl.cover_url"
+                  <CoverImage
                     :src="pl.cover_url"
                     :alt="pl.name || 'پلی‌لیست'"
-                    loading="lazy"
-                    class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    @error="onImgError"
+                    :label="pl.name || 'پلی‌لیست'"
+                    variant="playlist"
+                    fallback-size="md"
+                    container-class="h-full w-full"
+                    img-class="transition-transform duration-500 group-hover:scale-105"
                   />
-                  <div v-else class="flex h-full items-center justify-center">
-                    <ListMusic aria-hidden="true" class="fallback-icon h-8 w-8" />
-                  </div>
+                  <span
+                    class="visibility-pill pointer-events-none absolute inset-s-2 top-2 z-10 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                    :class="pl.is_public ? '' : 'visibility-pill--private'"
+                  >
+                    <Globe v-if="pl.is_public" aria-hidden="true" class="h-2.5 w-2.5" />
+                    <Lock v-else aria-hidden="true" class="h-2.5 w-2.5" />
+                    <span>{{ pl.is_public ? 'عمومی' : 'خصوصی' }}</span>
+                  </span>
                 </div>
                 <div class="pt-3 pb-1">
                   <p class="card-title truncate text-sm font-semibold">
@@ -553,22 +559,16 @@
                 :to="{ name: 'user.profile', params: { id: f.follower_id } }"
                 class="profile-card flex flex-col items-center gap-3 rounded-2xl p-5 text-center"
               >
-                <div class="avatar-ring h-16 w-16 overflow-hidden rounded-full">
-                  <img
-                    v-if="f.avatar_url"
-                    :src="f.avatar_url"
-                    :alt="f.follower_name || f.follower_id"
-                    class="h-full w-full object-cover"
-                    loading="lazy"
-                    @error="onImgError"
-                  />
-                  <div v-else class="avatar-fallback flex h-full w-full items-center justify-center text-lg font-bold">
-                    {{ (f.follower_name || f.follower_id).charAt(0).toUpperCase() }}
-                  </div>
-                </div>
+                <AvatarImage
+                  :src="f.avatar_url"
+                  :full-name="resolveFollowName(f, 'follower')"
+                  :alt="resolveFollowName(f, 'follower')"
+                  size="xl"
+                  class="avatar-ring h-16 w-16"
+                />
                 <div class="w-full min-w-0">
                   <p class="card-title truncate text-sm font-semibold">
-                    <bdi>{{ f.follower_name || 'کاربر میوز' }}</bdi>
+                    <bdi>{{ resolveFollowName(f, 'follower') }}</bdi>
                   </p>
                   <p class="card-sub mt-0.5 text-xs">
                     {{ isOwnProfile ? 'دنبال‌کننده شما' : 'دنبال‌کننده‌ها' }}
@@ -605,22 +605,16 @@
                 :to="{ name: 'user.profile', params: { id: f.followed_id } }"
                 class="profile-card flex flex-col items-center gap-3 rounded-2xl p-5 text-center"
               >
-                <div class="avatar-ring h-16 w-16 overflow-hidden rounded-full">
-                  <img
-                    v-if="f.avatar_url"
-                    :src="f.avatar_url"
-                    :alt="f.followed_name || f.followed_id"
-                    class="h-full w-full object-cover"
-                    loading="lazy"
-                    @error="onImgError"
-                  />
-                  <div v-else class="avatar-fallback flex h-full w-full items-center justify-center text-lg font-bold">
-                    {{ (f.followed_name || f.followed_id).charAt(0).toUpperCase() }}
-                  </div>
-                </div>
+                <AvatarImage
+                  :src="f.avatar_url"
+                  :full-name="resolveFollowName(f, 'followed')"
+                  :alt="resolveFollowName(f, 'followed')"
+                  size="xl"
+                  class="avatar-ring h-16 w-16"
+                />
                 <div class="w-full min-w-0">
                   <p class="card-title truncate text-sm font-semibold">
-                    <bdi>{{ f.followed_name || 'کاربر میوز' }}</bdi>
+                    <bdi>{{ resolveFollowName(f, 'followed') }}</bdi>
                   </p>
                   <p class="card-sub mt-0.5 text-xs">
                     {{ isOwnProfile ? 'دنبال می‌کنید' : 'دنبال‌شده‌ها' }}
@@ -712,22 +706,13 @@
             aria-hidden="true"
           />
           <div class="relative z-10 flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-3.5">
-            <div
-              class="customize-preview-avatar flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full text-xl font-black"
-              :style="{
-                background: `linear-gradient(135deg, color-mix(in srgb, ${previewTheme.accent} 34%, transparent), #1a1c24)`,
-                borderColor: `color-mix(in srgb, ${previewTheme.accent} 55%, rgba(255,255,255,0.14))`,
-              }"
-            >
-              <img
-                v-if="profileAvatar"
-                :src="profileAvatar"
-                :alt="editForm.displayName || displayName"
-                class="h-full w-full object-cover"
-                @error="onImgError"
-              />
-              <span v-else>{{ (editForm.displayName || displayName).charAt(0).toUpperCase() }}</span>
-            </div>
+            <AvatarImage
+              :src="profileAvatar"
+              :full-name="editForm.displayName || displayName"
+              :alt="editForm.displayName || displayName"
+              size="xl"
+              class="customize-preview-avatar h-14 w-14 shrink-0"
+            />
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <p class="customize-preview-name truncate text-base font-black">
@@ -987,7 +972,9 @@ import type { UserProps } from '@/services/api/users/types'
 import type { LikedTrackItem, VideoItem } from '@/services/api/video/types'
 
 import { SkeletonLoader } from '@/components/common'
+import AvatarImage from '@/components/common/AvatarImage.vue'
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import CoverImage from '@/components/common/CoverImage.vue'
 import ProfileTabs from '@/components/music/profile/ProfileTabs.vue'
 import {
   DEFAULT_PROFILE_THEME,
@@ -1011,7 +998,7 @@ import { useVideoApi } from '@/services/api/video'
 import { safeLocalStorage } from '@/services/storage'
 import { useUserAuthStore } from '@/stores'
 import { usePlayerStore } from '@/stores/player'
-import { onImgError } from '@/utils/helpers'
+import { normalizeMediaUrl, onImgError } from '@/utils/helpers'
 import { toPersianDigits } from '@/utils/persian'
 
 interface ExtendedProfileData extends Partial<UserProps> {
@@ -1025,6 +1012,7 @@ interface ExtendedProfileData extends Partial<UserProps> {
 }
 
 interface ExtendedUser {
+  avatar_url?: null | string
   avatarUrl?: null | string
   bio?: null | string
   displayName?: null | string
@@ -1038,10 +1026,17 @@ interface ExtendedUser {
 interface FollowUser {
   avatar_url?: null | string
   created_at?: string
+  display_name?: null | string
   followed_id: string
   followed_name?: null | string
   follower_id: string
   follower_name?: null | string
+  username?: null | string
+}
+
+function resolveFollowName(f: FollowUser, kind: 'followed' | 'follower'): string {
+  const primary = kind === 'follower' ? f.follower_name : f.followed_name
+  return (primary || f.display_name || f.username || 'کاربر میوز').trim() || 'کاربر میوز'
 }
 
 interface GamificationSummary {
@@ -1296,8 +1291,10 @@ const effectiveShowNowPlaying = computed(() =>
 )
 
 const profileAvatar = computed(() => {
-  if (isOwnProfile.value) return currentAuthUser.value?.avatarUrl || null
-  return profileData.value?.avatar_url || profileData.value?.avatarUrl || null
+  const raw = isOwnProfile.value
+    ? currentAuthUser.value?.avatarUrl || currentAuthUser.value?.avatar_url || null
+    : profileData.value?.avatar_url || profileData.value?.avatarUrl || null
+  return normalizeMediaUrl(raw)
 })
 
 const profileJoinDate = computed(() => {

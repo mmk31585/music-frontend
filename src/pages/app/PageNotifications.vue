@@ -251,14 +251,25 @@ onUnmounted(() => {
 })
 
 function handleAction(notification: NotificationResponse) {
-  const et = notification.entityType
-  const eid = notification.entityId
+  const payload = notification.payload && typeof notification.payload === 'object' ? notification.payload : null
+  const et = String(notification.entityType ?? payload?.entity_type ?? payload?.entityType ?? '').toLowerCase()
+  const eid = String(notification.entityId ?? payload?.entity_id ?? payload?.entityId ?? '').trim()
+  if (!et && notification.type === 'welcome') {
+    void router.push('/')
+    return
+  }
   if (et && eid) {
     if (et === 'track') void router.push(`/track/${eid}`)
+    else if (et === 'album') void router.push(`/album/${eid}`)
     else if (et === 'playlist') void router.push(`/playlist/${eid}`)
     else if (et === 'subscription') void router.push('/subscription')
     else if (et === 'user') void router.push(`/user/${eid}`)
     else if (et === 'artist') void router.push(`/artist/${eid}`)
+    else if (et === 'party') void router.push(`/social/parties/${eid}`)
+    else if (et === 'room') void router.push(`/social/rooms/${eid}`)
+    else if (et === 'club') void router.push(`/social/clubs/${eid}`)
+  } else if (notification.type === 'subscription_purchased' || notification.type === 'subscription_renewed') {
+    void router.push('/subscription')
   }
 }
 

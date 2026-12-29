@@ -27,6 +27,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { audioEngine } from '@/services/player/audio-engine'
+import { isExternalObjectStorageUrl, isPresignedUrl } from '@/utils/coverFallback'
 import { normalizeMediaUrl } from '@/utils/helpers'
 import { detectPerformanceTier } from '@/utils/performance'
 
@@ -414,10 +415,9 @@ function drawCircular() {
 
   if (props.showCenterArt && props.centerImageUrl) {
     const centerSrc = normalizeMediaUrl(props.centerImageUrl) || props.centerImageUrl
-    const lower = centerSrc.toLowerCase()
     const isCrossOriginS3 =
       typeof window !== 'undefined' &&
-      (lower.includes('.amazonaws.com') || lower.includes('x-amz-signature=')) &&
+      (isExternalObjectStorageUrl(centerSrc) || isPresignedUrl(centerSrc)) &&
       !centerSrc.startsWith(window.location.origin)
     if (!isCrossOriginS3) {
       const img = new Image()
@@ -713,10 +713,9 @@ function drawRadialBars() {
 
   if (props.showCenterArt && props.centerImageUrl) {
     const centerSrc = normalizeMediaUrl(props.centerImageUrl) || props.centerImageUrl
-    const lower = centerSrc.toLowerCase()
     const isCrossOriginS3 =
       typeof window !== 'undefined' &&
-      (lower.includes('.amazonaws.com') || lower.includes('x-amz-signature=')) &&
+      (isExternalObjectStorageUrl(centerSrc) || isPresignedUrl(centerSrc)) &&
       !centerSrc.startsWith(window.location.origin)
     if (!isCrossOriginS3) {
       const img = new Image()

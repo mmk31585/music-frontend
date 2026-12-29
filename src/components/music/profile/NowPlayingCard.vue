@@ -19,12 +19,14 @@
           :class="musicStatus?.playing ? 'ring-accent/40' : 'ring-border-default'"
         >
           <img
-            v-if="currentTrackInfo?.coverUrl"
-            :src="currentTrackInfo.coverUrl"
-            alt=""
+            v-if="resolvedCoverUrl && !coverFailed"
+            :src="resolvedCoverUrl"
+            :alt="currentTrackInfo?.title || ''"
+            referrerpolicy="no-referrer"
             class="motion-safe:animate-spin-slow h-full w-full object-cover"
             :class="{ 'animate-paused': !musicStatus?.playing }"
             loading="lazy"
+            @error="coverFailed = true"
           />
           <div v-else class="bg-surface-overlay flex h-full w-full items-center justify-center">
             <Music aria-hidden="true" class="text-muted text-lg" />
@@ -50,20 +52,20 @@
               :style="{ animationDelay: `${i * 80}ms` }"
             />
           </span>
-          <span class="text-accent text-[10px] font-semibold tracking-wider uppercase"
-            >Now Playing</span
+          <span class="text-accent text-[10px] font-semibold tracking-wider"
+            >در حال پخش</span
           >
         </div>
         <div v-else class="mb-0.5 flex items-center gap-1.5">
           <PauseCircle aria-hidden="true" class="text-muted text-[10px]" />
-          <span class="text-muted text-[10px]">Last played</span>
+          <span class="text-muted text-[10px]">آخرین پخش</span>
           <span v-if="lastPlayedLabel" class="text-muted text-[10px]"
             >&middot; {{ lastPlayedLabel }}</span
           >
         </div>
 
         <p class="text-primary truncate text-sm font-semibold">
-          {{ currentTrackInfo?.title || 'No track' }}
+          {{ currentTrackInfo?.title || 'بدون آهنگ' }}
         </p>
         <p class="text-tertiary truncate text-xs">{{ currentTrackInfo?.artist || '' }}</p>
       </div>
@@ -71,11 +73,11 @@
       <!-- Listen Along button -->
       <button
         v-if="musicStatus?.playing && currentTrackInfo && !isOwnProfile"
-        aria-label="Listen along"
+        aria-label="هم‌گوشی"
         class="bg-accent hover:bg-accent-hover focus-visible:outline-primary shrink-0 rounded-full px-4 py-2 text-xs font-bold text-black transition-transform duration-200 hover:scale-105 focus-visible:outline-2 active:scale-95"
         @click="$emit('listenAlong', currentTrackInfo.id)"
       >
-        Listen
+        هم‌گوشی
       </button>
     </div>
   </div>
@@ -83,7 +85,9 @@
 
 <script setup lang="ts">
 import { Music, PauseCircle } from 'lucide-vue-next'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+
+import { normalizeMediaUrl } from '@/utils/helpers'
 
 const props = defineProps<{
   isOwnProfile?: boolean
@@ -106,6 +110,11 @@ defineEmits<{
 }>()
 
 const currentTrackInfo = computed(() => props.musicStatus?.currentTrack || null)
+const coverFailed = ref(false)
+const resolvedCoverUrl = computed(() => normalizeMediaUrl(currentTrackInfo.value?.coverUrl) ?? '')
+watch(resolvedCoverUrl, () => {
+  coverFailed.value = false
+})
 </script>
 
 <style scoped>

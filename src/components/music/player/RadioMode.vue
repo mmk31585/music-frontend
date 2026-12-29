@@ -403,7 +403,8 @@ const playPrevious = pc.playPrevious
 const title = computed(() => currentTrack.value?.title || 'آهنگی انتخاب نشده')
 const artistName = computed(() => currentTrack.value?.artistName || '')
 const coverUrl = computed(() => currentTrack.value?.coverUrl || '')
-const { palette: albumPalette } = useAlbumColors(coverUrl)
+const trackId = computed(() => currentTrack.value?.id || null)
+const { palette: albumPalette } = useAlbumColors(coverUrl, trackId)
 
 const displaySeedLabel = computed(() => {
   return radio.radioSeedLabel.value || props.seedLabel || currentTrack.value?.title || ''

@@ -5,9 +5,10 @@
   >
     <template v-if="musicStatus.currentTrack">
       <img
-        v-if="musicStatus.currentTrack.coverUrl && !coverFailed"
-        :src="musicStatus.currentTrack.coverUrl"
+        v-if="resolvedCoverUrl && !coverFailed"
+        :src="resolvedCoverUrl"
         :alt="musicStatus.currentTrack.title"
+        referrerpolicy="no-referrer"
         class="h-7 w-7 shrink-0 rounded-lg object-cover"
         loading="lazy"
         @error="coverFailed = true"
@@ -60,7 +61,9 @@
 
 <script setup lang="ts">
 import { Music } from 'lucide-vue-next'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+
+import { normalizeMediaUrl } from '@/utils/helpers'
 
 const props = defineProps<{
   musicStatus?: null | {
@@ -80,8 +83,9 @@ defineEmits<{
 }>()
 
 const coverFailed = ref(false)
+const resolvedCoverUrl = computed(() => normalizeMediaUrl(props.musicStatus?.currentTrack?.coverUrl) ?? '')
 watch(
-  () => props.musicStatus?.currentTrack?.coverUrl,
+  resolvedCoverUrl,
   () => {
     coverFailed.value = false
   },

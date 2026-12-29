@@ -343,13 +343,13 @@ async function handleAddTrack(track: Track) {
   try {
     const pid = playlistId.value
     if (!pid) return
-    toast.info('Adding track...')
+    toast.info('در حال افزودن آهنگ…')
     await playlistApi.addTrack(pid, { track_id: String(track.id) })
     showTrackPicker.value = false
-    toast.success('Track added to playlist')
+    toast.success('آهنگ به پلی‌لیست اضافه شد')
     await loadDetail()
   } catch (err: any) {
-    toast.apiError(err, 'Failed to add track')
+    toast.apiError(err, 'افزودن آهنگ انجام نشد')
   }
 }
 
@@ -357,21 +357,21 @@ async function handleDeleteDiscussion(discussionId: string) {
   try {
     await socialApi.deleteClubDiscussion(discussionId)
     discussions.value = discussions.value.filter((d) => d.id !== discussionId)
-    toast.success('Discussion deleted')
+    toast.success('گفت‌وگو حذف شد')
   } catch (err: any) {
-    toast.apiError(err, 'Failed to delete discussion')
+    toast.apiError(err, 'حذف گفت‌وگو انجام نشد')
   }
 }
 
 async function handleJoin() {
   try {
     await socialApi.joinClub(clubId)
-    toast.success('Joined club!')
+    toast.success('به کلاب پیوستید!')
     await loadDetail()
     discussionOffset.value = 0
     loadDiscussions()
   } catch (err: any) {
-    toast.apiError(err, 'Failed to join club')
+    toast.apiError(err, 'عضویت در کلاب انجام نشد')
   }
 }
 
@@ -382,11 +382,11 @@ async function handleLaunchParty() {
       title: detail.value?.club.name,
     })
     if (party?.id) {
-      toast.success('Party launched!')
+      toast.success('مهمانی شنیدن راه‌اندازی شد!')
       router.push({ name: 'social.party', params: { id: party.id } })
     }
   } catch (err: any) {
-    toast.apiError(err, 'Failed to launch party')
+    toast.apiError(err, 'راه‌اندازی مهمانی انجام نشد')
   }
 }
 
@@ -394,10 +394,10 @@ async function handleLeave() {
   try {
     showLeaveConfirm.value = false
     await socialApi.leaveClub(clubId)
-    toast.info('Left club')
+    toast.info('از کلاب خارج شدید')
     await loadDetail()
   } catch (err: any) {
-    toast.apiError(err, 'Failed to leave club')
+    toast.apiError(err, 'خروج از کلاب انجام نشد')
   }
 }
 

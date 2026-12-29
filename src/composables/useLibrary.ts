@@ -36,7 +36,7 @@ export const useLibrary = () => {
       const msg =
         (e.response as Record<string, any> | undefined)?.data?.message ||
         e?.message ||
-        'Failed to load library.'
+        'بارگذاری کتابخانه انجام نشد.'
       error.value = msg
       toast.add({
         detail: translateMessage(msg) ?? msg,

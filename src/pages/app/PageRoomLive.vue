@@ -456,9 +456,9 @@ async function handleLeave() {
   showLeaveConfirm.value = false
   try {
     await api.leaveRoom(roomId)
-    toast.info('Left room')
+    toast.info('از اتاق خارج شدید')
   } catch (err: any) {
-    toast.apiError(err, 'Failed to leave room')
+    toast.apiError(err, 'خروج از اتاق انجام نشد')
   }
   router.push({ name: 'social' })
 }
@@ -481,21 +481,21 @@ function handleToggleMute(payload: { muted: boolean; userId: string }) {
 
 function handleUnvote(candidateId: string) {
   queueSocket.unvote(candidateId)
-  toast.info('Vote removed')
+  toast.info('رأی حذف شد')
 }
 
 function handleVote(candidateId: string) {
   queueSocket.vote(candidateId)
-  toast.success('Voted!')
+  toast.success('رأی ثبت شد!')
 }
 
 async function onTrackSelected(track: Track) {
   showTrackPicker.value = false
   try {
     await queueSocket.suggest(String(track.id))
-    toast.success('Track suggested!')
+    toast.success('آهنگ پیشنهاد شد!')
   } catch (err: any) {
-    toast.apiError(err, 'Failed to suggest track')
+    toast.apiError(err, 'پیشنهاد آهنگ انجام نشد')
   }
 }
 

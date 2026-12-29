@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 import type { UseRequestConfig } from '@/plugins/client/types'
 import type { PlaybackTrack } from '@/services/api/player'
 
@@ -18,6 +20,20 @@ export interface StartRadioResponse {
   tracks: PlaybackTrack[]
 }
 
+const StartRadioResponseSchema = z
+  .object({
+    session_id: z.union([z.string(), z.number()]).nullable().optional().transform((v) => (v == null ? '' : String(v))),
+    tracks: z.array(z.any()).nullable().optional().transform((v) => v ?? []),
+  })
+  .passthrough()
+
+const NextBatchResponseSchema = z
+  .object({
+    has_more: z.boolean().nullable().optional().transform((v) => Boolean(v)),
+    tracks: z.array(z.any()).nullable().optional().transform((v) => v ?? []),
+  })
+  .passthrough()
+
 export const useRadioApi = () => {
   const startRadio = async (
     seedTrackId: string,
@@ -30,7 +46,7 @@ export const useRadioApi = () => {
         data: { seed_track_id: seedTrackId, seed_type: seedType || 'track' },
         method: 'POST',
       },
-      { silent: true, ...config },
+      { schema: StartRadioResponseSchema as z.ZodType<StartRadioResponse>, silent: true, ...config },
     )
   }
 
@@ -47,7 +63,7 @@ export const useRadioApi = () => {
         method: 'GET',
         params,
       },
-      { ...config },
+      { schema: NextBatchResponseSchema as z.ZodType<NextBatchResponse>, silent: true, ...config },
     )
   }
 

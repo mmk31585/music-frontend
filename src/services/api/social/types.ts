@@ -1,41 +1,57 @@
 import { z } from 'zod'
 
-export const UserFollowSchema = z.object({
-  created_at: z.string(),
-  followed_id: z.string(),
-  follower_id: z.string(),
-})
+export const UserFollowSchema = z
+  .object({
+    avatar_url: z.string().nullable().optional(),
+    created_at: z.string().nullable().optional().default(''),
+    display_name: z.string().nullable().optional(),
+    followed_id: z.union([z.string(), z.number()]).nullable().optional().transform((v) => (v == null ? '' : String(v))),
+    followed_name: z.string().nullable().optional(),
+    follower_id: z.union([z.string(), z.number()]).nullable().optional().transform((v) => (v == null ? '' : String(v))),
+    follower_name: z.string().nullable().optional(),
+    username: z.string().nullable().optional(),
+  })
+  .passthrough()
 
-export const ActivityFeedItemSchema = z.object({
-  created_at: z.string(),
-  id: z.string(),
-  metadata: z.record(z.string(), z.unknown()).nullable().optional(),
-  target_id: z.string(),
-  target_image_url: z.string().nullable().optional(),
-  target_name: z.string().nullable().optional(),
-  target_type: z.string(),
-  type: z.string(),
-  user_avatar_url: z.string().nullable().optional(),
-  user_display_name: z.string(),
-  user_id: z.string(),
-})
+export const ActivityFeedItemSchema = z
+  .object({
+    created_at: z.string().nullable().optional().default(''),
+    id: z.union([z.string(), z.number()]).transform(String),
+    metadata: z.record(z.string(), z.unknown()).nullable().optional(),
+    target_id: z.union([z.string(), z.number()]).nullable().optional().transform((v) => (v == null ? '' : String(v))),
+    target_image_url: z.string().nullable().optional(),
+    target_name: z.string().nullable().optional(),
+    target_type: z.string().nullable().optional().default(''),
+    type: z.string().nullable().optional().default(''),
+    user_avatar_url: z.string().nullable().optional(),
+    user_display_name: z.string().nullable().optional().transform((v) => v ?? ''),
+    user_id: z.union([z.string(), z.number()]).nullable().optional().transform((v) => (v == null ? '' : String(v))),
+  })
+  .passthrough()
 
-export const FollowersResponseSchema = z.object({
-  items: z.array(UserFollowSchema).catch([]),
-  limit: z.number(),
-  offset: z.number(),
-  total_count: z.number(),
-})
+export const FollowersResponseSchema = z
+  .object({
+    items: z.array(UserFollowSchema).nullable().optional().catch([]).transform((v) => v ?? []),
+    limit: z.number().nullable().optional().transform((v) => (typeof v === 'number' ? v : 20)),
+    offset: z.number().nullable().optional().transform((v) => (typeof v === 'number' ? v : 0)),
+    total_count: z.number().nullable().optional().transform((v) => (typeof v === 'number' ? v : 0)),
+  })
+  .passthrough()
 
-export const ActivityFeedResponseSchema = z.object({
-  items: z.array(ActivityFeedItemSchema).catch([]),
-  pagination: z.object({
-    count: z.number(),
-    has_more: z.boolean(),
-    limit: z.number(),
-    offset: z.number(),
-  }),
-})
+export const ActivityFeedResponseSchema = z
+  .object({
+    items: z.array(ActivityFeedItemSchema).nullable().optional().catch([]).transform((v) => v ?? []),
+    pagination: z
+      .object({
+        count: z.number().optional().default(0),
+        has_more: z.boolean().optional().default(false),
+        limit: z.number().optional().default(20),
+        offset: z.number().optional().default(0),
+      })
+      .optional()
+      .default({ count: 0, has_more: false, limit: 20, offset: 0 }),
+  })
+  .passthrough()
 
 // --- Social Feature Types (no Zod - simpler) ---
 
