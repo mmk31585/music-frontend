@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 export interface AlbumGroup {
   cover: string
   source: string
@@ -101,3 +103,67 @@ export interface TrackResult {
   source: string
   title: string
 }
+
+// ── Spotify Metadata Import types ─────────────────────────────────
+
+export const SpotifyMetadataDraftSchema = z.object({
+  artist: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? ''),
+  duplicate: z
+    .boolean()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? undefined),
+  error: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? undefined),
+  id: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? undefined),
+  status: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? undefined),
+  title: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? ''),
+})
+
+export type SpotifyMetadataDraft = z.infer<typeof SpotifyMetadataDraftSchema>
+
+export const SpotifyMetadataImportRequestSchema = z.object({
+  limit: z.number().int().min(1).max(100).optional(),
+  url: z.string().trim().min(1),
+})
+
+export type SpotifyMetadataImportRequest = z.infer<typeof SpotifyMetadataImportRequestSchema>
+
+export const SpotifyMetadataImportResponseSchema = z.object({
+  created: z.number().int().nonnegative().catch(0),
+  drafts: z
+    .array(SpotifyMetadataDraftSchema)
+    .nullable()
+    .optional()
+    .transform((v) => v ?? []),
+  failed: z.number().int().nonnegative().catch(0),
+  kind: z.enum(['playlist', 'track']),
+  name: z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => v ?? undefined),
+  skipped_duplicates: z.number().int().nonnegative().catch(0),
+  total: z.number().int().nonnegative().catch(0),
+})
+
+export type SpotifyMetadataImportResponse = z.infer<typeof SpotifyMetadataImportResponseSchema>

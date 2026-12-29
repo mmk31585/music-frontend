@@ -1,21 +1,41 @@
 import { useRequest } from '@/composables/useRequest'
 
-import type {
-  ArtistSearchResponse,
-  BatchImportItem,
-  BatchImportResponse,
-  BatchProgressResponse,
-  ImportResponse,
-  ProgressResponse,
-  SearchResult,
+import { ImportApiRoutes } from './enums'
+import {
+  type ArtistSearchResponse,
+  type BatchImportItem,
+  type BatchImportResponse,
+  type BatchProgressResponse,
+  type ImportResponse,
+  type ProgressResponse,
+  type SearchResult,
+  type SpotifyMetadataImportRequest,
+  type SpotifyMetadataImportResponse,
+  SpotifyMetadataImportResponseSchema,
 } from './types'
 
-const BASE = '/admin/import'
+export const importSpotifyMetadata = async (payload: SpotifyMetadataImportRequest) => {
+  const data: SpotifyMetadataImportRequest = {
+    url: payload.url.trim(),
+  }
+  if (typeof payload.limit === 'number' && Number.isFinite(payload.limit)) {
+    data.limit = payload.limit
+  }
+
+  return useRequest<SpotifyMetadataImportResponse>(
+    ImportApiRoutes.SPOTIFY_METADATA,
+    { data: data as Record<string, unknown>, method: 'POST' },
+    {
+      schema: SpotifyMetadataImportResponseSchema,
+      silent: true,
+    },
+  )
+}
 
 export const useImportApi = () => {
   const search = async (q: string) => {
     return useRequest<SearchResult, true>(
-      `${BASE}/search?q=${encodeURIComponent(q)}`,
+      `${ImportApiRoutes.SEARCH}?q=${encodeURIComponent(q)}`,
       { method: 'GET' },
       { silent: true },
     )
@@ -49,7 +69,7 @@ export const useImportApi = () => {
     }
 
     return useRequest<ImportResponse>(
-      `${BASE}/import`,
+      ImportApiRoutes.IMPORT,
       { data: data as Record<string, unknown>, method: 'POST' },
       { silent: false },
     )
@@ -57,7 +77,7 @@ export const useImportApi = () => {
 
   const getProgress = async (jobId: string) => {
     return useRequest<ProgressResponse>(
-      `${BASE}/${jobId}/progress`,
+      ImportApiRoutes.PROGRESS.replace(':jobId', jobId),
       { method: 'GET' },
       { silent: true },
     )
@@ -67,7 +87,7 @@ export const useImportApi = () => {
 
   const searchArtist = async (name: string) => {
     return useRequest<ArtistSearchResponse>(
-      `${BASE}/artist?name=${encodeURIComponent(name)}`,
+      `${ImportApiRoutes.ARTIST}?name=${encodeURIComponent(name)}`,
       { method: 'GET' },
       { silent: true },
     )
@@ -77,7 +97,7 @@ export const useImportApi = () => {
 
   const batchImport = async (tracks: BatchImportItem[]) => {
     return useRequest<BatchImportResponse>(
-      `${BASE}/batch`,
+      ImportApiRoutes.BATCH,
       { data: { tracks }, method: 'POST' },
       { silent: false },
     )
@@ -85,11 +105,19 @@ export const useImportApi = () => {
 
   const getBatchProgress = async (batchId: string) => {
     return useRequest<BatchProgressResponse>(
-      `${BASE}/batch/${batchId}/progress`,
+      ImportApiRoutes.BATCH_PROGRESS.replace(':batchId', batchId),
       { method: 'GET' },
       { silent: true },
     )
   }
 
-  return { batchImport, getBatchProgress, getProgress, importTrack, search, searchArtist }
+  return {
+    batchImport,
+    getBatchProgress,
+    getProgress,
+    importSpotifyMetadata,
+    importTrack,
+    search,
+    searchArtist,
+  }
 }

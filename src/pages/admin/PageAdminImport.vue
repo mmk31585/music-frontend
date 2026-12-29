@@ -1,12 +1,291 @@
 <template>
   <div class="mx-auto w-full max-w-5xl px-3 py-5 sm:px-4 md:px-6 lg:px-8 lg:py-6" dir="rtl">
     <AdminSectionHeader
-      description="قطعات را از Spotify، Deezer، MusicBrainz، Last.fm یا کاتالوگ داخلی جستجو و به صف ورود موسیقی اضافه کنید."
+      description="متادیتای قطعات و پلی‌لیست‌های اسپاتیفای را وارد صف بررسی کنید یا قطعات را از منابع دیگر جستجو کنید."
       eyebrow="ورود از اینترنت"
       title="ورود قطعه از اینترنت"
-    />
+    >
+      <template #actions>
+        <Button
+          class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-10! rounded-xl! px-3.5! motion-reduce:transition-none"
+          icon="pi pi-users"
+          label="دیسکوگرافی هنرمند"
+          outlined
+          severity="secondary"
+          size="small"
+          type="button"
+          @click="router.push('/admin/import/artist')"
+        />
+      </template>
+    </AdminSectionHeader>
 
-    <div class="mt-6">
+    <!-- Spotify Metadata Import Card -->
+    <section
+      aria-labelledby="spotify-metadata-heading"
+      class="glass-panel border-border-subtle relative mt-6 overflow-hidden rounded-2xl border p-4 sm:p-5"
+    >
+      <div class="bg-success/70 absolute inset-x-0 top-0 h-0.5" aria-hidden="true" />
+
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="flex min-w-0 items-start gap-3">
+          <div
+            class="bg-success-subtle text-success flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+          >
+            <ListMusic aria-hidden="true" class="h-5 w-5" />
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2
+                id="spotify-metadata-heading"
+                class="text-primary text-base font-semibold"
+              >
+                وارد کردن از اسپاتیفای (متادیتا)
+              </h2>
+              <span
+                class="bg-success-subtle text-success shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+              >
+                پلی‌لیست یا قطعه
+              </span>
+            </div>
+            <p class="text-secondary mt-1 text-xs leading-relaxed">
+              پیوند قطعه یا پلی‌لیست اسپاتیفای را بچسبانید تا اطلاعات قطعات مستقیماً وارد صف بررسی شود.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calm helper note -->
+      <div
+        class="border-border-subtle bg-surface-1/70 mt-4 flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5"
+      >
+        <Info aria-hidden="true" class="text-accent mt-0.5 h-4 w-4 shrink-0" />
+        <p class="text-secondary text-xs leading-relaxed">
+          تنها متادیتا (عنوان، هنرمند، آلبوم، کاور و <span dir="ltr">ISRC</span>) به صف بررسی اضافه می‌شود تا در مرحله بعد فایل صوتی مجاز را روی <span dir="ltr">Vercel</span> ضمیمه و منتشر کنید.
+        </p>
+      </div>
+
+      <form class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end" @submit.prevent="doSpotifyImport">
+        <div class="min-w-0 flex-1">
+          <label
+            class="text-secondary mb-1.5 block text-xs font-medium"
+            for="spotify-metadata-url"
+          >
+            پیوند قطعه یا پلی‌لیست اسپاتیفای
+          </label>
+          <IconField class="w-full">
+            <InputIcon>
+              <Link2 aria-hidden="true" class="h-4 w-4" />
+            </InputIcon>
+            <InputText
+              id="spotify-metadata-url"
+              v-model="spotifyUrl"
+              :disabled="spotifyImporting"
+              class="min-h-11 w-full"
+              dir="ltr"
+              placeholder="https://open.spotify.com/playlist/... یا .../track/..."
+              type="url"
+            />
+          </IconField>
+        </div>
+
+        <div class="w-full shrink-0 sm:w-36">
+          <label
+            class="text-secondary mb-1.5 block text-xs font-medium"
+            for="spotify-metadata-limit"
+          >
+            سقف تعداد
+            <span v-if="isSpotifyTrackUrl" class="text-tertiary font-normal">(پلی‌لیست)</span>
+          </label>
+          <Select
+            v-model="spotifyLimit"
+            :disabled="spotifyImporting || isSpotifyTrackUrl"
+            :options="spotifyLimitOptions"
+            aria-label="سقف تعداد قطعات پلی‌لیست"
+            class="min-h-11 w-full"
+            input-id="spotify-metadata-limit"
+            option-label="label"
+            option-value="value"
+          />
+        </div>
+
+        <Button
+          :disabled="!spotifyUrl.trim() || spotifyImporting"
+          :loading="spotifyImporting"
+          class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! w-full shrink-0! rounded-xl! border-0! px-5! font-semibold! sm:w-auto! motion-reduce:transition-none"
+          icon="pi pi-download"
+          label="وارد کردن متادیتا"
+          type="submit"
+        />
+      </form>
+
+      <div
+        v-if="spotifyImporting"
+        class="border-border-subtle bg-surface-1/60 mt-4 flex items-center gap-3 rounded-xl border px-4 py-3"
+        role="status"
+      >
+        <Loader2
+          aria-hidden="true"
+          class="text-accent h-4.5 w-4.5 shrink-0 animate-spin motion-reduce:animate-none"
+        />
+        <p class="text-secondary text-xs leading-relaxed">
+          در حال دریافت متادیتا از اسپاتیفای و ثبت موارد در صف بررسی…
+        </p>
+      </div>
+
+      <Message
+        v-if="spotifyError"
+        :closable="false"
+        class="mt-4"
+        severity="error"
+      >
+        {{ spotifyError }}
+      </Message>
+
+      <!-- Import Summary -->
+      <div
+        v-if="spotifyResult && !spotifyImporting"
+        class="border-border-subtle mt-5 border-t pt-4"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex min-w-0 flex-wrap items-center gap-2">
+            <CheckCircle2 aria-hidden="true" class="text-success h-4.5 w-4.5 shrink-0" />
+            <h3 class="text-primary text-sm font-semibold">
+              نتیجه وارد کردن متادیتا
+            </h3>
+            <span
+              class="bg-surface-active text-secondary rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+            >
+              {{ spotifyResult.kind === 'playlist' ? 'پلی‌لیست' : 'قطعه تکی' }}
+            </span>
+            <span
+              v-if="spotifyResult.name"
+              class="text-secondary truncate text-xs font-medium"
+              dir="auto"
+            >
+              «{{ spotifyResult.name }}»
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <Button
+              class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-10! rounded-xl! border-0! px-4! font-semibold! motion-reduce:transition-none"
+              icon="pi pi-arrow-left"
+              label="باز کردن صف بررسی"
+              size="small"
+              type="button"
+              @click="goToReviewQueue"
+            />
+            <Button
+              class="text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-10! rounded-xl! px-3! motion-reduce:transition-none"
+              label="پاک کردن"
+              severity="secondary"
+              size="small"
+              text
+              type="button"
+              @click="clearSpotifyResult"
+            />
+          </div>
+        </div>
+
+        <!-- Crisp KPI summary -->
+        <div class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div class="border-border-subtle bg-surface-1/80 rounded-xl border p-3">
+            <p class="text-tertiary text-[11px]">تعداد کل</p>
+            <p class="text-primary mt-1 text-lg font-bold tabular-nums">
+              {{ toPersianDigits(spotifyResult.total) }}
+            </p>
+          </div>
+          <div class="border-success/20 bg-success-subtle rounded-xl border p-3">
+            <p class="text-success/90 text-[11px]">اضافه شده به صف بررسی</p>
+            <p class="text-success mt-1 text-lg font-bold tabular-nums">
+              {{ toPersianDigits(spotifyResult.created) }}
+            </p>
+          </div>
+          <div class="border-warning/20 bg-warning-subtle rounded-xl border p-3">
+            <p class="text-warning/90 text-[11px]">تکراری و رد شده</p>
+            <p class="text-warning mt-1 text-lg font-bold tabular-nums">
+              {{ toPersianDigits(spotifyResult.skipped_duplicates) }}
+            </p>
+          </div>
+          <div
+            class="rounded-xl border p-3"
+            :class="
+              spotifyResult.failed > 0
+                ? 'border-danger/20 bg-danger-subtle'
+                : 'border-border-subtle bg-surface-1/80'
+            "
+          >
+            <p
+              class="text-[11px]"
+              :class="spotifyResult.failed > 0 ? 'text-danger/90' : 'text-tertiary'"
+            >
+              خطا
+            </p>
+            <p
+              class="mt-1 text-lg font-bold tabular-nums"
+              :class="spotifyResult.failed > 0 ? 'text-danger' : 'text-primary'"
+            >
+              {{ toPersianDigits(spotifyResult.failed) }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Imported / skipped items list -->
+        <div v-if="spotifyResult.drafts.length > 0" class="mt-4">
+          <p class="text-tertiary mb-2 text-xs font-medium tabular-nums">
+            فهرست موارد ({{ toPersianDigits(spotifyResult.drafts.length) }})
+          </p>
+          <ul class="max-h-72 space-y-2 overflow-y-auto pe-1">
+            <li
+              v-for="(draft, idx) in spotifyResult.drafts"
+              :key="spotifyDraftKey(draft, idx)"
+              class="border-border-subtle bg-surface-1/70 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5"
+            >
+              <div class="min-w-0 flex-1">
+                <p class="text-primary truncate text-sm font-medium" dir="auto">
+                  {{ draft.title || 'بدون عنوان' }}
+                </p>
+                <p class="text-secondary truncate text-xs" dir="auto">
+                  {{ draft.artist || 'هنرمند نامشخص' }}
+                </p>
+                <p v-if="draft.error" class="text-danger mt-0.5 text-[11px]" dir="auto">
+                  {{ draft.error }}
+                </p>
+              </div>
+
+              <div class="flex shrink-0 items-center gap-2">
+                <span
+                  class="rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                  :class="spotifyDraftStatus(draft).className"
+                >
+                  {{ spotifyDraftStatus(draft).label }}
+                </span>
+                <RouterLink
+                  v-if="draft.id && !draft.duplicate && !draft.error"
+                  :to="{ name: 'admin.ingestion.review', params: { id: draft.id } }"
+                  class="text-accent hover:text-accent-hover text-xs font-medium transition-colors motion-reduce:transition-none"
+                >
+                  بررسی
+                </RouterLink>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Classic single-track search -->
+    <div class="border-border-subtle mt-8 border-t pt-6">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-primary text-base font-semibold">جستجوی تکی در منابع دیگر</h2>
+          <p class="text-tertiary mt-0.5 text-xs">
+            جستجو در <span dir="ltr">Spotify</span>، <span dir="ltr">Deezer</span>،
+            <span dir="ltr">MusicBrainz</span>، <span dir="ltr">Last.fm</span> یا کاتالوگ داخلی
+          </p>
+        </div>
+      </div>
+
       <div class="flex flex-col gap-2.5 sm:flex-row sm:gap-3">
         <IconField class="min-w-0 flex-1">
           <InputIcon>
@@ -193,16 +472,43 @@
 </template>
 
 <script setup lang="ts">
-import { Cloud, Info, Loader2, Music, Search, Youtube } from 'lucide-vue-next'
+import {
+  CheckCircle2,
+  Cloud,
+  Info,
+  Link2,
+  ListMusic,
+  Loader2,
+  Music,
+  Search,
+  Youtube,
+} from 'lucide-vue-next'
+import Select from 'primevue/select'
 import { useToast } from 'primevue/usetoast'
-import { onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import type { SearchResult } from '@/services/api/importcmd'
+import type {
+  SearchResult,
+  SpotifyMetadataDraft,
+  SpotifyMetadataImportResponse,
+} from '@/services/api/importcmd'
 
 import { AdminEmptyState, AdminSectionHeader } from '@/components/admin'
 import { useImportApi } from '@/services/api/importcmd'
 import { formatTimePersian, toPersianDigits } from '@/utils/persian'
+
+const SPOTIFY_TRACK_PATTERN =
+  /^(?:https?:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}(?:-[a-z]{2})?\/)?track\/[a-zA-Z0-9]+|spotify:track:[a-zA-Z0-9]+)/i
+const SPOTIFY_URL_PATTERN =
+  /^(?:https?:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}(?:-[a-z]{2})?\/)?(?:track|playlist)\/[a-zA-Z0-9]+|spotify:(?:track|playlist):[a-zA-Z0-9]+)/i
+
+const spotifyLimitOptions = [
+  { label: `${toPersianDigits(10)} قطعه`, value: 10 },
+  { label: `${toPersianDigits(25)} قطعه`, value: 25 },
+  { label: `${toPersianDigits(50)} قطعه`, value: 50 },
+  { label: `${toPersianDigits(100)} قطعه`, value: 100 },
+]
 
 const router = useRouter()
 const toast = useToast()
@@ -218,7 +524,19 @@ const results = ref<SearchResult[]>([])
 const searched = ref(false)
 const searchError = ref('')
 const searching = ref(false)
+const spotifyError = ref('')
+const spotifyImporting = ref(false)
+const spotifyLimit = ref(25)
+const spotifyResult = ref<null | SpotifyMetadataImportResponse>(null)
+const spotifyUrl = ref('')
 let progressTimer: null | ReturnType<typeof setInterval> = null
+
+const isSpotifyTrackUrl = computed(() => SPOTIFY_TRACK_PATTERN.test(spotifyUrl.value.trim()))
+
+function clearSpotifyResult() {
+  spotifyError.value = ''
+  spotifyResult.value = null
+}
 
 async function doImport(r: SearchResult) {
   const key = resultKey(r)
@@ -255,10 +573,7 @@ async function doImport(r: SearchResult) {
       router.push({ name: 'admin.ingestion.review', params: { id: res.draftId } })
     }
   } catch (err: unknown) {
-    const msg =
-      typeof err === 'object' && err !== null && 'message' in err
-        ? String((err as { message?: unknown }).message ?? '')
-        : ''
+    const msg = extractErrorMessage(err)
     const isNoSourceError =
       /could not find.*downloadable|no downloadable source|no suitable source|unable to find.*source/i.test(
         msg,
@@ -291,14 +606,50 @@ async function doSearch() {
     results.value = await importApi.search(q)
     searched.value = true
   } catch (err: unknown) {
-    const msg =
-      typeof err === 'object' && err !== null && 'message' in err
-        ? String((err as { message?: unknown }).message ?? '')
-        : ''
-    searchError.value = msg || 'جستجو با خطا مواجه شد.'
+    searchError.value = extractErrorMessage(err) || 'جستجو با خطا مواجه شد.'
   } finally {
     searching.value = false
   }
+}
+
+async function doSpotifyImport() {
+  const url = spotifyUrl.value.trim()
+  spotifyError.value = ''
+  spotifyResult.value = null
+
+  if (!url || !SPOTIFY_URL_PATTERN.test(url)) {
+    spotifyError.value =
+      'لطفاً یک پیوند معتبر قطعه یا پلی‌لیست اسپاتیفای (track یا playlist) وارد کنید.'
+    return
+  }
+
+  spotifyImporting.value = true
+  try {
+    const payload = isSpotifyTrackUrl.value ? { url } : { limit: spotifyLimit.value, url }
+    const res = await importApi.importSpotifyMetadata(payload)
+    spotifyResult.value = res
+    toast.add({
+      detail: `${toPersianDigits(res.created)} مورد به صف بررسی اضافه شد.`,
+      life: 4500,
+      severity: res.created > 0 ? 'success' : 'info',
+      summary: 'وارد کردن متادیتا انجام شد',
+    })
+  } catch (err: unknown) {
+    spotifyError.value =
+      extractErrorMessage(err) || 'دریافت متادیتا از اسپاتیفای با خطا مواجه شد.'
+  } finally {
+    spotifyImporting.value = false
+  }
+}
+
+function extractErrorMessage(err: unknown): string {
+  return typeof err === 'object' && err !== null && 'message' in err
+    ? String((err as { message?: unknown }).message ?? '')
+    : ''
+}
+
+function goToReviewQueue() {
+  router.push({ path: '/admin/ingestion', query: { sort: 'review' } })
 }
 
 function resultKey(r: SearchResult): string {
@@ -323,6 +674,27 @@ function sourceBadge(source: string): string {
 function sourceDisplayLabel(source: string): string {
   if (source.toLowerCase() === 'local') return 'داخلی'
   return source
+}
+
+function spotifyDraftKey(draft: SpotifyMetadataDraft, idx: number): string {
+  return draft.id || `${draft.artist}:${draft.title}:${idx}`
+}
+
+function spotifyDraftStatus(draft: SpotifyMetadataDraft): { className: string; label: string } {
+  if (draft.error) {
+    return { className: 'bg-danger-subtle text-danger', label: 'خطا' }
+  }
+  if (draft.duplicate) {
+    return { className: 'bg-warning-subtle text-warning', label: 'تکراری' }
+  }
+  const normalized = draft.status?.toLowerCase()
+  if (normalized === 'error' || normalized === 'failed') {
+    return { className: 'bg-danger-subtle text-danger', label: 'خطا' }
+  }
+  if (normalized === 'duplicate' || normalized === 'skipped') {
+    return { className: 'bg-warning-subtle text-warning', label: 'تکراری' }
+  }
+  return { className: 'bg-success-subtle text-success', label: 'در صف بررسی' }
 }
 
 function stageLabel(stage: string): string {
