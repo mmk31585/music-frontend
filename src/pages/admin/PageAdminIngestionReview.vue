@@ -180,12 +180,20 @@
                   </span>
                 </p>
               </div>
-              <Badge
-                v-if="draftDetail?.status"
-                :severity="draftStatusSeverity(draftDetail.status)"
-                :value="draftStatusLabel(draftDetail.status)"
-                class="shrink-0"
-              />
+              <div class="flex shrink-0 flex-wrap items-center gap-1.5">
+                <span
+                  v-if="!trackAudioUrl"
+                  class="bg-warning-subtle text-warning border-warning/30 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold whitespace-nowrap"
+                >
+                  متادیتا (بدون فایل صوتی)
+                </span>
+                <Badge
+                  v-if="draftDetail?.status"
+                  :severity="draftStatusSeverity(draftDetail.status)"
+                  :value="draftStatusLabel(draftDetail.status)"
+                  class="shrink-0"
+                />
+              </div>
             </div>
 
             <AdminAudioPreview
@@ -195,7 +203,41 @@
               @playstate="audioPlaying = $event"
               @timeupdate="audioCurrentTime = $event"
             />
-            <p v-else class="text-tertiary text-xs">پیش‌نمایش صوتی برای این پیش‌نویس در دسترس نیست.</p>
+            <div
+              v-else
+              class="border-warning/30 bg-warning-subtle/60 flex flex-col gap-2.5 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between"
+              role="note"
+            >
+              <div class="flex items-start gap-2.5">
+                <AlertTriangle aria-hidden="true" class="text-warning mt-0.5 h-4 w-4 shrink-0" />
+                <div class="min-w-0 space-y-0.5 text-xs leading-relaxed">
+                  <p class="text-primary font-semibold">
+                    {{
+                      isSpotifyMetaDraft
+                        ? 'متادیتا از Spotify وارد شده است — فایل صوتی پیوست نیست'
+                        : 'فایل صوتی برای این پیش‌نویس پیوست نیست'
+                    }}
+                  </p>
+                  <p class="text-secondary">
+                    {{
+                      isSpotifyMetaDraft
+                        ? 'برای انتشار این قطعه، ابتدا باید فایل صوتی مجاز را از پنل بارگذاری آپلود کنید. اطلاعات عنوان، هنرمند و کاور از Spotify در این پیش‌نویس ذخیره شده است.'
+                        : 'برای پخش پیش‌نمایش و انتشار این پیش‌نویس، ابتدا باید فایل صوتی مجاز را از پنل بارگذاری آپلود کنید.'
+                    }}
+                  </p>
+                </div>
+              </div>
+              <Button
+                class="border-warning/40! text-warning! hover:bg-warning/15! min-h-9! shrink-0 rounded-xl! px-3! text-xs! font-semibold! motion-reduce:transition-none"
+                icon="pi pi-upload"
+                label="رفتن به پنل بارگذاری"
+                outlined
+                severity="warn"
+                size="small"
+                type="button"
+                @click="goToUploadPanel"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -421,6 +463,7 @@ import {
   buildReviewQueueIds,
   type IngestionSortKey,
   isIngestionSortKey,
+  isSpotifyMetadataDraft,
   pipelineStageForStatus,
 } from '@/utils/ingestionQueue'
 import { formatTimePersian, toPersianDigits } from '@/utils/persian'
@@ -551,6 +594,10 @@ const headerDescription = computed(() => {
 const trackAudioUrl = computed(() => {
   return draftDetail.value?.assets?.find((a) => a.assetType === 'audio')?.url || null
 })
+
+const isSpotifyMetaDraft = computed(() =>
+  draftDetail.value ? isSpotifyMetadataDraft(draftDetail.value) : false,
+)
 
 const lyricsType = computed(() => {
   const val = findSuggestion('lyrics_type')?.value
@@ -877,6 +924,10 @@ function goBack() {
       ...(sortParam.value !== 'review_first' ? { sort: sortParam.value } : {}),
     },
   })
+}
+
+function goToUploadPanel() {
+  void router.push({ name: 'admin.ingestion' })
 }
 
 function handleKeydown(e: KeyboardEvent) {

@@ -476,8 +476,92 @@
       </Transition>
 
       <div class="glass-panel border-border-subtle overflow-hidden rounded-2xl border">
+        <!-- Sticky Bulk Action Bar -->
+        <Transition name="fade">
+          <div
+            v-if="selectedDraftIds.size > 0"
+            aria-label="عملیات دسته‌ای روی پیش‌نویس‌های انتخاب‌شده"
+            class="border-accent/30 bg-surface-1/95 sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2.5 border-b px-3 py-2.5 backdrop-blur-md sm:px-4"
+            role="region"
+          >
+            <div class="flex flex-wrap items-center gap-2.5">
+              <input
+                :checked="allVisibleSelected"
+                :indeterminate.prop="someVisibleSelected"
+                aria-label="انتخاب همه پیش‌نویس‌های نمایش‌داده‌شده"
+                class="accent-accent h-4 w-4 cursor-pointer rounded"
+                type="checkbox"
+                @change="toggleAllVisibleSelection"
+              />
+              <span class="text-primary text-xs font-semibold tabular-nums">
+                {{ toPersianDigits(selectedDraftIds.size) }} مورد انتخاب شده
+              </span>
+              <button
+                class="text-tertiary hover:text-primary cursor-pointer text-xs underline-offset-4 hover:underline"
+                type="button"
+                @click="clearSelection"
+              >
+                لغو انتخاب
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <Button
+                :disabled="selectedReviewableIds.length === 0 || bulkDeleting"
+                :label="
+                  selectedReviewableIds.length > 0 &&
+                  selectedReviewableIds.length !== selectedDraftIds.size
+                    ? `بررسی انتخاب‌شده‌ها (${toPersianDigits(selectedReviewableIds.length)})`
+                    : 'بررسی انتخاب‌شده‌ها'
+                "
+                :title="
+                  selectedReviewableIds.length === 0
+                    ? 'هیچ‌کدام از موارد انتخاب‌شده قابل بررسی نیستند'
+                    : 'بررسی مرحله‌به‌مرحله پیش‌نویس‌های انتخاب‌شده'
+                "
+                class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-9! rounded-xl! border-0! px-3! text-xs! font-semibold! disabled:opacity-50! motion-reduce:transition-none"
+                icon="pi pi-play"
+                size="small"
+                type="button"
+                @click="reviewSelectedDrafts"
+              />
+              <Button
+                :loading="bulkDeleting"
+                class="border-danger/35! text-danger! hover:bg-danger-subtle! min-h-9! rounded-xl! px-3! text-xs! motion-reduce:transition-none"
+                icon="pi pi-trash"
+                label="حذف انتخاب‌شده‌ها"
+                outlined
+                severity="danger"
+                size="small"
+                type="button"
+                @click="confirmBulkDelete"
+              />
+            </div>
+          </div>
+        </Transition>
+
         <!-- Mobile Card List (320px–767px) -->
         <div class="space-y-2.5 p-3 md:hidden">
+          <div
+            v-if="!loadingDrafts && filteredDrafts.length > 0"
+            class="border-border-subtle flex items-center justify-between border-b pb-2"
+          >
+            <label class="text-secondary flex cursor-pointer items-center gap-2 text-xs">
+              <input
+                :checked="allVisibleSelected"
+                :indeterminate.prop="someVisibleSelected"
+                aria-label="انتخاب همه پیش‌نویس‌های نمایش‌داده‌شده"
+                class="accent-accent h-4 w-4 cursor-pointer rounded"
+                type="checkbox"
+                @change="toggleAllVisibleSelection"
+              />
+              <span>انتخاب همه موارد نمایش‌داده‌شده</span>
+            </label>
+            <span class="text-tertiary text-[11px] tabular-nums">
+              {{ toPersianDigits(filteredDrafts.length) }} مورد
+            </span>
+          </div>
+
           <template v-if="loadingDrafts">
             <div
               v-for="i in 4"
@@ -497,9 +581,23 @@
             v-for="draft in filteredDrafts"
             v-else
             :key="draft.id"
-            class="border-border-subtle bg-surface-1/70 rounded-xl border p-3"
+            class="rounded-xl border p-3 transition-colors motion-reduce:transition-none"
+            :class="
+              isDraftSelected(draft.id)
+                ? 'border-accent/45 bg-accent-subtle/25'
+                : 'border-border-subtle bg-surface-1/70'
+            "
           >
             <div class="flex items-start gap-2.5">
+              <label class="flex min-h-8 min-w-6 shrink-0 cursor-pointer items-center justify-center pt-1">
+                <input
+                  :aria-label="`انتخاب پیش‌نویس ${draft.title || draft.originalFilename}`"
+                  :checked="isDraftSelected(draft.id)"
+                  class="accent-accent h-4 w-4 cursor-pointer rounded"
+                  type="checkbox"
+                  @change="toggleDraftSelection(draft.id)"
+                />
+              </label>
               <div class="relative shrink-0">
                 <img
                   v-if="draft.coverArtUrl && !brokenCoverIds.has(draft.id)"
@@ -532,24 +630,40 @@
               />
             </div>
 
-            <div class="text-secondary mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tabular-nums">
+            <div class="text-secondary mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[11px] tabular-nums">
               <span>{{ formatTimePersian(draft.durationSeconds) }}</span>
               <span class="uppercase" dir="ltr">{{ draft.format }}</span>
               <span>{{ formatDateFa(draft.createdAt) }}</span>
+              <span
+                v-if="isMetadataOnlyDraft(draft)"
+                class="bg-warning-subtle text-warning border-warning/30 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+              >
+                متادیتا (بدون فایل صوتی)
+              </span>
             </div>
 
             <div class="border-border-subtle mt-2.5 flex items-center gap-1.5 border-t pt-2.5">
               <button
                 :aria-label="
-                  isDraftPlaying(draft.id)
-                    ? `توقف پیش‌نمایش ${draft.title || draft.originalFilename}`
-                    : `پخش پیش‌نمایش ${draft.title || draft.originalFilename}`
+                  isMetadataOnlyDraft(draft)
+                    ? 'پخش غیرفعال: ابتدا فایل صوتی مجاز را بارگذاری کنید'
+                    : isDraftPlaying(draft.id)
+                      ? `توقف پیش‌نمایش ${draft.title || draft.originalFilename}`
+                      : `پخش پیش‌نمایش ${draft.title || draft.originalFilename}`
                 "
-                class="flex min-h-9 min-w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 motion-reduce:transition-none"
+                :disabled="isMetadataOnlyDraft(draft)"
+                :title="
+                  isMetadataOnlyDraft(draft)
+                    ? 'ابتدا فایل صوتی مجاز را بارگذاری کنید'
+                    : undefined
+                "
+                class="flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 motion-reduce:transition-none"
                 :class="
-                  isDraftPlaying(draft.id)
-                    ? 'border-accent bg-accent text-accent-text'
-                    : 'border-border-default bg-surface-2 text-secondary hover:border-accent/50 hover:text-primary'
+                  isMetadataOnlyDraft(draft)
+                    ? 'border-border-subtle bg-surface-2 text-tertiary cursor-not-allowed opacity-50'
+                    : isDraftPlaying(draft.id)
+                      ? 'border-accent bg-accent text-accent-text cursor-pointer'
+                      : 'border-border-default bg-surface-2 text-secondary hover:border-accent/50 hover:text-primary cursor-pointer'
                 "
                 type="button"
                 @click="toggleDraftPreview(draft)"
@@ -588,9 +702,19 @@
 
         <!-- Desktop Compact Table -->
         <div class="hidden overflow-x-auto md:block">
-          <table class="w-full min-w-[780px] border-collapse text-start text-xs">
+          <table class="w-full min-w-[840px] border-collapse text-start text-xs">
             <thead>
               <tr class="border-border-subtle bg-surface-1/80 text-tertiary border-b text-[11px] font-semibold">
+                <th class="w-10 px-2.5 py-2.5 text-center" scope="col">
+                  <input
+                    :checked="allVisibleSelected"
+                    :indeterminate.prop="someVisibleSelected"
+                    aria-label="انتخاب همه پیش‌نویس‌های نمایش‌داده‌شده"
+                    class="accent-accent h-4 w-4 cursor-pointer rounded align-middle"
+                    type="checkbox"
+                    @change="toggleAllVisibleSelection"
+                  />
+                </th>
                 <th class="w-10 px-2.5 py-2.5 text-center" scope="col">پخش</th>
                 <th class="px-2.5 py-2.5 text-start" scope="col">فایل / عنوان</th>
                 <th class="px-2.5 py-2.5 text-start" scope="col">هنرمند</th>
@@ -604,13 +728,13 @@
             <tbody class="divide-y divide-white/5">
               <template v-if="loadingDrafts">
                 <tr v-for="i in 6" :key="i">
-                  <td colspan="8" class="px-3 py-2">
+                  <td colspan="9" class="px-3 py-2">
                     <div class="bg-surface-active h-8 w-full animate-pulse rounded-lg motion-reduce:animate-none" />
                   </td>
                 </tr>
               </template>
               <tr v-else-if="filteredDrafts.length === 0">
-                <td colspan="8" class="px-4 py-10">
+                <td colspan="9" class="px-4 py-10">
                   <AdminEmptyState
                     description="برای شروع، یک فایل صوتی بارگذاری کنید یا فیلتر را تغییر دهید."
                     icon="pi pi-cloud-upload"
@@ -623,21 +747,48 @@
                 v-else
                 :key="draft.id"
                 class="hover:bg-surface-hover/40 transition-colors motion-reduce:transition-none"
-                :class="isDraftPlaying(draft.id) ? 'bg-accent-subtle/40' : ''"
+                :class="
+                  isDraftPlaying(draft.id)
+                    ? 'bg-accent-subtle/40'
+                    : isDraftSelected(draft.id)
+                      ? 'bg-accent-subtle/25'
+                      : ''
+                "
               >
+                <!-- Selection checkbox -->
+                <td class="px-2 py-1.5 text-center">
+                  <input
+                    :aria-label="`انتخاب پیش‌نویس ${draft.title || draft.originalFilename}`"
+                    :checked="isDraftSelected(draft.id)"
+                    class="accent-accent h-4 w-4 cursor-pointer rounded align-middle"
+                    type="checkbox"
+                    @change="toggleDraftSelection(draft.id)"
+                  />
+                </td>
+
                 <!-- Play preview button -->
                 <td class="px-2 py-1.5 text-center">
                   <button
                     :aria-label="
-                      isDraftPlaying(draft.id)
-                        ? `توقف پیش‌نمایش ${draft.title || draft.originalFilename}`
-                        : `پخش پیش‌نمایش ${draft.title || draft.originalFilename}`
+                      isMetadataOnlyDraft(draft)
+                        ? 'پخش غیرفعال: ابتدا فایل صوتی مجاز را بارگذاری کنید'
+                        : isDraftPlaying(draft.id)
+                          ? `توقف پیش‌نمایش ${draft.title || draft.originalFilename}`
+                          : `پخش پیش‌نمایش ${draft.title || draft.originalFilename}`
                     "
-                    class="mx-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 motion-reduce:transition-none"
+                    :disabled="isMetadataOnlyDraft(draft)"
+                    :title="
+                      isMetadataOnlyDraft(draft)
+                        ? 'ابتدا فایل صوتی مجاز را بارگذاری کنید'
+                        : undefined
+                    "
+                    class="mx-auto flex h-8 w-8 items-center justify-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 motion-reduce:transition-none"
                     :class="
-                      isDraftPlaying(draft.id)
-                        ? 'border-accent bg-accent text-accent-text'
-                        : 'border-border-subtle bg-surface-2 text-secondary hover:border-accent/50 hover:text-primary'
+                      isMetadataOnlyDraft(draft)
+                        ? 'border-border-subtle bg-surface-2 text-tertiary cursor-not-allowed opacity-50'
+                        : isDraftPlaying(draft.id)
+                          ? 'border-accent bg-accent text-accent-text cursor-pointer'
+                          : 'border-border-subtle bg-surface-2 text-secondary hover:border-accent/50 hover:text-primary cursor-pointer'
                     "
                     type="button"
                     @click="toggleDraftPreview(draft)"
@@ -671,13 +822,21 @@
                       <Music aria-hidden="true" class="h-3.5 w-3.5" />
                     </div>
                     <div class="min-w-0 flex-1">
-                      <p
-                        class="max-w-64 truncate font-medium"
-                        :class="draft.title ? 'text-primary' : 'text-warning'"
-                        dir="auto"
-                      >
-                        {{ draft.title || 'عنوان یافت نشد' }}
-                      </p>
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <p
+                          class="max-w-60 truncate font-medium"
+                          :class="draft.title ? 'text-primary' : 'text-warning'"
+                          dir="auto"
+                        >
+                          {{ draft.title || 'عنوان یافت نشد' }}
+                        </p>
+                        <span
+                          v-if="isMetadataOnlyDraft(draft)"
+                          class="bg-warning-subtle text-warning border-warning/30 shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap"
+                        >
+                          متادیتا (بدون فایل صوتی)
+                        </span>
+                      </div>
                       <p class="text-tertiary max-w-64 truncate text-[10px]" dir="ltr">
                         {{ draft.originalFilename }}
                       </p>
@@ -778,6 +937,16 @@
       title="حذف پیش‌نویس"
       @confirm="handleDelete"
     />
+
+    <!-- Bulk Delete Confirmation Dialog -->
+    <AdminDeleteConfirm
+      v-model:visible="bulkDeleteDialogVisible"
+      :confirm-label="`حذف ${toPersianDigits(selectedDraftIds.size)} پیش‌نویس`"
+      :deleting="bulkDeleting"
+      :description="`آیا از حذف ${toPersianDigits(selectedDraftIds.size)} پیش‌نویس انتخاب‌شده مطمئن هستید؟ این عمل قابل بازگشت نیست و فایل‌های صوتی و تمام متادیتای مرتبط به‌طور دائمی حذف می‌شوند.`"
+      title="حذف دسته‌ای پیش‌نویس‌ها"
+      @confirm="handleBulkDelete"
+    />
   </div>
 </template>
 
@@ -797,7 +966,7 @@ import {
 } from 'lucide-vue-next'
 import Select from 'primevue/select'
 import { useToast } from 'primevue/usetoast'
-import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import type {
@@ -822,10 +991,13 @@ import { useTracksApi } from '@/services/api/catalog/tracks/routes'
 import { useIngestionApi } from '@/services/api/ingestion/routes'
 import {
   buildReviewQueueIds,
+  getSelectedReviewableIds,
   INGESTION_SORT_OPTIONS,
   type IngestionSortKey,
   isIngestionSortKey,
+  isMetadataOnlyDraft,
   isReviewableDraftStatus,
+  pruneSelectedDraftIds,
   sortIngestionDrafts,
   toBackendIngestionSort,
 } from '@/utils/ingestionQueue'
@@ -998,6 +1170,29 @@ const summaryPills = computed(() => [
 ])
 
 const enrichPercent = computed(() => (enrichAttempt.value / enrichMaxAttempts) * 100)
+
+// ── Multi-selection & bulk actions ──
+const selectedDraftIds = ref<Set<string>>(new Set())
+const bulkDeleteDialogVisible = ref(false)
+const bulkDeleting = ref(false)
+
+const visibleDraftIds = computed(() => filteredDrafts.value.map((d) => d.id))
+const selectedVisibleCount = computed(
+  () => visibleDraftIds.value.filter((id) => selectedDraftIds.value.has(id)).length,
+)
+const allVisibleSelected = computed(
+  () => visibleDraftIds.value.length > 0 && selectedVisibleCount.value === visibleDraftIds.value.length,
+)
+const someVisibleSelected = computed(
+  () => selectedVisibleCount.value > 0 && selectedVisibleCount.value < visibleDraftIds.value.length,
+)
+const selectedReviewableIds = computed(() =>
+  getSelectedReviewableIds(filteredDrafts.value, selectedDraftIds.value, sortBy.value),
+)
+
+watch(visibleDraftIds, () => {
+  pruneSelection()
+})
 
 // ── Delete draft ──
 const deleteDialogVisible = ref(false)
@@ -1174,6 +1369,11 @@ function clearBatchQueue() {
   batchQueue.value = []
 }
 
+function clearSelection() {
+  if (selectedDraftIds.value.size === 0) return
+  selectedDraftIds.value = new Set()
+}
+
 // ── Labels & formatting ──
 function confidenceLabel(confidence: string): string {
   switch (confidence) {
@@ -1199,6 +1399,11 @@ function confidenceSeverity(confidence: string) {
     default:
       return undefined
   }
+}
+
+function confirmBulkDelete() {
+  if (selectedDraftIds.value.size === 0 || bulkDeleting.value) return
+  bulkDeleteDialogVisible.value = true
 }
 
 function confirmDelete(draft: DraftListItem) {
@@ -1325,6 +1530,87 @@ function formatTrack(num?: number, total?: number): string {
   return ''
 }
 
+async function handleBulkDelete() {
+  const ids = Array.from(selectedDraftIds.value)
+  if (ids.length === 0 || bulkDeleting.value) return
+  bulkDeleting.value = true
+  const deletedIds: string[] = []
+  let failedCount = 0
+
+  try {
+    for (const id of ids) {
+      try {
+        await ingestionApi.deleteDraft(id)
+        sharedPreview.stopIfMatches(`draft:${id}`)
+        draftAudioUrlCache.delete(id)
+        deletedIds.push(id)
+      } catch (err: unknown) {
+        const rawMsg =
+          typeof err === 'object' && err !== null && 'message' in err
+            ? String((err as { message?: unknown }).message ?? '')
+            : err instanceof Error
+              ? err.message
+              : ''
+        const isNotFound =
+          rawMsg.toLowerCase().includes('not found') ||
+          (typeof err === 'object' &&
+            err !== null &&
+            'response' in err &&
+            (err as { response?: { status?: number } }).response?.status === 404)
+        if (isNotFound) {
+          sharedPreview.stopIfMatches(`draft:${id}`)
+          draftAudioUrlCache.delete(id)
+          deletedIds.push(id)
+        } else {
+          failedCount += 1
+        }
+      }
+    }
+
+    if (deletedIds.length > 0) {
+      const deletedSet = new Set(deletedIds)
+      drafts.value = drafts.value.filter((d) => !deletedSet.has(d.id))
+      totalItems.value = Math.max(0, totalItems.value - deletedIds.length)
+      const nextSelected = new Set(selectedDraftIds.value)
+      for (const id of deletedIds) nextSelected.delete(id)
+      selectedDraftIds.value = nextSelected
+    }
+
+    bulkDeleteDialogVisible.value = false
+
+    if (failedCount === 0) {
+      toast.add({
+        detail: `${toPersianDigits(deletedIds.length)} پیش‌نویس به‌طور دائمی حذف شد.`,
+        life: 3500,
+        severity: 'success',
+        summary: 'حذف دسته‌ای انجام شد',
+      })
+    } else if (deletedIds.length > 0) {
+      toast.add({
+        detail: `${toPersianDigits(deletedIds.length)} مورد حذف شد · ${toPersianDigits(failedCount)} مورد با خطا مواجه شد.`,
+        life: 5000,
+        severity: 'warn',
+        summary: 'حذف دسته‌ای با خطای جزئی',
+      })
+    } else {
+      toast.add({
+        detail: `حذف ${toPersianDigits(failedCount)} پیش‌نویس با خطا مواجه شد.`,
+        life: 5000,
+        severity: 'error',
+        summary: 'خطا در حذف دسته‌ای',
+      })
+    }
+
+    if (drafts.value.length === 0 && currentPage.value > 1) {
+      currentPage.value -= 1
+      syncQueryParams()
+    }
+    await Promise.all([loadDrafts(), loadStats()])
+  } finally {
+    bulkDeleting.value = false
+  }
+}
+
 async function handleDelete() {
   const targetId = deleteTargetId.value
   if (!targetId) return
@@ -1438,6 +1724,10 @@ function isDraftAudioLoading(draftId: string): boolean {
 
 function isDraftPlaying(draftId: string): boolean {
   return sharedPreview.isItemPlaying(`draft:${draftId}`)
+}
+
+function isDraftSelected(draftId: string): boolean {
+  return selectedDraftIds.value.has(draftId)
 }
 
 function isSupportedAudioFile(file: File): boolean {
@@ -2075,6 +2365,20 @@ function suggestionFieldLabel(field: string): string {
   return map[field] || field
 }
 
+function pruneSelection() {
+  const next = pruneSelectedDraftIds(selectedDraftIds.value, visibleDraftIds.value)
+  if (next.size !== selectedDraftIds.value.size) {
+    selectedDraftIds.value = next
+  }
+}
+
+function reviewSelectedDrafts() {
+  const ids = selectedReviewableIds.value
+  const firstId = ids[0]
+  if (!firstId) return
+  openReview(firstId, ids)
+}
+
 function syncQueryParams() {
   void router.replace({
     query: {
@@ -2086,7 +2390,16 @@ function syncQueryParams() {
   })
 }
 
+function toggleAllVisibleSelection() {
+  if (allVisibleSelected.value) {
+    clearSelection()
+    return
+  }
+  selectedDraftIds.value = new Set(visibleDraftIds.value)
+}
+
 async function toggleDraftPreview(draft: DraftListItem) {
+  if (isMetadataOnlyDraft(draft)) return
   const previewKey = `draft:${draft.id}`
   const cached = draftAudioUrlCache.get(draft.id)
   if (cached) {
@@ -2133,6 +2446,16 @@ async function toggleDraftPreview(draft: DraftListItem) {
     afterLoading.delete(draft.id)
     loadingDraftAudioIds.value = afterLoading
   }
+}
+
+function toggleDraftSelection(draftId: string) {
+  const next = new Set(selectedDraftIds.value)
+  if (next.has(draftId)) {
+    next.delete(draftId)
+  } else {
+    next.add(draftId)
+  }
+  selectedDraftIds.value = next
 }
 
 function toggleQueueItemPreview(item: IngestionQueueItem) {

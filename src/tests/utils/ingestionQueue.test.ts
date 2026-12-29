@@ -4,8 +4,12 @@ import type { DraftListItem } from '@/services/api/ingestion/types'
 
 import {
   buildReviewQueueIds,
+  getSelectedReviewableIds,
   isIngestionSortKey,
+  isMetadataOnlyDraft,
+  isSpotifyMetadataDraft,
   pipelineStageForStatus,
+  pruneSelectedDraftIds,
   sortIngestionDrafts,
   toBackendIngestionSort,
 } from '@/utils/ingestionQueue'
@@ -91,5 +95,38 @@ describe('ingestionQueue helpers', () => {
     expect(toBackendIngestionSort('oldest')).toBe('oldest')
     expect(toBackendIngestionSort('status')).toBe('status')
     expect(toBackendIngestionSort('title')).toBeUndefined()
+  })
+
+  it('detects metadata-only drafts from spotify_metadata format or zero fileSize', () => {
+    expect(isMetadataOnlyDraft({ fileSize: 1024, format: 'mp3' })).toBe(false)
+    expect(isMetadataOnlyDraft({ fileSize: 0, format: 'mp3' })).toBe(true)
+    expect(isMetadataOnlyDraft({ fileSize: 100, format: 'spotify_metadata' })).toBe(true)
+    expect(isMetadataOnlyDraft({ fileSize: 0, format: 'SPOTIFY_METADATA' })).toBe(true)
+  })
+
+  it('detects spotify metadata drafts from format or extractedMetadata.source', () => {
+    expect(isSpotifyMetadataDraft({ format: 'mp3' })).toBe(false)
+    expect(isSpotifyMetadataDraft({ format: 'spotify_metadata' })).toBe(true)
+    expect(
+      isSpotifyMetadataDraft({
+        extractedMetadata: { source: 'spotify_metadata' },
+        format: 'unknown',
+      }),
+    ).toBe(true)
+  })
+
+  it('prunes selected draft ids to currently visible rows', () => {
+    const selected = new Set(['a', 'b', 'c'])
+    const pruned = pruneSelectedDraftIds(selected, ['b', 'd'])
+    expect(Array.from(pruned)).toEqual(['b'])
+    expect(Array.from(pruneSelectedDraftIds(selected, ['x', 'y']))).toEqual([])
+  })
+
+  it('returns only selected reviewable ids in sorted queue order', () => {
+    const selected = new Set(['pending-new', 'published-1', 'review-new'])
+    expect(getSelectedReviewableIds(sample, selected, 'review_first')).toEqual([
+      'review-new',
+      'pending-new',
+    ])
   })
 })

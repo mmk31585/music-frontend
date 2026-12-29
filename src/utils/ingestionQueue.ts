@@ -108,6 +108,47 @@ export function buildReviewQueueIds(
     .map((d) => d.id)
 }
 
+export function getSelectedReviewableIds(
+  items: readonly DraftListItem[],
+  selectedIds: ReadonlySet<string>,
+  sortBy: IngestionSortKey = 'review_first',
+): string[] {
+  if (selectedIds.size === 0) return []
+  return buildReviewQueueIds(
+    items.filter((d) => selectedIds.has(d.id)),
+    sortBy,
+  )
+}
+
+export function isMetadataOnlyDraft(
+  draft: Pick<DraftListItem, 'fileSize' | 'format'>,
+): boolean {
+  return draft.format?.trim().toLowerCase() === 'spotify_metadata' || draft.fileSize <= 0
+}
+
+export function isSpotifyMetadataDraft(draft: {
+  extractedMetadata?: null | { source?: string }
+  format?: string
+}): boolean {
+  return (
+    draft.format?.trim().toLowerCase() === 'spotify_metadata' ||
+    draft.extractedMetadata?.source === 'spotify_metadata'
+  )
+}
+
+export function pruneSelectedDraftIds(
+  selectedIds: ReadonlySet<string>,
+  visibleIds: readonly string[],
+): Set<string> {
+  if (selectedIds.size === 0) return new Set()
+  const visibleSet = new Set(visibleIds)
+  const next = new Set<string>()
+  for (const id of selectedIds) {
+    if (visibleSet.has(id)) next.add(id)
+  }
+  return next
+}
+
 /** Map frontend sort keys to the backend GET /admin/ingestion/drafts `sort` query param. */
 export function toBackendIngestionSort(sortBy: IngestionSortKey): string | undefined {
   switch (sortBy) {

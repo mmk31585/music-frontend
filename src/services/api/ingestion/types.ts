@@ -21,6 +21,7 @@ export const ExtractedTagsSchema = z.object({
   genre: z.string().optional(),
   hasCoverArt: z.boolean().optional(),
   lyrics: z.string().optional(),
+  source: z.string().optional(),
   title: z.string().optional(),
   trackNumber: optionalNumber,
   trackTotal: optionalNumber,
