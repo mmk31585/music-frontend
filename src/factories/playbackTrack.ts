@@ -1,5 +1,6 @@
 import type { PlaybackTrack } from '@/services/api/player/types'
 
+import { isFreshPresignedUrl, isPresignedUrl } from '@/utils/coverFallback'
 import { normalizeMediaUrl } from '@/utils/helpers'
 
 const API_BASE = String(import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '')
@@ -56,8 +57,9 @@ export function buildPlaybackTrack(input: PlaybackTrackInput): PlaybackTrack {
   const id = String(input.id)
 
   const candidateStream = input.audio_url || input.streamUrl || ''
-  const isPresignedS3 = /x-amz-(expires|signature)=/i.test(candidateStream)
-  const rawStreamUrl = candidateStream && !isPresignedS3 ? candidateStream : getTrackStreamUrl(id)
+  const isPresigned = isPresignedUrl(candidateStream)
+  const canUseDirectStream = candidateStream && (!isPresigned || isFreshPresignedUrl(candidateStream))
+  const rawStreamUrl = canUseDirectStream ? candidateStream : getTrackStreamUrl(id)
   const streamUrl = normalizeMediaUrl(rawStreamUrl) || rawStreamUrl
   const coverUrl = normalizeMediaUrl(input.coverUrl || input.cover_url || null)
 

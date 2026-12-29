@@ -64,12 +64,57 @@ export function isExternalObjectStorageUrl(url?: null | string): boolean {
 }
 
 /**
+ * Returns the expiration timestamp (ms since epoch) encoded in a presigned URL,
+ * or null if the URL does not carry a parseable expiration.
+ */
+export function getPresignedExpiresAt(url?: null | string): null | number {
+  if (!url || typeof url !== 'string') return null
+  try {
+    const parsed = new URL(url)
+    const amzDate = parsed.searchParams.get('X-Amz-Date')
+    const amzExpires = parsed.searchParams.get('X-Amz-Expires')
+    if (amzDate && amzExpires) {
+      const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/i.exec(amzDate)
+      const expiresSec = Number(amzExpires)
+      if (m && Number.isFinite(expiresSec) && expiresSec > 0) {
+        const signedAt = Date.UTC(
+          Number(m[1]),
+          Number(m[2]) - 1,
+          Number(m[3]),
+          Number(m[4]),
+          Number(m[5]),
+          Number(m[6]),
+        )
+        return signedAt + expiresSec * 1000
+      }
+    }
+    const legacyExpires = parsed.searchParams.get('Expires')
+    if (legacyExpires && /^\d+$/.test(legacyExpires)) {
+      return Number(legacyExpires) * 1000
+    }
+  } catch {
+    return null
+  }
+  return null
+}
+
+/**
  * Returns true if the URL is a signed / presigned URL whose query string must
  * NEVER be mutated (appending parameters like `muse_cors=1` invalidates SigV4).
  */
 export function isPresignedUrl(url?: null | string): boolean {
   if (!url || typeof url !== 'string') return false
   return PRESIGNED_QUERY_RE.test(url)
+}
+
+/**
+ * Returns true if a presigned URL has a parseable expiration that is still valid
+ * for at least `minRemainingMs` milliseconds (default 60s).
+ */
+export function isFreshPresignedUrl(url?: null | string, minRemainingMs = 60_000): boolean {
+  const expiresAt = getPresignedExpiresAt(url)
+  if (expiresAt === null) return false
+  return expiresAt - Date.now() >= minRemainingMs
 }
 
 function hashSeed(input: string): number {

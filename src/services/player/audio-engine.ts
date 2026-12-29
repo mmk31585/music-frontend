@@ -57,10 +57,14 @@ class AudioEngine {
   get src() {
     return this.audio.src
   }
+  get usesCors() {
+    return this.corsEnabled
+  }
   private analyser: AnalyserNode | null = null
   private animationFrameId: null | number = null
   private audio: HTMLAudioElement
   private audioContext: AudioContext | null = null
+  private corsEnabled = false
   private crossfadeDuration = 0
   private disposed = false
   private fadeTimer: null | ReturnType<typeof setTimeout> = null
@@ -80,7 +84,9 @@ class AudioEngine {
   constructor() {
     this.audio = new Audio()
     this.audio.preload = 'auto'
-    this.audio.crossOrigin = 'anonymous'
+    // Do NOT force crossOrigin='anonymous' by default: presigned S3/R2/Arvan URLs
+    // without CORS headers fail the first request and trigger a slow retry round-trip.
+    // CORS is only opted into when a Web Audio AnalyserNode consumer explicitly requests it.
 
     this.bindNativeEvents()
   }
@@ -131,26 +137,27 @@ class AudioEngine {
 
   /**
    * Fade the current audio from its current gain to target gain over `duration` seconds.
-   * Resolves when the fade completes or immediately if no AudioContext is available.
+   * Only uses Web Audio GainNode when an AudioContext is already active so normal
+   * playback never calls createMediaElementSource() (which silences non-CORS S3 streams).
    */
   fadeTo(targetGain: number, duration: number): Promise<void> {
+    if (!this.gainNode || !this.audioContext || duration <= 0) {
+      if (this.gainNode) this.gainNode.gain.value = targetGain
+      return Promise.resolve()
+    }
+
     return new Promise((resolve) => {
-      try {
-        this.ensureAudioContext()
-      } catch {
-        resolve()
-        return
-      }
-      if (!this.gainNode || !this.audioContext || duration <= 0) {
-        if (this.gainNode) this.gainNode.gain.value = targetGain
+      const ctx = this.audioContext
+      const gain = this.gainNode
+      if (!ctx || !gain) {
         resolve()
         return
       }
 
-      const currentTime = this.audioContext.currentTime
-      this.gainNode.gain.cancelScheduledValues(currentTime)
-      this.gainNode.gain.setValueAtTime(this.gainNode.gain.value, currentTime)
-      this.gainNode.gain.linearRampToValueAtTime(targetGain, currentTime + duration)
+      const currentTime = ctx.currentTime
+      gain.gain.cancelScheduledValues(currentTime)
+      gain.gain.setValueAtTime(gain.gain.value, currentTime)
+      gain.gain.linearRampToValueAtTime(targetGain, currentTime + duration)
 
       // Cancel any previous pending fade timer before scheduling a new one.
       if (this.fadeTimer) {
@@ -166,6 +173,7 @@ class AudioEngine {
 
   getAnalyserNode(): AnalyserNode | null {
     try {
+      this.corsEnabled = true
       this.ensureAudioContext()
     } catch {
       return null
@@ -173,11 +181,14 @@ class AudioEngine {
     return this.analyser
   }
 
-  async load(src: string, useCors = true) {
-    if (this.audio.src === src && (useCors ? this.audio.crossOrigin === 'anonymous' : !this.audio.crossOrigin)) {
+  async load(src: string, useCors = this.corsEnabled) {
+    const resolvedSrc = this.resolveUrl(src)
+    const currentHasCors = Boolean(this.audio.crossOrigin)
+    if (this.audio.src === resolvedSrc && currentHasCors === useCors && !this.audio.error) {
       return
     }
 
+    const sameSrc = this.audio.src === resolvedSrc
     this.audio.pause()
     if (useCors) {
       this.audio.crossOrigin = 'anonymous'
@@ -185,7 +196,11 @@ class AudioEngine {
       this.audio.removeAttribute('crossorigin')
     }
     this.audio.src = src
-    this.audio.load()
+    // Setting a new `src` already triggers HTMLMediaElement resource selection;
+    // only call load() explicitly when reloading the same URL (e.g. CORS toggle or error retry).
+    if (sameSrc) {
+      this.audio.load()
+    }
   }
 
   on<K extends AudioEngineEventName>(event: K, listener: AudioEngineListener<K>) {
@@ -204,16 +219,9 @@ class AudioEngine {
   async play(src?: string) {
     const targetSrc = src || this.audio.src
     if (src) {
-      let resolvedSrc = src
-      if (typeof window !== 'undefined') {
-        try {
-          resolvedSrc = new URL(src, window.location.href).href
-        } catch {
-          resolvedSrc = src
-        }
-      }
-      if (this.audio.src !== resolvedSrc) {
-        await this.load(src, true)
+      const resolvedSrc = this.resolveUrl(src)
+      if (this.audio.src !== resolvedSrc || this.audio.error) {
+        await this.load(src, this.corsEnabled)
       }
     }
 
@@ -223,9 +231,16 @@ class AudioEngine {
         this.emit('canplay', undefined)
       }
     } catch (err) {
-      // Classic browser first-play failure: if a new track's S3/CDN redirect lacks CORS headers
-      // (or hits a non-CORS cached entry), retry once without crossOrigin before surfacing error.
-      if (targetSrc && this.audio.crossOrigin) {
+      const errName = err instanceof Error ? err.name : ''
+      // Classic browser first-play failure: if CORS mode was explicitly enabled and
+      // a track's S3/CDN redirect lacks CORS headers, retry once without crossOrigin.
+      // Never trigger a CORS reload on AbortError (rapid track switch) or NotAllowedError (autoplay policy).
+      if (
+        targetSrc &&
+        this.audio.crossOrigin &&
+        errName !== 'AbortError' &&
+        errName !== 'NotAllowedError'
+      ) {
         try {
           await this.load(targetSrc, false)
           await this.audio.play()
@@ -424,6 +439,15 @@ class AudioEngine {
     this.sourceNode.connect(this.analyser)
     this.analyser.connect(this.gainNode)
     this.gainNode.connect(this.audioContext.destination)
+  }
+
+  private resolveUrl(src: string): string {
+    if (typeof window === 'undefined') return src
+    try {
+      return new URL(src, window.location.href).href
+    } catch {
+      return src
+    }
   }
 
   private startProgressLoop() {

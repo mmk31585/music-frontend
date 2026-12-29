@@ -99,6 +99,23 @@ export async function getOfflineTrackRecord(id: string): Promise<null | OfflineT
   }
 }
 
+export async function listOfflineTrackIds(): Promise<string[]> {
+  try {
+    const db = await openDb()
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(TRACKS_STORE, 'readonly')
+      const req = tx.objectStore(TRACKS_STORE).getAllKeys()
+      req.onsuccess = () => {
+        const keys = (req.result as IDBValidKey[] | undefined) ?? []
+        resolve(keys.map(String))
+      }
+      req.onerror = () => reject(req.error)
+    })
+  } catch {
+    return []
+  }
+}
+
 export async function listOfflineTracksMeta(): Promise<OfflineTrackMeta[]> {
   try {
     const db = await openDb()

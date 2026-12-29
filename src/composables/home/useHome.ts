@@ -4,6 +4,7 @@ import type { HomeSectionItem } from '@/services/api/home/types'
 import type { HomeFeedSection, RecommendationTrack } from '@/services/api/recommendation'
 
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
+import { isFreshPresignedUrl } from '@/utils/coverFallback'
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useHomeApi } from '@/services/api/home'
 import { normalizeTrackCard } from '@/services/api/home/types'
@@ -664,7 +665,9 @@ function isAbortError(err: unknown): boolean {
 function isResolvedStreamUrl(url?: null | string): boolean {
   return (
     typeof url === 'string' &&
-    (url.includes('/stream') || url.includes('/public/media/audio/'))
+    (url.includes('/stream') ||
+      url.includes('/public/media/audio/') ||
+      isFreshPresignedUrl(url))
   )
 }
 

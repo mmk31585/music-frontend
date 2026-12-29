@@ -1,6 +1,11 @@
 import type { PlaybackTrack } from '@/services/api/player'
 
-import { resolveOfflineAudioUrl } from '@/services/offline/downloadManager'
+import {
+  hasOfflineTrackSync,
+  resolveOfflineAudioUrl,
+  warmOfflineTrackIndex,
+} from '@/services/offline/downloadManager'
+import { isFreshPresignedUrl, isPresignedUrl } from '@/utils/coverFallback'
 
 import { AudioEngine, audioEngine } from './audio-engine'
 import {
@@ -84,6 +89,8 @@ export class PlayerEngine {
 
   private preload: PreloadManager
 
+  private preloadTimer: null | ReturnType<typeof setTimeout> = null
+
   private providers: PlayerEngineProviders
 
   private queue: QueueManager
@@ -143,6 +150,10 @@ export class PlayerEngine {
   }
 
   destroy() {
+    if (this.preloadTimer) {
+      clearTimeout(this.preloadTimer)
+      this.preloadTimer = null
+    }
     this.unsubs.forEach((fn) => fn())
     this.unsubs = []
     this.listeners.clear()
@@ -477,13 +488,16 @@ export class PlayerEngine {
   private async doPlay(track: PlaybackTrack, gen = ++this.playGen) {
     if (gen !== this.playGen) return
 
+    if (this.preloadTimer) {
+      clearTimeout(this.preloadTimer)
+      this.preloadTimer = null
+    }
+
     this.emit('buffering', true)
 
-    // Keep the outgoing track playing while resolving the next track's URL / offline cache
-    // so there is zero dead-air silence gap waiting on the network.
-    const fadeDuration = this.crossfadeDuration
-    const fadeOutSec = fadeDuration > 0 ? fadeDuration : 0.16
-    const fadeInSec = fadeDuration > 0 ? fadeDuration : 0.24
+    const shouldFade = this.crossfadeDuration > 0 && !this.audio.paused
+    const fadeOutSec = this.crossfadeDuration
+    const fadeInSec = this.crossfadeDuration
 
     this.setCurrentTrack({
       ...track,
@@ -494,32 +508,48 @@ export class PlayerEngine {
     this.queue.setCurrent(track)
     this.emit('queuechange', this.queue.all())
 
-    updateMediaSession(track, {
+    const mediaHandlers = {
       next: () => this.next(),
       pause: () => this.pause(),
       play: () => this.resume(),
       previous: () => this.previous(),
-      seek: (t) => this.seek(t),
-      seekBy: (delta) => this.seek(this.currentTime + delta),
-    })
+      seek: (t: number) => this.seek(t),
+      seekBy: (delta: number) => this.seek(this.currentTime + delta),
+    }
 
-    // Prefer locally cached offline audio if the track has been downloaded
-    const offlineUrl = await resolveOfflineAudioUrl(track.id)
-    if (gen !== this.playGen) return
+    updateMediaSession(track, mediaHandlers)
+
+    // Fast-path offline check: never block online click-to-audio on a cold IndexedDB open.
+    // Warm the key-only index in the background, and only await IDB synchronously when
+    // the track is known to be downloaded or the device is offline.
+    const offlineHit = hasOfflineTrackSync(track.id)
+    const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false
+    let offlineUrl: null | string = null
+    if (offlineHit === true || (offlineHit === null && isOffline)) {
+      offlineUrl = await resolveOfflineAudioUrl(track.id)
+      if (gen !== this.playGen) return
+    } else if (offlineHit === null) {
+      void warmOfflineTrackIndex()
+    }
+
     if (offlineUrl) {
-      if (!this.audio.paused) {
+      if (shouldFade) {
         await this.audio.fadeOut(fadeOutSec)
         if (gen !== this.playGen) return
       }
       await this.audio.play(offlineUrl)
       if (gen !== this.playGen) return
       this.emit('buffering', false)
-      await this.audio.fadeIn(fadeInSec)
+      if (shouldFade) {
+        void this.audio.fadeIn(fadeInSec)
+      }
       this.providers.onPlayHistory?.(track.id, track.durationSeconds ?? 0)
       return
     }
 
-    if (!track.streamUrl || track.streamUrl.trim() === '') {
+    const rawStream = track.streamUrl?.trim() ?? ''
+    const hasExpiredPresign = rawStream !== '' && isPresignedUrl(rawStream) && !isFreshPresignedUrl(rawStream)
+    if (!rawStream || hasExpiredPresign) {
       if (this.providers.fetchTrack) {
         try {
           const fresh = await this.providers.fetchTrack(track.id)
@@ -530,14 +560,7 @@ export class PlayerEngine {
               ...track,
               coverUrl: track.coverUrl ?? undefined,
             })
-            updateMediaSession(track, {
-              next: () => this.next(),
-              pause: () => this.pause(),
-              play: () => this.resume(),
-              previous: () => this.previous(),
-              seek: (t) => this.seek(t),
-              seekBy: (delta) => this.seek(this.currentTime + delta),
-            })
+            updateMediaSession(track, mediaHandlers)
           }
         } catch {
           // Fall through to error check below
@@ -555,8 +578,9 @@ export class PlayerEngine {
       throw new Error(msg)
     }
 
-    // Smooth click-free fade-out right before swapping audio source
-    if (!this.audio.paused) {
+    // Only fade when crossfade is explicitly configured; default crossfade=0
+    // starts the new stream immediately with zero dead-air blocking.
+    if (shouldFade) {
       await this.audio.fadeOut(fadeOutSec)
       if (gen !== this.playGen) return
     }
@@ -566,19 +590,12 @@ export class PlayerEngine {
 
     this.emit('buffering', false)
 
-    // Smooth fade-in on the new track
-    await this.audio.fadeIn(fadeInSec)
-    if (gen !== this.playGen) return
+    if (shouldFade) {
+      void this.audio.fadeIn(fadeInSec)
+    }
 
     this.providers.onPlayHistory?.(track.id, track.durationSeconds ?? 0)
-
-    const nextTrack = this.peekNextTrack()
-    const saveData =
-      typeof navigator !== 'undefined' &&
-      Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData)
-    if (nextTrack?.streamUrl && !saveData) {
-      this.preload.preload(nextTrack.streamUrl)
-    }
+    this.scheduleNextTrackPreload(gen)
   }
 
   private emit<K extends EventName>(event: K, payload: EventPayloads[K]) {
@@ -794,6 +811,46 @@ export class PlayerEngine {
       trackId,
       ...this.recentlyPlayedIds.filter((id) => id !== trackId),
     ].slice(0, 30)
+  }
+
+  private scheduleNextTrackPreload(gen: number) {
+    const saveData =
+      typeof navigator !== 'undefined' &&
+      Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData)
+    if (saveData) return
+
+    const nextTrack = this.peekNextTrack()
+    if (!nextTrack) return
+
+    // Delay prefetch slightly so the active track gets full startup bandwidth
+    // and rapid track-skipping never triggers a storm of unused preloads.
+    this.preloadTimer = setTimeout(() => {
+      this.preloadTimer = null
+      if (gen !== this.playGen) return
+
+      const candidate = nextTrack.streamUrl?.trim() ?? ''
+      const candidateUsable =
+        candidate !== '' && (!isPresignedUrl(candidate) || isFreshPresignedUrl(candidate))
+
+      if (candidateUsable) {
+        this.preload.preload(candidate, this.audio.usesCors)
+        return
+      }
+
+      if (this.providers.fetchTrack) {
+        this.providers
+          .fetchTrack(nextTrack.id)
+          .then((fresh) => {
+            if (gen !== this.playGen) return
+            if (fresh?.streamUrl && fresh.streamUrl.trim() !== '') {
+              this.preload.preload(fresh.streamUrl, this.audio.usesCors)
+            }
+          })
+          .catch(() => {
+            // Prefetch is best-effort
+          })
+      }
+    }, 150)
   }
 
   private setCurrentTrack(track: null | PlaybackTrack) {

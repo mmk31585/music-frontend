@@ -3,6 +3,8 @@ import type { PlaybackTrack } from '@/services/api/player'
 import { updateDesktopWindowTitle } from '@/services/desktop/tauri-bridge'
 
 let currentCoverProbeSeq = 0
+let lastProbedCoverUrl = ''
+let lastMetadataTrackKey = ''
 let lastAndroidTitle = 'MUSE'
 let lastAndroidArtist = 'در حال پخش'
 let lastAndroidAlbum = ''
@@ -119,6 +121,29 @@ export function updateMediaSession(
 
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
 
+  const trackKey = `${track.id}|${track.title || ''}|${track.artistName || ''}|${absoluteCover}`
+  if (trackKey === lastMetadataTrackKey && navigator.mediaSession.metadata) {
+    safeSetActionHandler('play', handlers.play)
+    safeSetActionHandler('pause', handlers.pause)
+    safeSetActionHandler('stop', handlers.pause)
+    safeSetActionHandler('previoustrack', handlers.previous ?? null)
+    safeSetActionHandler('nexttrack', handlers.next ?? null)
+    safeSetActionHandler('seekbackward', null)
+    safeSetActionHandler('seekforward', null)
+    safeSetActionHandler(
+      'seekto',
+      handlers.seek
+        ? (details) => {
+            if (typeof details.seekTime === 'number') {
+              handlers.seek?.(details.seekTime)
+            }
+          }
+        : null,
+    )
+    return
+  }
+  lastMetadataTrackKey = trackKey
+
   const mimeType = absoluteCover ? inferImageMimeType(absoluteCover) : undefined
   const fallbackArtwork = getFallbackArtwork()
 
@@ -134,18 +159,25 @@ export function updateMediaSession(
 
   applyMetadata(track, initialArtwork)
 
-  const seq = ++currentCoverProbeSeq
-  if (absoluteCover && typeof Image !== 'undefined') {
-    // Do NOT set crossOrigin='anonymous' here: Media Session artwork does not
-    // require canvas pixel access, and forcing CORS triggers console errors on
-    // presigned S3/R2/Arvan URLs that omit CORS headers.
-    const img = new Image()
-    img.referrerPolicy = 'no-referrer'
-    img.onerror = () => {
+  if (absoluteCover && absoluteCover !== lastProbedCoverUrl && typeof Image !== 'undefined') {
+    lastProbedCoverUrl = absoluteCover
+    const seq = ++currentCoverProbeSeq
+    // Defer artwork probe off the click-to-audio critical path so it never
+    // competes for connection slots/bandwidth with the audio first-byte fetch.
+    setTimeout(() => {
       if (seq !== currentCoverProbeSeq) return
-      applyMetadata(track, fallbackArtwork)
-    }
-    img.src = absoluteCover
+      // Do NOT set crossOrigin='anonymous' here: Media Session artwork does not
+      // require canvas pixel access, and forcing CORS triggers console errors on
+      // presigned S3/R2/Arvan URLs that omit CORS headers.
+      const img = new Image()
+      img.referrerPolicy = 'no-referrer'
+      img.onerror = () => {
+        if (seq !== currentCoverProbeSeq) return
+        lastProbedCoverUrl = ''
+        applyMetadata(track, fallbackArtwork)
+      }
+      img.src = absoluteCover
+    }, 0)
   }
 
   safeSetActionHandler('play', handlers.play)

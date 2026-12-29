@@ -26,18 +26,20 @@ export class PreloadManager {
     this.currentUrl = null
   }
 
-  preload(url: string) {
+  preload(url: string, useCors = false) {
     if (!url || this.currentUrl === url) return
 
     this.cancel()
 
     this.currentUrl = url
     this.preloadAudio = new Audio()
-    // Match AudioEngine's crossOrigin so the browser reuses the same HTTP cache entry
-    this.preloadAudio.crossOrigin = 'anonymous'
+    // Match AudioEngine's crossOrigin mode so the browser reuses the same HTTP cache/connection pool
+    if (useCors) {
+      this.preloadAudio.crossOrigin = 'anonymous'
+    }
     this.preloadAudio.preload = shouldAggressivePreload() ? 'auto' : 'metadata'
     this.preloadAudio.src = url
-    this.preloadAudio.load()
+    // Setting `src` triggers loading automatically per HTML spec
   }
 }
 

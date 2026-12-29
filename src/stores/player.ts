@@ -9,7 +9,7 @@ import { buildPlaybackTrack, mapToPlaybackTracks } from '@/factories/playbackTra
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useHistoryApi } from '@/services/api/history'
 import { useLibraryApi } from '@/services/api/library'
-import { usePlayerApi } from '@/services/api/player/routes'
+import { clearPlaybackTrackCache, usePlayerApi } from '@/services/api/player/routes'
 import { useRecommendationsApi } from '@/services/api/recommendation'
 import { useVideoApi } from '@/services/api/video'
 import {
@@ -401,26 +401,30 @@ const autoplayTrackIds = ref<Set<string>>(new Set())
 
     unsubs.push(
       engine.on('trackchange', (track) => {
-        // Report the previous track as played when switching to a new one
-        if (currentTrack.value && playStartTime > 0) {
-          const playedSec = (Date.now() - playStartTime) / 1000
-          const durationSec = currentTrack.value.durationSeconds || 0
-          const completed = durationSec > 0 && playedSec >= durationSec * 0.8
-          reportPlay(currentTrack.value, playedSec, completed)
-        }
+        const previousTrack = currentTrack.value
+        const previousPlayStart = playStartTime
 
         currentTrack.value = track ? { ...track } : null
         error.value = null
         playStartTime = track ? Date.now() : 0
-        if (track?.id) {
-          activeTrackPlaySessionId = newUuid()
-          qualifiedReportedForSession = false
-          emitHomePlaybackEvent('playback_started', track.id, activeTrackPlaySessionId)
-        } else {
-          activeTrackPlaySessionId = null
-          qualifiedReportedForSession = false
-        }
+        const sessionUuid = track?.id ? newUuid() : null
+        activeTrackPlaySessionId = sessionUuid
+        qualifiedReportedForSession = false
         updateMusicStatus(track?.id)
+
+        // Defer analytics/play-history POSTs off the click-to-audio critical path
+        // so they never contend for HTTP connection slots with the audio stream fetch.
+        setTimeout(() => {
+          if (previousTrack && previousPlayStart > 0) {
+            const playedSec = (Date.now() - previousPlayStart) / 1000
+            const durationSec = previousTrack.durationSeconds || 0
+            const completed = durationSec > 0 && playedSec >= durationSec * 0.8
+            reportPlay(previousTrack, playedSec, completed)
+          }
+          if (track?.id && sessionUuid) {
+            emitHomePlaybackEvent('playback_started', track.id, sessionUuid)
+          }
+        }, 0)
       }),
     )
 
@@ -799,6 +803,7 @@ const autoplayTrackIds = ref<Set<string>>(new Set())
     error.value = null
     consecutiveFailures = 0
     playbackStopped = false
+    clearPlaybackTrackCache()
   }
 
   /** Reset the consecutive-failure guard so new playback can start fresh. */
