@@ -91,11 +91,11 @@
           class="focus-visible:ring-accent/60 min-w-0 flex-1 rounded text-start focus-visible:ring-2 focus-visible:outline-none"
           @click="$emit('toggle-fullscreen')"
         >
-          <p class="text-primary truncate text-sm leading-tight font-semibold">
-            <bdi>{{ title }}</bdi>
+          <p class="text-primary text-sm leading-snug font-semibold">
+            <MarqueeText :text="title" />
           </p>
-          <p class="text-secondary truncate text-xs leading-tight">
-            <bdi>{{ artistName }}</bdi>
+          <p class="text-secondary text-xs leading-snug font-medium">
+            <MarqueeText :text="artistName" :speed="32" />
           </p>
         </button>
 
@@ -219,13 +219,18 @@
               <!-- Connect to device button with tiny active device name under icon -->
               <button
                 type="button"
-                class="hover:bg-surface-active focus-visible:ring-accent/60 flex min-w-9 shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl px-1.5 py-1 transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-95"
-                :class="hasRemoteDevice ? 'text-accent' : 'text-secondary hover:text-primary'"
-                aria-label="اتصال به دستگاه"
-                :title="hasRemoteDevice ? remoteDeviceName : 'اتصال به دستگاه'"
+                class="hover:bg-surface-active focus-visible:ring-accent/60 relative flex min-w-9 shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl px-1.5 py-1 transition-colors focus-visible:ring-2 focus-visible:outline-none active:scale-95"
+                :class="hasRemoteDevice ? 'text-accent' : deviceStore.hasOtherDevices ? 'text-primary' : 'text-secondary hover:text-primary'"
+                aria-label="دستگاه‌های متصل"
+                :title="hasRemoteDevice ? remoteDeviceName : deviceStore.hasOtherDevices ? `${deviceStore.otherDevices.length} دستگاه آنلاین دیگر` : 'دستگاه‌های متصل'"
                 @click="showDevicePicker = true"
               >
                 <MonitorSpeaker class="h-4 w-4" aria-hidden="true" />
+                <span
+                  v-if="!hasRemoteDevice && deviceStore.hasOtherDevices"
+                  class="bg-accent ring-surface-1 absolute top-1 end-1 h-2 w-2 rounded-full ring-2"
+                  aria-hidden="true"
+                />
                 <span
                   v-if="hasRemoteDevice && remoteDeviceName"
                   class="mt-0.5 max-w-[68px] truncate text-[9px] leading-none font-semibold"
@@ -342,6 +347,7 @@ import type { ContextMenuHeader, ContextMenuSection } from '@/types/context-menu
 
 import ContextMenu from '@/components/common/ContextMenu.vue'
 import GuestPlayGate from '@/components/common/GuestPlayGate.vue'
+import MarqueeText from '@/components/common/MarqueeText.vue'
 import DevicePicker from '@/components/music/player/DevicePicker.vue'
 import { usePlayerControls, useTrackLike } from '@/composables/player'
 import { useRadio } from '@/composables/recommendation/useRadio'

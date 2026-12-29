@@ -1,6 +1,6 @@
 <template>
   <div dir="ltr" class="relative z-10 flex w-full items-center justify-center gap-3 px-6 pt-1 pb-3">
-    <span class="w-10 text-end font-mono text-[11px] tabular-nums text-white/55 select-none">
+    <span class="w-10 text-end font-mono text-[11px] font-medium tabular-nums text-white/75 select-none">
       {{ formatTime(currentTime) }}
     </span>
 
@@ -42,7 +42,7 @@
       />
     </div>
 
-    <span class="w-10 text-start font-mono text-[11px] tabular-nums text-white/55 select-none">
+    <span class="w-10 text-start font-mono text-[11px] font-medium tabular-nums text-white/75 select-none">
       {{ formatTime(duration) }}
     </span>
   </div>

@@ -54,11 +54,11 @@
       <div class="flex min-w-0 items-center gap-1.5">
         <button
           type="button"
-          class="text-primary focus-visible:ring-accent/60 min-w-0 cursor-pointer truncate rounded text-start text-sm leading-snug font-semibold transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
+          class="text-primary focus-visible:ring-accent/60 min-w-0 flex-1 cursor-pointer rounded text-start text-[14px] leading-snug font-semibold transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
           :title="title"
           @click="$emit('open-fullscreen')"
         >
-          <bdi>{{ title }}</bdi>
+          <MarqueeText :text="title" />
         </button>
 
         <template v-if="hasTrack">
@@ -113,16 +113,16 @@
       <button
         v-else-if="artistId"
         type="button"
-        class="text-secondary hover:text-primary focus-visible:ring-accent/60 mt-0.5 block max-w-full cursor-pointer truncate rounded text-start text-xs leading-snug transition-colors hover:underline focus-visible:ring-1 focus-visible:outline-none"
+        class="text-secondary hover:text-primary focus-visible:ring-accent/60 mt-0.5 block w-full max-w-full cursor-pointer rounded text-start text-xs leading-snug font-medium transition-colors hover:underline focus-visible:ring-1 focus-visible:outline-none"
         :aria-label="`مشاهده ${artistName}`"
         @click.stop="$emit('navigate-artist', artistId)"
       >
-        <bdi>{{ artistName }}</bdi>
+        <MarqueeText :text="artistName" :speed="32" />
       </button>
 
-      <p v-else class="text-secondary mt-0.5 truncate text-xs leading-snug">
-        <bdi>{{ artistName }}</bdi>
-      </p>
+      <div v-else class="text-secondary mt-0.5 text-xs leading-snug font-medium">
+        <MarqueeText :text="artistName" :speed="32" />
+      </div>
     </div>
   </div>
 </template>
@@ -131,6 +131,7 @@
 import { Heart, Music, Plus } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 
+import MarqueeText from '@/components/common/MarqueeText.vue'
 import { useRTL } from '@/composables/useRTL'
 
 interface Artist {

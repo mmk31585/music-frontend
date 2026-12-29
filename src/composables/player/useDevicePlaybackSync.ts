@@ -55,10 +55,15 @@ export function useDevicePlaybackSync() {
           await playerStore.resume()
         }
       }
-      deviceStore.sendTransferAck(true, req.transferId)
+      deviceStore.sendTransferAck(true, req.transferId, undefined, req.sourceDeviceId)
       deviceStore.broadcastPlaybackState(buildPlaybackSnapshot())
     } catch {
-      deviceStore.sendTransferAck(false, req.transferId, 'خطا در شروع پخش روی دستگاه مقصد')
+      deviceStore.sendTransferAck(
+        false,
+        req.transferId,
+        'خطا در شروع پخش روی دستگاه مقصد',
+        req.sourceDeviceId,
+      )
     }
   })
 
@@ -137,14 +142,35 @@ export function useDevicePlaybackSync() {
   const stopWatch = watch(
     [() => playerStore.currentTrack?.id, () => playerStore.isPlaying],
     () => {
-      if (authStore.isAuthenticated && deviceStore.wsConnected && playerStore.currentTrack) {
+      if (
+        authStore.isAuthenticated &&
+        (deviceStore.wsConnected || deviceStore.wsPolling) &&
+        playerStore.currentTrack
+      ) {
         deviceStore.broadcastPlaybackState(buildPlaybackSnapshot())
       }
     },
   )
 
+  // Periodically publish current position while playing so other devices see accurate progress.
+  const stateSyncTimer =
+    typeof setInterval !== 'undefined'
+      ? setInterval(() => {
+          if (typeof document !== 'undefined' && document.hidden) return
+          if (
+            authStore.isAuthenticated &&
+            (deviceStore.wsConnected || (deviceStore.wsPolling && deviceStore.hasOtherDevices)) &&
+            playerStore.isPlaying &&
+            playerStore.currentTrack
+          ) {
+            deviceStore.broadcastPlaybackState(buildPlaybackSnapshot())
+          }
+        }, 12000)
+      : null
+
   onUnmounted(() => {
     stopWatch()
+    if (stateSyncTimer) clearInterval(stateSyncTimer)
     deviceStore.registerTransferRequestHandler(null)
     deviceStore.registerTransferCompletedHandler(null)
     deviceStore.registerRemoteCommandHandler(null)

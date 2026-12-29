@@ -47,16 +47,24 @@ const maxNeverOpenedAttempts = 2
 // Base reconnect delay with jitter: 1s * 2^attempts, clamped to 30s, plus jitter.
 const baseReconnectDelay = 1000
 const maxReconnectDelay = 30000
-const POLL_INTERVAL = 5000 // 5s REST polling fallback
+const HEARTBEAT_INTERVAL = 20000
+const POLL_INTERVAL = 3000 // 3s REST polling fallback for Vercel serverless
 
 const handlers = new Map<string, Set<MessageHandler>>()
 const globalHandlers = new Set<MessageHandler>()
+const pollHandlers = new Set<() => void>()
 const subscriptions = new Set<string>()
 
 const isConnected = ref(false)
 const isPolling = ref(false)
 let unsubscribeTokenWatch: (() => void) | null = null
 let currentTicket: null | string = null
+let heartbeatDeviceId: null | string = null
+
+function usesRealtimeEndpoint(): boolean {
+  if (!WS_URL) return true
+  return WS_URL.includes('/realtime/ws')
+}
 
 // ── Event replay buffer ──
 const MAX_BUFFER_SIZE = 50
@@ -104,6 +112,7 @@ function connectInner() {
     stopPolling()
     reconnectAttempts = 0
     resubscribeAll()
+    sendHeartbeat()
     flushQueue()
     // Replay buffered events so recently-registered handlers catch up
     replayBuffer()
@@ -158,7 +167,11 @@ function flushQueue() {
 async function getFreshTicket(): Promise<null | string> {
   try {
     const authApi = useAuthApi()
-    const resp = await authApi.getWsTicket()
+    // Backend /realtime/ws strictly validates tickets stored under realtime:ticket:*
+    // issued by POST /realtime/ticket (bound to userID|sessionID).
+    const resp = usesRealtimeEndpoint()
+      ? await authApi.getRealtimeTicket()
+      : await authApi.getWsTicket()
     return resp.ticket ?? null
   } catch {
     return null
@@ -236,25 +249,44 @@ function scheduleReconnect() {
   }, delay)
 }
 
+function sendHeartbeat() {
+  if (socket?.readyState !== WebSocket.OPEN) return
+  if (heartbeatDeviceId) {
+    socket.send(JSON.stringify({ payload: { deviceId: heartbeatDeviceId }, type: 'heartbeat' }))
+  } else {
+    socket.send(JSON.stringify({ type: 'ping' }))
+  }
+}
+
 function startPing() {
   stopPing()
   pingTimer = setInterval(() => {
-    if (socket?.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify({ type: 'ping' }))
-    }
-  }, 25000)
+    sendHeartbeat()
+  }, HEARTBEAT_INTERVAL)
 }
 
 function startPolling() {
   if (pollTimer || isConnected.value) return
   isPolling.value = true
-  pollTimer = setInterval(() => {
-    // REST polling fallback: fetch devices list as a lightweight liveness check
+  const runTick = () => {
+    if (typeof document !== 'undefined' && document.hidden) return
+    if (pollHandlers.size > 0) {
+      pollHandlers.forEach((fn) => {
+        try {
+          fn()
+        } catch {
+          // Ignore individual poll listener errors
+        }
+      })
+      return
+    }
     const authApi = useAuthApi()
     authApi.listDevices().catch(() => {
       // Silently fail — polling is best-effort
     })
-  }, POLL_INTERVAL)
+  }
+  runTick()
+  pollTimer = setInterval(runTick, POLL_INTERVAL)
 }
 
 function stopPing() {
@@ -278,6 +310,21 @@ export const wsClient = {
   },
 
   async connect() {
+    if (
+      socket &&
+      (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
+    ) {
+      return
+    }
+    const token = getToken()
+    if (!token) return
+    const base = WS_URL || `${wsOrigin()}/api/v1/realtime/ws`
+    if (isServerlessWsHost(base)) {
+      isConnected.value = false
+      startPolling()
+      this.setupTokenWatch()
+      return
+    }
     // Obtain a fresh single-use ticket before connecting
     const ticket = await getFreshTicket()
     if (!ticket) {
@@ -285,6 +332,7 @@ export const wsClient = {
         console.warn('[WS] No ticket available — cannot connect')
       }
       startPolling()
+      this.setupTokenWatch()
       return
     }
     currentTicket = ticket
@@ -315,9 +363,11 @@ export const wsClient = {
     subscriptions.clear()
     handlers.clear()
     globalHandlers.clear()
+    pollHandlers.clear()
     socket?.close()
     socket = null
     currentTicket = null
+    heartbeatDeviceId = null
     isConnected.value = false
   },
 
@@ -342,6 +392,13 @@ export const wsClient = {
     }
   },
 
+  onPoll(handler: () => void) {
+    pollHandlers.add(handler)
+    return () => {
+      pollHandlers.delete(handler)
+    }
+  },
+
   get polling() {
     return isPolling.value
   },
@@ -358,6 +415,13 @@ export const wsClient = {
       socket.send(JSON.stringify({ payload, type }))
     } else {
       messageQueue.push({ payload, type })
+    }
+  },
+
+  setHeartbeatDeviceId(deviceId: null | string) {
+    heartbeatDeviceId = deviceId
+    if (deviceId && socket?.readyState === WebSocket.OPEN) {
+      sendHeartbeat()
     }
   },
 

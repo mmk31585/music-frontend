@@ -307,22 +307,118 @@ export const useAuthApi = () => {
     ).then((r) => r.devices ?? [])
   }
 
-  const revokeDevice = async (deviceId: string): Promise<void> => {
+  const revokeDevice = async (
+    deviceId: string,
+    config?: UseRequestConfig<void>,
+  ): Promise<void> => {
     await useRequest<void>(
       AuthApiRoutes.DEVICE_REVOKE,
       {
         data: { deviceId },
         method: 'POST',
       },
+      {
+        ...config,
+      },
     )
   }
 
-  const revokeAllDevices = async (): Promise<RevokeAllDevicesResponse> => {
+  const revokeAllDevices = async (
+    config?: UseRequestConfig<RevokeAllDevicesResponse>,
+  ): Promise<RevokeAllDevicesResponse> => {
     return useRequest<RevokeAllDevicesResponse>(
       AuthApiRoutes.DEVICE_REVOKE_ALL,
       { method: 'POST' },
       {
         schema: RevokeAllDevicesResponseSchema,
+        ...config,
+      },
+    )
+  }
+
+  const postPlaybackState = async (
+    state: Record<string, unknown>,
+    config?: UseRequestConfig<Record<string, unknown>>,
+  ): Promise<Record<string, unknown>> => {
+    return useRequest<Record<string, unknown>>(
+      AuthApiRoutes.DEVICE_STATE,
+      {
+        data: state,
+        method: 'POST',
+      },
+      {
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  const getPlaybackState = async (
+    config?: UseRequestConfig<null | Record<string, unknown>>,
+  ): Promise<null | Record<string, unknown>> => {
+    const raw = await useRequest<null | Record<string, unknown>>(
+      AuthApiRoutes.DEVICE_STATE,
+      { method: 'GET' },
+      {
+        silent: true,
+        ...config,
+      },
+    )
+    if (!raw || typeof raw !== 'object' || Object.keys(raw).length === 0) return null
+    return raw
+  }
+
+  const postDeviceCommand = async (
+    command: {
+      command: string
+      payload?: Record<string, unknown>
+      sourceDeviceId?: null | string
+      targetDeviceId: string
+      transferId?: string
+    },
+    config?: UseRequestConfig<Record<string, unknown>>,
+  ): Promise<Record<string, unknown>> => {
+    return useRequest<Record<string, unknown>>(
+      AuthApiRoutes.DEVICE_COMMANDS,
+      {
+        data: command,
+        method: 'POST',
+      },
+      {
+        silent: true,
+        ...config,
+      },
+    )
+  }
+
+  const pollDeviceCommands = async (
+    deviceId: string,
+    config?: UseRequestConfig<Array<Record<string, unknown>>>,
+  ): Promise<Array<Record<string, unknown>>> => {
+    const raw = await useRequest<Array<Record<string, unknown>>>(
+      AuthApiRoutes.DEVICE_COMMANDS,
+      {
+        method: 'GET',
+        params: { deviceId },
+      },
+      {
+        silent: true,
+        ...config,
+      },
+    )
+    return Array.isArray(raw) ? raw : []
+  }
+
+  const getRealtimeTicket = async (
+    config?: UseRequestConfig<WsTicketResponse>,
+  ): Promise<WsTicketResponse> => {
+    return useRequest<WsTicketResponse>(
+      AuthApiRoutes.REALTIME_TICKET,
+      { method: 'POST' },
+      {
+        schema: WsTicketResponseSchema,
+        silent: true,
+        ...config,
       },
     )
   }
@@ -335,6 +431,7 @@ export const useAuthApi = () => {
       { method: 'POST' },
       {
         schema: WsTicketResponseSchema,
+        silent: true,
         ...config,
       },
     )
@@ -544,6 +641,8 @@ export const useAuthApi = () => {
     deleteAllSessions,
     deleteSession,
     getDeletionRequest,
+    getPlaybackState,
+    getRealtimeTicket,
     getWsTicket,
     linkGoogle,
     listAuthProviders,
@@ -553,6 +652,9 @@ export const useAuthApi = () => {
     loginWithGoogle,
     logout,
     me,
+    pollDeviceCommands,
+    postDeviceCommand,
+    postPlaybackState,
     refresh,
     register,
     registerDevice,

@@ -202,7 +202,7 @@
 
     <!-- Progress Bar / Timeline (explicitly LTR so 0:00 -> duration matches scrubbing & arrow keys) -->
     <div dir="ltr" class="flex w-full items-center gap-2.5">
-      <span class="text-secondary w-9 text-end font-mono text-[11px] tabular-nums select-none">
+      <span class="text-primary/80 w-10 text-end font-mono text-[11px] font-medium tabular-nums select-none">
         {{ formatTime(props.currentTime) }}
       </span>
       <input
@@ -219,7 +219,7 @@
         :style="progressTrackStyle"
         @input="onSeekInput"
       />
-      <span class="text-secondary w-9 text-start font-mono text-[11px] tabular-nums select-none">
+      <span class="text-primary/80 w-10 text-start font-mono text-[11px] font-medium tabular-nums select-none">
         {{ formatTime(props.duration) }}
       </span>
     </div>

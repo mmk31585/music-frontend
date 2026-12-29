@@ -35,8 +35,10 @@ export enum AuthApiRoutes {
   AUTH_PROVIDERS = '/auth/providers',
   DELETION_REQUEST = '/me/deletion-request',
   DELETION_REQUEST_CANCEL = '/me/deletion-request/cancel',
+  DEVICE_COMMANDS = '/devices/commands',
   DEVICE_REVOKE = '/devices/revoke',
   DEVICE_REVOKE_ALL = '/devices/revoke-all',
+  DEVICE_STATE = '/devices/state',
   DEVICES = '/devices',
   GOOGLE_LOGIN = '/auth/google',
   /** @deprecated Legacy email/password route — not mounted in backend (use OTP or Google OAuth). */
@@ -50,6 +52,7 @@ export enum AuthApiRoutes {
   PHONE_CHANGE = '/me/phone-change',
   PHONE_CHANGE_VERIFY_CURRENT = '/me/phone-change/verify-current',
   PHONE_CHANGE_VERIFY_NEW = '/me/phone-change/verify-new',
+  REALTIME_TICKET = '/realtime/ticket',
   REFRESH = '/auth/refresh',
   /** @deprecated Legacy email/password route — not mounted in backend (use OTP or Google OAuth). */
   REGISTER = '/auth/register',

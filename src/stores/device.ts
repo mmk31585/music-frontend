@@ -3,13 +3,15 @@ import { computed, ref, watch } from 'vue'
 
 import type { DeviceRegisterRequest } from '@/services/api/auth/types'
 
-import { useRequest } from '@/composables/useRequest'
 import { useAuthApi } from '@/services/api/auth'
 import { wsClient } from '@/services/socket'
+import { safeLocalStorage } from '@/services/storage'
 
 import { useUserAuthStore } from './user-auth'
 
 const CHANNEL_NAME = 'muse-device-channel'
+const LOCAL_DEVICE_ID_KEY = 'device_id'
+const POLL_DEVICES_EVERY_N_TICKS = 3
 
 let channel: BroadcastChannel | null = null
 
@@ -41,7 +43,7 @@ export type RemotePlaybackCommand =
   | 'SET_SHUFFLE'
   | 'SET_VOLUME'
 
-interface DeviceState {
+export interface DeviceState {
   deviceId: string
   deviceName: null | string
   deviceType: string
@@ -59,6 +61,20 @@ interface TransferState {
   version: number
 }
 
+interface TransferRequestPayload {
+  snapshot?: PlaybackSnapshot
+  sourceDeviceId?: string
+  targetDeviceId?: string
+  transferId?: string
+}
+
+interface TransferAckPayload {
+  activeDeviceId?: null | string
+  error?: null | string
+  ok?: boolean
+  transferId?: null | string
+}
+
 function getChannel(): BroadcastChannel {
   if (!channel && typeof BroadcastChannel !== 'undefined') {
     channel = new BroadcastChannel(CHANNEL_NAME)
@@ -66,9 +82,27 @@ function getChannel(): BroadcastChannel {
   return channel!
 }
 
+function isPlaybackSnapshot(value: unknown): value is PlaybackSnapshot {
+  if (!value || typeof value !== 'object') return false
+  const obj = value as Record<string, unknown>
+  return typeof obj.trackId === 'string' && obj.trackId.length > 0
+}
+
+function sortDevices(list: DeviceState[]): DeviceState[] {
+  return [...list].sort((a, b) => {
+    if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1
+    if (a.online !== b.online) return a.online ? -1 : 1
+    const ta = a.lastSeenAt ? Date.parse(a.lastSeenAt) : 0
+    const tb = b.lastSeenAt ? Date.parse(b.lastSeenAt) : 0
+    return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0)
+  })
+}
+
 export const useDeviceStore = defineStore('device', () => {
   const auth = useUserAuthStore()
   const devices = ref<DeviceState[]>([])
+  const devicesLoading = ref(false)
+  const devicesError = ref<null | string>(null)
   const currentDeviceId = ref<null | string>(null)
   const isLeader = ref(false)
   const leadershipToken = ref<null | string>(null)
@@ -88,15 +122,28 @@ export const useDeviceStore = defineStore('device', () => {
   let pendingTransferResolve: (() => void) | null = null
   let pendingTransferReject: ((err: Error) => void) | null = null
   const wsUnsubs: Array<() => void> = []
-  let remoteCommandHandler: ((cmd: { command: RemotePlaybackCommand; payload?: Record<string, unknown> }) => void) | null = null
-  let transferRequestHandler: ((req: { snapshot?: PlaybackSnapshot; sourceDeviceId?: string; transferId?: string }) => void) | null = null
+  let pollUnsub: (() => void) | null = null
+  let pollTickCount = 0
+  let pollInFlight = false
+  let remoteCommandHandler:
+    | ((cmd: { command: RemotePlaybackCommand; payload?: Record<string, unknown> }) => void)
+    | null = null
+  let transferRequestHandler: ((req: TransferRequestPayload) => void) | null = null
   let transferCompletedHandler: ((info: { targetDeviceId: string }) => void) | null = null
 
   const isAuthenticated = computed(() => auth.isAuthenticated)
-  const otherDevices = computed(() =>
+  const onlineOtherDevices = computed(() =>
     devices.value.filter((d) => !d.isCurrent && d.online),
   )
-  const hasOtherDevices = computed(() => otherDevices.value.length > 0)
+  const offlineDevices = computed(() =>
+    devices.value.filter((d) => !d.isCurrent && !d.online),
+  )
+  const allOtherDevices = computed(() =>
+    devices.value.filter((d) => !d.isCurrent),
+  )
+  // Kept for backwards compatibility with existing callers.
+  const otherDevices = onlineOtherDevices
+  const hasOtherDevices = computed(() => onlineOtherDevices.value.length > 0)
 
   // ── Leader election via BroadcastChannel ──────────────────────────
 
@@ -114,7 +161,6 @@ export const useDeviceStore = defineStore('device', () => {
         cleanup()
         break
       case 'device.leadership-claim': {
-        // Another tab claims leadership. If our token is older, yield.
         const { token } = payload ?? {}
         if (token && leadershipToken.value && token < leadershipToken.value) {
           yieldLeadership()
@@ -122,7 +168,6 @@ export const useDeviceStore = defineStore('device', () => {
         break
       }
       case 'device.leadership-release': {
-        // Leadership released — we can claim if we want
         if (!isLeader.value && auth.isAuthenticated) {
           claimLeadership()
         }
@@ -138,14 +183,12 @@ export const useDeviceStore = defineStore('device', () => {
       case 'device.transfer-completed': {
         const { deviceId } = payload ?? {}
         if (deviceId) {
-          currentDeviceId.value = deviceId
           transfer.value.inProgress = false
           transfer.value.targetDeviceId = null
         }
         break
       }
       case 'device.transfer-initiated': {
-        // Remote tab initiated a transfer — update local state
         const { targetDeviceId, version } = payload ?? {}
         if (targetDeviceId && version !== undefined) {
           transfer.value.targetDeviceId = targetDeviceId
@@ -161,7 +204,7 @@ export const useDeviceStore = defineStore('device', () => {
 
   function initLeadershipChannel() {
     if (typeof BroadcastChannel === 'undefined') {
-      isLeader.value = true // No broadcast support — act as leader
+      isLeader.value = true
       return
     }
 
@@ -171,7 +214,6 @@ export const useDeviceStore = defineStore('device', () => {
       channelBound = true
     }
 
-    // Periodically re-assert leadership claim
     if (leadershipTimer.value) {
       clearInterval(leadershipTimer.value)
     }
@@ -181,7 +223,6 @@ export const useDeviceStore = defineStore('device', () => {
       }
     }, 5000)
 
-    // Initial claim if authenticated
     if (auth.isAuthenticated) {
       claimLeadership()
     }
@@ -212,6 +253,30 @@ export const useDeviceStore = defineStore('device', () => {
 
   // ── Device management ─────────────────────────────────────────────
 
+  function getOrCreatePersistentDeviceId(): string {
+    if (auth.deviceId) return auth.deviceId
+    if (currentDeviceId.value) return currentDeviceId.value
+
+    if (typeof auth.createDeviceId === 'function') {
+      auth.createDeviceId()
+      if (auth.deviceId) return auth.deviceId
+    }
+
+    const stored = safeLocalStorage.getItem<string>(LOCAL_DEVICE_ID_KEY)
+    if (stored) return stored
+
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `muse-${Math.random().toString(36).slice(2, 10)}-${Date.now().toString(36)}`
+    safeLocalStorage.setItem(LOCAL_DEVICE_ID_KEY, generated)
+    return generated
+  }
+
+  function syncHeartbeatDevice(deviceId: null | string) {
+    wsClient.setHeartbeatDeviceId?.(deviceId)
+  }
+
   function detectCurrentDeviceMeta(): {
     deviceId: string
     deviceName: string
@@ -223,7 +288,9 @@ export const useDeviceStore = defineStore('device', () => {
       Boolean((window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__)
     const isCapacitor =
       typeof window !== 'undefined' &&
-      Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.())
+      Boolean(
+        (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.(),
+      )
 
     const isTablet = /iPad|Tablet/i.test(ua)
     const isMobile = /Android|iPhone|iPod/i.test(ua)
@@ -237,11 +304,7 @@ export const useDeviceStore = defineStore('device', () => {
 
     let deviceName = 'مرورگر'
     if (isTauri) {
-      const os = /Windows/i.test(ua)
-        ? 'Windows'
-        : /Mac/i.test(ua)
-          ? 'macOS'
-          : 'Linux'
+      const os = /Windows/i.test(ua) ? 'Windows' : /Mac/i.test(ua) ? 'macOS' : 'Linux'
       deviceName = `MUSE Desktop (${os})`
     } else if (isCapacitor) {
       deviceName = /iPhone|iPad|iPod/i.test(ua) ? 'MUSE iOS' : 'MUSE Android'
@@ -260,11 +323,7 @@ export const useDeviceStore = defineStore('device', () => {
       deviceName = `${browser} (${typeLabel})`
     }
 
-    const deviceId =
-      auth.deviceId ||
-      currentDeviceId.value ||
-      `muse-${Math.random().toString(36).slice(2, 10)}`
-
+    const deviceId = getOrCreatePersistentDeviceId()
     return { deviceId, deviceName, deviceType }
   }
 
@@ -277,6 +336,10 @@ export const useDeviceStore = defineStore('device', () => {
       try {
         const meta = detectCurrentDeviceMeta()
         await registerDevice(meta.deviceId, meta.deviceName, meta.deviceType)
+        // Ensure realtime WS or REST command polling fallback starts after auth + registration.
+        if (typeof wsClient.connect === 'function' && !wsClient.connected && !wsClient.polling) {
+          void wsClient.connect()
+        }
       } finally {
         registerInFlight = null
       }
@@ -291,22 +354,40 @@ export const useDeviceStore = defineStore('device', () => {
   ): Promise<void> {
     if (!auth.isAuthenticated) return
     try {
-      await useAuthApi().registerDevice({ deviceId, deviceName, deviceType })
+      await useAuthApi().registerDevice({ deviceId, deviceName, deviceType }, { silent: true })
       currentDeviceId.value = deviceId
+      syncHeartbeatDevice(deviceId)
       await fetchDevices()
     } catch {
-      // Device may already exist — try fetching anyway
+      // Device may already exist — keep local ID for heartbeat and still refresh list.
+      currentDeviceId.value = deviceId
+      syncHeartbeatDevice(deviceId)
       await fetchDevices()
     }
   }
 
+  function reconcileRemoteActiveDevice() {
+    const stateDevId = remotePlaybackState.value?.activeDeviceId
+    if (stateDevId && stateDevId !== currentDeviceId.value) {
+      const fromState = devices.value.find((d) => d.deviceId === stateDevId && d.online)
+      if (fromState) {
+        remoteActiveDevice.value = fromState
+        return
+      }
+    }
+    const active = devices.value.find((d) => d.online && !d.isCurrent) ?? null
+    remoteActiveDevice.value = active
+  }
+
   async function fetchDevices(): Promise<void> {
     if (!auth.isAuthenticated) return
+    devicesLoading.value = true
+    devicesError.value = null
     try {
       const list = await useAuthApi().listDevices()
       const safeList = Array.isArray(list) ? list : []
       const localId = auth.deviceId || currentDeviceId.value
-      devices.value = safeList.map((d) => ({
+      const mapped: DeviceState[] = safeList.map((d) => ({
         deviceId: d.deviceId,
         deviceName: d.deviceName ?? null,
         deviceType: d.deviceType,
@@ -315,38 +396,108 @@ export const useDeviceStore = defineStore('device', () => {
         lastSeenAt: d.lastSeenAt ?? null,
         online: d.online,
       }))
-      // Update current device from server
+      devices.value = sortDevices(mapped)
+
       const current = devices.value.find((d) => d.isCurrent)
       if (current) {
         currentDeviceId.value = current.deviceId
+        syncHeartbeatDevice(current.deviceId)
       }
-      // Detect remote active device
-      const active = devices.value.find((d) => d.online && !d.isCurrent)
-      if (active) {
-        remoteActiveDevice.value = active
-      } else {
-        remoteActiveDevice.value = null
-      }
+      reconcileRemoteActiveDevice()
     } catch {
-      devices.value = []
+      // Keep previously loaded devices on transient errors so UI does not flicker empty.
+      devicesError.value = 'دریافت فهرست دستگاه‌ها با خطا مواجه شد'
+    } finally {
+      devicesLoading.value = false
+    }
+  }
+
+  async function renameDevice(deviceId: string, rawName: string): Promise<void> {
+    const nextName = rawName.trim()
+    if (!nextName) {
+      throw new Error('نام دستگاه نمی‌تواند خالی باشد')
+    }
+    if (nextName.length > 100) {
+      throw new Error('نام دستگاه نباید بیشتر از ۱۰۰ کاراکتر باشد')
+    }
+
+    const idx = devices.value.findIndex((d) => d.deviceId === deviceId)
+    if (idx < 0) {
+      throw new Error('دستگاه مورد نظر پیدا نشد')
+    }
+
+    const target = devices.value[idx]!
+    const prevName = target.deviceName
+    const validType = (['desktop', 'phone', 'speaker', 'tablet', 'tv', 'web'] as const).includes(
+      target.deviceType as DeviceRegisterRequest['deviceType'] & string,
+    )
+      ? (target.deviceType as DeviceRegisterRequest['deviceType'])
+      : 'web'
+
+    // Instant optimistic update
+    devices.value[idx] = { ...target, deviceName: nextName }
+    if (remoteActiveDevice.value?.deviceId === deviceId) {
+      remoteActiveDevice.value = { ...remoteActiveDevice.value, deviceName: nextName }
+    }
+
+    try {
+      await useAuthApi().registerDevice(
+        {
+          deviceId,
+          deviceName: nextName,
+          deviceType: validType,
+        },
+        { silent: true },
+      )
+    } catch {
+      // Rollback on failure
+      const rollbackIdx = devices.value.findIndex((d) => d.deviceId === deviceId)
+      if (rollbackIdx >= 0) {
+        devices.value[rollbackIdx] = { ...devices.value[rollbackIdx]!, deviceName: prevName }
+      }
+      if (remoteActiveDevice.value?.deviceId === deviceId) {
+        remoteActiveDevice.value = { ...remoteActiveDevice.value, deviceName: prevName }
+      }
+      throw new Error('تغییر نام دستگاه انجام نشد. دوباره تلاش کنید.')
     }
   }
 
   async function revokeDevice(deviceId: string): Promise<void> {
+    const prevDevices = [...devices.value]
+    const prevRemoteActive = remoteActiveDevice.value
+
+    // Instant optimistic removal
+    devices.value = devices.value.filter((d) => d.deviceId !== deviceId)
+    if (remoteActiveDevice.value?.deviceId === deviceId) {
+      remoteActiveDevice.value = null
+    }
+
     try {
-      await useAuthApi().revokeDevice(deviceId)
+      await useAuthApi().revokeDevice(deviceId, { silent: true })
       await fetchDevices()
     } catch {
-      throw new Error('Failed to revoke device')
+      // Rollback on failure
+      devices.value = prevDevices
+      remoteActiveDevice.value = prevRemoteActive
+      throw new Error('قطع اتصال دستگاه انجام نشد. دوباره تلاش کنید.')
     }
   }
 
   async function revokeAllDevices(): Promise<void> {
+    const prevDevices = [...devices.value]
+    const prevRemoteActive = remoteActiveDevice.value
+
+    // Instant optimistic removal of non-current devices
+    devices.value = devices.value.filter((d) => d.isCurrent)
+    remoteActiveDevice.value = null
+
     try {
-      await useAuthApi().revokeAllDevices()
+      await useAuthApi().revokeAllDevices({ silent: true })
       await fetchDevices()
     } catch {
-      throw new Error('Failed to revoke devices')
+      devices.value = prevDevices
+      remoteActiveDevice.value = prevRemoteActive
+      throw new Error('قطع اتصال سایر دستگاه‌ها انجام نشد. دوباره تلاش کنید.')
     }
   }
 
@@ -360,13 +511,15 @@ export const useDeviceStore = defineStore('device', () => {
   }
 
   function registerRemoteCommandHandler(
-    handler: ((cmd: { command: RemotePlaybackCommand; payload?: Record<string, unknown> }) => void) | null,
+    handler:
+      | ((cmd: { command: RemotePlaybackCommand; payload?: Record<string, unknown> }) => void)
+      | null,
   ) {
     remoteCommandHandler = handler
   }
 
   function registerTransferRequestHandler(
-    handler: ((req: { snapshot?: PlaybackSnapshot; sourceDeviceId?: string; transferId?: string }) => void) | null,
+    handler: ((req: TransferRequestPayload) => void) | null,
   ) {
     transferRequestHandler = handler
   }
@@ -390,6 +543,81 @@ export const useDeviceStore = defineStore('device', () => {
     }
   }
 
+  function handleIncomingTransferAck(payload: TransferAckPayload) {
+    clearTransferTimer()
+    transfer.value.inProgress = false
+    transfer.value.targetDeviceId = null
+    transfer.value.transferId = null
+
+    if (payload.ok && payload.activeDeviceId) {
+      transfer.value.error = null
+      broadcast('device.transfer-completed', { deviceId: payload.activeDeviceId })
+      const nextActive = devices.value.find((d) => d.deviceId === payload.activeDeviceId)
+      if (nextActive) remoteActiveDevice.value = nextActive
+      transferCompletedHandler?.({ targetDeviceId: payload.activeDeviceId })
+      settlePendingTransfer()
+      return
+    }
+
+    const message =
+      payload.error === 'NO_ONLINE_TARGET_DEVICE'
+        ? 'دستگاه مقصد در حال حاضر به سرور زنده متصل نیست. برنامه MUSE را روی دستگاه مقصد باز کنید.'
+        : payload.error || 'انتقال پخش ناموفق بود'
+    transfer.value.error = message
+    settlePendingTransfer(new Error(message))
+  }
+
+  function handleIncomingPlaybackState(payload: unknown) {
+    if (!isPlaybackSnapshot(payload)) return
+    if (payload.activeDeviceId && payload.activeDeviceId === currentDeviceId.value) return
+    remotePlaybackState.value = payload
+    if (payload.activeDeviceId) {
+      const dev = devices.value.find((d) => d.deviceId === payload.activeDeviceId)
+      if (dev) remoteActiveDevice.value = dev
+    }
+  }
+
+  function handleIncomingRelayedCommand(raw: Record<string, unknown>) {
+    const cmdName = typeof raw.command === 'string' ? raw.command.toUpperCase() : ''
+    if (!cmdName) return
+    const payload =
+      raw.payload && typeof raw.payload === 'object'
+        ? (raw.payload as Record<string, unknown>)
+        : {}
+
+    if (cmdName === 'TRANSFER') {
+      const snapshot = isPlaybackSnapshot(payload.snapshot) ? payload.snapshot : undefined
+      transferRequestHandler?.({
+        snapshot,
+        sourceDeviceId: typeof raw.sourceDeviceId === 'string' ? raw.sourceDeviceId : undefined,
+        targetDeviceId: typeof raw.targetDeviceId === 'string' ? raw.targetDeviceId : undefined,
+        transferId: typeof raw.transferId === 'string' ? raw.transferId : undefined,
+      })
+      return
+    }
+
+    if (cmdName === 'TRANSFER_ACK') {
+      handleIncomingTransferAck({
+        activeDeviceId:
+          typeof payload.activeDeviceId === 'string' ? payload.activeDeviceId : null,
+        error: typeof payload.error === 'string' ? payload.error : null,
+        ok: Boolean(payload.ok),
+        transferId:
+          typeof raw.transferId === 'string'
+            ? raw.transferId
+            : typeof payload.transferId === 'string'
+              ? payload.transferId
+              : null,
+      })
+      return
+    }
+
+    remoteCommandHandler?.({
+      command: cmdName as RemotePlaybackCommand,
+      payload,
+    })
+  }
+
   function sendRemoteCommand(
     command: RemotePlaybackCommand,
     payload?: Record<string, unknown>,
@@ -409,15 +637,14 @@ export const useDeviceStore = defineStore('device', () => {
       return
     }
     if (!target) return
-    void useRequest('/devices/commands', {
-      data: {
+    void useAuthApi()
+      .postDeviceCommand({
         command,
         payload: payload ?? {},
         sourceDeviceId: currentDeviceId.value,
         targetDeviceId: target,
-      },
-      method: 'POST',
-    }).catch(() => {})
+      })
+      .catch(() => {})
   }
 
   function broadcastPlaybackState(snapshot: PlaybackSnapshot): void {
@@ -431,20 +658,37 @@ export const useDeviceStore = defineStore('device', () => {
       wsClient.send('playback.state', body)
       return
     }
-    void useRequest('/devices/state', {
-      data: body,
-      method: 'POST',
-    }).catch(() => {})
+    void useAuthApi().postPlaybackState(body).catch(() => {})
   }
 
-  function sendTransferAck(ok: boolean, transferId?: string, error?: string): void {
+  function sendTransferAck(
+    ok: boolean,
+    transferId?: string,
+    error?: string,
+    targetDeviceId?: string,
+  ): void {
     if (!auth.isAuthenticated) return
-    wsClient.send('device.transfer_ack', {
+    const ackPayload = {
       activeDeviceId: ok ? currentDeviceId.value : null,
       error: error ?? null,
       ok,
       transferId: transferId ?? null,
-    })
+    }
+    if (wsConnected.value) {
+      wsClient.send('device.transfer_ack', ackPayload)
+      return
+    }
+    const target = targetDeviceId ?? remoteActiveDevice.value?.deviceId ?? null
+    if (!target) return
+    void useAuthApi()
+      .postDeviceCommand({
+        command: 'TRANSFER_ACK',
+        payload: ackPayload,
+        sourceDeviceId: currentDeviceId.value,
+        targetDeviceId: target,
+        transferId,
+      })
+      .catch(() => {})
   }
 
   async function transferPlayback(
@@ -458,9 +702,9 @@ export const useDeviceStore = defineStore('device', () => {
       throw err
     }
 
-    if (!wsConnected.value) {
+    if (!wsConnected.value && !wsPolling.value) {
       const err = new Error(
-        'اتصال زنده (WebSocket) برقرار نیست. برای انتقال پخش هر دو دستگاه باید آنلاین و متصل باشند.',
+        'اتصال همگام‌سازی برقرار نیست. لطفاً اتصال اینترنت را بررسی کرده و دوباره تلاش کنید.',
       )
       transfer.value.error = err.message
       throw err
@@ -477,6 +721,48 @@ export const useDeviceStore = defineStore('device', () => {
       targetDeviceId,
       version: transfer.value.version,
     })
+
+    // REST command polling fallback (e.g. Vercel serverless where WS upgrades are unavailable)
+    if (!wsConnected.value && wsPolling.value) {
+      return new Promise<void>((resolve, reject) => {
+        pendingTransferResolve = resolve
+        pendingTransferReject = reject
+
+        clearTransferTimer()
+        transferAckTimer = setTimeout(() => {
+          if (transfer.value.inProgress && transfer.value.transferId === transferId) {
+            const message =
+              'دستور انتقال ارسال شد، اما پاسخی از دستگاه مقصد دریافت نشد. مطمئن شوید MUSE روی آن دستگاه باز است.'
+            transfer.value.inProgress = false
+            transfer.value.targetDeviceId = null
+            transfer.value.transferId = null
+            transfer.value.error = message
+            settlePendingTransfer(new Error(message))
+          }
+        }, 10000)
+
+        useAuthApi()
+          .postDeviceCommand({
+            command: 'TRANSFER',
+            payload: {
+              snapshot: snapshot ?? null,
+              version: transfer.value.version,
+            },
+            sourceDeviceId: currentDeviceId.value,
+            targetDeviceId,
+            transferId,
+          })
+          .catch((err: unknown) => {
+            const message =
+              (err as { message?: string })?.message || 'خطا در ارسال دستور انتقال پخش'
+            transfer.value.inProgress = false
+            transfer.value.targetDeviceId = null
+            transfer.value.transferId = null
+            transfer.value.error = message
+            settlePendingTransfer(err instanceof Error ? err : new Error(message))
+          })
+      })
+    }
 
     return new Promise<void>((resolve, reject) => {
       pendingTransferResolve = resolve
@@ -503,8 +789,8 @@ export const useDeviceStore = defineStore('device', () => {
           transferId,
           version: transfer.value.version,
         })
-      } catch (err: any) {
-        const message = err?.message || 'خطای انتقال پخش به دستگاه هدف'
+      } catch (err: unknown) {
+        const message = (err as { message?: string })?.message || 'خطای انتقال پخش به دستگاه هدف'
         transfer.value.inProgress = false
         transfer.value.targetDeviceId = null
         transfer.value.transferId = null
@@ -512,6 +798,94 @@ export const useDeviceStore = defineStore('device', () => {
         settlePendingTransfer(err instanceof Error ? err : new Error(message))
       }
     })
+  }
+
+  async function pullPlaybackToCurrentDevice(): Promise<boolean> {
+    const snap = remotePlaybackState.value
+    if (!snap?.trackId) return false
+    const sourceDeviceId = remoteActiveDevice.value?.deviceId ?? snap.activeDeviceId ?? undefined
+
+    // Compensate position for network/polling lag while remote was actively playing.
+    const elapsedMs =
+      snap.isPlaying && typeof snap.updatedAt === 'number'
+        ? Math.max(0, Math.min(30000, Date.now() - snap.updatedAt))
+        : 0
+    const adjustedSnapshot: PlaybackSnapshot = {
+      ...snap,
+      isPlaying: true,
+      positionMs: Math.max(0, (snap.positionMs || 0) + elapsedMs),
+    }
+
+    if (sourceDeviceId && sourceDeviceId !== currentDeviceId.value) {
+      sendRemoteCommand('PAUSE', {}, sourceDeviceId)
+    }
+
+    transferRequestHandler?.({
+      snapshot: adjustedSnapshot,
+      sourceDeviceId,
+      targetDeviceId: currentDeviceId.value ?? undefined,
+    })
+
+    if (currentDeviceId.value) {
+      remotePlaybackState.value = null
+    }
+    return true
+  }
+
+  // ── REST polling fallback tick (commands + state + devices) ──────
+
+  async function runPollTick(): Promise<void> {
+    if (!auth.isAuthenticated || wsConnected.value || pollInFlight) return
+    pollInFlight = true
+    pollTickCount += 1
+    try {
+      const api = useAuthApi()
+      const tasks: Promise<unknown>[] = []
+
+      if (currentDeviceId.value) {
+        tasks.push(
+          api
+            .pollDeviceCommands(currentDeviceId.value)
+            .then((cmds) => {
+              for (const cmd of cmds) {
+                handleIncomingRelayedCommand(cmd)
+              }
+            })
+            .catch(() => {}),
+        )
+      }
+
+      tasks.push(
+        api
+          .getPlaybackState()
+          .then((state) => {
+            if (state) handleIncomingPlaybackState(state)
+          })
+          .catch(() => {}),
+      )
+
+      if (pollTickCount === 1 || pollTickCount % POLL_DEVICES_EVERY_N_TICKS === 0) {
+        tasks.push(fetchDevices())
+      }
+
+      await Promise.all(tasks)
+    } finally {
+      pollInFlight = false
+    }
+  }
+
+  async function syncNow(): Promise<void> {
+    if (!auth.isAuthenticated) return
+    await fetchDevices()
+    if (!devices.value.some((d) => d.isCurrent)) {
+      await ensureRegistered()
+    }
+    try {
+      const state = await useAuthApi().getPlaybackState()
+      if (state) handleIncomingPlaybackState(state)
+    } catch {
+      // Ignore transient state fetch failure.
+    }
   }
 
   function bindWsListeners() {
@@ -531,14 +905,7 @@ export const useDeviceStore = defineStore('device', () => {
     })
 
     on('playback.state', (msg: any) => {
-      const payload = msg?.payload as PlaybackSnapshot | undefined
-      if (!payload) return
-      if (payload.activeDeviceId && payload.activeDeviceId === currentDeviceId.value) return
-      remotePlaybackState.value = payload
-      if (payload.activeDeviceId) {
-        const dev = devices.value.find((d) => d.deviceId === payload.activeDeviceId)
-        if (dev) remoteActiveDevice.value = dev
-      }
+      handleIncomingPlaybackState(msg?.payload)
     })
 
     on('playback.command', (msg: any) => {
@@ -547,19 +914,18 @@ export const useDeviceStore = defineStore('device', () => {
         targetDeviceId?: null | string
       }
       if (!payload?.command) return
-      if (payload.targetDeviceId && currentDeviceId.value && payload.targetDeviceId !== currentDeviceId.value) {
+      if (
+        payload.targetDeviceId &&
+        currentDeviceId.value &&
+        payload.targetDeviceId !== currentDeviceId.value
+      ) {
         return
       }
       remoteCommandHandler?.({ command: payload.command, payload })
     })
 
     on('device.transfer', (msg: any) => {
-      const payload = msg?.payload as {
-        snapshot?: PlaybackSnapshot
-        sourceDeviceId?: string
-        targetDeviceId?: string
-        transferId?: string
-      }
+      const payload = msg?.payload as TransferRequestPayload
       if (!payload?.targetDeviceId) return
       if (currentDeviceId.value && payload.targetDeviceId !== currentDeviceId.value) return
       transferRequestHandler?.(payload)
@@ -579,33 +945,16 @@ export const useDeviceStore = defineStore('device', () => {
     })
 
     on('device.transfer_ack', (msg: any) => {
-      const payload = msg?.payload as {
-        activeDeviceId?: null | string
-        error?: null | string
-        ok?: boolean
-        transferId?: null | string
-      }
+      const payload = msg?.payload as TransferAckPayload
       if (!payload) return
-      clearTransferTimer()
-      transfer.value.inProgress = false
-      transfer.value.targetDeviceId = null
-      transfer.value.transferId = null
-      if (payload.ok && payload.activeDeviceId) {
-        transfer.value.error = null
-        broadcast('device.transfer-completed', { deviceId: payload.activeDeviceId })
-        const nextActive = devices.value.find((d) => d.deviceId === payload.activeDeviceId)
-        if (nextActive) remoteActiveDevice.value = nextActive
-        transferCompletedHandler?.({ targetDeviceId: payload.activeDeviceId })
-        settlePendingTransfer()
-      } else {
-        const message =
-          payload.error === 'NO_ONLINE_TARGET_DEVICE'
-            ? 'دستگاه مقصد در حال حاضر به سرور زنده متصل نیست. برنامه MUSE را روی دستگاه مقصد باز کنید.'
-            : payload.error || 'انتقال پخش ناموفق بود'
-        transfer.value.error = message
-        settlePendingTransfer(new Error(message))
-      }
+      handleIncomingTransferAck(payload)
     })
+
+    if (!pollUnsub && typeof wsClient.onPoll === 'function') {
+      pollUnsub = wsClient.onPoll(() => {
+        void runPollTick()
+      })
+    }
   }
 
   // ── WS connection state ───────────────────────────────────────────
@@ -631,8 +980,14 @@ export const useDeviceStore = defineStore('device', () => {
       const unsub = wsUnsubs.pop()
       unsub?.()
     }
+    pollUnsub?.()
+    pollUnsub = null
+    pollTickCount = 0
+    syncHeartbeatDevice(null)
     releaseLeadership()
     devices.value = []
+    devicesError.value = null
+    devicesLoading.value = false
     currentDeviceId.value = null
     remoteActiveDevice.value = null
     remotePlaybackState.value = null
@@ -653,6 +1008,9 @@ export const useDeviceStore = defineStore('device', () => {
     () => wsClient.connected,
     (connected) => {
       wsConnected.value = connected ?? false
+      if (connected && currentDeviceId.value) {
+        syncHeartbeatDevice(currentDeviceId.value)
+      }
     },
     { immediate: true },
   )
@@ -679,6 +1037,7 @@ export const useDeviceStore = defineStore('device', () => {
   }
 
   return {
+    allOtherDevices,
     broadcastLikeUpdated,
     broadcastPlaybackState,
     claimLeadership,
@@ -686,13 +1045,18 @@ export const useDeviceStore = defineStore('device', () => {
     currentDeviceId,
     detectCurrentDeviceMeta,
     devices,
+    devicesError,
+    devicesLoading,
     ensureRegistered,
     fetchDevices,
     hasOtherDevices,
     initLeadershipChannel,
     isAuthenticated,
     isLeader,
+    offlineDevices,
+    onlineOtherDevices,
     otherDevices,
+    pullPlaybackToCurrentDevice,
     registerDevice,
     registerRemoteCommandHandler,
     registerTransferCompletedHandler,
@@ -700,10 +1064,13 @@ export const useDeviceStore = defineStore('device', () => {
     releaseLeadership,
     remoteActiveDevice,
     remotePlaybackState,
+    renameDevice,
     revokeAllDevices,
     revokeDevice,
+    runPollTick,
     sendRemoteCommand,
     sendTransferAck,
+    syncNow,
     transfer,
     transferPlayback,
     updateWsState,

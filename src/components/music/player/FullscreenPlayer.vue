@@ -128,30 +128,36 @@
 
               <!-- Track info -->
               <div class="w-full max-w-sm text-center">
-                <h2
-                  class="mx-auto line-clamp-2 max-w-sm leading-snug font-bold text-white"
+                <MarqueeText
+                  as="h2"
+                  align="center"
+                  :text="currentTrack?.title || 'آهنگی در حال پخش نیست'"
+                  :speed="36"
+                  class="mx-auto w-full max-w-sm leading-snug font-bold tracking-tight text-white"
                   :class="[
                     isPersianText(currentTrack?.title) ? 'fs-font-fa' : 'fs-font-latin',
                     desktopTitleSizeClass,
                   ]"
-                >
-                  <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
-                </h2>
+                />
                 <button
                   v-if="currentArtistId"
                   type="button"
-                  class="mx-auto mt-1 block max-w-72 truncate rounded text-sm text-white/65 transition-colors hover:text-white hover:underline focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none lg:text-base"
+                  class="mx-auto mt-1.5 block w-full max-w-xs rounded text-sm font-medium text-white/80 transition-colors hover:text-white hover:underline focus-visible:ring-2 focus-visible:ring-white/40 focus-visible:outline-none lg:text-base"
                   :class="isPersianText(currentTrack?.artistName) ? 'fs-font-fa' : 'fs-font-latin'"
                   @click="goToArtist"
                 >
-                  <bdi>{{ currentTrack?.artistName }}</bdi>
+                  <MarqueeText align="center" :text="currentTrack?.artistName || ''" :speed="32" />
                 </button>
                 <p
                   v-else
-                  class="mx-auto mt-1 max-w-72 truncate text-sm text-white/65 lg:text-base"
+                  class="mx-auto mt-1.5 w-full max-w-xs text-sm font-medium text-white/80 lg:text-base"
                   :class="isPersianText(currentTrack?.artistName) ? 'fs-font-fa' : 'fs-font-latin'"
                 >
-                  <bdi>{{ currentTrack?.artistName || 'هنرمند ناشناس' }}</bdi>
+                  <MarqueeText
+                    align="center"
+                    :text="currentTrack?.artistName || 'هنرمند ناشناس'"
+                    :speed="32"
+                  />
                 </p>
               </div>
 
@@ -194,11 +200,11 @@
                     {{ formatTime(seekHoverTime) }}
                   </div>
                 </div>
-                <div class="mt-0.5 flex justify-between">
-                  <span class="font-mono text-[11px] tabular-nums text-white/55">
+                <div class="mt-1 flex justify-between">
+                  <span class="font-mono text-[11px] font-medium tabular-nums text-white/75">
                     {{ formatTime(currentTime) }}
                   </span>
-                  <span class="font-mono text-[11px] tabular-nums text-white/55">
+                  <span class="font-mono text-[11px] font-medium tabular-nums text-white/75">
                     {{ formatTime(duration) }}
                   </span>
                 </div>
@@ -580,13 +586,19 @@
                 </div>
                 <div class="min-w-0 flex-1">
                   <p
-                    class="truncate text-sm font-bold text-white"
+                    class="text-sm font-bold text-white"
                     :class="isPersianText(currentTrack?.title) ? 'fs-font-fa' : 'fs-font-latin'"
                   >
-                    <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
+                    <MarqueeText
+                      :text="currentTrack?.title || 'آهنگی در حال پخش نیست'"
+                      :speed="34"
+                    />
                   </p>
-                  <p class="truncate text-xs text-white/60">
-                    <bdi>{{ currentTrack?.artistName || 'هنرمند ناشناس' }}</bdi>
+                  <p class="text-xs font-medium text-white/75">
+                    <MarqueeText
+                      :text="currentTrack?.artistName || 'هنرمند ناشناس'"
+                      :speed="30"
+                    />
                   </p>
                 </div>
                 <Heart
@@ -652,11 +664,11 @@
                       :style="progressThumbStyle"
                     />
                   </div>
-                  <div class="flex justify-between px-0.5">
-                    <span class="font-mono text-[10px] tabular-nums text-white/55">
+                  <div class="mt-0.5 flex justify-between px-0.5">
+                    <span class="font-mono text-[11px] font-medium tabular-nums text-white/75">
                       {{ formatTime(currentTime) }}
                     </span>
-                    <span class="font-mono text-[10px] tabular-nums text-white/55">
+                    <span class="font-mono text-[11px] font-medium tabular-nums text-white/75">
                       {{ formatTime(duration) }}
                     </span>
                   </div>
@@ -740,30 +752,36 @@
 
                 <!-- Track info -->
                 <div class="w-full px-2 text-center">
-                  <h2
-                    class="mx-auto line-clamp-2 max-w-sm leading-snug font-bold tracking-tight text-white"
+                  <MarqueeText
+                    as="h2"
+                    align="center"
+                    :text="currentTrack?.title || 'آهنگی در حال پخش نیست'"
+                    :speed="34"
+                    class="mx-auto w-full max-w-sm leading-snug font-bold tracking-tight text-white"
                     :class="[
                       isPersianText(currentTrack?.title) ? 'fs-font-fa' : 'fs-font-latin',
                       mobileTitleSizeClass,
                     ]"
-                  >
-                    <bdi>{{ currentTrack?.title || 'آهنگی در حال پخش نیست' }}</bdi>
-                  </h2>
+                  />
                   <button
                     v-if="currentArtistId"
                     type="button"
-                    class="mx-auto mt-1 block max-w-xs truncate rounded text-sm font-medium text-white/65 transition-colors hover:text-white hover:underline"
+                    class="mx-auto mt-1.5 block w-full max-w-xs rounded text-sm font-medium text-white/80 transition-colors hover:text-white hover:underline"
                     :class="isPersianText(currentTrack?.artistName) ? 'fs-font-fa' : 'fs-font-latin'"
                     @click="goToArtist"
                   >
-                    <bdi>{{ currentTrack?.artistName }}</bdi>
+                    <MarqueeText align="center" :text="currentTrack?.artistName || ''" :speed="30" />
                   </button>
                   <p
                     v-else
-                    class="mx-auto mt-1 max-w-xs truncate text-sm font-medium text-white/65"
+                    class="mx-auto mt-1.5 w-full max-w-xs text-sm font-medium text-white/80"
                     :class="isPersianText(currentTrack?.artistName) ? 'fs-font-fa' : 'fs-font-latin'"
                   >
-                    <bdi>{{ currentTrack?.artistName || 'هنرمند ناشناس' }}</bdi>
+                    <MarqueeText
+                      align="center"
+                      :text="currentTrack?.artistName || 'هنرمند ناشناس'"
+                      :speed="30"
+                    />
                   </p>
                 </div>
 
@@ -1137,6 +1155,7 @@ import type { ParsedLine } from '@/composables/lyrics'
 import type { PlaybackTrack } from '@/services/api/player'
 
 import CoverImage from '@/components/common/CoverImage.vue'
+import MarqueeText from '@/components/common/MarqueeText.vue'
 import { parseLRCLines, parsePlainLines } from '@/composables/lyrics'
 import { usePlayerControls, useTrackLike } from '@/composables/player'
 import { useSocialShare } from '@/composables/social/useSocialShare'
@@ -1146,6 +1165,7 @@ import { useLyricsApi } from '@/services/api/lyrics'
 import { queueManager } from '@/services/player/queue-manager'
 import { usePlayerStore } from '@/stores/player'
 import { getTextColor, onImgError } from '@/utils/helpers'
+import { isPersianText as checkPersianText } from '@/utils/persian'
 
 import AddToPlaylistDialog from './AddToPlaylistDialog.vue'
 import MobileAlbumArtwork from './fullscreen/MobileAlbumArtwork.vue'
@@ -1467,13 +1487,11 @@ const { palette } = useAlbumColors(coverUrl, computed(() => currentTrack.value?.
 
 const titleLength = computed(() => (currentTrack.value?.title ?? '').length)
 const desktopTitleSizeClass = computed(() => {
-  if (titleLength.value > 36) return 'text-sm lg:text-base'
-  if (titleLength.value > 22) return 'text-base lg:text-lg'
+  if (titleLength.value > 28) return 'text-lg lg:text-xl'
   return 'text-xl lg:text-2xl'
 })
 const mobileTitleSizeClass = computed(() => {
-  if (titleLength.value > 36) return 'text-sm'
-  if (titleLength.value > 22) return 'text-base'
+  if (titleLength.value > 28) return 'text-lg'
   return 'text-xl'
 })
 
@@ -1942,7 +1960,7 @@ onBeforeUnmount(() => {
 })
 function isPersianText(text?: null | string): boolean {
   if (!text) return true
-  return /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text)
+  return checkPersianText(text)
 }
 </script>
 

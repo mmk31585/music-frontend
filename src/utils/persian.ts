@@ -1,6 +1,28 @@
 const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'] as const
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'] as const
 
+const RTL_CHAR_RE = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/
+const LTR_CHAR_RE = /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF]/
+
+/** Detect dominant text direction from the first strong Unicode letter. */
+export function detectTextDirection(
+  text: null | string | undefined,
+  fallback: 'ltr' | 'rtl' = 'rtl',
+): 'ltr' | 'rtl' {
+  if (!text) return fallback
+  for (const ch of text) {
+    if (RTL_CHAR_RE.test(ch)) return 'rtl'
+    if (LTR_CHAR_RE.test(ch)) return 'ltr'
+  }
+  return fallback
+}
+
+/** Check whether a string contains Persian/Arabic script characters. */
+export function isPersianText(text: null | string | undefined): boolean {
+  if (!text) return false
+  return /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text)
+}
+
 /** Format time as m:ss with Persian digits. */
 export function formatTimePersian(seconds: null | number | undefined): string {
   const total = Math.max(0, Math.floor(Number(seconds ?? 0)))
