@@ -254,7 +254,7 @@ function onSearchInput() {
           id: t.id,
           is_public: t.isPublic,
           play_count: t.playCount,
-          slug: t.slug,
+          slug: t.slug ?? undefined,
           title: t.title,
           track_number: t.trackNumber ?? null,
           updated_at: null,

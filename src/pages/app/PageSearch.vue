@@ -1175,7 +1175,7 @@ async function fetchDiscover() {
       if (recentData?.items) recent.value = recentData.items
       if (feedData?.items) {
         feed.value = feedData.items.map((item: ActivityFeedItem) => ({
-          action: item.type,
+          action: item.type ?? '',
           avatarUrl: item.user_avatar_url,
           createdAt: item.created_at,
           id: item.id,

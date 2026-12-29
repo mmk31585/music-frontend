@@ -30,6 +30,17 @@
           type="button"
         />
         <Button
+          v-if="nextQueueDraftId && !published"
+          class="bg-info-subtle! text-info! border-info/30! hover:bg-info/20! min-h-11! rounded-xl! border! px-4! font-semibold! motion-reduce:transition-none"
+          icon="pi pi-chevron-left"
+          icon-pos="right"
+          label="بررسی بعدی"
+          severity="info"
+          size="small"
+          type="button"
+          @click="goToQueueDraft(nextQueueDraftId)"
+        />
+        <Button
           class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
           icon="pi pi-arrow-right"
           label="بازگشت به فهرست"
@@ -41,19 +52,31 @@
       </template>
     </AdminSectionHeader>
 
-    <div v-if="reviewQueue.length > 1" class="glass-panel border-border-subtle mb-4 space-y-2.5 rounded-2xl border px-4 py-3">
+    <!-- 4-Step Ingestion Pipeline Indicator -->
+    <IngestionPipelineSteps
+      :active-stage="pipelineStage"
+      :all-done="published"
+      :failed="draftDetail?.status === 'enrichment_failed' || draftDetail?.status === 'rejected'"
+      class="mb-4"
+    />
+
+    <!-- Queue Navigation & Progress -->
+    <div
+      v-if="effectiveQueue.length > 1 && currentQueueIndex >= 0"
+      class="glass-panel border-border-subtle mb-4 space-y-2.5 rounded-2xl border px-4 py-3"
+    >
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
           <span class="bg-accent-subtle text-accent rounded-full px-2.5 py-0.5 font-bold tabular-nums">
-            {{ toPersianDigits(currentQueueIndex + 1) }} از {{ toPersianDigits(reviewQueue.length) }}
+            {{ toPersianDigits(currentQueueIndex + 1) }} از {{ toPersianDigits(effectiveQueue.length) }}
           </span>
-          <span class="text-secondary font-medium">در حال بررسی صف بارگذاری دسته‌ای</span>
+          <span class="text-secondary font-medium">پیش‌نویس در صف بررسی</span>
           <span class="text-tertiary hidden text-[11px] sm:inline">(Alt + ← / →)</span>
         </div>
         <div class="flex items-center gap-1.5">
           <Button
             :disabled="!prevQueueDraftId"
-            class="min-h-8! rounded-lg! px-2.5! text-xs!"
+            class="min-h-9! rounded-lg! px-2.5! text-xs!"
             icon="pi pi-chevron-right"
             label="قبلی"
             outlined
@@ -64,10 +87,10 @@
           />
           <Button
             :disabled="!nextQueueDraftId"
-            class="min-h-8! rounded-lg! px-2.5! text-xs!"
+            class="min-h-9! rounded-lg! px-3! text-xs! font-semibold!"
             icon="pi pi-chevron-left"
             icon-pos="right"
-            label="بعدی"
+            label="بررسی بعدی"
             severity="info"
             size="small"
             type="button"
@@ -77,8 +100,8 @@
       </div>
       <div class="bg-surface-2 h-1.5 w-full overflow-hidden rounded-full">
         <div
-          class="bg-accent h-full rounded-full transition-all duration-300"
-          :style="{ width: `${Math.round(((currentQueueIndex + 1) / reviewQueue.length) * 100)}%` }"
+          class="bg-accent h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none"
+          :style="{ width: `${Math.round(((currentQueueIndex + 1) / effectiveQueue.length) * 100)}%` }"
         />
       </div>
     </div>
@@ -99,44 +122,83 @@
       <IngestionReviewSuccess
         :filename="draftDetail?.originalFilename || ''"
         :final-metadata="finalMetadata"
+        :has-next="Boolean(nextQueueDraftId)"
+        :next-label="
+          nextQueueDraftId
+            ? `بررسی بعدی (${toPersianDigits(currentQueueIndex + 2)} از ${toPersianDigits(effectiveQueue.length)})`
+            : undefined
+        "
         :publish-result="publishResult"
         @back="goBack"
+        @next="nextQueueDraftId && goToQueueDraft(nextQueueDraftId)"
       />
-      <div v-if="nextQueueDraftId" class="flex justify-center">
-        <Button
-          class="min-h-11! rounded-xl! px-6! text-sm! font-bold!"
-          icon="pi pi-chevron-left"
-          icon-pos="right"
-          :label="`بررسی قطعه بعدی (${toPersianDigits(currentQueueIndex + 2)} از ${toPersianDigits(reviewQueue.length)})`"
-          severity="success"
-          type="button"
-          @click="goToQueueDraft(nextQueueDraftId)"
-        />
-      </div>
     </div>
 
     <template v-else>
-      <!-- Extracted metadata summary -->
-      <div
-        v-if="extractedTitle || extractedArtist || extractedAlbum"
-        class="glass-panel border-border-subtle mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border px-4 py-3"
+      <!-- Cover & Audio Preview Card -->
+      <section
+        aria-label="پیش‌نمایش کاور و صوت"
+        class="glass-panel border-border-subtle mb-6 rounded-2xl border p-4 sm:p-5"
       >
-        <div v-if="extractedTitle" class="flex min-w-0 items-center gap-1.5 text-xs">
-          <Music aria-hidden="true" class="text-tertiary h-3.5 w-3.5 shrink-0" />
-          <span class="text-tertiary">عنوان:</span>
-          <span class="text-primary truncate font-medium">{{ extractedTitle }}</span>
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div class="shrink-0">
+            <img
+              v-if="previewCoverUrl && !previewCoverFailed"
+              :src="previewCoverUrl"
+              :alt="finalMetadata.track.title || extractedTitle || 'کاور پیش‌نویس'"
+              class="ring-border-strong h-20 w-20 rounded-xl object-cover shadow-md ring-1 sm:h-24 sm:w-24"
+              @error="previewCoverFailed = true"
+            />
+            <div
+              v-else
+              class="bg-surface-2 border-border-subtle text-tertiary flex h-20 w-20 items-center justify-center rounded-xl border sm:h-24 sm:w-24"
+            >
+              <Music aria-hidden="true" class="h-7 w-7" />
+            </div>
+          </div>
+
+          <div class="min-w-0 flex-1 space-y-2.5">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h2 class="text-primary truncate text-base font-bold sm:text-lg">
+                  {{ finalMetadata.track.title || extractedTitle || draftDetail?.originalFilename || 'قطعه بدون عنوان' }}
+                </h2>
+                <p class="text-secondary mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                  <span v-if="finalMetadata.artists[0]?.name || extractedArtist" class="inline-flex items-center gap-1">
+                    <User aria-hidden="true" class="text-tertiary h-3.5 w-3.5 shrink-0" />
+                    {{ finalMetadata.artists[0]?.name || extractedArtist }}
+                  </span>
+                  <span v-if="finalMetadata.album.title || extractedAlbum" class="inline-flex items-center gap-1">
+                    <Book aria-hidden="true" class="text-tertiary h-3.5 w-3.5 shrink-0" />
+                    {{ finalMetadata.album.title || extractedAlbum }}
+                  </span>
+                  <span class="text-tertiary tabular-nums">
+                    {{ formatTimePersian(draftDetail?.durationSeconds) }}
+                  </span>
+                  <span v-if="draftDetail?.format" class="text-tertiary uppercase" dir="ltr">
+                    {{ draftDetail.format }}
+                  </span>
+                </p>
+              </div>
+              <Badge
+                v-if="draftDetail?.status"
+                :severity="draftStatusSeverity(draftDetail.status)"
+                :value="draftStatusLabel(draftDetail.status)"
+                class="shrink-0"
+              />
+            </div>
+
+            <AdminAudioPreview
+              v-if="trackAudioUrl"
+              :src="trackAudioUrl"
+              @loaded="audioDuration = $event"
+              @playstate="audioPlaying = $event"
+              @timeupdate="audioCurrentTime = $event"
+            />
+            <p v-else class="text-tertiary text-xs">پیش‌نمایش صوتی برای این پیش‌نویس در دسترس نیست.</p>
+          </div>
         </div>
-        <div v-if="extractedArtist" class="flex min-w-0 items-center gap-1.5 text-xs">
-          <User aria-hidden="true" class="text-tertiary h-3.5 w-3.5 shrink-0" />
-          <span class="text-tertiary">هنرمند:</span>
-          <span class="text-primary truncate font-medium">{{ extractedArtist }}</span>
-        </div>
-        <div v-if="extractedAlbum" class="flex min-w-0 items-center gap-1.5 text-xs">
-          <Book aria-hidden="true" class="text-tertiary h-3.5 w-3.5 shrink-0" />
-          <span class="text-tertiary">آلبوم:</span>
-          <span class="text-primary truncate font-medium">{{ extractedAlbum }}</span>
-        </div>
-      </div>
+      </section>
 
       <!-- Stepper -->
       <nav aria-label="مراحل بررسی پیش‌نویس" class="mb-6 overflow-x-auto pb-1 sm:mb-8">
@@ -261,14 +323,40 @@
             @click="step++"
           />
           <Button
+            v-if="step === 3 && nextQueueDraftId"
+            :disabled="!isValid"
+            :loading="publishingAndAdvancing"
+            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! border-0! px-5! font-bold! motion-reduce:transition-none"
+            icon="pi pi-check-circle"
+            label="انتشار و بررسی بعدی"
+            type="button"
+            @click="publishAndReviewNext"
+          />
+          <Button
             v-if="step === 3"
             :disabled="!isValid"
-            :loading="publishing"
-            class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! border-0! px-5! motion-reduce:transition-none"
+            :loading="publishing && !publishingAndAdvancing"
+            :outlined="Boolean(nextQueueDraftId)"
+            :severity="nextQueueDraftId ? 'secondary' : undefined"
+            :class="
+              nextQueueDraftId
+                ? 'border-border-default! text-primary! hover:bg-surface-hover! min-h-11! rounded-xl! px-4! motion-reduce:transition-none'
+                : 'bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! border-0! px-5! motion-reduce:transition-none'
+            "
             icon="pi pi-check"
             label="انتشار در کاتالوگ"
             type="button"
-            @click="publish"
+            @click="publish()"
+          />
+          <Button
+            v-if="nextQueueDraftId"
+            class="bg-info-subtle! text-info! border-info/30! hover:bg-info/20! min-h-11! rounded-xl! border! px-4! motion-reduce:transition-none"
+            icon="pi pi-chevron-left"
+            icon-pos="right"
+            label="بررسی بعدی"
+            severity="info"
+            type="button"
+            @click="goToQueueDraft(nextQueueDraftId)"
           />
           <Button
             :loading="rejecting"
@@ -317,7 +405,9 @@ import type {
   SaveFinalMetadataRequest,
 } from '@/services/api/ingestion/types'
 
+import AdminAudioPreview from '@/components/admin/AdminAudioPreview.vue'
 import AdminSectionHeader from '@/components/admin/AdminSectionHeader.vue'
+import IngestionPipelineSteps from '@/components/admin/IngestionPipelineSteps.vue'
 import IngestionReviewAlbumStep from '@/components/admin/IngestionReviewAlbumStep.vue'
 import IngestionReviewArtistStep from '@/components/admin/IngestionReviewArtistStep.vue'
 import IngestionReviewConfirmStep from '@/components/admin/IngestionReviewConfirmStep.vue'
@@ -327,6 +417,12 @@ import IngestionReviewTrackStep from '@/components/admin/IngestionReviewTrackSte
 import { useEnrichmentPolling } from '@/composables/admin'
 import { provideIngestionReviewContext } from '@/composables/useIngestionReviewContext'
 import { useIngestionApi } from '@/services/api/ingestion/routes'
+import {
+  buildReviewQueueIds,
+  type IngestionSortKey,
+  isIngestionSortKey,
+  pipelineStageForStatus,
+} from '@/utils/ingestionQueue'
 import { formatTimePersian, toPersianDigits } from '@/utils/persian'
 
 // TODO LOW: Album upsert in finalization doesn't use embedded cover as fallback when user doesn't provide one.
@@ -339,6 +435,10 @@ const ingestionApi = useIngestionApi()
 const { start: startPolling } = useEnrichmentPolling()
 
 const draftId = computed(() => String(route.params.id || ''))
+const sortParam = computed<IngestionSortKey>(() =>
+  isIngestionSortKey(route.query.sort) ? route.query.sort : 'review_first',
+)
+const fallbackQueue = ref<string[]>([])
 const reviewQueue = computed<string[]>(() => {
   const raw = route.query.queue
   const str = typeof raw === 'string' ? raw : Array.isArray(raw) && typeof raw[0] === 'string' ? raw[0] : ''
@@ -347,21 +447,46 @@ const reviewQueue = computed<string[]>(() => {
     .map((s) => s.trim())
     .filter(Boolean)
 })
-const currentQueueIndex = computed(() => reviewQueue.value.indexOf(draftId.value))
+const effectiveQueue = computed<string[]>(() =>
+  reviewQueue.value.length > 0 ? reviewQueue.value : fallbackQueue.value,
+)
+const currentQueueIndex = computed(() => effectiveQueue.value.indexOf(draftId.value))
 const prevQueueDraftId = computed(() =>
-  currentQueueIndex.value > 0 ? (reviewQueue.value[currentQueueIndex.value - 1] ?? null) : null,
+  currentQueueIndex.value > 0 ? (effectiveQueue.value[currentQueueIndex.value - 1] ?? null) : null,
 )
-const nextQueueDraftId = computed(() =>
-  currentQueueIndex.value >= 0 && currentQueueIndex.value < reviewQueue.value.length - 1
-    ? (reviewQueue.value[currentQueueIndex.value + 1] ?? null)
-    : null,
-)
+const nextQueueDraftId = computed(() => {
+  if (currentQueueIndex.value >= 0 && currentQueueIndex.value < effectiveQueue.value.length - 1) {
+    return effectiveQueue.value[currentQueueIndex.value + 1] ?? null
+  }
+  return null
+})
+const previewCoverFailed = ref(false)
+const publishingAndAdvancing = ref(false)
+
+async function ensureFallbackQueue() {
+  if (reviewQueue.value.length > 0) return
+  try {
+    const res = await ingestionApi.listDrafts({
+      limit: 100,
+      page: 1,
+      sort: sortParam.value === 'review_first' ? 'review' : sortParam.value === 'title' ? undefined : sortParam.value,
+    })
+    const items = res?.items || []
+    fallbackQueue.value = buildReviewQueueIds(items, sortParam.value)
+  } catch {
+    // Non-blocking: review still works for single draft
+  }
+}
 
 function goToQueueDraft(nextId: string) {
+  const queueToPreserve = effectiveQueue.value
   void router.push({
     name: 'admin.ingestion.review',
     params: { id: nextId },
-    query: reviewQueue.value.length > 1 ? { queue: reviewQueue.value.join(',') } : undefined,
+    query: {
+      ...(queueToPreserve.length > 1 ? { queue: queueToPreserve.join(',') } : {}),
+      ...(sortParam.value !== 'review_first' ? { sort: sortParam.value } : {}),
+    },
   })
 }
 
@@ -507,6 +632,69 @@ const canProceed = computed(() => {
 const extractedTitle = computed(() => draftDetail.value?.extractedMetadata?.title || '')
 const extractedArtist = computed(() => draftDetail.value?.extractedMetadata?.artist || '')
 const extractedAlbum = computed(() => draftDetail.value?.extractedMetadata?.album || '')
+
+const previewCoverUrl = computed(
+  () =>
+    finalMetadata.track.coverUrl ||
+    finalMetadata.album.coverUrl ||
+    embeddedCover.value ||
+    suggestedAlbumCover.value ||
+    suggestedLastfmAlbumCover.value ||
+    null,
+)
+
+const pipelineStage = computed(() => {
+  if (published.value) return 3
+  if (enriching.value) return 1
+  return pipelineStageForStatus(draftDetail.value?.status)
+})
+
+function draftStatusLabel(status: string): string {
+  switch (status) {
+    case 'accepted':
+    case 'approved':
+      return 'تأیید‌شده'
+    case 'enriching':
+      return 'در حال غنی‌سازی'
+    case 'enrichment_failed':
+      return 'خطای غنی‌سازی'
+    case 'needs_review':
+      return 'نیازمند بررسی'
+    case 'pending':
+      return 'در انتظار'
+    case 'published':
+      return 'منتشر‌شده'
+    case 'refetching':
+      return 'در حال دریافت مجدد'
+    case 'rejected':
+      return 'رد‌شده'
+    case 'review':
+      return 'آماده بررسی'
+    default:
+      return status
+  }
+}
+
+function draftStatusSeverity(status: string) {
+  switch (status) {
+    case 'accepted':
+    case 'approved':
+    case 'published':
+      return 'success'
+    case 'enriching':
+    case 'needs_review':
+    case 'refetching':
+    case 'review':
+      return 'info'
+    case 'enrichment_failed':
+    case 'rejected':
+      return 'danger'
+    case 'pending':
+      return 'warn'
+    default:
+      return undefined
+  }
+}
 
 const isValid = computed(() => {
   return (
@@ -684,13 +872,16 @@ function findSuggestion(field: string): EnrichedSuggestion | undefined {
 function goBack() {
   router.push({
     name: 'admin.ingestion',
-    query: reviewQueue.value.length > 1 ? { status: 'review' } : undefined,
+    query: {
+      ...(effectiveQueue.value.length > 1 ? { status: 'review' } : {}),
+      ...(sortParam.value !== 'review_first' ? { sort: sortParam.value } : {}),
+    },
   })
 }
 
 function handleKeydown(e: KeyboardEvent) {
   if (rejectDialogVisible.value || loading.value) return
-  if (e.altKey && reviewQueue.value.length > 1) {
+  if (e.altKey && effectiveQueue.value.length > 1) {
     if (e.key === 'ArrowLeft' && nextQueueDraftId.value) {
       e.preventDefault()
       goToQueueDraft(nextQueueDraftId.value)
@@ -701,6 +892,15 @@ function handleKeydown(e: KeyboardEvent) {
       goToQueueDraft(prevQueueDraftId.value)
       return
     }
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !published.value && step.value === 3 && isValid.value) {
+    e.preventDefault()
+    if (nextQueueDraftId.value) {
+      void publishAndReviewNext()
+    } else {
+      void publish()
+    }
+    return
   }
   if (published.value) return
   const tag = (e.target as HTMLElement)?.tagName
@@ -1022,20 +1222,37 @@ function prefillForm(detail: DraftDetailResponse) {
     embeddedCover.value || spot?.albumCoverUrl || lfm?.albumCoverUrl || ml?.albumCoverUrl || ''
 }
 
-async function publish() {
+async function publishAndReviewNext() {
+  if (!nextQueueDraftId.value) {
+    await publish()
+    return
+  }
+  const nextId = nextQueueDraftId.value
+  publishingAndAdvancing.value = true
+  try {
+    const ok = await publish(true)
+    if (ok) {
+      goToQueueDraft(nextId)
+    }
+  } finally {
+    publishingAndAdvancing.value = false
+  }
+}
+
+async function publish(advanceAfter = false): Promise<boolean> {
   publishingError.value = null
 
   const missingArtistLink = finalMetadata.artists.some((a) => a.action === 'link' && !a.existingId)
   if (missingArtistLink) {
     publishingError.value =
       'برای هنرمندانی که روی گزینه «استفاده از موجود» هستند، لطفاً یک هنرمند از فهرست جستجو انتخاب کنید.'
-    return
+    return false
   }
 
   if (finalMetadata.album.action === 'link' && !finalMetadata.album.existingId) {
     publishingError.value =
       'گزینه «استفاده از آلبوم موجود» فعال است؛ لطفاً یک آلبوم از فهرست جستجو انتخاب کنید.'
-    return
+    return false
   }
 
   const payload: SaveFinalMetadataRequest = {
@@ -1077,19 +1294,25 @@ async function publish() {
     const result = await ingestionApi.finalizeDraft(draftId.value)
     publishResult.value = result
     hasUnsavedChanges.value = false
-    published.value = true
+    if (!advanceAfter) {
+      published.value = true
+    }
     toast.add({
-      detail: 'پیش‌نویس با موفقیت در کاتالوگ منتشر شد.',
-      life: 5000,
+      detail: advanceAfter
+        ? 'پیش‌نویس منتشر شد؛ در حال رفتن به مورد بعدی…'
+        : 'پیش‌نویس با موفقیت در کاتالوگ منتشر شد.',
+      life: advanceAfter ? 3000 : 5000,
       severity: 'success',
       summary: 'منتشر شد',
     })
+    return true
   } catch (err) {
     const msg =
       typeof err === 'object' && err !== null && 'message' in err
         ? String((err as { message?: unknown }).message ?? '')
         : ''
     publishingError.value = msg || 'انتشار پیش‌نویس با خطا مواجه شد.'
+    return false
   } finally {
     publishing.value = false
   }
@@ -1394,22 +1617,29 @@ watch(
   { deep: true },
 )
 
+watch(previewCoverUrl, () => {
+  previewCoverFailed.value = false
+})
+
 watch(draftId, (nextId, prevId) => {
   if (!nextId || nextId === prevId) return
   step.value = 0
   published.value = false
   publishResult.value = null
   publishingError.value = null
+  publishingAndAdvancing.value = false
   enriching.value = false
   enrichmentComplete.value = false
   draftDetail.value = null
   enrichment.value = null
+  previewCoverFailed.value = false
   hasUnsavedChanges.value = false
   void loadDraft()
 })
 
 onMounted(() => {
-  loadDraft()
+  void loadDraft()
+  void ensureFallbackQueue()
   window.addEventListener('keydown', handleKeydown)
 })
 

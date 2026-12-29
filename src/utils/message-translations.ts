@@ -24,8 +24,12 @@ const messageMap: Record<string, string> = {
 
   'club not found': 'باشگاه یافت نشد',
   'description exceeds 400 runes': 'توضیحات بیش از ۴۰۰ نویسه است',
+  'draft id is required': 'شناسه پیش‌نویس الزامی است',
+  'draft not found': 'پیش‌نویس یافت نشد',
   'email already exists': 'این ایمیل قبلاً ثبت شده است',
   'end_at must be in the future when publishing': 'تاریخ پایان باید در آینده باشد',
+  'failed to delete draft': 'حذف پیش‌نویس با خطا مواجه شد',
+  'final metadata saved and draft accepted': 'متادیتای نهایی ذخیره و پیش‌نویس تأیید شد',
   // ── Featured ────────────────────────────────────────────────────────
   'featured track created': 'مورد ویژه با موفقیت ساخته شد',
   'featured track deleted': 'مورد ویژه با موفقیت حذف شد',
@@ -97,6 +101,7 @@ const messageMap: Record<string, string> = {
   'upload failed': 'آپلود با خطا مواجه شد',
   'username already taken': 'این نام کاربری قبلاً انتخاب شده است',
   'user not found': 'کاربر یافت نشد',
+  'you do not have permission to delete this draft': 'شما مجوز حذف این پیش‌نویس را ندارید',
 }
 
 /**

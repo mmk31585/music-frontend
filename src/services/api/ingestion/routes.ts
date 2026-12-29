@@ -10,6 +10,8 @@ import {
   AlbumSearchResultSchema,
   type ArtistSearchResult,
   ArtistSearchResultSchema,
+  type DeleteDraftResponse,
+  DeleteDraftResponseSchema,
   type DraftDetailResponse,
   DraftDetailResponseSchema,
   DraftListItemSchema,
@@ -97,11 +99,12 @@ export const useIngestionApi = () => {
   }
 
   const listDrafts = async (
-    params?: { limit?: number; page?: number; status?: string },
+    params?: { limit?: number; page?: number; sort?: string; status?: string },
     config?: UseRequestConfig<ListDraftsResponse>,
   ) => {
     const query = new URLSearchParams()
     if (params?.status) query.set('status', params.status)
+    if (params?.sort) query.set('sort', params.sort)
     if (params?.page) query.set('page', String(params.page))
     if (params?.limit) query.set('limit', String(params.limit))
     const qs = query.toString()
@@ -255,11 +258,19 @@ export const useIngestionApi = () => {
     )
   }
 
-  const deleteDraft = async (id: string, config?: UseRequestConfig<void>) => {
-    return useRequest<void>(
-      IngestionApiRoutes.ADMIN_DELETE_DRAFT.replace(':id', id),
+  const deleteDraft = async (id: string, config?: UseRequestConfig<DeleteDraftResponse>) => {
+    const trimmedId = id.trim()
+    if (!trimmedId) {
+      throw new Error('شناسه پیش‌نویس نامعتبر است.')
+    }
+    return useRequest<DeleteDraftResponse>(
+      IngestionApiRoutes.ADMIN_DELETE_DRAFT.replace(':id', encodeURIComponent(trimmedId)),
       { method: 'DELETE' },
-      { silent: false, ...config },
+      {
+        schema: DeleteDraftResponseSchema,
+        silent: true,
+        ...config,
+      },
     )
   }
 

@@ -63,7 +63,7 @@ export const PlaylistTrackItemSchema = z
     track_id: z.union([z.string(), z.number()]).nullable().optional(),
   })
   .passthrough()
-  .transform((raw, ctx) => {
+  .transform((raw) => {
     const trackId = pickString(raw.track_id, raw.id, raw.track?.id, raw.track?.track_id)
     const playlistTrackId = pickString(raw.playlist_track_id, raw.id, trackId)
     const nestedArtist = raw.track?.artists?.[0]?.name
@@ -76,7 +76,7 @@ export const PlaylistTrackItemSchema = z
       cover_url: pickOptionalString(raw.cover_url, raw.track?.cover_url),
       duration_seconds: pickOptionalNumber(raw.duration_seconds, raw.track?.duration_seconds),
       id: trackId,
-      playlist_track_id: playlistTrackId || `pt-${ctx.path.join('-') || '0'}`,
+      playlist_track_id: playlistTrackId || `pt-${raw.position ?? '0'}`,
       position: typeof raw.position === 'number' && Number.isFinite(raw.position) ? raw.position : 0,
       title: pickString(raw.title, raw.track?.title) || 'آهنگ بدون عنوان',
       track_id: trackId,

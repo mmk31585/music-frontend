@@ -2,6 +2,20 @@ import axios from 'axios'
 import { describe, expect, it, vi } from 'vitest'
 
 import { createRequestWrapper } from '@/plugins/client/request-factory'
+import { DeleteDraftResponseSchema } from '@/services/api/ingestion/types'
+
+function createResolvedClient(status: number, data: unknown) {
+  return axios.create({
+    adapter: async (config) => ({
+      config,
+      data,
+      headers: {},
+      status,
+      statusText: String(status),
+    }),
+    baseURL: 'http://localhost:8080/api/v1',
+  })
+}
 
 function createRejectedClient(status: number, data: Record<string, unknown>) {
   const client = axios.create({
@@ -70,5 +84,31 @@ describe('createRequestWrapper 403 handling (MUSE-03)', () => {
     expect(clearAuthToken).toHaveBeenCalledTimes(1)
     expect(redirectToLogin).toHaveBeenCalledTimes(1)
     expect(toastError).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('createRequestWrapper empty & 204 responses (DELETE draft)', () => {
+  it('resolves cleanly on 204 No Content with empty body and DeleteDraftResponseSchema', async () => {
+    const client = createResolvedClient(204, '')
+    const { useRequest } = createRequestWrapper(client)
+
+    const result = await useRequest('/admin/ingestion/drafts/draft-1', { method: 'DELETE' }, {
+      schema: DeleteDraftResponseSchema,
+      silent: true,
+    })
+
+    expect(result).toBeUndefined()
+  })
+
+  it('resolves cleanly on 200 OK JSON body with DeleteDraftResponseSchema', async () => {
+    const client = createResolvedClient(200, { data: { deleted: true }, message: 'ok' })
+    const { useRequest } = createRequestWrapper(client)
+
+    const result = await useRequest('/admin/ingestion/drafts/draft-1', { method: 'DELETE' }, {
+      schema: DeleteDraftResponseSchema,
+      silent: true,
+    })
+
+    expect(result).toEqual({ deleted: true })
   })
 })

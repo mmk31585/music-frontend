@@ -292,8 +292,32 @@ export function createRequestWrapper(client: AxiosInstance, hooks: RequestHooks 
       // ----- actual request --------------------------------------------
       client(url, requestConfig)
         .then((response) => {
+          const isEmptyResponse =
+            response.status === ResponseStatuses.HTTP_NO_CONTENT ||
+            response.data === null ||
+            response.data === undefined ||
+            response.data === ''
+
+          if (isEmptyResponse) {
+            if (resultConfig?.schema) {
+              const schema = resultConfig.schema as z.ZodTypeAny
+              const validation = schema.safeParse(undefined)
+              if (!validation.success) {
+                const msg = invalidZodSchema(onAnyError, onError, silent, validation)
+                reject({ message: msg })
+                return
+              }
+            }
+            if (typeof onSuccess === 'function') {
+              onSuccess(undefined as DataType, 0, response)
+            }
+            resolve(undefined as DataType)
+            return
+          }
+
           // The server may wrap the payload in a `data` field or return it directly.
-          const raw = response.data ?? {}
+          const raw =
+            typeof response.data === 'object' && response.data !== null ? response.data : {}
           // Only use fallback to `raw` when the response doesn't have its own `data` key.
           // If `data` exists but is null/undefined, use empty object/array instead of the
           // whole response wrapper (which would fail Zod schema validation downstream).

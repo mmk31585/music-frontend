@@ -45,6 +45,12 @@
 import Button from 'primevue/button'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 
+import {
+  notifyPreviewStarted,
+  notifyPreviewStopped,
+  registerPreviewStopper,
+} from '@/composables/admin/useSharedAudioPreview'
+
 const props = defineProps<{
   src: null | string
 }>()
@@ -54,6 +60,9 @@ const emit = defineEmits<{
   playstate: [playing: boolean]
   timeupdate: [currentTime: number]
 }>()
+
+const previewOwnerId = `admin-audio-preview-${Math.random().toString(36).slice(2, 10)}`
+let unregisterStopper: (() => void) | null = null
 
 /** Exposed for external seek control (e.g. synced lyrics) */
 function setCurrentTime(seconds: number) {
@@ -113,6 +122,7 @@ function onAudioEnded() {
   loading.value = false
   currentTime.value = 0
   cancelAnimationFrame(animFrameId)
+  notifyPreviewStopped(previewOwnerId)
   emit('playstate', false)
   emit('timeupdate', 0)
 }
@@ -121,6 +131,7 @@ function onAudioError() {
   playing.value = false
   loading.value = false
   cancelAnimationFrame(animFrameId)
+  notifyPreviewStopped(previewOwnerId)
   errorMsg.value = 'پخش این فایل صوتی ممکن نیست یا فرمت آن پشتیبانی نمی‌شود.'
   emit('playstate', false)
 }
@@ -135,6 +146,7 @@ function onAudioLoaded() {
 function onAudioPause() {
   playing.value = false
   loading.value = false
+  notifyPreviewStopped(previewOwnerId)
   emit('playstate', false)
   cancelAnimationFrame(animFrameId)
 }
@@ -143,6 +155,7 @@ function onAudioPlay() {
   playing.value = true
   loading.value = false
   errorMsg.value = null
+  notifyPreviewStarted(previewOwnerId)
   emit('playstate', true)
   cancelAnimationFrame(animFrameId)
   animFrameId = requestAnimationFrame(onAudioTime)
@@ -191,6 +204,11 @@ function toggle() {
 }
 
 onMounted(() => {
+  unregisterStopper = registerPreviewStopper(previewOwnerId, () => {
+    if (!audio.paused) {
+      audio.pause()
+    }
+  })
   audio.addEventListener('loadedmetadata', onAudioLoaded)
   audio.addEventListener('canplay', onAudioCanPlay)
   audio.addEventListener('waiting', onAudioWaiting)
@@ -201,6 +219,9 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  unregisterStopper?.()
+  unregisterStopper = null
+  notifyPreviewStopped(previewOwnerId)
   cancelAnimationFrame(animFrameId)
   audio.removeEventListener('loadedmetadata', onAudioLoaded)
   audio.removeEventListener('canplay', onAudioCanPlay)

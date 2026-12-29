@@ -61,11 +61,13 @@ export const DraftListItemSchema = z.object({
   coverArtUrl: z.string().optional(),
   createdAt: z.string(),
   durationSeconds: optionalNumber,
+  fileHash: z.string().optional(),
   fileSize: z.number(),
   format: z.string(),
   hasCoverArt: z.boolean().optional(),
   id: z.string(),
   originalFilename: z.string(),
+  stale: z.boolean().optional(),
   status: z.string(),
   title: z.string().optional(),
 })
@@ -291,3 +293,12 @@ export const UploadCompleteRequestSchema = z.object({
 })
 
 export type UploadCompleteRequest = z.infer<typeof UploadCompleteRequestSchema>
+
+export const DeleteDraftResponseSchema = z.union([
+  z.undefined(),
+  z.null(),
+  z.literal(''),
+  z.object({}).passthrough(),
+])
+
+export type DeleteDraftResponse = z.infer<typeof DeleteDraftResponseSchema>

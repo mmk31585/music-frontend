@@ -112,6 +112,15 @@
 
     <div class="flex flex-wrap justify-center gap-3">
       <Button
+        v-if="hasNext"
+        :aria-label="nextLabel || 'بررسی بعدی'"
+        :label="nextLabel || 'بررسی بعدی'"
+        class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! border-0! px-5! font-bold! motion-reduce:transition-none"
+        icon="pi pi-chevron-left"
+        icon-pos="right"
+        @click="emit('next')"
+      />
+      <Button
         aria-label="بازگشت به پیش‌نویس‌ها"
         class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
         icon="pi pi-arrow-right"
@@ -122,9 +131,11 @@
       />
       <Button
         aria-label="بارگذاری فایل جدید"
-        class="bg-accent! text-accent-text! hover:bg-accent-hover! min-h-11! rounded-xl! border-0! px-4! motion-reduce:transition-none"
+        class="border-border-default! text-secondary! hover:bg-surface-hover! hover:text-primary! min-h-11! rounded-xl! px-4! motion-reduce:transition-none"
         icon="pi pi-upload"
         label="بارگذاری فایل جدید"
+        outlined
+        severity="secondary"
         @click="uploadAnother"
       />
     </div>
@@ -140,11 +151,14 @@ import type { FinalizeResult, SaveFinalMetadataRequest } from '@/services/api/in
 defineProps<{
   filename: string
   finalMetadata: SaveFinalMetadataRequest
+  hasNext?: boolean
+  nextLabel?: string
   publishResult: FinalizeResult
 }>()
 
 const emit = defineEmits<{
   back: []
+  next: []
 }>()
 
 const router = useRouter()

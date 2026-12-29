@@ -536,7 +536,7 @@ const allEntries = computed<SidebarLibraryEntry[]>(() => {
       key: `pl-${p.id}`,
       kind: 'playlist',
       subtitle: `پلی‌لیست · ${toPersianDigits(p.track_count)} آهنگ`,
-      timestamp: Date.parse(p.updated_at || p.created_at) || 0,
+      timestamp: Date.parse(p.updated_at || p.created_at || '') || 0,
       title: p.name,
       to: `/playlist/${p.id}`,
     })
