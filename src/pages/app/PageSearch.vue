@@ -284,19 +284,15 @@
                 class="search-grid-card group rounded-2xl p-4 text-center transition-all"
               >
                 <div class="search-avatar-frame mx-auto h-20 w-20 overflow-hidden rounded-full ring-1 transition-all">
-                  <img
-                    v-if="hasCover('artist', artist.id, artist.imageUrl)"
-                    :src="resolveUrl(artist.imageUrl)"
+                  <CoverImage
+                    :src="hasCover('artist', artist.id, artist.imageUrl) ? resolveUrl(artist.imageUrl) : null"
                     :alt="artist.name"
-                    loading="lazy"
-                    class="h-full w-full object-cover"
+                    :label="artist.name"
+                    variant="artist"
+                    fallback-size="md"
+                    container-class="h-full w-full"
                     @error="markCoverFailed('artist', artist.id)"
                   />
-                  <div v-else class="search-cover-fallback flex h-full w-full items-center justify-center" aria-hidden="true">
-                    <div class="search-cover-fallback-ring flex h-12 w-12 items-center justify-center rounded-full">
-                      <User class="h-5 w-5 opacity-75" />
-                    </div>
-                  </div>
                 </div>
                 <p class="search-heading mt-3 truncate text-sm font-semibold" dir="auto">{{ artist.name }}</p>
                 <p class="search-subtitle text-xs">هنرمند</p>
@@ -323,19 +319,16 @@
                 class="search-grid-card group rounded-2xl p-3 transition-all"
               >
                 <div class="search-media-frame relative aspect-square overflow-hidden rounded-xl">
-                  <img
-                    v-if="hasCover('album', album.id, album.coverUrl)"
-                    :src="resolveUrl(album.coverUrl)"
+                  <CoverImage
+                    :src="hasCover('album', album.id, album.coverUrl) ? resolveUrl(album.coverUrl) : null"
                     :alt="album.title"
-                    loading="lazy"
-                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    :label="album.title"
+                    variant="album"
+                    fallback-size="lg"
+                    container-class="h-full w-full"
+                    img-class="transition-transform duration-300 group-hover:scale-105"
                     @error="markCoverFailed('album', album.id)"
                   />
-                  <div v-else class="search-cover-fallback flex h-full w-full items-center justify-center" aria-hidden="true">
-                    <div class="search-cover-fallback-ring flex h-16 w-16 items-center justify-center rounded-full">
-                      <Disc3 class="h-6 w-6 opacity-75" />
-                    </div>
-                  </div>
                   <div class="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                     <span class="search-play-fab flex h-11 w-11 items-center justify-center rounded-full shadow-xl transition-transform group-hover:scale-105">
                       <Play aria-hidden="true" class="h-5 w-5 fill-current" />
@@ -367,19 +360,16 @@
                 class="search-grid-card group rounded-2xl p-3 transition-all"
               >
                 <div class="search-media-frame relative aspect-square overflow-hidden rounded-xl">
-                  <img
-                    v-if="hasCover('playlist', playlist.id, playlist.coverUrl)"
-                    :src="resolveUrl(playlist.coverUrl)"
+                  <CoverImage
+                    :src="hasCover('playlist', playlist.id, playlist.coverUrl) ? resolveUrl(playlist.coverUrl) : null"
                     :alt="playlist.name"
-                    loading="lazy"
-                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    :label="playlist.name"
+                    variant="playlist"
+                    fallback-size="lg"
+                    container-class="h-full w-full"
+                    img-class="transition-transform duration-300 group-hover:scale-105"
                     @error="markCoverFailed('playlist', playlist.id)"
                   />
-                  <div v-else class="search-cover-fallback flex h-full w-full items-center justify-center" aria-hidden="true">
-                    <div class="search-cover-fallback-ring flex h-16 w-16 items-center justify-center rounded-full">
-                      <ListMusic class="h-6 w-6 opacity-75" />
-                    </div>
-                  </div>
                 </div>
                 <p class="search-heading mt-2.5 truncate text-sm font-semibold" dir="auto">{{ playlist.name }}</p>
                 <p class="search-subtitle truncate text-xs" dir="auto">
@@ -543,19 +533,15 @@
                   {{ toPersianDigits(idx + 1) }}
                 </span>
                 <div class="search-media-frame h-12 w-12 shrink-0 overflow-hidden rounded-xl">
-                  <img
-                    v-if="hasCover('popular', track.id, track.cover_url)"
-                    :src="resolveUrl(track.cover_url)"
+                  <CoverImage
+                    :src="hasCover('popular', track.id, track.cover_url) ? resolveUrl(track.cover_url) : null"
                     :alt="track.title"
-                    loading="lazy"
-                    class="h-full w-full object-cover"
+                    :label="track.title"
+                    variant="track"
+                    fallback-size="sm"
+                    container-class="h-full w-full"
                     @error="markCoverFailed('popular', track.id)"
                   />
-                  <div v-else class="search-cover-fallback flex h-full w-full items-center justify-center" aria-hidden="true">
-                    <div class="search-cover-fallback-ring flex h-8 w-8 items-center justify-center rounded-full">
-                      <Music class="h-4 w-4 opacity-75" />
-                    </div>
-                  </div>
                 </div>
                 <div class="min-w-0 flex-1">
                   <p class="search-heading truncate text-sm font-bold" dir="auto">{{ track.title }}</p>
@@ -590,19 +576,16 @@
                 class="group block w-40 shrink-0 rounded-2xl p-2 transition-colors hover:bg-surface-2/80 sm:w-44"
               >
                 <div class="search-media-frame relative aspect-square overflow-hidden rounded-xl">
-                  <img
-                    v-if="hasCover('album', album.id, album.cover_url)"
-                    :src="resolveUrl(album.cover_url)"
+                  <CoverImage
+                    :src="hasCover('album', album.id, album.cover_url) ? resolveUrl(album.cover_url) : null"
                     :alt="album.title"
-                    loading="lazy"
-                    class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    :label="album.title"
+                    variant="album"
+                    fallback-size="lg"
+                    container-class="h-full w-full"
+                    img-class="transition duration-500 group-hover:scale-105"
                     @error="markCoverFailed('album', album.id)"
                   />
-                  <div v-else class="search-cover-fallback flex h-full w-full items-center justify-center" aria-hidden="true">
-                    <div class="search-cover-fallback-ring flex h-16 w-16 items-center justify-center rounded-full">
-                      <Disc3 class="h-6 w-6 opacity-75" />
-                    </div>
-                  </div>
                 </div>
                 <p class="search-heading mt-2.5 truncate text-sm font-bold" dir="auto">
                   {{ album.title }}
@@ -628,19 +611,16 @@
                 class="group flex w-36 shrink-0 flex-col items-center rounded-2xl p-3 text-center transition-colors hover:bg-surface-2/80 sm:w-40"
               >
                 <div class="search-avatar-frame relative h-28 w-28 overflow-hidden rounded-full ring-1 sm:h-32 sm:w-32">
-                  <img
-                    v-if="hasCover('artist', artist.id, artist.image_url)"
-                    :src="resolveUrl(artist.image_url)"
+                  <CoverImage
+                    :src="hasCover('artist', artist.id, artist.image_url) ? resolveUrl(artist.image_url) : null"
                     :alt="artist.name"
-                    loading="lazy"
-                    class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    :label="artist.name"
+                    variant="artist"
+                    fallback-size="lg"
+                    container-class="h-full w-full"
+                    img-class="transition duration-500 group-hover:scale-105"
                     @error="markCoverFailed('artist', artist.id)"
                   />
-                  <div v-else class="search-cover-fallback flex h-full w-full items-center justify-center" aria-hidden="true">
-                    <div class="search-cover-fallback-ring flex h-16 w-16 items-center justify-center rounded-full">
-                      <User class="h-6 w-6 opacity-75" />
-                    </div>
-                  </div>
                 </div>
                 <div class="mt-3 flex max-w-full items-center justify-center gap-1">
                   <p class="search-heading truncate text-sm font-bold" dir="auto">{{ artist.name }}</p>
@@ -724,11 +704,9 @@ import {
   History,
   ListMusic,
   Loader2,
-  Music,
   Play,
   PlayCircle,
   Search,
-  User,
   Users,
   X,
 } from 'lucide-vue-next'
@@ -744,7 +722,7 @@ import type { HistoryItem } from '@/services/api/history/types'
 import type { RecommendationTrack } from '@/services/api/recommendation/types'
 import type { ActivityFeedItem } from '@/services/api/social/types'
 
-import { AppEmptyState, ContextMenu } from '@/components/common'
+import { AppEmptyState, ContextMenu, CoverImage } from '@/components/common'
 import { HomeCarousel, HomeTrackCard } from '@/components/music'
 import ActivityItem from '@/components/music/ActivityItem.vue'
 import HomeSectionHeader from '@/components/music/home/HomeSectionHeader.vue'

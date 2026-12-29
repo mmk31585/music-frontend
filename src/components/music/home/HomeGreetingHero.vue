@@ -28,12 +28,17 @@
           v-if="spotlightCover && !spotlightImgFailed"
           :src="spotlightCover"
           :alt="spotlightTrack.title"
-          class="h-full w-full object-cover"
-          @error="spotlightImgFailed = true"
+          class="h-full w-full object-cover transition-opacity duration-300"
+          :class="spotlightImgLoaded ? 'opacity-100' : 'opacity-0'"
+          @load="onSpotlightLoad"
+          @error="onSpotlightError"
         />
-        <div v-else class="spotlight-art-fallback flex h-full w-full items-center justify-center">
-          <Disc3 class="h-6 w-6 opacity-65" aria-hidden="true" />
-        </div>
+        <ArtworkFallback
+          v-else
+          :label="spotlightTrack.title || spotlightTrack.artist_name"
+          variant="track"
+          size="sm"
+        />
       </button>
 
       <div class="min-w-0 flex-1 text-start">
@@ -69,8 +74,29 @@
 
     <!-- Compact Mobile Fallback when no featured track exists yet -->
     <div v-else class="relative z-10 flex items-center justify-between gap-3 md:hidden">
-      <div class="min-w-0">
-        <h1 class="hero-title truncate text-base font-black">{{ greetingText }}</h1>
+      <div class="flex min-w-0 flex-1 items-center gap-2.5">
+        <div
+          v-if="isAuthenticated"
+          class="user-avatar-chip h-9 w-9 shrink-0 overflow-hidden rounded-full ring-1 ring-white/15"
+        >
+          <img
+            v-if="userAvatarUrl && !avatarImgFailed"
+            :src="userAvatarUrl"
+            :alt="displayName"
+            referrerpolicy="no-referrer"
+            class="h-full w-full object-cover"
+            @error="avatarImgFailed = true"
+          />
+          <ArtworkFallback
+            v-else
+            :label="displayName"
+            variant="artist"
+            size="xs"
+          />
+        </div>
+        <h1 class="hero-title min-w-0 flex-1 truncate text-base font-black">
+          <bdi>{{ greetingText }}</bdi>
+        </h1>
       </div>
       <RouterLink
         :to="{ name: 'app.explore' }"
@@ -85,12 +111,32 @@
     <div class="relative z-10 hidden md:flex md:flex-row md:items-center md:justify-between md:gap-6">
       <!-- Greeting & Actions -->
       <div class="min-w-0 flex-1 space-y-2.5 text-start">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex min-w-0 items-center gap-3">
+          <div
+            v-if="isAuthenticated"
+            class="user-avatar-chip h-10 w-10 shrink-0 overflow-hidden rounded-full ring-1 ring-white/15 lg:h-11 lg:w-11"
+          >
+            <img
+              v-if="userAvatarUrl && !avatarImgFailed"
+              :src="userAvatarUrl"
+              :alt="displayName"
+              referrerpolicy="no-referrer"
+              class="h-full w-full object-cover"
+              @error="avatarImgFailed = true"
+            />
+            <ArtworkFallback
+              v-else
+              :label="displayName"
+              variant="artist"
+              size="sm"
+            />
+          </div>
           <h1
             id="home-greeting-heading"
-            class="hero-title text-2xl leading-snug font-black tracking-tight lg:text-3xl"
+            class="hero-title min-w-0 flex-1 truncate text-2xl leading-snug font-black tracking-tight lg:text-3xl"
+            :title="greetingText"
           >
-            {{ greetingText }}
+            <bdi>{{ greetingText }}</bdi>
           </h1>
         </div>
 
@@ -157,12 +203,17 @@
               v-if="spotlightCover && !spotlightImgFailed"
               :src="spotlightCover"
               :alt="spotlightTrack.title"
-              class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-              @error="spotlightImgFailed = true"
+              class="h-full w-full object-cover transition-[transform,opacity] duration-300 group-hover:scale-105"
+              :class="spotlightImgLoaded ? 'opacity-100' : 'opacity-0'"
+              @load="onSpotlightLoad"
+              @error="onSpotlightError"
             />
-            <div v-else class="spotlight-art-fallback flex h-full w-full items-center justify-center">
-              <Disc3 class="h-6 w-6 opacity-65" aria-hidden="true" />
-            </div>
+            <ArtworkFallback
+              v-else
+              :label="spotlightTrack.title || spotlightTrack.artist_name"
+              variant="track"
+              size="sm"
+            />
           </button>
 
           <div class="min-w-0 flex-1 text-start">
@@ -211,21 +262,22 @@
 <script setup lang="ts">
 import {
   Compass,
-  Disc3,
   Pause,
   Play,
   Shuffle,
 } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { HomeSectionItem } from '@/services/api/home/types'
 
+import ArtworkFallback from '@/components/common/ArtworkFallback.vue'
 import ContextMenu from '@/components/common/ContextMenu.vue'
-import { playHomeTrack } from '@/composables/home/useHome'
+import { pickSpotlightTrack, playHomeTrack } from '@/composables/home/useHome'
 import { usePlayer } from '@/composables/player/usePlayer'
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { useUserAuthStore } from '@/stores/user-auth'
+import { COVER_LOAD_TIMEOUT_MS } from '@/utils/coverFallback'
 import { normalizeMediaUrl } from '@/utils/helpers'
 
 const props = defineProps<{
@@ -233,6 +285,7 @@ const props = defineProps<{
   newReleaseItems: HomeSectionItem[]
   personalizedItems?: HomeSectionItem[]
   popularItems: HomeSectionItem[]
+  spotlightTrack?: HomeSectionItem | null
 }>()
 
 const { t } = useI18n()
@@ -240,6 +293,9 @@ const auth = useUserAuthStore()
 const player = usePlayer()
 
 const spotlightImgFailed = ref(false)
+const spotlightImgLoaded = ref(false)
+const avatarImgFailed = ref(false)
+let spotlightTimeoutId: null | ReturnType<typeof setTimeout> = null
 
 const isAuthenticated = computed(() => auth.isAuthenticated && !auth.isGuest)
 
@@ -254,6 +310,19 @@ const displayName = computed(() => {
   return (user.displayName || user.display_name || user.name || user.username || '').trim()
 })
 
+const userAvatarUrl = computed(() => {
+  const user = auth.user as null | {
+    avatar_url?: null | string
+    avatarUrl?: null | string
+  }
+  const raw = user?.avatarUrl || user?.avatar_url || null
+  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null
+})
+
+watch(userAvatarUrl, () => {
+  avatarImgFailed.value = false
+})
+
 const greetingKey = computed(() => {
   const hour = new Date().getHours()
   if (hour >= 5 && hour < 12) return 'home.greeting_morning'
@@ -265,9 +334,9 @@ const greetingKey = computed(() => {
 const greetingText = computed(() => {
   const base = t(greetingKey.value)
   if (isAuthenticated.value && displayName.value) {
-    return `${base}، ${displayName.value}`
+    return t('home.greeting_with_name', { greeting: base, name: displayName.value })
   }
-  return `${base}، ${t('home.greeting_guest_suffix')}`
+  return t('home.greeting_guest', { greeting: base })
 })
 
 const playableQueue = computed<HomeSectionItem[]>(() => {
@@ -280,15 +349,8 @@ const playableQueue = computed<HomeSectionItem[]>(() => {
 const hasPlayableQueue = computed(() => playableQueue.value.length > 0)
 
 const spotlightTrack = computed<HomeSectionItem | null>(() => {
-  const queue = playableQueue.value
-  if (queue.length === 0) return null
-  return (
-    queue.find((item) =>
-      Boolean(item.cover_url || item.cover_large || item.cover_medium || item.cover_small),
-    ) ??
-    queue[0] ??
-    null
-  )
+  if (props.spotlightTrack !== undefined) return props.spotlightTrack
+  return pickSpotlightTrack(playableQueue.value)
 })
 
 const spotlightCover = computed(() => {
@@ -298,9 +360,41 @@ const spotlightCover = computed(() => {
   return raw ? (normalizeMediaUrl(raw) ?? undefined) : undefined
 })
 
-watch(spotlightCover, () => {
-  spotlightImgFailed.value = false
-})
+function clearSpotlightTimeout() {
+  if (spotlightTimeoutId !== null) {
+    clearTimeout(spotlightTimeoutId)
+    spotlightTimeoutId = null
+  }
+}
+
+watch(
+  spotlightCover,
+  (next) => {
+    clearSpotlightTimeout()
+    spotlightImgFailed.value = false
+    spotlightImgLoaded.value = false
+    if (next) {
+      spotlightTimeoutId = setTimeout(() => {
+        if (!spotlightImgLoaded.value) {
+          spotlightImgFailed.value = true
+        }
+      }, COVER_LOAD_TIMEOUT_MS)
+    }
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(clearSpotlightTimeout)
+
+function onSpotlightLoad() {
+  clearSpotlightTimeout()
+  spotlightImgLoaded.value = true
+}
+
+function onSpotlightError() {
+  clearSpotlightTimeout()
+  spotlightImgFailed.value = true
+}
 
 const isSpotlightPlaying = computed(() => {
   if (!spotlightTrack.value) return false

@@ -35,8 +35,9 @@
           >
             <img
               v-if="showAvatar"
-              :src="user!.avatarUrl!"
+              :src="userAvatarUrl!"
               :alt="displayName"
+              referrerpolicy="no-referrer"
               class="h-full w-full object-cover"
               @error="avatarFailed = true"
             />
@@ -45,7 +46,9 @@
 
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5">
-              <p class="text-primary truncate text-sm font-bold">{{ displayName }}</p>
+              <p class="text-primary min-w-0 truncate text-sm font-bold" :title="displayName">
+                <bdi>{{ displayName }}</bdi>
+              </p>
               <span
                 v-if="roleLabel"
                 class="bg-accent-subtle text-accent shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
@@ -173,6 +176,7 @@ interface NavItem {
 }
 
 interface UserProfile {
+  avatar_url?: null | string
   avatarUrl?: null | string
   email?: null | string
   phone?: null | string
@@ -234,14 +238,16 @@ onUnmounted(() => {
   mobileQuery?.removeEventListener?.('change', updateMobile)
 })
 
-watch(
-  () => props.user?.avatarUrl,
-  () => {
-    avatarFailed.value = false
-  },
-)
+const userAvatarUrl = computed(() => {
+  const val = props.user?.avatarUrl || props.user?.avatar_url || null
+  return typeof val === 'string' && val.trim().length > 0 ? val.trim() : null
+})
 
-const showAvatar = computed(() => Boolean(props.user?.avatarUrl && !avatarFailed.value))
+watch(userAvatarUrl, () => {
+  avatarFailed.value = false
+})
+
+const showAvatar = computed(() => Boolean(userAvatarUrl.value && !avatarFailed.value))
 
 const userSubtitle = computed(() => {
   if (props.user?.username) return `@${props.user.username}`

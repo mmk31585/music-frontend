@@ -31,18 +31,29 @@ import { computed } from 'vue'
 
 import type { HomeSectionItem } from '@/services/api/home/types'
 
-import { playHomeTrack, useHome } from '@/composables/home/useHome'
+import { filterExcludedTracks, playHomeTrack, useHome } from '@/composables/home/useHome'
 import { usePlayer } from '@/composables/player/usePlayer'
 
 import HomeTrackShelf from './HomeTrackShelf.vue'
 import SectionShell from './SectionShell.vue'
 import TrackCard from './TrackCard.vue'
 
+const props = withDefaults(
+  defineProps<{
+    excludeIds?: string[]
+  }>(),
+  {
+    excludeIds: () => [],
+  },
+)
+
 const { sections } = useHome()
 const player = usePlayer()
 
 const section = computed(() => sections.value.new_releases!)
-const displayItems = computed(() => section.value.items.slice(0, 10))
+const displayItems = computed(() =>
+  filterExcludedTracks(section.value.items, props.excludeIds).slice(0, 10),
+)
 const isAudioPlaying = computed(() => Boolean(player.isPlaying.value))
 
 const isCurrent = (id: number | string) => {

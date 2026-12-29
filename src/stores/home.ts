@@ -108,6 +108,7 @@ export const useHomeStore = defineStore('home', () => {
   const personalizedError = ref<null | string>(null)
   const personalizedFetched = ref(false)
   const personalizedLastFetched = ref<null | number>(null)
+  const shelfRotationOffset = ref(0)
 
   function persistCache(): void {
     const cache = loadCache()
@@ -136,6 +137,11 @@ export const useHomeStore = defineStore('home', () => {
     personalizedError.value = null
     personalizedFetched.value = false
     personalizedLastFetched.value = null
+    shelfRotationOffset.value = 0
+  }
+
+  function bumpShelfRotation(): void {
+    shelfRotationOffset.value += 1
   }
 
   function invalidatePersonalized(): void {
@@ -344,6 +350,7 @@ export const useHomeStore = defineStore('home', () => {
 
   return {
     allSections,
+    bumpShelfRotation,
     clearAll,
     clearSection,
     featuredKind,
@@ -373,6 +380,7 @@ export const useHomeStore = defineStore('home', () => {
     setSectionLoading,
     setSectionSuccess,
     setSectionUnavailable,
+    shelfRotationOffset,
     wipePersonalCache,
   }
 })

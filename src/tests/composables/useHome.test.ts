@@ -1,7 +1,14 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { formatDuration, playHomeTrack, useHome } from '@/composables/home/useHome'
+import {
+  filterExcludedTracks,
+  formatDuration,
+  pickSpotlightTrack,
+  playHomeTrack,
+  rotateItems,
+  useHome,
+} from '@/composables/home/useHome'
 import { useAnonymousId } from '@/composables/useAnonymousId'
 import { usePlaybackEvents } from '@/composables/usePlaybackEvents'
 import {
@@ -12,8 +19,16 @@ import {
   RecentlyPlayedResponseSchema,
   TrackLookupResponseSchema,
 } from '@/services/api/home/types'
+import { RecommendationTrackSchema } from '@/services/api/recommendation/types'
 import { useGuestHistoryStore } from '@/stores/guest-history'
 import { HOME_CACHE_TTL, STALE_THRESHOLD, useHomeStore } from '@/stores/home'
+import {
+  getMonogram,
+  getMonogramStyle,
+  isExternalObjectStorageUrl,
+  isPresignedUrl,
+} from '@/utils/coverFallback'
+import { resolveRecommendationReason } from '@/utils/recommendationReason'
 
 // Mock localStorage
 const localStorageMap = new Map<string, string>()
@@ -452,5 +467,139 @@ describe('home response normalization and shared reactivity', () => {
     expect(store.personalizedFetched).toBe(false)
     expect(store.personalizedLastFetched).toBeNull()
     expect(store.personalizedSections).toHaveLength(1)
+  })
+})
+
+describe('discovery UX upgrades', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('detects presigned and object storage URLs so muse_cors is never appended', () => {
+    expect(
+      isPresignedUrl(
+        'https://bucket.s3.eu-central-1.amazonaws.com/cover.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=abc',
+      ),
+    ).toBe(true)
+    expect(
+      isPresignedUrl('https://cdn.example.com/img.jpg?X-Amz-Credential=foo&X-Amz-Expires=3600'),
+    ).toBe(true)
+    expect(
+      isExternalObjectStorageUrl('https://mybucket.r2.cloudflarestorage.com/covers/1.webp'),
+    ).toBe(true)
+    expect(isExternalObjectStorageUrl('https://media.arvanstorage.ir/covers/1.jpg')).toBe(true)
+    expect(isPresignedUrl('/api/v1/player/tracks/1/cover')).toBe(false)
+  })
+
+  it('extracts deterministic Persian and Latin monograms safely', () => {
+    expect(getMonogram('شجریان')).toBe('ش')
+    expect(getMonogram('«باران»')).toBe('ب')
+    expect(getMonogram('mohsen')).toBe('M')
+    expect(getMonogram('')).toBe('')
+    expect(getMonogramStyle('شجریان').background).toContain('radial-gradient')
+  })
+
+  it('never leaks raw English reason strings in fa locale', () => {
+    const t = (key: string) => {
+      const dict: Record<string, string> = {
+        'home.reason.favorite_artist': 'از هنرمند محبوب شما',
+        'home.reason.for_you': 'هماهنگ با سلیقه شما',
+        'home.reason.similar_track': 'مشابه شنیده‌های اخیر',
+      }
+      return dict[key] ?? key
+    }
+
+    // Raw English reason in fa must NOT leak
+    expect(
+      resolveRecommendationReason({ reason: 'Because you liked this artist' }, 'fa', t),
+    ).toBe('')
+    // Persian titleFa wins
+    expect(
+      resolveRecommendationReason(
+        { reason: 'Raw English', reasonCode: 'for_you', titleFa: 'پیشنهاد ویژه شبانه' },
+        'fa',
+        t,
+      ),
+    ).toBe('پیشنهاد ویژه شبانه')
+    // Known reasonCode maps to localized Persian
+    expect(
+      resolveRecommendationReason({ reasonCode: 'similar_track' }, 'fa', t),
+    ).toBe('مشابه شنیده‌های اخیر')
+    // English locale shows mapped code or clean English reason
+    expect(
+      resolveRecommendationReason({ reason: 'Matches your evening mood' }, 'en', t),
+    ).toBe('Matches your evening mood')
+    expect(
+      resolveRecommendationReason({ reason: 'some_snake_code' }, 'en', t),
+    ).toBe('')
+  })
+
+  it('picks spotlight track preferring cover art and deduplicates shelves safely', () => {
+    const items = [
+      { id: '1', title: 'No Cover' },
+      { cover_url: 'https://cdn.example/c2.jpg', id: '2', title: 'With Cover' },
+      { cover_url: 'https://cdn.example/c3.jpg', id: '3', title: 'Third' },
+    ]
+    const spotlight = pickSpotlightTrack(items)
+    expect(spotlight?.id).toBe('2')
+
+    const deduped = filterExcludedTracks(items, ['2'])
+    expect(deduped.map((i) => i.id)).toEqual(['1', '3'])
+
+    // Single-item shelf is never emptied by deduplication
+    const single = [{ cover_url: 'https://cdn.example/c2.jpg', id: '2', title: 'Only One' }]
+    expect(filterExcludedTracks(single, ['2']).map((i) => i.id)).toEqual(['2'])
+  })
+
+  it('rotates items and shelf presentation on bumpShelfRotation', () => {
+    expect(rotateItems(['a', 'b', 'c', 'd'], 0)).toEqual(['a', 'b', 'c', 'd'])
+    expect(rotateItems(['a', 'b', 'c', 'd'], 2)).toEqual(['c', 'd', 'a', 'b'])
+
+    const store = useHomeStore()
+    store.setPersonalizedState({
+      error: null,
+      fetched: true,
+      loading: false,
+      sections: [
+        {
+          id: 'for_you',
+          items: [
+            { album_id: null, album_title: null, artist_id: null, artist_name: null, audio_url: null, cover_url: null, duration_seconds: 100, genre: null, id: 't1', reason: null, reason_code: null, reasonCode: null, score: 1, title: 'One', title_fa: null, titleFa: null },
+            { album_id: null, album_title: null, artist_id: null, artist_name: null, audio_url: null, cover_url: null, duration_seconds: 100, genre: null, id: 't2', reason: null, reason_code: null, reasonCode: null, score: 1, title: 'Two', title_fa: null, titleFa: null },
+            { album_id: null, album_title: null, artist_id: null, artist_name: null, audio_url: null, cover_url: null, duration_seconds: 100, genre: null, id: 't3', reason: null, reason_code: null, reasonCode: null, score: 1, title: 'Three', title_fa: null, titleFa: null },
+          ],
+          reason: null,
+          reason_code: null,
+          reasonCode: null,
+          seed_track: null,
+          subtitle: null,
+          title: 'For You',
+          title_fa: null,
+          titleFa: null,
+          type: 'track',
+        },
+      ],
+    })
+
+    const home = useHome()
+    const beforeIds = home.personalizedSections.value[0]?.items.map((i) => i.id)
+    expect(beforeIds).toEqual(['t1', 't2', 't3'])
+
+    store.bumpShelfRotation()
+    const afterIds = home.personalizedSections.value[0]?.items.map((i) => i.id)
+    expect(afterIds).toEqual(['t3', 't1', 't2'])
+  })
+
+  it('parses optional reason fields on RecommendationTrackSchema', () => {
+    const parsed = RecommendationTrackSchema.parse({
+      id: 'trk-9',
+      reason: 'Based on your listens',
+      reasonCode: 'similar_track',
+      title: 'نوا',
+      titleFa: 'مشابه شنیده‌های اخیر شما',
+    })
+    expect(parsed.reason).toBe('Based on your listens')
+    expect(parsed.reasonCode).toBe('similar_track')
+    expect(parsed.titleFa).toBe('مشابه شنیده‌های اخیر شما')
   })
 })

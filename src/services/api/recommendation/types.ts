@@ -10,8 +10,13 @@ export const RecommendationTrackSchema = z.object({
   duration_seconds: z.number().nullable().optional().default(0),
   genre: z.string().nullable().optional().default(null),
   id: z.string().catch(''),
+  reason: z.string().nullable().optional().default(null),
+  reason_code: z.string().nullable().optional().default(null),
+  reasonCode: z.string().nullable().optional().default(null),
   score: z.number().nullable().optional().default(0),
   title: z.string().catch(''),
+  title_fa: z.string().nullable().optional().default(null),
+  titleFa: z.string().nullable().optional().default(null),
 })
 
 export type RecommendationTrack = z.infer<typeof RecommendationTrackSchema>
@@ -27,9 +32,14 @@ export type RecommendationResponse = z.infer<typeof RecommendationResponseSchema
 export const HomeFeedSectionSchema = z.object({
   id: z.string().catch(''),
   items: z.array(RecommendationTrackSchema).catch([]),
+  reason: z.string().optional().nullable().default(null),
+  reason_code: z.string().optional().nullable().default(null),
+  reasonCode: z.string().optional().nullable().default(null),
   seed_track: RecommendationTrackSchema.nullable().optional().default(null),
   subtitle: z.string().optional().nullable().default(null),
   title: z.string().catch(''),
+  title_fa: z.string().optional().nullable().default(null),
+  titleFa: z.string().optional().nullable().default(null),
   type: z.string().optional().nullable().default(null),
 })
 

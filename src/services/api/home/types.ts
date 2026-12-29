@@ -48,8 +48,13 @@ export interface HomeSectionItem {
   play_count?: number
   playable?: boolean
   published_at?: null | string
+  reason?: null | string
+  reason_code?: null | string
+  reasonCode?: null | string
   source_section?: string
   title: string
+  title_fa?: null | string
+  titleFa?: null | string
 }
 
 export type TrackCardResponse = z.infer<typeof TrackCardResponseSchema>
@@ -91,7 +96,15 @@ export interface NormalizeTrackCardOptions {
  * into the unified HomeSectionItem model used across home sections and TrackCard.
  */
 export function normalizeTrackCard(
-  raw: Partial<TrackCardResponse> & { id?: number | string; track_id?: number | string },
+  raw: Partial<TrackCardResponse> & {
+    id?: number | string
+    reason?: null | string
+    reason_code?: null | string
+    reasonCode?: null | string
+    title_fa?: null | string
+    titleFa?: null | string
+    track_id?: number | string
+  },
   options: NormalizeTrackCardOptions = {},
 ): HomeSectionItem {
   const { assumePlayable = true, featuredTitle = null, sourceSection } = options
@@ -126,8 +139,13 @@ export function normalizeTrackCard(
     play_count: raw.play_count ?? 0,
     playable: assumePlayable ? true : (raw.playable ?? false),
     published_at: raw.published_at ?? null,
+    reason: raw.reason ?? null,
+    reason_code: raw.reason_code ?? null,
+    reasonCode: raw.reasonCode ?? null,
     source_section: sourceSection,
     title: raw.title ?? '',
+    title_fa: raw.title_fa ?? null,
+    titleFa: raw.titleFa ?? null,
   }
 }
 

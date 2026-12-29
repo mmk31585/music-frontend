@@ -14,25 +14,31 @@
       :aria-label="ariaLabel"
       @click="onPlayClick"
     >
+      <!-- Subtle shimmer skeleton while external cover is loading -->
+      <div
+        v-if="showSkeleton"
+        class="cover-skeleton absolute inset-0"
+        aria-hidden="true"
+      />
+
       <img
         v-if="coverSrc && !imageFailed"
         :src="coverSrc"
         :alt="altText"
-        class="cover-img h-full w-full object-cover transition-transform duration-500"
+        class="cover-img h-full w-full object-cover transition-[transform,opacity] duration-500"
+        :class="imageLoaded ? 'opacity-100' : 'opacity-0'"
         loading="lazy"
         decoding="async"
+        @load="onImgLoad"
         @error="onImgError"
       />
-      <!-- Graceful vinyl-inspired fallback -->
-      <div
+      <!-- Instant stylized Persian monogram / gradient fallback -->
+      <ArtworkFallback
         v-else
-        class="cover-fallback flex h-full w-full items-center justify-center"
-        aria-hidden="true"
-      >
-        <div class="cover-fallback-ring flex h-16 w-16 items-center justify-center rounded-full">
-          <Music2 class="h-6 w-6 opacity-75" />
-        </div>
-      </div>
+        :label="displayTitle || displayArtist"
+        variant="track"
+        size="lg"
+      />
 
       <!-- Subtle bottom gradient scrim on hover / playing -->
       <div
@@ -151,6 +157,17 @@
             {{ displayArtist }}
           </p>
         </div>
+
+        <!-- Minimal localized recommendation reason pill -->
+        <div v-if="reason" class="mt-1 flex min-w-0">
+          <span
+            class="reason-pill inline-flex max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+            :title="reason"
+          >
+            <span class="reason-dot h-1.5 w-1.5 shrink-0 rounded-full" aria-hidden="true" />
+            <span class="truncate">{{ reason }}</span>
+          </span>
+        </div>
       </div>
     </div>
 
@@ -165,13 +182,15 @@
 </template>
 
 <script setup lang="ts">
-import { Music2, Pause, Play } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import { Pause, Play } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import ArtworkFallback from '@/components/common/ArtworkFallback.vue'
 import ContextMenu from '@/components/common/ContextMenu.vue'
 import { formatDuration } from '@/composables/home/useHome'
 import { type TrackContextItem, useTrackContextMenu } from '@/composables/useTrackContextMenu'
+import { COVER_LOAD_TIMEOUT_MS } from '@/utils/coverFallback'
 import { normalizeMediaUrl } from '@/utils/helpers'
 
 interface CardTrackItem extends TrackContextItem {
@@ -200,6 +219,7 @@ const props = withDefaults(
     isPlaying?: boolean
     item: CardTrackItem
     rank?: number
+    reason?: string
     unavailable?: boolean
   }>(),
   {
@@ -208,6 +228,7 @@ const props = withDefaults(
     isAudioPlaying: true,
     isPlaying: false,
     rank: undefined,
+    reason: undefined,
     unavailable: false,
   },
 )
@@ -219,6 +240,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const imageFailed = ref(false)
+const imageLoaded = ref(false)
+let coverTimeoutId: null | ReturnType<typeof setTimeout> = null
 
 const coverSrc = computed(() => {
   const item = props.item
@@ -230,9 +253,33 @@ const coverSrc = computed(() => {
     : undefined
 })
 
-watch(coverSrc, () => {
-  imageFailed.value = false
-})
+const showSkeleton = computed(() => Boolean(coverSrc.value && !imageFailed.value && !imageLoaded.value))
+
+function clearCoverTimeout() {
+  if (coverTimeoutId !== null) {
+    clearTimeout(coverTimeoutId)
+    coverTimeoutId = null
+  }
+}
+
+watch(
+  coverSrc,
+  (next) => {
+    clearCoverTimeout()
+    imageFailed.value = false
+    imageLoaded.value = false
+    if (next) {
+      coverTimeoutId = setTimeout(() => {
+        if (!imageLoaded.value) {
+          imageFailed.value = true
+        }
+      }, COVER_LOAD_TIMEOUT_MS)
+    }
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(clearCoverTimeout)
 
 const displayTitle = computed(() => {
   return String(props.item.title || props.item.track_title || t('common.no_title'))
@@ -270,7 +317,13 @@ const cardStyle = computed(() => {
   }
 })
 
+function onImgLoad() {
+  clearCoverTimeout()
+  imageLoaded.value = true
+}
+
 function onImgError() {
+  clearCoverTimeout()
   imageFailed.value = true
 }
 
@@ -327,18 +380,35 @@ function openMenu(e: MouseEvent) {
   transform: scale(1.06);
 }
 
-.cover-fallback {
-  background: radial-gradient(
-    circle at 30% 25%,
-    color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 20%, var(--surface-2, #14151c)),
-    var(--c-surface-container, var(--surface-2, #14151c)) 70%
+.cover-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--c-surface-container, var(--surface-2, #14151c)) 0%,
+    var(--surface-3, #1e202b) 50%,
+    var(--c-surface-container, var(--surface-2, #14151c)) 100%
   );
-  color: var(--c-primary, var(--accent, #10b981));
+  background-size: 200% 100%;
+  animation: cover-shimmer 1.4s ease-in-out infinite;
 }
 
-.cover-fallback-ring {
-  border: 1px solid color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 28%, transparent);
-  background: color-mix(in srgb, var(--c-primary, var(--accent, #10b981)) 10%, transparent);
+.reason-pill {
+  background: color-mix(in srgb, var(--c-primary, var(--accent, #2dd4bf)) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c-primary, var(--accent, #2dd4bf)) 22%, transparent);
+  color: color-mix(in srgb, var(--c-primary, var(--accent, #2dd4bf)) 88%, #fff);
+  line-height: 1.3;
+}
+
+.reason-dot {
+  background: var(--c-primary, var(--accent, #2dd4bf));
+}
+
+@keyframes cover-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 .cover-scrim {
@@ -452,7 +522,8 @@ function openMenu(e: MouseEvent) {
 
 @media (prefers-reduced-motion: reduce) {
   .track-card,
-  .animate-eq {
+  .animate-eq,
+  .cover-skeleton {
     animation: none !important;
   }
   .track-card,

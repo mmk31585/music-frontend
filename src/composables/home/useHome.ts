@@ -33,28 +33,79 @@ const sectionSeq = new Map<string, number>()
 const retryCounts = new Map<string, number>()
 const retryTimers = new Map<string, ReturnType<typeof setTimeout>>()
 let personalizedSeq = 0
+let refreshNonceCounter = 0
 let lastGuestSeedKey = ''
 let homeRecentlyPlayedEndpointMissing = false
+
+export interface PersonalizedFetchOptions {
+  hour?: number
+  refresh?: string
+}
 
 export interface LocalizedHomeFeedSection {
   id: string
   items: HomeSectionItem[]
+  reason?: null | string
+  reason_code?: null | string
+  reasonCode?: null | string
   seedTrack: HomeSectionItem | null
   subtitle: string
   title: string
+  title_fa?: null | string
+  titleFa?: null | string
   type: string
 }
 
 export interface UseHomeResult {
   featuredKind: ComputedRef<'featured' | 'starter_picks'>
   fetchAll: (force?: boolean) => Promise<void>
-  fetchPersonalized: (force?: boolean) => Promise<void>
+  fetchPersonalized: (force?: boolean, options?: PersonalizedFetchOptions) => Promise<void>
   hasError: ComputedRef<boolean>
   isLoading: ComputedRef<boolean>
   personalizedLoading: ComputedRef<boolean>
   personalizedSections: ComputedRef<LocalizedHomeFeedSection[]>
   refresh: (sectionId: string) => Promise<void>
+  refreshPersonalized: () => Promise<void>
   sections: ComputedRef<Record<string, UseHomeSectionResult>>
+}
+
+/**
+ * Picks the canonical hero spotlight track (preferring an item with cover art)
+ * so PageHome, HomeGreetingHero, and immediate shelves agree on deduplication.
+ */
+export function pickSpotlightTrack(candidates: HomeSectionItem[]): HomeSectionItem | null {
+  if (!candidates.length) return null
+  return (
+    candidates.find((item) =>
+      Boolean(item.cover_url || item.cover_large || item.cover_medium || item.cover_small),
+    ) ??
+    candidates[0] ??
+    null
+  )
+}
+
+/**
+ * Deterministically rotates an array by `offset` positions without mutating or dropping items.
+ */
+export function rotateItems<T>(items: T[], offset: number): T[] {
+  if (items.length <= 1 || offset <= 0) return items
+  const shift = offset % items.length
+  if (shift === 0) return items
+  return [...items.slice(shift), ...items.slice(0, shift)]
+}
+
+/**
+ * Filters excluded track IDs (e.g. hero spotlight) out of a shelf while
+ * preserving the original items if removing them would leave the shelf empty.
+ */
+export function filterExcludedTracks(
+  items: HomeSectionItem[],
+  excludeIds?: ReadonlyArray<number | string>,
+): HomeSectionItem[] {
+  if (!excludeIds || excludeIds.length === 0 || items.length <= 1) return items
+  const excluded = new Set(excludeIds.map((id) => String(id)))
+  const filtered = items.filter((item) => !excluded.has(String(item.id)))
+  return filtered.length > 0 ? filtered : items
 }
 
 export interface UseHomeSectionResult {
@@ -323,7 +374,10 @@ export function useHome(): UseHomeResult {
     await fetchSection(sectionId, true)
   }
 
-  async function fetchGuestPersonalized(force = false): Promise<void> {
+  async function fetchGuestPersonalized(
+    force = false,
+    options?: PersonalizedFetchOptions,
+  ): Promise<void> {
     const seedIds = guestHistory.sortedIds.slice(0, 2)
     if (seedIds.length === 0) {
       lastGuestSeedKey = ''
@@ -345,9 +399,13 @@ export function useHome(): UseHomeResult {
     store.setPersonalizedState({ error: null, loading: true })
 
     try {
+      const similarParams: { hour?: number; limit: number; refresh?: string } = { limit: 10 }
+      if (options?.refresh) similarParams.refresh = options.refresh
+      if (options?.hour !== undefined) similarParams.hour = options.hour
+
       const [lookupResult, ...similarResults] = await Promise.allSettled([
         tracksApi.lookupTracks({ ids: seedIds }),
-        ...seedIds.map((seedId) => recsApi.getSimilar(seedId, { limit: 10 })),
+        ...seedIds.map((seedId) => recsApi.getSimilar(seedId, similarParams)),
       ])
       if (seq !== personalizedSeq) return
 
@@ -370,8 +428,13 @@ export function useHome(): UseHomeResult {
                 duration_seconds: card.duration_seconds ?? 0,
                 genre: null,
                 id: String(card.id),
+                reason: null,
+                reason_code: null,
+                reasonCode: null,
                 score: 0,
                 title: card.title,
+                title_fa: null,
+                titleFa: null,
               })
             }
           }
@@ -391,11 +454,16 @@ export function useHome(): UseHomeResult {
         guestSections.push({
           id: `because_of_${seedId}`,
           items,
+          reason: null,
+          reason_code: 'similar_track',
+          reasonCode: 'similar_track',
           seed_track: seedTrack,
           subtitle: 'آثاری با حال‌وهوای مشابه',
           title: seedTrack?.title
             ? `چون به «${seedTrack.title}» گوش دادید`
             : 'مشابه آهنگ‌هایی که شنیدید',
+          title_fa: null,
+          titleFa: null,
           type: 'track',
         })
       })
@@ -417,9 +485,12 @@ export function useHome(): UseHomeResult {
     }
   }
 
-  async function fetchPersonalized(force = false): Promise<void> {
+  async function fetchPersonalized(
+    force = false,
+    options?: PersonalizedFetchOptions,
+  ): Promise<void> {
     if (!auth.isAuthenticated || auth.isGuest) {
-      await fetchGuestPersonalized(force)
+      await fetchGuestPersonalized(force, options)
       return
     }
     lastGuestSeedKey = ''
@@ -431,7 +502,11 @@ export function useHome(): UseHomeResult {
     store.setPersonalizedState({ error: null, loading: true })
 
     try {
-      const feed = await recsApi.getHomeFeed()
+      const feedParams =
+        options?.refresh || options?.hour !== undefined
+          ? { hour: options.hour, refresh: options.refresh }
+          : undefined
+      const feed = await recsApi.getHomeFeed(feedParams)
       if (seq !== personalizedSeq) return
 
       const rawSections = Array.isArray(feed?.sections) ? feed.sections : []
@@ -465,6 +540,13 @@ export function useHome(): UseHomeResult {
     }
   }
 
+  async function refreshPersonalized(): Promise<void> {
+    const refreshNonce = `${Date.now().toString(36)}-${++refreshNonceCounter}`
+    const hour = new Date().getHours()
+    store.bumpShelfRotation()
+    await fetchPersonalized(true, { hour, refresh: refreshNonce })
+  }
+
   async function fetchAll(force = false): Promise<void> {
     const id = auth.isAuthenticated && !auth.isGuest ? 'user' : 'guest'
     if (store.identity !== id) {
@@ -485,7 +567,7 @@ export function useHome(): UseHomeResult {
 
   async function refresh(sectionId: string): Promise<void> {
     if (sectionId === 'personalized') {
-      await fetchPersonalized(true)
+      await refreshPersonalized()
       return
     }
     await retrySection(sectionId)
@@ -512,7 +594,8 @@ export function useHome(): UseHomeResult {
 
   const personalizedSections = computed<LocalizedHomeFeedSection[]>(() => {
     const hasPopular = (store.getSection('popular')?.items.length ?? 0) > 0
-    return store.personalizedSections
+    const rotation = store.shelfRotationOffset
+    const mapped = store.personalizedSections
       .filter((section) => {
         if (!section?.items?.length) return false
         // Avoid repeating sections already rendered as first-class home shelves
@@ -522,6 +605,17 @@ export function useHome(): UseHomeResult {
       })
       .map(localizeRecommendationSection)
       .filter((section) => section.items.length > 0)
+      .map((section, idx) =>
+        rotation > 0
+          ? { ...section, items: rotateItems(section.items, rotation * 2 + idx) }
+          : section,
+      )
+
+    if (rotation > 0 && mapped.length > 2) {
+      const [first, ...rest] = mapped
+      return [first!, ...rotateItems(rest, rotation)]
+    }
+    return mapped
   })
 
   return {
@@ -533,6 +627,7 @@ export function useHome(): UseHomeResult {
     personalizedLoading: computed(() => store.personalizedLoading),
     personalizedSections,
     refresh,
+    refreshPersonalized,
     sections,
   }
 }
@@ -614,7 +709,12 @@ function localizeRecommendationSection(section: HomeFeedSection): LocalizedHomeF
         cover_url: raw.cover_url ?? null,
         duration_seconds: raw.duration_seconds ?? 0,
         id: raw.id,
+        reason: raw.reason ?? null,
+        reason_code: raw.reason_code ?? null,
+        reasonCode: raw.reasonCode ?? null,
         title: raw.title,
+        title_fa: raw.title_fa ?? null,
+        titleFa: raw.titleFa ?? null,
       },
       { assumePlayable: true, sourceSection: id },
     )
@@ -624,9 +724,14 @@ function localizeRecommendationSection(section: HomeFeedSection): LocalizedHomeF
     items: (section.items ?? [])
       .filter((item) => Boolean(item?.id && item?.title))
       .map(normalizeRecItem),
+    reason: section.reason ?? null,
+    reason_code: section.reason_code ?? null,
+    reasonCode: section.reasonCode ?? null,
     seedTrack: section.seed_track?.id ? normalizeRecItem(section.seed_track) : null,
     subtitle,
     title,
+    title_fa: section.title_fa ?? null,
+    titleFa: section.titleFa ?? null,
     type: section.type ?? 'track',
   }
 }

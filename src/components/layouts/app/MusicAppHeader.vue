@@ -78,14 +78,15 @@
               aria-label="فهرست کاربری"
               aria-haspopup="true"
               :aria-expanded="showUserMenu"
-              class="bg-accent text-accent-text hover:bg-accent-hover focus-visible:ring-accent/50 relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full text-sm font-bold ring-2 ring-transparent transition-transform duration-200 sm:h-9 sm:w-9"
+              class="bg-accent text-accent-text hover:bg-accent-hover focus-visible:ring-accent/50 relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-bold ring-2 ring-transparent transition-transform duration-200 sm:h-9 sm:w-9"
               :class="{ 'ring-accent/40': showUserMenu }"
               @click="showUserMenu = !showUserMenu"
             >
               <img
                 v-if="showAvatar"
-                :src="user!.avatarUrl!"
+                :src="userAvatarUrl!"
                 :alt="displayName"
+                referrerpolicy="no-referrer"
                 class="h-full w-full object-cover"
                 @error="avatarFailed = true"
               />
@@ -160,25 +161,37 @@ const isAuthenticated = computed(() => store.isAuthenticated)
 const user = computed(() => store.user)
 const avatarFailed = ref(false)
 
-watch(
-  () => user.value?.avatarUrl,
-  () => {
-    avatarFailed.value = false
-  },
-)
+const userAvatarUrl = computed(() => {
+  const raw = user.value as null | { avatar_url?: null | string; avatarUrl?: null | string }
+  const val = raw?.avatarUrl || raw?.avatar_url || null
+  return typeof val === 'string' && val.trim().length > 0 ? val.trim() : null
+})
 
-const showAvatar = computed(() => Boolean(user.value?.avatarUrl && !avatarFailed.value))
+watch(userAvatarUrl, () => {
+  avatarFailed.value = false
+})
 
-const displayName = computed(
-  () => store.user?.displayName || store.user?.username || store.user?.name || 'کاربر',
-)
+const showAvatar = computed(() => Boolean(userAvatarUrl.value && !avatarFailed.value))
+
+const displayName = computed(() => {
+  const raw = store.user as null | {
+    display_name?: null | string
+    displayName?: null | string
+    name?: null | string
+    username?: null | string
+  }
+  return (raw?.displayName || raw?.display_name || raw?.username || raw?.name || 'کاربر').trim()
+})
 
 const initials = computed(() => {
   const name = displayName.value || '?'
   const words = name.split(/\s+/).filter(Boolean)
-  return words.length >= 2
-    ? (words[0]![0]! + words[words.length - 1]![0]!).toUpperCase()
-    : name.slice(0, 2).toUpperCase()
+  if (words.length >= 2) {
+    const first = Array.from(words[0]!)[0] ?? ''
+    const last = Array.from(words[words.length - 1]!)[0] ?? ''
+    return (first + last).toUpperCase()
+  }
+  return Array.from(name).slice(0, 2).join('').toUpperCase()
 })
 
 function onClickOutside(e: MouseEvent) {

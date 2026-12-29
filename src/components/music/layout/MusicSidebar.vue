@@ -300,15 +300,19 @@
           class="bg-accent/20 text-accent flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold ring-1 ring-white/10"
         >
           <img
-            v-if="userAvatarUrl"
+            v-if="userAvatarUrl && !userAvatarFailed"
             :src="userAvatarUrl"
             :alt="displayUserName"
+            referrerpolicy="no-referrer"
             class="h-full w-full object-cover"
+            @error="userAvatarFailed = true"
           />
           <span v-else>{{ getInitial(displayUserName) }}</span>
         </div>
         <div v-if="!sidebarCollapsed" class="min-w-0 flex-1">
-          <p class="truncate text-xs font-semibold">{{ displayUserName }}</p>
+          <p class="truncate text-xs font-semibold" :title="displayUserName">
+            <bdi>{{ displayUserName }}</bdi>
+          </p>
           <p class="text-tertiary truncate text-[10px]">مشاهده پروفایل</p>
         </div>
       </RouterLink>
@@ -482,14 +486,29 @@ const playlistNameInput = ref('')
 const playlistPublicInput = ref(false)
 const savingPlaylist = ref(false)
 
+const userAvatarFailed = ref(false)
+
 const displayUserName = computed(() => {
-  const user = authStore.user as null | { display_name?: string; name?: string; username?: string }
-  return user?.display_name || user?.name || user?.username || 'حساب کاربری'
+  const user = authStore.user as null | {
+    display_name?: null | string
+    displayName?: null | string
+    name?: null | string
+    username?: null | string
+  }
+  return (user?.displayName || user?.display_name || user?.name || user?.username || 'حساب کاربری').trim()
 })
 
 const userAvatarUrl = computed(() => {
-  const user = authStore.user as null | { avatar_url?: null | string }
-  return user?.avatar_url || null
+  const user = authStore.user as null | {
+    avatar_url?: null | string
+    avatarUrl?: null | string
+  }
+  const raw = user?.avatarUrl || user?.avatar_url || null
+  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null
+})
+
+watch(userAvatarUrl, () => {
+  userAvatarFailed.value = false
 })
 
 const likedCountLabel = computed(() => {

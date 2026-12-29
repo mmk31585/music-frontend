@@ -7,25 +7,26 @@
         :personalized-items="personalizedHeroItems"
         :popular-items="popularItems"
         :new-release-items="newReleaseItems"
+        :spotlight-track="spotlightTrack"
       />
 
       <!-- Moment / Context-Aware Discovery Strip -->
       <MoodMomentsSection />
 
       <!-- Featured / Starter Picks (hidden automatically when empty) -->
-      <FeaturedSection />
+      <FeaturedSection :exclude-ids="spotlightExcludeIds" />
       
       <!-- New Releases -->
-      <NewReleasesSection />
+      <NewReleasesSection :exclude-ids="spotlightExcludeIds" />
       
       <!-- Personalized Recommendations (auth & guest, non-blocking) -->
-      <PersonalizedSection />
+      <PersonalizedSection :exclude-ids="spotlightExcludeIds" />
       
       <!-- Recently Played (auth history or guest local lookup) -->
       <RecentlyPlayedSection />
 
       <!-- Popular -->
-      <PopularSection />
+      <PopularSection :exclude-ids="spotlightExcludeIds" />
 
       <!-- Random & Out-of-Taste Discovery (always fresh, breaks the taste bubble) -->
       <UnexpectedDiscoverySection />
@@ -85,7 +86,7 @@ import PersonalizedSection from '@/components/music/home/PersonalizedSection.vue
 import PopularSection from '@/components/music/home/PopularSection.vue'
 import RecentlyPlayedSection from '@/components/music/home/RecentlyPlayedSection.vue'
 import UnexpectedDiscoverySection from '@/components/music/home/UnexpectedDiscoverySection.vue'
-import { useHome } from '@/composables/home/useHome'
+import { pickSpotlightTrack, useHome } from '@/composables/home/useHome'
 import { useUserAuthStore } from '@/stores/user-auth'
 
 const auth = useUserAuthStore()
@@ -104,6 +105,18 @@ const personalizedHeroItems = computed(() => {
 })
 const popularItems = computed(() => sections.value.popular?.items ?? [])
 const newReleaseItems = computed(() => sections.value.new_releases?.items ?? [])
+
+const heroCandidateQueue = computed(() => {
+  if (personalizedHeroItems.value.length > 0) return personalizedHeroItems.value
+  if (featuredItems.value.length > 0) return featuredItems.value
+  if (popularItems.value.length > 0) return popularItems.value
+  return newReleaseItems.value
+})
+
+const spotlightTrack = computed(() => pickSpotlightTrack(heroCandidateQueue.value))
+const spotlightExcludeIds = computed(() =>
+  spotlightTrack.value?.id != null ? [String(spotlightTrack.value.id)] : [],
+)
 
 watch(isAuthenticated, () => {
   void fetchAll(true)

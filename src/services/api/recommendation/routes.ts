@@ -70,7 +70,7 @@ export const useRecommendationsApi = () => {
   }
 
   const getForYou = async (
-    params?: { limit?: number },
+    params?: { hour?: number; limit?: number; refresh?: string },
     config?: UseRequestConfig<RecommendationResponse>,
   ) => {
     return useRequest<RecommendationResponse>(
@@ -127,7 +127,7 @@ export const useRecommendationsApi = () => {
 
   const getSimilar = async (
     trackId: string,
-    params?: { limit?: number },
+    params?: { hour?: number; limit?: number; refresh?: string },
     config?: UseRequestConfig<RecommendationResponse>,
   ) => {
     return useRequest<RecommendationResponse>(
@@ -145,7 +145,7 @@ export const useRecommendationsApi = () => {
   }
 
   const getPersonalized = async (
-    params?: { limit?: number },
+    params?: { hour?: number; limit?: number; refresh?: string },
     config?: UseRequestConfig<RecommendationResponse>,
   ) => {
     return useRequest<RecommendationResponse>(
@@ -162,11 +162,15 @@ export const useRecommendationsApi = () => {
     )
   }
 
-  const getHomeFeed = async (config?: UseRequestConfig<HomeFeedResponse>) => {
+  const getHomeFeed = async (
+    params?: { hour?: number; refresh?: string },
+    config?: UseRequestConfig<HomeFeedResponse>,
+  ) => {
     return useRequest<HomeFeedResponse>(
       RecommendationApiRoutes.HOME,
       {
         method: 'GET',
+        params,
       },
       {
         schema: HomeFeedResponseSchema,

@@ -1,6 +1,7 @@
 import { ref, type Ref, watch } from 'vue'
 
 import { useUserAuthStore } from '@/stores/user-auth'
+import { COVER_LOAD_TIMEOUT_MS, isExternalObjectStorageUrl, isPresignedUrl } from '@/utils/coverFallback'
 import { normalizeMediaUrl } from '@/utils/helpers'
 
 export interface AlbumColorPalette {
@@ -241,11 +242,12 @@ function getInitialPalette(
 }
 
 function withCorsBust(url: string): string {
-  // Never mutate presigned S3 URLs — SigV4 signs the exact query string, so
-  // appending any parameter causes AWS S3 to reject the request with 403.
+  // Never mutate presigned or external object storage URLs — SigV4 signs the
+  // exact query string, so appending any parameter causes S3/R2/Arvan to 403.
   if (
     /[?&]muse_cors=1\b/.test(url) ||
-    /[?&](?:X-Amz-Algorithm|X-Amz-Signature)=/i.test(url) ||
+    isPresignedUrl(url) ||
+    isExternalObjectStorageUrl(url) ||
     S3_URL_RE.test(url) ||
     url.startsWith('data:') ||
     url.startsWith('blob:')
@@ -271,8 +273,19 @@ function loadAndExtract(url: string, cacheKey = url): Promise<AlbumColorPalette 
       img.crossOrigin = 'anonymous'
 
       await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve()
-        img.onerror = () => reject(new Error('Failed to load image'))
+        const timeoutId = setTimeout(() => {
+          img.onload = null
+          img.onerror = null
+          reject(new Error('Image load timed out'))
+        }, COVER_LOAD_TIMEOUT_MS)
+        img.onload = () => {
+          clearTimeout(timeoutId)
+          resolve()
+        }
+        img.onerror = () => {
+          clearTimeout(timeoutId)
+          reject(new Error('Failed to load image'))
+        }
         img.src = url
       })
 
@@ -320,17 +333,17 @@ function buildCoverProxyUrl(trackId?: null | string): null | string {
 
 function resolveCoverCandidates(url: string, trackId?: null | string): string[] {
   const proxy = buildCoverProxyUrl(trackId)
-  const corsUrl = withCorsBust(url)
   const candidates: string[] = []
   const add = (u: null | string) => {
     if (u && !candidates.includes(u)) candidates.push(u)
   }
-  if (S3_URL_RE.test(url)) {
+  if (isPresignedUrl(url) || isExternalObjectStorageUrl(url) || S3_URL_RE.test(url)) {
     // Only use our CORS-enabled cover proxy or the unmodified presigned URL.
     add(proxy)
     add(url)
   } else {
     // Prefer CORS-busted URL before raw URL to bypass non-CORS <img> cache from Home page.
+    const corsUrl = withCorsBust(url)
     add(corsUrl)
     add(proxy)
     add(url)

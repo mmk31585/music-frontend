@@ -82,8 +82,9 @@ function collectKnownIds(): Set<string> {
   const recent = sections.value.recently_played?.items ?? []
   const featured = sections.value.featured?.items ?? []
   const popular = sections.value.popular?.items ?? []
+  const newReleases = sections.value.new_releases?.items ?? []
 
-  for (const list of [recent, featured, popular]) {
+  for (const list of [recent, featured, popular, newReleases]) {
     for (const item of list) {
       if (item?.id != null) known.add(String(item.id))
     }
