@@ -17,6 +17,8 @@
         :key="item.id"
         :item="item"
         :badge="isStarterPicks ? undefined : item.featured_title || $t('home.featured_badge')"
+        :eager="true"
+        :fetchpriority="index < 4 ? 'high' : 'auto'"
         :is-playing="isCurrent(item.id)"
         :is-audio-playing="isAudioPlaying"
         :delay="index * 55"

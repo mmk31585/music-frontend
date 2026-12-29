@@ -14,30 +14,17 @@
       :aria-label="ariaLabel"
       @click="onPlayClick"
     >
-      <!-- Subtle shimmer skeleton while external cover is loading -->
-      <div
-        v-if="showSkeleton"
-        class="cover-skeleton absolute inset-0"
-        aria-hidden="true"
-      />
-
-      <img
-        v-if="coverSrc && !imageFailed"
+      <CoverImage
         :src="coverSrc"
+        :track-id="item.id"
         :alt="altText"
-        class="cover-img h-full w-full object-cover transition-[transform,opacity] duration-500"
-        :class="imageLoaded ? 'opacity-100' : 'opacity-0'"
-        loading="lazy"
-        decoding="async"
-        @load="onImgLoad"
-        @error="onImgError"
-      />
-      <!-- Instant stylized Persian monogram / gradient fallback -->
-      <ArtworkFallback
-        v-else
         :label="displayTitle || displayArtist"
+        :lazy="!eager"
+        :fetchpriority="fetchpriority"
+        container-class="h-full w-full"
+        img-class="cover-img h-full w-full object-cover transition-[transform,opacity] duration-500"
         variant="track"
-        size="lg"
+        fallback-size="lg"
       />
 
       <!-- Subtle bottom gradient scrim on hover / playing -->
@@ -183,15 +170,14 @@
 
 <script setup lang="ts">
 import { Pause, Play } from 'lucide-vue-next'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import ArtworkFallback from '@/components/common/ArtworkFallback.vue'
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import CoverImage from '@/components/common/CoverImage.vue'
 import { formatDuration } from '@/composables/home/useHome'
 import { type TrackContextItem, useTrackContextMenu } from '@/composables/useTrackContextMenu'
-import { COVER_LOAD_TIMEOUT_MS } from '@/utils/coverFallback'
-import { normalizeMediaUrl } from '@/utils/helpers'
+import { resolveCoverField } from '@/utils/coverFallback'
 
 interface CardTrackItem extends TrackContextItem {
   [key: string]: unknown
@@ -207,7 +193,11 @@ interface CardTrackItem extends TrackContextItem {
   duration_seconds?: null | number
   explicit?: boolean
   id: number | string
+  image_url?: null | string
+  imageUrl?: null | string
+  thumbnail?: null | string
   title?: null | string
+  track_cover_url?: null | string
   track_title?: null | string
 }
 
@@ -215,6 +205,8 @@ const props = withDefaults(
   defineProps<{
     badge?: string
     delay?: number
+    eager?: boolean
+    fetchpriority?: 'auto' | 'high' | 'low'
     isAudioPlaying?: boolean
     isPlaying?: boolean
     item: CardTrackItem
@@ -225,6 +217,8 @@ const props = withDefaults(
   {
     badge: undefined,
     delay: 0,
+    eager: false,
+    fetchpriority: undefined,
     isAudioPlaying: true,
     isPlaying: false,
     rank: undefined,
@@ -239,47 +233,8 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const imageFailed = ref(false)
-const imageLoaded = ref(false)
-let coverTimeoutId: null | ReturnType<typeof setTimeout> = null
 
-const coverSrc = computed(() => {
-  const item = props.item
-  if (!item) return undefined
-  const src =
-    item.cover_url ?? item.coverUrl ?? item.cover_medium ?? item.cover_large ?? item.cover_small
-  return typeof src === 'string' && src.trim().length > 0
-    ? (normalizeMediaUrl(src) ?? undefined)
-    : undefined
-})
-
-const showSkeleton = computed(() => Boolean(coverSrc.value && !imageFailed.value && !imageLoaded.value))
-
-function clearCoverTimeout() {
-  if (coverTimeoutId !== null) {
-    clearTimeout(coverTimeoutId)
-    coverTimeoutId = null
-  }
-}
-
-watch(
-  coverSrc,
-  (next) => {
-    clearCoverTimeout()
-    imageFailed.value = false
-    imageLoaded.value = false
-    if (next) {
-      coverTimeoutId = setTimeout(() => {
-        if (!imageLoaded.value) {
-          imageFailed.value = true
-        }
-      }, COVER_LOAD_TIMEOUT_MS)
-    }
-  },
-  { immediate: true },
-)
-
-onBeforeUnmount(clearCoverTimeout)
+const coverSrc = computed(() => resolveCoverField(props.item))
 
 const displayTitle = computed(() => {
   return String(props.item.title || props.item.track_title || t('common.no_title'))
@@ -316,16 +271,6 @@ const cardStyle = computed(() => {
     animationDelay: `${cappedDelay}ms`,
   }
 })
-
-function onImgLoad() {
-  clearCoverTimeout()
-  imageLoaded.value = true
-}
-
-function onImgError() {
-  clearCoverTimeout()
-  imageFailed.value = true
-}
 
 function onPlayClick() {
   if (props.unavailable) return
@@ -376,19 +321,8 @@ function openMenu(e: MouseEvent) {
   outline-color: var(--c-primary, var(--accent, #10b981));
 }
 
-.track-card:hover:not(.is-unavailable) .cover-img {
+.track-card:hover:not(.is-unavailable) :deep(.cover-img) {
   transform: scale(1.06);
-}
-
-.cover-skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--c-surface-container, var(--surface-2, #14151c)) 0%,
-    var(--surface-3, #1e202b) 50%,
-    var(--c-surface-container, var(--surface-2, #14151c)) 100%
-  );
-  background-size: 200% 100%;
-  animation: cover-shimmer 1.4s ease-in-out infinite;
 }
 
 .reason-pill {
@@ -400,15 +334,6 @@ function openMenu(e: MouseEvent) {
 
 .reason-dot {
   background: var(--c-primary, var(--accent, #2dd4bf));
-}
-
-@keyframes cover-shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
 }
 
 .cover-scrim {
@@ -522,19 +447,18 @@ function openMenu(e: MouseEvent) {
 
 @media (prefers-reduced-motion: reduce) {
   .track-card,
-  .animate-eq,
-  .cover-skeleton {
+  .animate-eq {
     animation: none !important;
   }
   .track-card,
-  .cover-img,
+  :deep(.cover-img),
   .cover-scrim,
   .play-fab,
   .track-title {
     transition: none !important;
   }
   .track-card:hover:not(.is-unavailable),
-  .track-card:hover:not(.is-unavailable) .cover-img {
+  .track-card:hover:not(.is-unavailable) :deep(.cover-img) {
     transform: none !important;
   }
 }

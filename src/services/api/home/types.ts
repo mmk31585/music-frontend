@@ -13,16 +13,21 @@ export const TrackCardResponseSchema = z.object({
   cover_medium: z.string().nullable().optional().default(null),
   cover_small: z.string().nullable().optional().default(null),
   cover_url: z.string().nullable().optional().default(null),
+  coverUrl: z.string().nullable().optional().default(null),
   duration_ms: z.number().nullable().optional().default(null),
   duration_seconds: z.number().nullable().optional().default(null),
   explicit: z.boolean().optional().default(false),
   genres: z.array(GenreSchema).optional().default([]),
   id: IdSchema.optional(),
+  image_url: z.string().nullable().optional().default(null),
+  imageUrl: z.string().nullable().optional().default(null),
   last_played_at: z.string().nullable().optional().default(null),
   play_count: z.number().optional().default(0),
   playable: z.boolean().optional(),
   published_at: z.string().nullable().optional().default(null),
+  thumbnail: z.string().nullable().optional().default(null),
   title: z.string().catch(''),
+  track_cover_url: z.string().nullable().optional().default(null),
   track_id: IdSchema.optional(),
 })
 
@@ -37,12 +42,15 @@ export interface HomeSectionItem {
   cover_medium?: null | string
   cover_small?: null | string
   cover_url?: null | string
+  coverUrl?: null | string
   duration_ms?: null | number
   duration_seconds?: number
   explicit?: boolean
   featured_title?: null | string
   genres?: Array<z.infer<typeof GenreSchema>>
   id: number | string
+  image_url?: null | string
+  imageUrl?: null | string
   is_public?: boolean
   last_played_at?: null | string
   play_count?: number
@@ -52,9 +60,11 @@ export interface HomeSectionItem {
   reason_code?: null | string
   reasonCode?: null | string
   source_section?: string
+  thumbnail?: null | string
   title: string
   title_fa?: null | string
   titleFa?: null | string
+  track_cover_url?: null | string
 }
 
 export type TrackCardResponse = z.infer<typeof TrackCardResponseSchema>
@@ -97,12 +107,17 @@ export interface NormalizeTrackCardOptions {
  */
 export function normalizeTrackCard(
   raw: Partial<TrackCardResponse> & {
+    coverUrl?: null | string
     id?: number | string
+    image_url?: null | string
+    imageUrl?: null | string
     reason?: null | string
     reason_code?: null | string
     reasonCode?: null | string
+    thumbnail?: null | string
     title_fa?: null | string
     titleFa?: null | string
+    track_cover_url?: null | string
     track_id?: number | string
   },
   options: NormalizeTrackCardOptions = {},
@@ -110,7 +125,16 @@ export function normalizeTrackCard(
   const { assumePlayable = true, featuredTitle = null, sourceSection } = options
   const id = raw.id ?? raw.track_id ?? ''
   const coverUrl =
-    raw.cover_medium || raw.cover_large || raw.cover_small || raw.cover_url || null
+    raw.cover_medium ||
+    raw.cover_large ||
+    raw.cover_small ||
+    raw.cover_url ||
+    raw.coverUrl ||
+    raw.track_cover_url ||
+    raw.thumbnail ||
+    raw.image_url ||
+    raw.imageUrl ||
+    null
   const durationSeconds =
     raw.duration_ms != null
       ? Math.max(0, Math.round(raw.duration_ms / 1000))

@@ -4,7 +4,6 @@ import type { HomeSectionItem } from '@/services/api/home/types'
 import type { HomeFeedSection, RecommendationTrack } from '@/services/api/recommendation'
 
 import { buildPlaybackTrack } from '@/factories/playbackTrack'
-import { isFreshPresignedUrl } from '@/utils/coverFallback'
 import { useTracksApi } from '@/services/api/catalog/tracks'
 import { useHomeApi } from '@/services/api/home'
 import { normalizeTrackCard } from '@/services/api/home/types'
@@ -13,6 +12,7 @@ import { useRecommendationsApi } from '@/services/api/recommendation'
 import { useGuestHistoryStore } from '@/stores/guest-history'
 import { type HomeSectionState, useHomeStore } from '@/stores/home'
 import { useUserAuthStore } from '@/stores/user-auth'
+import { isFreshPresignedUrl, resolveCoverField } from '@/utils/coverFallback'
 
 const SECTION_TIMEOUT_MS = 12000
 const RETRY_DELAY_MS = 1000
@@ -77,9 +77,7 @@ export interface UseHomeResult {
 export function pickSpotlightTrack(candidates: HomeSectionItem[]): HomeSectionItem | null {
   if (!candidates.length) return null
   return (
-    candidates.find((item) =>
-      Boolean(item.cover_url || item.cover_large || item.cover_medium || item.cover_small),
-    ) ??
+    candidates.find((item) => Boolean(resolveCoverField(item))) ??
     candidates[0] ??
     null
   )
@@ -228,23 +226,32 @@ export function useHome(): UseHomeResult {
     const libraryItems = await libraryApi.getRecentlyPlayed({ limit: 12 })
     const items = (Array.isArray(libraryItems) ? libraryItems : [])
       .filter((raw) => Boolean(raw && (raw.track_id || (raw as { id?: string }).id) && raw.title))
-      .map((raw) =>
-        normalizeTrackCard(
+      .map((raw) => {
+        const record = raw as unknown as Record<string, unknown>
+        return normalizeTrackCard(
           {
             album_id: raw.album_id ?? null,
             album_title: raw.album_title ?? null,
             artist_id: raw.artist_id ?? null,
             artist_name: raw.artist_name ?? null,
             audio_url: raw.audio_url ?? null,
+            cover_large: (record.cover_large as null | string) ?? null,
+            cover_medium: (record.cover_medium as null | string) ?? null,
+            cover_small: (record.cover_small as null | string) ?? null,
             cover_url: raw.cover_url ?? null,
+            coverUrl: (record.coverUrl as null | string) ?? null,
             duration_seconds: raw.duration_seconds ?? 0,
             id: raw.track_id,
+            image_url: (record.image_url as null | string) ?? null,
+            imageUrl: (record.imageUrl as null | string) ?? null,
             last_played_at: raw.last_played_at ?? raw.added_at ?? null,
+            thumbnail: (record.thumbnail as null | string) ?? null,
             title: raw.title,
+            track_cover_url: (record.track_cover_url as null | string) ?? null,
           },
           { assumePlayable: true, sourceSection: 'recently_played' },
-        ),
-      )
+        )
+      })
 
     return { cursor: null, hasMore: false, items }
   }
@@ -701,26 +708,36 @@ function localizeRecommendationSection(section: HomeFeedSection): LocalizedHomeF
     subtitle = 'آثاری با حال‌وهوای مشابه'
   }
 
-  const normalizeRecItem = (raw: RecommendationTrack): HomeSectionItem =>
-    normalizeTrackCard(
+  const normalizeRecItem = (raw: RecommendationTrack): HomeSectionItem => {
+    const record = raw as unknown as Record<string, unknown>
+    return normalizeTrackCard(
       {
         album_id: raw.album_id ?? null,
         album_title: raw.album_title ?? null,
         artist_id: raw.artist_id ?? null,
         artist_name: raw.artist_name ?? null,
         audio_url: raw.audio_url ?? null,
+        cover_large: (record.cover_large as null | string) ?? null,
+        cover_medium: (record.cover_medium as null | string) ?? null,
+        cover_small: (record.cover_small as null | string) ?? null,
         cover_url: raw.cover_url ?? null,
+        coverUrl: (record.coverUrl as null | string) ?? null,
         duration_seconds: raw.duration_seconds ?? 0,
         id: raw.id,
+        image_url: (record.image_url as null | string) ?? null,
+        imageUrl: (record.imageUrl as null | string) ?? null,
         reason: raw.reason ?? null,
         reason_code: raw.reason_code ?? null,
         reasonCode: raw.reasonCode ?? null,
+        thumbnail: (record.thumbnail as null | string) ?? null,
         title: raw.title,
         title_fa: raw.title_fa ?? null,
         titleFa: raw.titleFa ?? null,
+        track_cover_url: (record.track_cover_url as null | string) ?? null,
       },
       { assumePlayable: true, sourceSection: id },
     )
+  }
 
   return {
     id,

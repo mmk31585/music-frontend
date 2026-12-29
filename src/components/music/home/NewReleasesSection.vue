@@ -17,6 +17,8 @@
         :key="item.id"
         :item="item"
         :badge="index < 2 ? $t('home.new_badge') : undefined"
+        :eager="eagerFirstShelf"
+        :fetchpriority="eagerFirstShelf && index < 4 ? 'high' : undefined"
         :is-playing="isCurrent(item.id)"
         :is-audio-playing="isAudioPlaying"
         :delay="index * 55"
@@ -40,9 +42,11 @@ import TrackCard from './TrackCard.vue'
 
 const props = withDefaults(
   defineProps<{
+    eagerFirstShelf?: boolean
     excludeIds?: string[]
   }>(),
   {
+    eagerFirstShelf: false,
     excludeIds: () => [],
   },
 )

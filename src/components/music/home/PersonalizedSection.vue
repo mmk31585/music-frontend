@@ -21,21 +21,17 @@
       "
       hide-when-empty
     >
-      <template v-if="recSection.seedTrack?.cover_url" #leading>
+      <template v-if="recSection.seedTrack?.id || resolveCoverField(recSection.seedTrack)" #leading>
         <div class="seed-cover h-8 w-8 shrink-0 overflow-hidden rounded-lg ring-1 ring-white/10">
-          <img
-            v-if="!failedSeedCovers.has(String(recSection.seedTrack.id))"
-            :src="recSection.seedTrack.cover_url"
-            :alt="recSection.seedTrack.title"
-            class="h-full w-full object-cover"
-            loading="lazy"
-            @error="markSeedCoverFailed(recSection.seedTrack.id)"
-          />
-          <ArtworkFallback
-            v-else
-            :label="recSection.seedTrack.title"
+          <CoverImage
+            :src="resolveCoverField(recSection.seedTrack)"
+            :track-id="recSection.seedTrack?.id"
+            :alt="recSection.seedTrack?.title || ''"
+            :label="recSection.seedTrack?.title"
+            container-class="h-full w-full"
+            img-class="h-full w-full object-cover"
             variant="track"
-            size="xs"
+            fallback-size="xs"
           />
         </div>
       </template>
@@ -81,12 +77,12 @@
 
 <script setup lang="ts">
 import { RefreshCw } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { HomeSectionItem } from '@/services/api/home/types'
 
-import ArtworkFallback from '@/components/common/ArtworkFallback.vue'
+import CoverImage from '@/components/common/CoverImage.vue'
 import {
   filterExcludedTracks,
   type LocalizedHomeFeedSection,
@@ -94,6 +90,7 @@ import {
   useHome,
 } from '@/composables/home/useHome'
 import { usePlayer } from '@/composables/player/usePlayer'
+import { resolveCoverField } from '@/utils/coverFallback'
 import { resolveRecommendationReason } from '@/utils/recommendationReason'
 
 import HomeTrackShelf from './HomeTrackShelf.vue'
@@ -112,8 +109,6 @@ const props = withDefaults(
 const { locale, t } = useI18n()
 const { personalizedLoading, personalizedSections, refreshPersonalized } = useHome()
 const player = usePlayer()
-
-const failedSeedCovers = ref<Set<string>>(new Set())
 
 const displaySections = computed<LocalizedHomeFeedSection[]>(() =>
   personalizedSections.value.map((section) => ({
@@ -154,12 +149,6 @@ function getReasonLabel(item: HomeSectionItem, section: LocalizedHomeFeedSection
     locale.value,
     t,
   )
-}
-
-function markSeedCoverFailed(id: number | string) {
-  const next = new Set(failedSeedCovers.value)
-  next.add(String(id))
-  failedSeedCovers.value = next
 }
 
 function onPlay(item: HomeSectionItem, queue: HomeSectionItem[]) {

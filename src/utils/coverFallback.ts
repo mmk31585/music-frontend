@@ -5,6 +5,30 @@
  */
 
 export const COVER_LOAD_TIMEOUT_MS = 5000
+export const COVER_RETRY_DELAY_MS = 250
+
+export interface CoverFieldSource {
+  [key: string]: unknown
+  cover_large?: null | string
+  cover_medium?: null | string
+  cover_small?: null | string
+  cover_url?: null | string
+  coverUrl?: null | string
+  image_url?: null | string
+  imageUrl?: null | string
+  thumbnail?: null | string
+  track_cover_url?: null | string
+}
+
+export interface CoverCandidatesOptions {
+  apiBase?: string
+  fallbackSrc?: null | string
+  src?: null | string
+  trackId?: null | number | string
+}
+
+const DEFAULT_API_BASE = '/api/v1'
+const BACKEND_TRACK_COVER_RE = /\/player\/tracks\/[^/]+\/cover(?:[?#]|$)/i
 
 const PRESIGNED_QUERY_RE =
   /[?&](?:X-Amz-Algorithm|X-Amz-Signature|X-Amz-Credential|X-Amz-Expires|X-Amz-Security-Token|X-Goog-Signature|X-Goog-Credential|Signature|AWSAccessKeyId)=/i
@@ -115,6 +139,104 @@ export function isFreshPresignedUrl(url?: null | string, minRemainingMs = 60_000
   const expiresAt = getPresignedExpiresAt(url)
   if (expiresAt === null) return false
   return expiresAt - Date.now() >= minRemainingMs
+}
+
+/**
+ * Pick the first non-empty cover URL string across all backend/frontend field aliases.
+ */
+export function resolveCoverField(source?: CoverFieldSource | null): string | undefined {
+  if (!source || typeof source !== 'object') return undefined
+  const candidates = [
+    source.cover_url,
+    source.coverUrl,
+    source.cover_medium,
+    source.cover_large,
+    source.cover_small,
+    source.track_cover_url,
+    source.thumbnail,
+    source.image_url,
+    source.imageUrl,
+  ]
+  for (const value of candidates) {
+    if (typeof value === 'string') {
+      const trimmed = value.trim()
+      if (trimmed.length > 0) return trimmed
+    }
+  }
+  return undefined
+}
+
+/**
+ * Derive the backend cover redirect/proxy URL for a track ID.
+ * Returns an empty string when `trackId` is absent.
+ */
+export function buildTrackCoverFallbackUrl(
+  trackId?: null | number | string,
+  apiBase?: string,
+): string {
+  if (trackId == null) return ''
+  const id = String(trackId).trim()
+  if (!id) return ''
+  const rawBase =
+    apiBase ??
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL
+      ? String(import.meta.env.VITE_API_BASE_URL)
+      : DEFAULT_API_BASE)
+  const base = rawBase.replace(/\/+$/, '') || DEFAULT_API_BASE
+  return `${base}/player/tracks/${encodeURIComponent(id)}/cover`
+}
+
+/**
+ * Build an ordered, deduplicated list of cover image candidates without mutating
+ * any URL query string (zero `muse_cors=1` mutation on presigned URLs).
+ *
+ * When the primary URL is a presigned URL whose parseable expiry has already
+ * passed and a fallback URL exists, the fallback URL is tried first (skipping
+ * the guaranteed-403 expired URL).
+ */
+export function buildCoverCandidates(options: CoverCandidatesOptions): string[] {
+  const candidates: string[] = []
+  const add = (url?: null | string) => {
+    if (typeof url !== 'string') return
+    const trimmed = url.trim()
+    if (trimmed && !candidates.includes(trimmed)) {
+      candidates.push(trimmed)
+    }
+  }
+
+  const primary = typeof options.src === 'string' ? options.src.trim() : ''
+  const explicitFallback = typeof options.fallbackSrc === 'string' ? options.fallbackSrc.trim() : ''
+  const derivedFallback = buildTrackCoverFallbackUrl(options.trackId, options.apiBase)
+
+  const hasFallback = Boolean(explicitFallback || derivedFallback)
+  const isExpiredPresigned =
+    Boolean(primary) &&
+    isPresignedUrl(primary) &&
+    getPresignedExpiresAt(primary) !== null &&
+    !isFreshPresignedUrl(primary, 0)
+
+  if (primary && !(isExpiredPresigned && hasFallback)) {
+    add(primary)
+  }
+  add(explicitFallback)
+  add(derivedFallback)
+
+  return candidates
+}
+
+/**
+ * Returns true if a failed cover URL is eligible for 1 bounded retry.
+ * Presigned URLs, inline data/blob URLs, and backend cover redirect endpoints
+ * are never retried blindly — advance directly to the next fallback instead.
+ */
+export function shouldRetryCoverUrl(url?: null | string): boolean {
+  if (!url || typeof url !== 'string') return false
+  const trimmed = url.trim()
+  if (!trimmed) return false
+  if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return false
+  if (isPresignedUrl(trimmed)) return false
+  if (BACKEND_TRACK_COVER_RE.test(trimmed)) return false
+  return true
 }
 
 function hashSeed(input: string): number {

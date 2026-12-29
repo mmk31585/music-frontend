@@ -5,9 +5,9 @@
   >
     <!-- Subtle ambient radial wash + spotlight cover backdrop (CSS background avoids decorative LCP img) -->
     <div
-      v-if="spotlightCover && !spotlightImgFailed"
+      v-if="loadedSpotlightUrl && !spotlightImgFailed"
       class="hero-cover-wash pointer-events-none absolute inset-0 h-full w-full bg-cover bg-center"
-      :style="{ backgroundImage: `url(${JSON.stringify(spotlightCover)})` }"
+      :style="{ backgroundImage: `url(${JSON.stringify(loadedSpotlightUrl)})` }"
       aria-hidden="true"
     />
     <div class="hero-ambient pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -24,20 +24,19 @@
         "
         @click="onPlayNow"
       >
-        <img
-          v-if="spotlightCover && !spotlightImgFailed"
+        <CoverImage
           :src="spotlightCover"
+          :track-id="spotlightTrack.id"
           :alt="spotlightTrack.title"
-          class="h-full w-full object-cover transition-opacity duration-300"
-          :class="spotlightImgLoaded ? 'opacity-100' : 'opacity-0'"
+          :label="spotlightTrack.title || spotlightTrack.artist_name"
+          :lazy="false"
+          fetchpriority="high"
+          container-class="h-full w-full"
+          img-class="h-full w-full object-cover"
+          variant="track"
+          fallback-size="sm"
           @load="onSpotlightLoad"
           @error="onSpotlightError"
-        />
-        <ArtworkFallback
-          v-else
-          :label="spotlightTrack.title || spotlightTrack.artist_name"
-          variant="track"
-          size="sm"
         />
       </button>
 
@@ -199,20 +198,19 @@
             "
             @click="onPlayNow"
           >
-            <img
-              v-if="spotlightCover && !spotlightImgFailed"
+            <CoverImage
               :src="spotlightCover"
+              :track-id="spotlightTrack.id"
               :alt="spotlightTrack.title"
-              class="h-full w-full object-cover transition-[transform,opacity] duration-300 group-hover:scale-105"
-              :class="spotlightImgLoaded ? 'opacity-100' : 'opacity-0'"
+              :label="spotlightTrack.title || spotlightTrack.artist_name"
+              :lazy="false"
+              fetchpriority="high"
+              container-class="h-full w-full"
+              img-class="h-full w-full object-cover transition-[transform,opacity] duration-300 group-hover:scale-105"
+              variant="track"
+              fallback-size="sm"
               @load="onSpotlightLoad"
               @error="onSpotlightError"
-            />
-            <ArtworkFallback
-              v-else
-              :label="spotlightTrack.title || spotlightTrack.artist_name"
-              variant="track"
-              size="sm"
             />
           </button>
 
@@ -266,19 +264,19 @@ import {
   Play,
   Shuffle,
 } from 'lucide-vue-next'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { HomeSectionItem } from '@/services/api/home/types'
 
 import ArtworkFallback from '@/components/common/ArtworkFallback.vue'
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import CoverImage from '@/components/common/CoverImage.vue'
 import { pickSpotlightTrack, playHomeTrack } from '@/composables/home/useHome'
 import { usePlayer } from '@/composables/player/usePlayer'
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { useUserAuthStore } from '@/stores/user-auth'
-import { COVER_LOAD_TIMEOUT_MS } from '@/utils/coverFallback'
-import { normalizeMediaUrl } from '@/utils/helpers'
+import { resolveCoverField } from '@/utils/coverFallback'
 
 const props = defineProps<{
   featuredItems: HomeSectionItem[]
@@ -293,9 +291,8 @@ const auth = useUserAuthStore()
 const player = usePlayer()
 
 const spotlightImgFailed = ref(false)
-const spotlightImgLoaded = ref(false)
+const loadedSpotlightUrl = ref('')
 const avatarImgFailed = ref(false)
-let spotlightTimeoutId: null | ReturnType<typeof setTimeout> = null
 
 const isAuthenticated = computed(() => auth.isAuthenticated && !auth.isGuest)
 
@@ -353,47 +350,24 @@ const spotlightTrack = computed<HomeSectionItem | null>(() => {
   return pickSpotlightTrack(playableQueue.value)
 })
 
-const spotlightCover = computed(() => {
-  const track = spotlightTrack.value
-  if (!track) return undefined
-  const raw = track.cover_url || track.cover_large || track.cover_medium || track.cover_small || undefined
-  return raw ? (normalizeMediaUrl(raw) ?? undefined) : undefined
-})
-
-function clearSpotlightTimeout() {
-  if (spotlightTimeoutId !== null) {
-    clearTimeout(spotlightTimeoutId)
-    spotlightTimeoutId = null
-  }
-}
+const spotlightCover = computed(() => resolveCoverField(spotlightTrack.value))
 
 watch(
-  spotlightCover,
-  (next) => {
-    clearSpotlightTimeout()
+  [() => spotlightTrack.value?.id, spotlightCover],
+  () => {
     spotlightImgFailed.value = false
-    spotlightImgLoaded.value = false
-    if (next) {
-      spotlightTimeoutId = setTimeout(() => {
-        if (!spotlightImgLoaded.value) {
-          spotlightImgFailed.value = true
-        }
-      }, COVER_LOAD_TIMEOUT_MS)
-    }
+    loadedSpotlightUrl.value = ''
   },
-  { immediate: true },
 )
 
-onBeforeUnmount(clearSpotlightTimeout)
-
-function onSpotlightLoad() {
-  clearSpotlightTimeout()
-  spotlightImgLoaded.value = true
+function onSpotlightLoad(_event: Event, url: string) {
+  spotlightImgFailed.value = false
+  loadedSpotlightUrl.value = url
 }
 
 function onSpotlightError() {
-  clearSpotlightTimeout()
   spotlightImgFailed.value = true
+  loadedSpotlightUrl.value = ''
 }
 
 const isSpotlightPlaying = computed(() => {

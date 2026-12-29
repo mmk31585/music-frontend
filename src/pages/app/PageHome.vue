@@ -17,7 +17,10 @@
       <FeaturedSection :exclude-ids="spotlightExcludeIds" />
       
       <!-- New Releases -->
-      <NewReleasesSection :exclude-ids="spotlightExcludeIds" />
+      <NewReleasesSection
+        :eager-first-shelf="featuredItems.length === 0"
+        :exclude-ids="spotlightExcludeIds"
+      />
       
       <!-- Personalized Recommendations (auth & guest, non-blocking) -->
       <PersonalizedSection :exclude-ids="spotlightExcludeIds" />

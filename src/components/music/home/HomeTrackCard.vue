@@ -10,26 +10,17 @@
       class="bg-surface-overlay ring-border-default hover:ring-accent/40 relative aspect-square transform overflow-hidden rounded-xl ring-1 transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:shadow-lg"
       :style="{ borderRadius: radius + 'px' }"
     >
-      <div
-        v-if="showSkeleton"
-        class="home-card-skeleton absolute inset-0"
-        aria-hidden="true"
-      />
-      <img
-        v-if="coverSrc && !imageFailed"
+      <CoverImage
         :src="coverSrc"
+        :track-id="trackId"
         :alt="altText"
-        class="h-full w-full object-cover transition-[transform,opacity] duration-500 group-hover:scale-110"
-        :class="imageLoaded ? 'opacity-100' : 'opacity-0'"
-        loading="lazy"
-        @load="onImgLoad"
-        @error="onImgError"
-      />
-      <ArtworkFallback
-        v-else
         :label="displayTitle || artistName"
+        :lazy="!eager"
+        :fetchpriority="fetchpriority"
+        container-class="h-full w-full"
+        img-class="h-full w-full object-cover transition-[transform,opacity] duration-500 group-hover:scale-110"
         variant="track"
-        size="lg"
+        fallback-size="lg"
       />
       <div
         class="bg-bg-overlay/40 absolute inset-0 flex items-center justify-center opacity-0 transition group-focus-within:opacity-100 group-hover:opacity-100"
@@ -83,23 +74,29 @@
 
 <script setup lang="ts">
 import { Pause, Play } from 'lucide-vue-next'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import ArtworkFallback from '@/components/common/ArtworkFallback.vue'
 import ContextMenu from '@/components/common/ContextMenu.vue'
+import CoverImage from '@/components/common/CoverImage.vue'
 import { type TrackContextItem, useTrackContextMenu } from '@/composables/useTrackContextMenu'
-import { COVER_LOAD_TIMEOUT_MS } from '@/utils/coverFallback'
-import { normalizeMediaUrl } from '@/utils/helpers'
+import { resolveCoverField } from '@/utils/coverFallback'
 
 interface TrackCardItem extends TrackContextItem {
   [key: string]: unknown
   artist_name?: null | string
   artistName?: null | string
+  cover_large?: null | string
+  cover_medium?: null | string
+  cover_small?: null | string
   cover_url?: null | string
   coverUrl?: null | string
+  image_url?: null | string
+  imageUrl?: null | string
+  thumbnail?: null | string
   title?: null | string
   track_cover_url?: null | string
+  track_id?: null | number | string
   track_title?: null | string
 }
 
@@ -107,6 +104,8 @@ const props = withDefaults(
   defineProps<{
     badge?: string
     delay?: number
+    eager?: boolean
+    fetchpriority?: 'auto' | 'high' | 'low'
     isAudioPlaying?: boolean
     isPlaying?: boolean
     item: TrackCardItem
@@ -116,6 +115,8 @@ const props = withDefaults(
   {
     badge: undefined,
     delay: 0,
+    eager: false,
+    fetchpriority: undefined,
     isAudioPlaying: true,
     isPlaying: false,
     radius: 12,
@@ -128,9 +129,6 @@ defineEmits<{
 }>()
 
 const { t } = useI18n()
-const imageFailed = ref(false)
-const imageLoaded = ref(false)
-let coverTimeoutId: null | ReturnType<typeof setTimeout> = null
 
 const displayTitle = computed(() => {
   return props.item.title || props.item.track_title || t('common.no_title')
@@ -140,52 +138,8 @@ const artistName = computed(() => {
   return props.item.artist_name || props.item.artistName || ''
 })
 
-const coverSrc = computed(() => {
-  const item = props.item
-  if (!item) return undefined
-
-  const apiCover = (item.cover_url ?? item.coverUrl ?? item.track_cover_url) as string | undefined
-  if (!apiCover) return undefined
-  return normalizeMediaUrl(apiCover) ?? undefined
-})
-
-const showSkeleton = computed(() => Boolean(coverSrc.value && !imageFailed.value && !imageLoaded.value))
-
-function clearCoverTimeout() {
-  if (coverTimeoutId !== null) {
-    clearTimeout(coverTimeoutId)
-    coverTimeoutId = null
-  }
-}
-
-watch(
-  coverSrc,
-  (next) => {
-    clearCoverTimeout()
-    imageFailed.value = false
-    imageLoaded.value = false
-    if (next) {
-      coverTimeoutId = setTimeout(() => {
-        if (!imageLoaded.value) {
-          imageFailed.value = true
-        }
-      }, COVER_LOAD_TIMEOUT_MS)
-    }
-  },
-  { immediate: true },
-)
-
-onBeforeUnmount(clearCoverTimeout)
-
-function onImgLoad() {
-  clearCoverTimeout()
-  imageLoaded.value = true
-}
-
-function onImgError() {
-  clearCoverTimeout()
-  imageFailed.value = true
-}
+const coverSrc = computed(() => resolveCoverField(props.item))
+const trackId = computed(() => props.item?.id ?? props.item?.track_id ?? null)
 
 const altText = computed(() => {
   const artist = artistName.value
@@ -206,17 +160,6 @@ function openMenu(e: MouseEvent) {
 </script>
 
 <style scoped>
-.home-card-skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--c-surface-container, var(--surface-2, #14151c)) 0%,
-    var(--surface-3, #1e202b) 50%,
-    var(--c-surface-container, var(--surface-2, #14151c)) 100%
-  );
-  background-size: 200% 100%;
-  animation: home-card-shimmer 1.4s ease-in-out infinite;
-}
-
 .reason-pill-overlay {
   background: rgba(13, 15, 20, 0.78);
   border: 1px solid color-mix(in srgb, var(--c-primary, var(--accent, #2dd4bf)) 32%, transparent);
@@ -234,15 +177,6 @@ function openMenu(e: MouseEvent) {
   animation-delay: 300ms;
 }
 
-@keyframes home-card-shimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
 @keyframes eqBeat {
   from {
     transform: scaleY(0.4);
@@ -255,8 +189,7 @@ function openMenu(e: MouseEvent) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .equalizer-bar-small,
-  .home-card-skeleton {
+  .equalizer-bar-small {
     animation: none !important;
   }
 }

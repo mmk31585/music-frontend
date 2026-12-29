@@ -7,16 +7,16 @@
     @click="$emit('play', item)"
   >
     <div class="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-white/10">
-      <img
-        v-if="item.cover_url || item.coverUrl"
+      <CoverImage
         :src="coverSrc"
+        :track-id="trackId"
         :alt="item.title || item.track_title || ''"
-        class="h-full w-full object-cover"
-        loading="lazy"
+        :label="item.title || item.track_title || item.artist_name || item.artistName || ''"
+        container-class="h-full w-full"
+        img-class="h-full w-full object-cover"
+        variant="track"
+        fallback-size="sm"
       />
-      <div v-else class="flex h-full items-center justify-center">
-        <Music aria-hidden="true" class="text-lg text-white/30" />
-      </div>
     </div>
     <div class="min-w-0 flex-1">
       <p class="truncate text-sm font-semibold" :class="isPlaying ? 'text-accent' : 'text-primary'">
@@ -35,15 +35,28 @@
 </template>
 
 <script setup lang="ts">
-import { Music, Play } from 'lucide-vue-next'
+import { Play } from 'lucide-vue-next'
 import { computed } from 'vue'
 
+import CoverImage from '@/components/common/CoverImage.vue'
+import { resolveCoverField } from '@/utils/coverFallback'
+
 interface QuickPlayItem {
+  [key: string]: unknown
   artist_name?: null | string
   artistName?: null | string
+  cover_large?: null | string
+  cover_medium?: null | string
+  cover_small?: null | string
   cover_url?: null | string
   coverUrl?: null | string
+  id?: null | number | string
+  image_url?: null | string
+  imageUrl?: null | string
+  thumbnail?: null | string
   title?: null | string
+  track_cover_url?: null | string
+  track_id?: null | number | string
   track_title?: null | string
 }
 
@@ -57,7 +70,6 @@ defineEmits<{
   play: [item: QuickPlayItem]
 }>()
 
-const coverSrc = computed(
-  (): string | undefined => (props.item.cover_url || props.item.coverUrl) ?? undefined,
-)
+const coverSrc = computed(() => resolveCoverField(props.item))
+const trackId = computed(() => props.item?.id ?? props.item?.track_id ?? null)
 </script>
