@@ -352,7 +352,7 @@ async function confirmRemove(device: DeviceState) {
       </div>
     </template>
 
-    <div dir="rtl" class="max-h-[75dvh] space-y-4 overflow-y-auto px-5 py-4">
+    <div dir="rtl" class="device-scroll-area max-h-[75dvh] space-y-4 overflow-y-auto scroll-smooth px-5 py-4">
       <!-- Connection mode status -->
       <div class="flex items-center justify-between gap-2">
         <div
@@ -876,8 +876,35 @@ async function confirmRemove(device: DeviceState) {
 
 <style scoped>
 :global(.device-dialog) {
-  background: color-mix(in srgb, var(--surface-dialog, var(--surface-1, #14151c)) 95%, transparent) !important;
-  backdrop-filter: blur(22px);
+  background:
+    radial-gradient(
+      ellipse 80% 45% at 50% -10%,
+      color-mix(in srgb, var(--accent, #2dd4bf) 12%, transparent),
+      transparent 70%
+    ),
+    color-mix(in srgb, var(--surface-dialog, var(--surface-1, #14151c)) 96%, transparent) !important;
+  backdrop-filter: blur(24px);
+  box-shadow:
+    0 24px 64px -16px rgba(0, 0, 0, 0.72),
+    0 0 0 1px color-mix(in srgb, var(--accent, #2dd4bf) 14%, transparent) !important;
+}
+
+.device-scroll-area {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.device-scroll-area::-webkit-scrollbar {
+  width: 5px;
+}
+
+.device-scroll-area::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+.device-scroll-area::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 @media (prefers-reduced-motion: reduce) {

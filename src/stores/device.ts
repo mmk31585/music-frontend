@@ -739,7 +739,7 @@ export const useDeviceStore = defineStore('device', () => {
             transfer.value.error = message
             settlePendingTransfer(new Error(message))
           }
-        }, 10000)
+        }, 15000)
 
         useAuthApi()
           .postDeviceCommand({
@@ -751,6 +751,14 @@ export const useDeviceStore = defineStore('device', () => {
             sourceDeviceId: currentDeviceId.value,
             targetDeviceId,
             transferId,
+          })
+          .then(() => {
+            // Proactively poll soon so REST-relayed TRANSFER_ACK returns promptly on Vercel.
+            setTimeout(() => {
+              if (transfer.value.inProgress && transfer.value.transferId === transferId) {
+                void runPollTick()
+              }
+            }, 1200)
           })
           .catch((err: unknown) => {
             const message =
@@ -771,14 +779,15 @@ export const useDeviceStore = defineStore('device', () => {
       clearTransferTimer()
       transferAckTimer = setTimeout(() => {
         if (transfer.value.inProgress && transfer.value.transferId === transferId) {
-          const message = 'پاسخی از دستگاه مقصد دریافت نشد'
+          const message =
+            'پاسخی از دستگاه مقصد دریافت نشد. مطمئن شوید MUSE روی آن دستگاه باز است.'
           transfer.value.inProgress = false
           transfer.value.targetDeviceId = null
           transfer.value.transferId = null
           transfer.value.error = message
           settlePendingTransfer(new Error(message))
         }
-      }, 6000)
+      }, 12000)
 
       try {
         wsClient.send('device.transfer', {

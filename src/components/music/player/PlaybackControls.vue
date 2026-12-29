@@ -32,14 +32,6 @@
           @keydown.escape="closeMenu('shuffle')"
         >
           <Shuffle class="h-4 w-4" aria-hidden="true" />
-          <span
-            v-if="props.shuffleMode !== 'off'"
-            class="absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[8px] font-bold"
-            :style="playBtnStyle"
-            aria-hidden="true"
-          >
-            {{ shuffleIndicator }}
-          </span>
         </button>
 
         <!-- Shuffle mode selector popup -->
@@ -444,19 +436,6 @@ const repeatAriaLabel = computed(() => {
       return 'تکرار این آهنگ'
     default:
       return 'تکرار خاموش'
-  }
-})
-
-const shuffleIndicator = computed(() => {
-  switch (props.shuffleMode) {
-    case 'catalog':
-      return 'ک'
-    case 'queue':
-      return 'ص'
-    case 'similar':
-      return 'م'
-    default:
-      return ''
   }
 })
 
