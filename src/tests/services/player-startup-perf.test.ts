@@ -157,8 +157,10 @@ describe('player startup performance optimizations', () => {
     it('does not force crossOrigin=anonymous on PreloadManager by default', () => {
       const pm = new PreloadManager()
       const loadSpy = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
-      pm.preload('https://bucket.s3.us-east-1.amazonaws.com/audio/next.mp3')
-      const preloadEl = (pm as unknown as { preloadAudio: HTMLAudioElement | null }).preloadAudio
+      const nextUrl = 'https://bucket.s3.us-east-1.amazonaws.com/audio/next.mp3'
+      pm.preload(nextUrl)
+      const preloadEl = (pm as unknown as { slots: Map<string, HTMLAudioElement> }).slots.get(nextUrl)
+      expect(preloadEl).toBeDefined()
       expect(preloadEl?.crossOrigin).toBeNull()
       expect(loadSpy).not.toHaveBeenCalled()
       pm.cancel()

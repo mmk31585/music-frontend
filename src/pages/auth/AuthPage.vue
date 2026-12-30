@@ -3,8 +3,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import GoogleAuthButton from '@/components/auth/GoogleAuthButton.vue'
-import OTPStep from '@/components/auth/OTPStep.vue'
-import PhoneStep from '@/components/auth/PhoneStep.vue'
+// Phone OTP login temporarily commented out so users sign in with Google only.
+// import OTPStep from '@/components/auth/OTPStep.vue'
+// import PhoneStep from '@/components/auth/PhoneStep.vue'
 import ProfileSetupStep from '@/components/auth/ProfileSetupStep.vue'
 import { useRequest } from '@/composables'
 import { DEFAULT_AVATAR_URL } from '@/constants/avatars'
@@ -21,8 +22,8 @@ const onboardingApi = useOnboardingApi()
 const step = ref<AuthStep>('phone')
 
 const phone = ref('')
-const inviteCode = ref('')
-const otpCode = ref('')
+// const inviteCode = ref('')
+// const otpCode = ref('')
 const username = ref('')
 const selectedAvatar = ref(DEFAULT_AVATAR_URL)
 
@@ -34,16 +35,17 @@ const busy = ref(false)
 
 const sending = computed(() => store.otpLoading || busy.value)
 
+/* OTP-only computed state temporarily commented out while Phone OTP is disabled.
 const resendSending = computed(() => store.otpResendLoading)
-
-const resendCountdown = computed(() => store.otpResendCountdown)
 
 const otpError = computed(() => store.otpError?.message ?? null)
 const remainingAttempts = computed(() => store.otpError?.remainingAttempts ?? null)
 
 const inviteCodeRequired = computed(() => store.inviteCodeRequired)
+*/
+// const resendCountdown = computed(() => store.otpResendCountdown)
 
-const deviceId = computed(() => store.deviceId || '')
+// const deviceId = computed(() => store.deviceId || '')
 
 const accountStatusMessage = computed(() => {
   const raw = Array.isArray(route.query.status) ? route.query.status[0] : route.query.status
@@ -71,6 +73,7 @@ function getSafeRedirect(value: unknown): null | string {
   return trimmed
 }
 
+/* onChangeNumber temporarily commented out while Phone OTP is disabled.
 function onChangeNumber() {
   store.changeNumber()
 
@@ -80,6 +83,7 @@ function onChangeNumber() {
 
   step.value = 'phone'
 }
+*/
 
 async function onCompleteProfile() {
   clearErrors()
@@ -149,6 +153,7 @@ async function onGoogleCredential(idToken: string) {
   }
 }
 
+/* OTP handlers temporarily commented out while Phone OTP is disabled.
 async function onResendCode() {
   const requestId = store.otpRequest?.requestId
 
@@ -257,6 +262,7 @@ async function onVerifyCode() {
     busy.value = false
   }
 }
+*/
 
 onMounted(() => {
   if (store.otpHasActiveRequest) {
@@ -321,6 +327,14 @@ watch(
               @credential="onGoogleCredential"
               @error="(msg) => (apiError = msg)"
             />
+            <p
+              v-if="apiError"
+              role="alert"
+              class="text-danger mt-4 text-center text-sm"
+            >
+              {{ apiError }}
+            </p>
+            <!-- Phone OTP login temporarily commented out so users sign in with Google only.
             <PhoneStep
               v-model:model-value="phone"
               v-model:invite-code="inviteCode"
@@ -331,8 +345,10 @@ watch(
               :api-error="apiError"
               @submit="onSendCode"
             />
+            -->
           </div>
 
+          <!-- OTP step temporarily commented out.
           <OTPStep
             v-else-if="step === 'otp'"
             key="otp"
@@ -347,6 +363,7 @@ watch(
             @resend="onResendCode"
             @change-number="onChangeNumber"
           />
+          -->
 
           <ProfileSetupStep
             v-else
