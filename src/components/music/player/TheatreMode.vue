@@ -90,14 +90,7 @@
                   aria-label="Shuffle"
                   @click="toggleShuffle"
                 >
-                  <ArrowUpDown aria-hidden="true" class="text-sm" />
-                  <span
-                    v-if="shuffleMode !== 'off'"
-                    class="bg-aurora-purple text-primary absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold"
-                    >{{
-                      shuffleMode === 'queue' ? 'Q' : shuffleMode === 'catalog' ? 'R' : 'S'
-                    }}</span
-                  >
+                  <ShuffleModeIcon :mode="shuffleMode" icon-class="h-4 w-4" />
                 </button>
 
                 <button
@@ -218,7 +211,6 @@
 
 <script setup lang="ts">
 import {
-  ArrowUpDown,
   ChevronDown,
   File,
   Loader2,
@@ -237,6 +229,7 @@ import { type Lyrics, useLyricsApi } from '@/services/api/lyrics'
 import { onImgError } from '@/utils/helpers'
 
 import KaraokeLyrics from './KaraokeLyrics.vue'
+import ShuffleModeIcon from './ShuffleModeIcon.vue'
 
 defineProps<{ visible: boolean }>()
 const emit = defineEmits<{

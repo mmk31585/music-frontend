@@ -12,16 +12,7 @@
         aria-haspopup="menu"
         @click="$emit('open-shuffle', $event)"
       >
-        <span class="relative inline-flex items-center justify-center">
-          <Shuffle aria-hidden="true" class="h-5 w-5" />
-          <span
-            v-if="shuffleMode !== 'off'"
-            class="bg-accent absolute -top-2 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] leading-none font-bold text-slate-950 shadow-sm ring-2 ring-[#0c0e14]"
-            aria-hidden="true"
-          >
-            {{ shuffleIndicator }}
-          </span>
-        </span>
+        <ShuffleModeIcon :mode="shuffleMode" icon-class="h-5 w-5" />
       </button>
 
       <button
@@ -165,10 +156,11 @@ import {
   Play,
   Repeat,
   Repeat1,
-  Shuffle,
   SkipBack,
   SkipForward,
 } from 'lucide-vue-next'
+
+import ShuffleModeIcon from '../ShuffleModeIcon.vue'
 
 defineProps<{
   compact?: boolean
@@ -189,7 +181,6 @@ defineProps<{
   showRepeatMenu: boolean
   showShuffleMenu: boolean
   shuffleAriaLabel: string
-  shuffleIndicator: string
   shuffleMode: 'catalog' | 'off' | 'queue' | 'similar'
 }>()
 

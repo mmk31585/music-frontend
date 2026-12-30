@@ -31,7 +31,7 @@
           @click="toggleShuffleMenu"
           @keydown.escape="closeMenu('shuffle')"
         >
-          <Shuffle class="h-4 w-4" aria-hidden="true" />
+          <ShuffleModeIcon :mode="props.shuffleMode" icon-class="h-4 w-4" />
         </button>
 
         <!-- Shuffle mode selector popup -->
@@ -238,6 +238,8 @@ import type { PlaybackTrack } from '@/services/api/player'
 
 import GuestPlayGate from '@/components/common/GuestPlayGate.vue'
 import { getTextColor } from '@/utils/helpers'
+
+import ShuffleModeIcon from './ShuffleModeIcon.vue'
 
 const props = defineProps<{
   currentTime: number

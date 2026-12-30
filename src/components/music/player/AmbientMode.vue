@@ -107,12 +107,7 @@
                 aria-label="Shuffle"
                 @click="toggleShuffle"
               >
-                <ArrowUpDown aria-hidden="true" class="text-sm" />
-                <span
-                  v-if="shuffleMode !== 'off'"
-                  class="bg-aurora-purple text-primary absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold"
-                  >{{ shuffleMode === 'queue' ? 'Q' : shuffleMode === 'catalog' ? 'R' : 'S' }}</span
-                >
+                <ShuffleModeIcon :mode="shuffleMode" icon-class="h-4 w-4" />
               </button>
 
               <button
@@ -192,7 +187,6 @@
 
 <script setup lang="ts">
 import {
-  ArrowUpDown,
   ChevronDown,
   Loader2,
   Music,
@@ -206,6 +200,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { usePlayerControls } from '@/composables/player'
 import { useAlbumColors } from '@/composables/useAlbumColors'
+
+import ShuffleModeIcon from './ShuffleModeIcon.vue'
 
 const props = defineProps<{ visible: boolean }>()
 const emit = defineEmits<{

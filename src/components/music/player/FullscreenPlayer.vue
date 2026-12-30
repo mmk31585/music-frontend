@@ -222,16 +222,7 @@
                     data-shuffle-btn
                     @click="openShuffleMenu($event)"
                   >
-                    <span class="relative inline-flex items-center justify-center">
-                      <Shuffle aria-hidden="true" class="h-4.5 w-4.5" />
-                      <span
-                        v-if="shuffleMode !== 'off'"
-                        class="bg-accent absolute -top-2 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9px] leading-none font-bold text-slate-950 shadow-sm ring-2 ring-[#0c0e14]"
-                        aria-hidden="true"
-                      >
-                        {{ shuffleIndicator }}
-                      </span>
-                    </span>
+                    <ShuffleModeIcon :mode="shuffleMode" icon-class="h-4.5 w-4.5" />
                   </button>
 
                   <button
@@ -681,7 +672,6 @@
                   :show-repeat-menu="showRepeatMenu"
                   :show-shuffle-menu="showShuffleMenu"
                   :shuffle-aria-label="shuffleAriaLabel"
-                  :shuffle-indicator="shuffleIndicator"
                   :shuffle-mode="shuffleMode"
                   @add-to-playlist="showAddToPlaylist = true"
                   @next="playNext"
@@ -886,7 +876,6 @@
                   :show-repeat-menu="showRepeatMenu"
                   :show-shuffle-menu="showShuffleMenu"
                   :shuffle-aria-label="shuffleAriaLabel"
-                  :shuffle-indicator="shuffleIndicator"
                   :shuffle-mode="shuffleMode"
                   @add-to-playlist="showAddToPlaylist = true"
                   @next="playNext"
@@ -1150,6 +1139,7 @@ import { getTextColor, onImgError } from '@/utils/helpers'
 import { isPersianText as checkPersianText } from '@/utils/persian'
 
 import AddToPlaylistDialog from './AddToPlaylistDialog.vue'
+import ShuffleModeIcon from './ShuffleModeIcon.vue'
 import MobileAlbumArtwork from './fullscreen/MobileAlbumArtwork.vue'
 import MobilePlaybackControls from './fullscreen/MobilePlaybackControls.vue'
 import MobilePlayerHeader from './fullscreen/MobilePlayerHeader.vue'
@@ -1669,19 +1659,6 @@ const shuffleAriaLabel = computed(() => {
       return 'پخش آهنگ‌های مشابه'
     default:
       return 'پخش تصادفی خاموش'
-  }
-})
-
-const shuffleIndicator = computed(() => {
-  switch (shuffleMode.value) {
-    case 'catalog':
-      return 'ک'
-    case 'queue':
-      return 'ص'
-    case 'similar':
-      return 'م'
-    default:
-      return ''
   }
 })
 
