@@ -1144,6 +1144,7 @@ import { useAlbumColors } from '@/composables/useAlbumColors'
 import { usePlayerPiPController } from '@/composables/usePlayerPiPController'
 import { useLyricsApi } from '@/services/api/lyrics'
 import { queueManager } from '@/services/player/queue-manager'
+import { useDeviceStore } from '@/stores/device'
 import { usePlayerStore } from '@/stores/player'
 import { getTextColor, onImgError } from '@/utils/helpers'
 import { isPersianText as checkPersianText } from '@/utils/persian'
@@ -1275,24 +1276,146 @@ async function togglePiP() {
   }
 }
 
-// ─── Player Controls ─────────────────────────────────────────
+// ─── Player Controls (local or synced remote device) ─────────
 const pc = usePlayerControls()
+const deviceStore = useDeviceStore()
+const remoteSnap = computed(() => deviceStore.remotePlaybackState)
+const hasRemoteTrack = computed(
+  () =>
+    Boolean(remoteSnap.value?.trackId) &&
+    Boolean(deviceStore.remoteActiveDevice) &&
+    remoteSnap.value?.activeDeviceId !== deviceStore.currentDeviceId,
+)
+const isRemoteMode = computed(
+  () =>
+    hasRemoteTrack.value &&
+    (Boolean(remoteSnap.value?.isPlaying) || !pc.currentTrack.value) &&
+    !pc.isPlaying.value,
+)
 
-const {
-  currentTime,
-  currentTrack,
-  duration,
-  hasNext,
-  hasPrevious,
-  isBuffering,
-  isLoadingTrack,
-  isPlaying,
-  playNext,
-  playPrevious,
-  repeatMode,
-  shuffleMode,
-  togglePlayPause,
-} = pc
+const remoteElapsedSec = ref(0)
+let remoteAnchorPosMs = 0
+let remoteAnchorAtMs = 0
+let remoteSeekLockUntilMs = 0
+let remoteTickTimer: null | ReturnType<typeof setInterval> = null
+
+function stopRemoteTicker() {
+  if (remoteTickTimer) {
+    clearInterval(remoteTickTimer)
+    remoteTickTimer = null
+  }
+}
+
+function updateRemoteElapsedFromAnchor(playing: boolean, durSec: number) {
+  const driftMs = playing ? Math.max(0, Date.now() - remoteAnchorAtMs) : 0
+  const nextSec = (remoteAnchorPosMs + driftMs) / 1000
+  remoteElapsedSec.value = durSec > 0 ? Math.min(durSec, nextSec) : nextSec
+}
+
+watch(
+  [
+    () => remoteSnap.value?.positionMs,
+    () => remoteSnap.value?.updatedAt,
+    () => remoteSnap.value?.isPlaying,
+    () => remoteSnap.value?.trackId,
+    isRemoteMode,
+  ],
+  ([posMs, updatedAt, playing, _id, remoteActive]) => {
+    stopRemoteTicker()
+    if (!remoteActive) return
+    const durSec = (remoteSnap.value?.durationMs || 0) / 1000
+    const now = Date.now()
+    if (now >= remoteSeekLockUntilMs) {
+      const serverLagMs =
+        playing && typeof updatedAt === 'number' && updatedAt > 0
+          ? Math.max(0, Math.min(15000, now - updatedAt))
+          : 0
+      remoteAnchorPosMs = Math.max(0, (posMs || 0) + serverLagMs)
+      remoteAnchorAtMs = now
+    }
+    updateRemoteElapsedFromAnchor(Boolean(playing), durSec)
+    if (playing) {
+      remoteTickTimer = setInterval(() => {
+        const d = (remoteSnap.value?.durationMs || 0) / 1000
+        updateRemoteElapsedFromAnchor(true, d)
+      }, 250)
+    }
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  stopRemoteTicker()
+})
+
+const currentTrack = computed<null | PlaybackTrack>(() => {
+  if (isRemoteMode.value && remoteSnap.value?.trackId) {
+    return {
+      artistName: remoteSnap.value.artist || 'هنرمند ناشناس',
+      audioUrl: '',
+      coverUrl: remoteSnap.value.coverUrl || undefined,
+      durationSeconds: Math.round((remoteSnap.value.durationMs || 0) / 1000),
+      id: remoteSnap.value.trackId,
+      title: remoteSnap.value.title || 'در حال پخش',
+    } as PlaybackTrack
+  }
+  return pc.currentTrack.value
+})
+const isPlaying = computed(() =>
+  isRemoteMode.value ? Boolean(remoteSnap.value?.isPlaying) : pc.isPlaying.value,
+)
+const isBuffering = computed(() => (isRemoteMode.value ? false : pc.isBuffering.value))
+const isLoadingTrack = computed(() => (isRemoteMode.value ? false : pc.isLoadingTrack.value))
+const hasNext = computed(() => (isRemoteMode.value ? true : pc.hasNext.value))
+const hasPrevious = computed(() => (isRemoteMode.value ? true : pc.hasPrevious.value))
+const duration = computed(() =>
+  isRemoteMode.value ? (remoteSnap.value?.durationMs || 0) / 1000 : pc.duration.value,
+)
+const currentTime = computed(() =>
+  isRemoteMode.value ? remoteElapsedSec.value : pc.currentTime.value,
+)
+const shuffleMode = computed(() =>
+  isRemoteMode.value && remoteSnap.value?.shuffleMode
+    ? remoteSnap.value.shuffleMode
+    : pc.shuffleMode.value,
+)
+const repeatMode = computed(() => {
+  if (isRemoteMode.value) {
+    const rm = remoteSnap.value?.repeatMode
+    if (rm === 'off' || rm === 'all' || rm === 'one') return rm
+  }
+  return pc.repeatMode.value
+})
+
+function togglePlayPause() {
+  if (isRemoteMode.value && remoteSnap.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (!targetId) return
+    const nextPlaying = !remoteSnap.value.isPlaying
+    deviceStore.sendRemoteCommand(nextPlaying ? 'RESUME' : 'PAUSE', {}, targetId)
+    deviceStore.remotePlaybackState = { ...remoteSnap.value, isPlaying: nextPlaying }
+    return
+  }
+  return pc.togglePlayPause()
+}
+
+function playNext() {
+  if (isRemoteMode.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (targetId) deviceStore.sendRemoteCommand('NEXT', {}, targetId)
+    return
+  }
+  return pc.playNext()
+}
+
+function playPrevious() {
+  if (isRemoteMode.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (targetId) deviceStore.sendRemoteCommand('PREVIOUS', {}, targetId)
+    return
+  }
+  return pc.playPrevious()
+}
 
 const currentArtistId = computed(() => (currentTrack.value as null | TrackWithMeta)?.artistId)
 
@@ -1327,13 +1450,25 @@ const repeatModes = [
 ]
 
 function selectRepeatMode(mode: 'all' | 'off' | 'one') {
-  pc.setRepeatMode(mode)
+  if (isRemoteMode.value && remoteSnap.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (targetId) deviceStore.sendRemoteCommand('SET_REPEAT', { repeatMode: mode }, targetId)
+    deviceStore.remotePlaybackState = { ...remoteSnap.value, repeatMode: mode }
+  } else {
+    pc.setRepeatMode(mode)
+  }
   showRepeatMenu.value = false
   lastRepeatTrigger?.focus()
 }
 
 function selectShuffleMode(mode: 'catalog' | 'off' | 'queue' | 'similar') {
-  pc.setShuffleMode(mode)
+  if (isRemoteMode.value && remoteSnap.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (targetId) deviceStore.sendRemoteCommand('SET_SHUFFLE', { shuffle: mode !== 'off', shuffleMode: mode }, targetId)
+    deviceStore.remotePlaybackState = { ...remoteSnap.value, shuffle: mode !== 'off', shuffleMode: mode }
+  } else {
+    pc.setShuffleMode(mode)
+  }
   showShuffleMenu.value = false
   lastShuffleTrigger?.focus()
 }
@@ -1616,7 +1751,21 @@ function seekByClientX(el: HTMLElement | undefined, clientX: number) {
 
 function seekTo(seconds: number) {
   if (!duration.value) return
-  pc.seek(Math.max(0, Math.min(seconds, duration.value)))
+  const clamped = Math.max(0, Math.min(seconds, duration.value))
+  if (isRemoteMode.value && remoteSnap.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (!targetId) return
+    const positionMs = Math.round(clamped * 1000)
+    const now = Date.now()
+    remoteAnchorPosMs = positionMs
+    remoteAnchorAtMs = now
+    remoteSeekLockUntilMs = now + 2500
+    remoteElapsedSec.value = clamped
+    deviceStore.sendRemoteCommand('SEEK', { positionMs }, targetId)
+    deviceStore.remotePlaybackState = { ...remoteSnap.value, positionMs, updatedAt: now }
+    return
+  }
+  pc.seek(clamped)
 }
 
 function startDrag(e: MouseEvent) {
