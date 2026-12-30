@@ -11,35 +11,57 @@ function shouldAggressivePreload(): boolean {
   return true
 }
 
+const MAX_PRELOAD_SLOTS = 2
+
 export class PreloadManager {
-  private currentUrl: null | string = null
-  private preloadAudio: HTMLAudioElement | null = null
+  private readonly slots = new Map<string, HTMLAudioElement>()
 
   cancel() {
-    if (!this.preloadAudio) return
+    for (const audio of this.slots.values()) {
+      this.disposeElement(audio)
+    }
+    this.slots.clear()
+  }
 
-    this.preloadAudio.pause()
-    this.preloadAudio.removeAttribute('src')
-    this.preloadAudio.load()
-
-    this.preloadAudio = null
-    this.currentUrl = null
+  has(url: string): boolean {
+    return this.slots.has(url)
   }
 
   preload(url: string, useCors = false) {
-    if (!url || this.currentUrl === url) return
+    if (!url) return
 
-    this.cancel()
+    // Already warm in ring: refresh recency and keep the buffered connection alive.
+    const existing = this.slots.get(url)
+    if (existing) {
+      this.slots.delete(url)
+      this.slots.set(url, existing)
+      return
+    }
 
-    this.currentUrl = url
-    this.preloadAudio = new Audio()
+    // Evict oldest slot(s) when ring is full so memory stays bounded.
+    while (this.slots.size >= MAX_PRELOAD_SLOTS) {
+      const oldestKey = this.slots.keys().next().value
+      if (oldestKey === undefined) break
+      const oldestEl = this.slots.get(oldestKey)
+      this.slots.delete(oldestKey)
+      if (oldestEl) this.disposeElement(oldestEl)
+    }
+
+    const audio = new Audio()
     // Match AudioEngine's crossOrigin mode so the browser reuses the same HTTP cache/connection pool
     if (useCors) {
-      this.preloadAudio.crossOrigin = 'anonymous'
+      audio.crossOrigin = 'anonymous'
     }
-    this.preloadAudio.preload = shouldAggressivePreload() ? 'auto' : 'metadata'
-    this.preloadAudio.src = url
+    audio.preload = shouldAggressivePreload() ? 'auto' : 'metadata'
+    audio.src = url
     // Setting `src` triggers loading automatically per HTML spec
+    this.slots.set(url, audio)
+  }
+
+  private disposeElement(audio: HTMLAudioElement) {
+    audio.pause()
+    audio.removeAttribute('src')
+    audio.load()
   }
 }
 
