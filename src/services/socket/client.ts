@@ -48,7 +48,7 @@ const maxNeverOpenedAttempts = 2
 const baseReconnectDelay = 1000
 const maxReconnectDelay = 30000
 const HEARTBEAT_INTERVAL = 20000
-const POLL_INTERVAL = 3000 // 3s REST polling fallback for Vercel serverless
+const POLL_INTERVAL = 1500 // 1.5s REST polling fallback for Vercel serverless
 
 const handlers = new Map<string, Set<MessageHandler>>()
 const globalHandlers = new Set<MessageHandler>()

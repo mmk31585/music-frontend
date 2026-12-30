@@ -619,6 +619,32 @@ export const useDeviceStore = defineStore('device', () => {
     })
   }
 
+  let burstPollTimers: Array<ReturnType<typeof setTimeout>> = []
+
+  function clearBurstPollTimers() {
+    while (burstPollTimers.length > 0) {
+      const t = burstPollTimers.pop()
+      if (t) clearTimeout(t)
+    }
+  }
+
+  function scheduleBurstStatePoll() {
+    clearBurstPollTimers()
+    const delays = [300, 750, 1400]
+    for (const ms of delays) {
+      const timer = setTimeout(() => {
+        if (!auth.isAuthenticated || wsConnected.value) return
+        void useAuthApi()
+          .getPlaybackState()
+          .then((state) => {
+            if (state) handleIncomingPlaybackState(state)
+          })
+          .catch(() => {})
+      }, ms)
+      burstPollTimers.push(timer)
+    }
+  }
+
   function sendRemoteCommand(
     command: RemotePlaybackCommand,
     payload?: Record<string, unknown>,
@@ -644,6 +670,9 @@ export const useDeviceStore = defineStore('device', () => {
         payload: payload ?? {},
         sourceDeviceId: currentDeviceId.value,
         targetDeviceId: target,
+      })
+      .then(() => {
+        scheduleBurstStatePoll()
       })
       .catch(() => {})
   }
@@ -982,6 +1011,7 @@ export const useDeviceStore = defineStore('device', () => {
   // ── Cleanup ───────────────────────────────────────────────────────
 
   function cleanup() {
+    clearBurstPollTimers()
     settlePendingTransfer(new Error('اتصال بسته شد'))
     if (channel && channelBound) {
       channel.removeEventListener('message', handleRemoteEvent)
