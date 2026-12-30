@@ -447,11 +447,41 @@ const displayTrack = computed<null | PlaybackTrack>(() => {
 const displayIsPlaying = computed(() =>
   isRemoteMode.value ? Boolean(remoteSnap.value?.isPlaying) : isPlaying.value,
 )
+const remoteElapsedSec = ref(0)
+let remoteTickTimer: null | ReturnType<typeof setInterval> = null
+
+function stopRemoteTicker() {
+  if (remoteTickTimer) {
+    clearInterval(remoteTickTimer)
+    remoteTickTimer = null
+  }
+}
+
+watch(
+  [() => remoteSnap.value?.positionMs, () => remoteSnap.value?.isPlaying, () => remoteSnap.value?.trackId, isRemoteMode],
+  ([posMs, playing, _id, remoteActive]) => {
+    remoteElapsedSec.value = (posMs || 0) / 1000
+    stopRemoteTicker()
+    if (remoteActive && playing) {
+      remoteTickTimer = setInterval(() => {
+        const dur = (remoteSnap.value?.durationMs || 0) / 1000
+        if (dur > 0 && remoteElapsedSec.value >= dur) return
+        remoteElapsedSec.value = Math.min(dur > 0 ? dur : Infinity, remoteElapsedSec.value + 0.5)
+      }, 500)
+    }
+  },
+  { immediate: true },
+)
+
+onUnmounted(() => {
+  stopRemoteTicker()
+})
+
 const displayDuration = computed(() =>
   isRemoteMode.value ? (remoteSnap.value?.durationMs || 0) / 1000 : duration.value,
 )
 const displayCurrentTime = computed(() =>
-  isRemoteMode.value ? (remoteSnap.value?.positionMs || 0) / 1000 : currentTime.value,
+  isRemoteMode.value ? remoteElapsedSec.value : currentTime.value,
 )
 const displayProgressPercent = computed(() => {
   if (isRemoteMode.value) {
