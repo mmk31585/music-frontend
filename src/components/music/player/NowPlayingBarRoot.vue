@@ -448,6 +448,9 @@ const displayIsPlaying = computed(() =>
   isRemoteMode.value ? Boolean(remoteSnap.value?.isPlaying) : isPlaying.value,
 )
 const remoteElapsedSec = ref(0)
+let remoteAnchorPosMs = 0
+let remoteAnchorAtMs = 0
+let remoteSeekLockUntilMs = 0
 let remoteTickTimer: null | ReturnType<typeof setInterval> = null
 
 function stopRemoteTicker() {
@@ -457,17 +460,42 @@ function stopRemoteTicker() {
   }
 }
 
+function updateRemoteElapsedFromAnchor(playing: boolean, durSec: number) {
+  const driftMs = playing ? Math.max(0, Date.now() - remoteAnchorAtMs) : 0
+  const nextSec = (remoteAnchorPosMs + driftMs) / 1000
+  remoteElapsedSec.value = durSec > 0 ? Math.min(durSec, nextSec) : nextSec
+}
+
 watch(
-  [() => remoteSnap.value?.positionMs, () => remoteSnap.value?.isPlaying, () => remoteSnap.value?.trackId, isRemoteMode],
-  ([posMs, playing, _id, remoteActive]) => {
-    remoteElapsedSec.value = (posMs || 0) / 1000
+  [
+    () => remoteSnap.value?.positionMs,
+    () => remoteSnap.value?.updatedAt,
+    () => remoteSnap.value?.isPlaying,
+    () => remoteSnap.value?.trackId,
+    isRemoteMode,
+  ],
+  ([posMs, updatedAt, playing, _id, remoteActive]) => {
     stopRemoteTicker()
-    if (remoteActive && playing) {
+    if (!remoteActive) return
+
+    const durSec = (remoteSnap.value?.durationMs || 0) / 1000
+    const now = Date.now()
+    // Respect recent local seek so a stale in-flight poll doesn't snap the bar backward.
+    if (now >= remoteSeekLockUntilMs) {
+      const serverLagMs =
+        playing && typeof updatedAt === 'number' && updatedAt > 0
+          ? Math.max(0, Math.min(15000, now - updatedAt))
+          : 0
+      remoteAnchorPosMs = Math.max(0, (posMs || 0) + serverLagMs)
+      remoteAnchorAtMs = now
+    }
+    updateRemoteElapsedFromAnchor(Boolean(playing), durSec)
+
+    if (playing) {
       remoteTickTimer = setInterval(() => {
-        const dur = (remoteSnap.value?.durationMs || 0) / 1000
-        if (dur > 0 && remoteElapsedSec.value >= dur) return
-        remoteElapsedSec.value = Math.min(dur > 0 ? dur : Infinity, remoteElapsedSec.value + 0.5)
-      }, 500)
+        const d = (remoteSnap.value?.durationMs || 0) / 1000
+        updateRemoteElapsedFromAnchor(true, d)
+      }, 250)
     }
   },
   { immediate: true },
@@ -597,8 +625,13 @@ function handleSeekPercent(percent: number) {
     const durMs = remoteSnap.value.durationMs || 0
     if (!targetId || durMs <= 0) return
     const positionMs = Math.round((Math.min(100, Math.max(0, percent)) / 100) * durMs)
+    const now = Date.now()
+    remoteAnchorPosMs = positionMs
+    remoteAnchorAtMs = now
+    remoteSeekLockUntilMs = now + 2500
+    remoteElapsedSec.value = positionMs / 1000
     deviceStore.sendRemoteCommand('SEEK', { positionMs }, targetId)
-    deviceStore.remotePlaybackState = { ...remoteSnap.value, positionMs }
+    deviceStore.remotePlaybackState = { ...remoteSnap.value, positionMs, updatedAt: now }
     return
   }
   playerStore.seekPercent(percent)
@@ -666,7 +699,7 @@ onMounted(() => {
     if (deviceStore.isAuthenticated && !deviceStore.wsConnected) {
       void deviceStore.syncNow()
     }
-  }, 8000)
+  }, 3000)
 })
 
 onUnmounted(() => {
