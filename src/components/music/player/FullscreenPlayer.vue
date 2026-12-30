@@ -1352,12 +1352,12 @@ const currentTrack = computed<null | PlaybackTrack>(() => {
   if (isRemoteMode.value && remoteSnap.value?.trackId) {
     return {
       artistName: remoteSnap.value.artist || 'هنرمند ناشناس',
-      audioUrl: '',
       coverUrl: remoteSnap.value.coverUrl || undefined,
       durationSeconds: Math.round((remoteSnap.value.durationMs || 0) / 1000),
       id: remoteSnap.value.trackId,
+      streamUrl: '',
       title: remoteSnap.value.title || 'در حال پخش',
-    } as PlaybackTrack
+    }
   }
   return pc.currentTrack.value
 })
