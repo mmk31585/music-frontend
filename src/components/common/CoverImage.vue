@@ -270,14 +270,49 @@ watch(
   { immediate: true },
 )
 
+function retryFailedCover() {
+  if (!allFailed.value || candidates.value.length === 0) return
+  clearTimers()
+  allFailed.value = false
+  isLoaded.value = false
+  candidateIndex.value = 0
+  retryCount.value = 0
+  attemptKey.value += 1
+  if (shouldArmTimeout()) {
+    startLoadTimeout()
+  }
+}
+
+function handleOnline() {
+  retryFailedCover()
+}
+
+function handleVisibilityChange() {
+  if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+    retryFailedCover()
+  }
+}
+
 onMounted(() => {
   observeContainer()
   checkAlreadyLoaded()
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', handleOnline)
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+  }
 })
 
 onBeforeUnmount(() => {
   clearTimers()
   disconnectObserver()
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('online', handleOnline)
+  }
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }
 })
 
 function onError(event: Event) {

@@ -4,8 +4,8 @@
  * and provides deterministic obsidian-friendly gradients + loading timeouts.
  */
 
-export const COVER_LOAD_TIMEOUT_MS = 5000
-export const COVER_RETRY_DELAY_MS = 250
+export const COVER_LOAD_TIMEOUT_MS = 10000
+export const COVER_RETRY_DELAY_MS = 400
 
 export interface CoverFieldSource {
   [key: string]: unknown
@@ -182,7 +182,12 @@ export function buildTrackCoverFallbackUrl(
     (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL
       ? String(import.meta.env.VITE_API_BASE_URL)
       : DEFAULT_API_BASE)
-  const base = rawBase.replace(/\/+$/, '') || DEFAULT_API_BASE
+  const trimmedBase = rawBase.replace(/\/+$/, '') || DEFAULT_API_BASE
+  const base = /\/api\/v\d+$/i.test(trimmedBase)
+    ? trimmedBase
+    : trimmedBase.startsWith('http://') || trimmedBase.startsWith('https://')
+      ? `${trimmedBase}/api/v1`
+      : trimmedBase
   return `${base}/player/tracks/${encodeURIComponent(id)}/cover`
 }
 
