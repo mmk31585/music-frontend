@@ -251,3 +251,34 @@ function hashSeed(input: string): number {
   }
   return hash
 }
+
+const MAX_PRELOAD_CACHE = 300
+const preloadedCoverUrls = new Set<string>()
+
+/**
+ * Warm the browser image cache for a bounded batch of cover URLs.
+ * Skips empty, inline, and expired presigned URLs, and never mutates query strings.
+ */
+export function preloadCoverUrls(urls: ReadonlyArray<null | string | undefined>, maxCount = 20): void {
+  if (typeof window === 'undefined' || typeof Image === 'undefined') return
+  let count = 0
+  for (const raw of urls) {
+    if (count >= maxCount) break
+    if (typeof raw !== 'string') continue
+    const url = raw.trim()
+    if (!url || url.startsWith('data:') || url.startsWith('blob:')) continue
+    if (preloadedCoverUrls.has(url)) continue
+    if (isPresignedUrl(url) && getPresignedExpiresAt(url) !== null && !isFreshPresignedUrl(url, 30_000)) {
+      continue
+    }
+    if (preloadedCoverUrls.size >= MAX_PRELOAD_CACHE) {
+      const oldest = preloadedCoverUrls.values().next().value
+      if (oldest) preloadedCoverUrls.delete(oldest)
+    }
+    preloadedCoverUrls.add(url)
+    const img = new Image()
+    img.decoding = 'async'
+    img.src = url
+    count += 1
+  }
+}

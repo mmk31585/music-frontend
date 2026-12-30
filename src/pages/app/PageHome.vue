@@ -91,6 +91,7 @@ import RecentlyPlayedSection from '@/components/music/home/RecentlyPlayedSection
 import UnexpectedDiscoverySection from '@/components/music/home/UnexpectedDiscoverySection.vue'
 import { pickSpotlightTrack, useHome } from '@/composables/home/useHome'
 import { useUserAuthStore } from '@/stores/user-auth'
+import { preloadCoverUrls, resolveCoverField } from '@/utils/coverFallback'
 
 const auth = useUserAuthStore()
 const { fetchAll, personalizedSections, sections } = useHome()
@@ -119,6 +120,20 @@ const heroCandidateQueue = computed(() => {
 const spotlightTrack = computed(() => pickSpotlightTrack(heroCandidateQueue.value))
 const spotlightExcludeIds = computed(() =>
   spotlightTrack.value?.id != null ? [String(spotlightTrack.value.id)] : [],
+)
+
+watch(
+  [featuredItems, popularItems, newReleaseItems, personalizedHeroItems],
+  () => {
+    const urls = [
+      ...featuredItems.value,
+      ...personalizedHeroItems.value,
+      ...popularItems.value.slice(0, 10),
+      ...newReleaseItems.value.slice(0, 10),
+    ].map((item) => resolveCoverField(item as Record<string, unknown>))
+    preloadCoverUrls(urls, 24)
+  },
+  { immediate: true },
 )
 
 watch(isAuthenticated, () => {
