@@ -88,14 +88,14 @@ onMounted(async () => {
       client_id: clientId,
     })
 
-    const containerWidth = Math.min(Math.max(buttonContainer.value.clientWidth || 320, 220), 400)
+    const containerWidth = Math.min(Math.max(buttonContainer.value.clientWidth || 340, 260), 380)
     google.accounts.id.renderButton(buttonContainer.value, {
       locale: 'fa',
-      logo_alignment: 'left',
+      logo_alignment: 'center',
       shape: 'pill',
       size: 'large',
       text: 'continue_with',
-      theme: 'filled_black',
+      theme: 'outline',
       type: 'standard',
       width: containerWidth,
     })
@@ -108,12 +108,16 @@ onMounted(async () => {
 
 <template>
   <div v-if="clientId" class="google-auth-wrapper" dir="ltr">
-    <div ref="buttonContainer" class="google-auth-button" />
+    <div class="google-auth-shell" :class="{ 'is-ready': ready }">
+      <div ref="buttonContainer" class="google-auth-button" />
+    </div>
+    <!-- Divider hidden while Phone OTP login is temporarily commented out
     <div v-if="ready" class="auth-divider" dir="rtl">
       <span class="auth-divider-line" />
       <span class="auth-divider-text">یا</span>
       <span class="auth-divider-line" />
     </div>
+    -->
   </div>
 </template>
 
@@ -123,15 +127,35 @@ onMounted(async () => {
   flex-direction: column;
   align-items: center;
   gap: var(--space-4, 1rem);
-  margin-bottom: var(--space-5, 1.25rem);
   width: 100%;
+}
+
+.google-auth-shell {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.04);
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.google-auth-shell.is-ready:hover {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 28px -12px rgba(45, 212, 191, 0.45);
+  transform: translateY(-1px);
 }
 
 .google-auth-button {
   display: flex;
   justify-content: center;
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .auth-divider {

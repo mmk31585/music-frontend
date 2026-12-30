@@ -7,7 +7,7 @@
     box-shadow: var(--shadow-dialog);
     width: 100%;
   ">
-    <div class="animate-fade-up" style="margin-bottom: var(--space-8); text-align: center;">
+    <div class="animate-fade-up" style="margin-bottom: var(--space-7); text-align: center;">
       <div style="
         background: var(--accent-subtle);
         margin: 0 auto var(--space-5);
@@ -29,16 +29,26 @@
       ">
         {{ $t('auth.login_title') }}
       </h1>
+      <p style="margin-top: 0.5rem; font-size: var(--text-sm); color: var(--text-secondary);">
+        با حساب گوگل خود در چند ثانیه وارد میوز شوید.
+      </p>
     </div>
 
     <!-- Google OAuth (ID Token flow) -->
     <GoogleAuthButton
-      v-if="isPhoneStep"
       @credential="onGoogleCredential"
       @error="(msg) => (apiError = msg)"
     />
 
-    <!-- Phone step -->
+    <p
+      v-if="apiError"
+      role="alert"
+      style="margin-top: 1rem; text-align: center; font-size: var(--text-sm); color: var(--danger, #f87171);"
+    >
+      {{ apiError }}
+    </p>
+
+    <!-- Phone OTP login temporarily commented out so users sign in with Google only.
     <PhoneStep
       v-if="isPhoneStep"
       mode="login"
@@ -53,7 +63,6 @@
       @back-to-login="onSwitchToRegister"
     />
 
-    <!-- OTP step -->
     <OTPStep
       v-else-if="isOtpStep"
       v-model:modelValue="otpCode"
@@ -67,21 +76,22 @@
       @change-number="onChangeNumber"
     />
 
-    <!-- Authenticated → intended route -->
     <div v-else style="text-align: center; color: var(--success); font-size: var(--text-sm);">
       {{ $t('auth.signing_in') }}
     </div>
+    -->
   </div>
 </template>
 
 <script setup lang="ts">
 import { Headphones } from 'lucide-vue-next'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import GoogleAuthButton from '@/components/auth/GoogleAuthButton.vue'
-import OTPStep from '@/components/auth/OTPStep.vue'
-import PhoneStep from '@/components/auth/PhoneStep.vue'
+// Phone OTP login temporarily commented out so users sign in with Google only.
+// import OTPStep from '@/components/auth/OTPStep.vue'
+// import PhoneStep from '@/components/auth/PhoneStep.vue'
 import { useUserAuthStore } from '@/stores/user-auth'
 
 const route = useRoute()
@@ -90,12 +100,34 @@ const store = useUserAuthStore()
 
 const redirectTo = (route.query.redirect as string) || '/'
 
+const apiError = ref<null | string>(null)
+const deviceId = computed(() => store.deviceId || '')
+
+onMounted(() => {
+  if (!deviceId.value) store.createDeviceId()
+})
+
+async function onGoogleCredential(idToken: string) {
+  apiError.value = null
+  try {
+    const result = await store.loginWithGoogle(idToken)
+    if (result.isNewUser) {
+      await router.push({ name: 'onboarding.genres' })
+      return
+    }
+    await router.push(redirectTo)
+  } catch (error) {
+    const normalized = store.normalizeOtpError(error)
+    apiError.value = normalized.message ?? 'ورود با گوگل ناموفق بود'
+  }
+}
+
+/* Phone OTP script temporarily commented out:
 const phone = ref('')
 const inviteCode = ref('')
 const otpCode = ref('')
 const phoneError = ref<null | string>(null)
 const inviteCodeError = ref<null | string>(null)
-const apiError = ref<null | string>(null)
 
 const isPhoneStep = computed(() => store.isOtpPhoneStep)
 const isOtpStep = computed(() => store.isOtpOtpStep)
@@ -105,11 +137,6 @@ const resendCountdown = computed(() => store.otpResendCountdown)
 const otpError = computed(() => store.otpError)
 const remainingAttempts = computed(() => store.otpError?.remainingAttempts ?? null)
 const inviteCodeRequired = computed(() => store.inviteCodeRequired)
-const deviceId = computed(() => store.deviceId || '')
-
-onMounted(() => {
-  if (!deviceId.value) store.createDeviceId()
-})
 
 function onChangeNumber() {
   store.changeNumber()
@@ -126,21 +153,6 @@ async function onResendCode() {
   } catch (error) {
     const normalized = store.normalizeOtpError(error)
     apiError.value = normalized.message ?? ''
-  }
-}
-
-async function onGoogleCredential(idToken: string) {
-  apiError.value = null
-  try {
-    const result = await store.loginWithGoogle(idToken)
-    if (result.isNewUser) {
-      await router.push({ name: 'onboarding.genres' })
-      return
-    }
-    await router.push(redirectTo)
-  } catch (error) {
-    const normalized = store.normalizeOtpError(error)
-    apiError.value = normalized.message ?? 'ورود با گوگل ناموفق بود'
   }
 }
 
@@ -203,6 +215,7 @@ watch(
   },
   { immediate: true },
 )
+*/
 </script>
 
 <style scoped>
