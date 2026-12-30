@@ -619,7 +619,7 @@ export const useDeviceStore = defineStore('device', () => {
     })
   }
 
-  let burstPollTimers: Array<ReturnType<typeof setTimeout>> = []
+  const burstPollTimers: Array<ReturnType<typeof setTimeout>> = []
 
   function clearBurstPollTimers() {
     while (burstPollTimers.length > 0) {

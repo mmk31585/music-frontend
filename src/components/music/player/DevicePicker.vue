@@ -36,7 +36,6 @@ const transfer = toRef(store, 'transfer')
 const wsConnected = toRef(store, 'wsConnected')
 const wsPolling = toRef(store, 'wsPolling')
 const remotePlayback = computed(() => store.remotePlaybackState)
-const remoteActiveDevice = computed(() => store.remoteActiveDevice)
 
 const loading = ref(false)
 const pullingHere = ref(false)

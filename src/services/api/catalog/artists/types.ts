@@ -103,8 +103,6 @@ export const ArtistOverviewSchema = z.object({
     .transform((v) => v ?? []),
 })
 
-export type ArtistOverview = z.infer<typeof ArtistOverviewSchema>
-
 export interface ArtistCreatePayload {
   avatar_media_id?: null | string
   banner_media_id?: null | string
@@ -115,6 +113,8 @@ export interface ArtistCreatePayload {
   monthly_listeners?: null | number
   name: string
 }
+
+export type ArtistOverview = z.infer<typeof ArtistOverviewSchema>
 
 export interface ArtistUpdatePayload {
   avatar_media_id?: null | string
