@@ -2,7 +2,7 @@
   <!-- DESKTOP & TABLET BAR (md+ so it replaces MobileBottomNav on tablets & desktop) -->
   <Transition name="player-bar-slide">
     <div
-      v-if="currentTrack"
+      v-if="showBar"
       ref="barRef"
       role="contentinfo"
       aria-label="Music player"
@@ -160,24 +160,24 @@
             <!-- Center Section: Playback Controls -->
             <div class="flex w-[min(42vw,24rem)] min-w-56 justify-center lg:w-[min(42vw,34rem)] lg:min-w-80">
               <PlaybackControls
-                :current-track="currentTrack"
-                :is-playing="isPlaying"
-                :is-buffering="isBuffering"
-                :is-loading-track="isLoadingTrack"
-                :has-next="hasNext"
-                :has-previous="hasPrevious"
+                :current-track="displayTrack"
+                :is-playing="displayIsPlaying"
+                :is-buffering="isRemoteMode ? false : isBuffering"
+                :is-loading-track="isRemoteMode ? false : isLoadingTrack"
+                :has-next="isRemoteMode ? true : hasNext"
+                :has-previous="isRemoteMode ? true : hasPrevious"
                 :shuffle-mode="shuffleMode"
                 :repeat-mode="repeatMode"
                 :progress-color="progressColor"
-                :current-time="currentTime"
-                :duration="duration"
-                :progress-percent="progressPercent"
-                :toggle-play-pause="togglePlayPause"
-                :play-next="playNext"
-                :play-previous="playPrevious"
+                :current-time="displayCurrentTime"
+                :duration="displayDuration"
+                :progress-percent="displayProgressPercent"
+                :toggle-play-pause="handleTogglePlayPause"
+                :play-next="handlePlayNext"
+                :play-previous="handlePlayPrevious"
                 :set-shuffle-mode="setShuffleMode"
                 :set-repeat-mode="setRepeatMode"
-                @seek="playerStore.seekPercent($event)"
+                @seek="handleSeekPercent"
               />
             </div>
 
@@ -296,22 +296,22 @@
 
   <!-- MOBILE BAR (md:hidden, floats cleanly above MobileBottomNav) -->
   <MobilePlayer
-    v-if="currentTrack"
-    :current-track="currentTrack"
-    :is-playing="isPlaying"
-    :is-buffering="isBuffering"
-    :is-loading-track="isLoadingTrack"
-    :has-next="hasNext"
+    v-if="showBar && displayTrack"
+    :current-track="displayTrack"
+    :is-playing="displayIsPlaying"
+    :is-buffering="isRemoteMode ? false : isBuffering"
+    :is-loading-track="isRemoteMode ? false : isLoadingTrack"
+    :has-next="isRemoteMode ? true : hasNext"
     :playback-error="playbackError"
     :cover-url="coverUrl"
     :progress-color="progressColor"
-    :progress-percent="progressPercent"
+    :progress-percent="displayProgressPercent"
     :title="title"
     :artist-name="artistName"
     :device-name="hasRemoteDevice ? remoteDeviceName : ''"
-    :toggle-play-pause="togglePlayPause"
+    :toggle-play-pause="handleTogglePlayPause"
     @open-fullscreen="$emit('toggle-fullscreen')"
-    @play-next="playNext"
+    @play-next="handlePlayNext"
   />
 
   <!-- Dialogs -->
@@ -413,15 +413,97 @@ const coverFailed = ref(false)
 // Device picker state (Pinia auto-unwraps refs on the store instance)
 const deviceStore = useDeviceStore()
 const showDevicePicker = ref(false)
-// Only display remote device label when multiple devices are online AND another device is actively playing
+// Only display remote device label when another device is actively playing or Web has no local track
 const remoteDeviceName = computed(() => deviceStore.remoteActiveDevice?.deviceName ?? '')
-const hasRemoteDevice = computed(
+const remoteSnap = computed(() => deviceStore.remotePlaybackState)
+const hasRemoteTrack = computed(
   () =>
-    deviceStore.hasOtherDevices &&
+    Boolean(remoteSnap.value?.trackId) &&
     Boolean(deviceStore.remoteActiveDevice) &&
-    Boolean(deviceStore.remotePlaybackState?.isPlaying) &&
+    remoteSnap.value?.activeDeviceId !== deviceStore.currentDeviceId,
+)
+const isRemoteMode = computed(
+  () =>
+    hasRemoteTrack.value &&
+    (Boolean(remoteSnap.value?.isPlaying) || !currentTrack.value) &&
     !isPlaying.value,
 )
+const hasRemoteDevice = isRemoteMode
+const showBar = computed(() => Boolean(currentTrack.value || isRemoteMode.value))
+
+const displayTrack = computed<null | PlaybackTrack>(() => {
+  if (isRemoteMode.value && remoteSnap.value?.trackId) {
+    return {
+      artistName: remoteSnap.value.artist || 'هنرمند ناشناس',
+      audioUrl: '',
+      coverUrl: remoteSnap.value.coverUrl || undefined,
+      durationSeconds: Math.round((remoteSnap.value.durationMs || 0) / 1000),
+      id: remoteSnap.value.trackId,
+      title: remoteSnap.value.title || 'در حال پخش',
+    } as PlaybackTrack
+  }
+  return currentTrack.value
+})
+const displayIsPlaying = computed(() =>
+  isRemoteMode.value ? Boolean(remoteSnap.value?.isPlaying) : isPlaying.value,
+)
+const displayDuration = computed(() =>
+  isRemoteMode.value ? (remoteSnap.value?.durationMs || 0) / 1000 : duration.value,
+)
+const displayCurrentTime = computed(() =>
+  isRemoteMode.value ? (remoteSnap.value?.positionMs || 0) / 1000 : currentTime.value,
+)
+const displayProgressPercent = computed(() => {
+  if (isRemoteMode.value) {
+    const dur = displayDuration.value
+    if (!dur || dur <= 0) return 0
+    return Math.min(100, Math.max(0, (displayCurrentTime.value / dur) * 100))
+  }
+  return progressPercent.value
+})
+
+function handleTogglePlayPause() {
+  if (isRemoteMode.value && remoteSnap.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (!targetId) return
+    const nextPlaying = !remoteSnap.value.isPlaying
+    deviceStore.sendRemoteCommand(nextPlaying ? 'RESUME' : 'PAUSE', {}, targetId)
+    deviceStore.remotePlaybackState = { ...remoteSnap.value, isPlaying: nextPlaying }
+    return
+  }
+  togglePlayPause()
+}
+
+function handlePlayNext() {
+  if (isRemoteMode.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (targetId) deviceStore.sendRemoteCommand('NEXT', {}, targetId)
+    return
+  }
+  void playNext()
+}
+
+function handlePlayPrevious() {
+  if (isRemoteMode.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (targetId) deviceStore.sendRemoteCommand('PREVIOUS', {}, targetId)
+    return
+  }
+  void playPrevious()
+}
+
+function handleSeekPercent(percent: number) {
+  if (isRemoteMode.value && remoteSnap.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    const durMs = remoteSnap.value.durationMs || 0
+    if (!targetId || durMs <= 0) return
+    const positionMs = Math.round((Math.min(100, Math.max(0, percent)) / 100) * durMs)
+    deviceStore.sendRemoteCommand('SEEK', { positionMs }, targetId)
+    deviceStore.remotePlaybackState = { ...remoteSnap.value, positionMs }
+    return
+  }
+  playerStore.seekPercent(percent)
+}
 
 // Player controls
 const pc = usePlayerControls()
@@ -502,11 +584,11 @@ const upcomingCount = computed(() => {
 })
 
 // Album colors
-const coverUrl = computed(() => currentTrack.value?.coverUrl || null)
+const coverUrl = computed(() => displayTrack.value?.coverUrl || null)
 watch(coverUrl, () => {
   coverFailed.value = false
 })
-const { palette } = useAlbumColors(coverUrl, computed(() => currentTrack.value?.id))
+const { palette } = useAlbumColors(coverUrl, computed(() => displayTrack.value?.id))
 
 const progressColor = computed(() => {
   return coverUrl.value && palette.value.vibrant
@@ -534,9 +616,9 @@ const progressStyle = computed(() => {
   }
 })
 
-const title = computed(() => currentTrack.value?.title || 'آهنگی در حال پخش نیست')
+const title = computed(() => displayTrack.value?.title || 'آهنگی در حال پخش نیست')
 const artistName = computed(() =>
-  currentTrack.value ? currentTrack.value.artistName || 'هنرمند ناشناس' : 'یک آهنگ انتخاب کنید',
+  displayTrack.value ? displayTrack.value.artistName || 'هنرمند ناشناس' : 'یک آهنگ انتخاب کنید',
 )
 
 const barBackgroundStyle = computed(() => ({

@@ -758,7 +758,12 @@ export const useDeviceStore = defineStore('device', () => {
               if (transfer.value.inProgress && transfer.value.transferId === transferId) {
                 void runPollTick()
               }
-            }, 1200)
+            }, 800)
+            setTimeout(() => {
+              if (transfer.value.inProgress && transfer.value.transferId === transferId) {
+                void runPollTick()
+              }
+            }, 2200)
           })
           .catch((err: unknown) => {
             const message =

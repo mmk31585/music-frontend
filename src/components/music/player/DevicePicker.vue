@@ -29,7 +29,6 @@ import MarqueeText from '@/components/common/MarqueeText.vue'
 import { buildPlaybackSnapshot } from '@/composables/player/useDevicePlaybackSync'
 import { useAppToast } from '@/composables/useAppToast'
 import { useDeviceStore, usePlayerStore, useUserAuthStore } from '@/stores'
-import { formatRelativeTimeAgo } from '@/utils/persian'
 
 const visible = defineModel<boolean>('visible', { default: false })
 
@@ -62,7 +61,6 @@ const removingDeviceId = ref<null | string>(null)
 
 const currentDevice = computed(() => devices.value.find((d) => d.isCurrent) ?? null)
 const onlineOtherDevices = computed(() => store.onlineOtherDevices)
-const offlineDevices = computed(() => store.offlineDevices)
 
 const hasRemoteTrack = computed(() => Boolean(remotePlayback.value?.trackId))
 const isRemotePlaying = computed(
@@ -157,11 +155,6 @@ const deviceTypeLabel = (type: string | undefined) => {
     default:
       return 'وب'
   }
-}
-
-function formatLastSeen(lastSeenAt: null | string): string {
-  if (!lastSeenAt) return 'زمان نامشخص'
-  return formatRelativeTimeAgo(lastSeenAt)
 }
 
 function isDevicePlaying(device: DeviceState): boolean {
@@ -764,73 +757,7 @@ async function confirmRemove(device: DeviceState) {
           دستگاه آنلاین دیگری متصل نیست.
         </div>
 
-        <!-- Offline / previously seen devices -->
-        <div v-if="offlineDevices.length > 0" class="space-y-2 pt-1">
-          <p class="text-tertiary px-1 text-[11px] font-semibold">دستگاه‌های آفلاین قبلی</p>
-          <div class="space-y-1.5">
-            <div
-              v-for="device in offlineDevices"
-              :key="device.deviceId"
-              class="border-border-subtle bg-surface-2/60 rounded-2xl border px-3 py-2.5"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex min-w-0 items-center gap-2.5">
-                  <div
-                    class="bg-surface-3 text-tertiary flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
-                  >
-                    <component
-                      :is="deviceTypeIcon(device.deviceType)"
-                      class="h-4 w-4"
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <div class="min-w-0">
-                    <p class="text-secondary truncate text-xs font-semibold">
-                      {{ device.deviceName || 'دستگاه' }}
-                    </p>
-                    <p class="text-tertiary truncate text-[10px]">
-                      {{ deviceTypeLabel(device.deviceType) }} · {{ formatLastSeen(device.lastSeenAt) }}
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  class="text-tertiary hover:bg-danger-subtle hover:text-danger flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors"
-                  aria-label="حذف دستگاه آفلاین"
-                  title="حذف دستگاه"
-                  @click="requestRemove(device.deviceId)"
-                >
-                  <Trash2 class="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-
-              <div
-                v-if="confirmRemoveId === device.deviceId"
-                class="border-danger/25 bg-danger-subtle mt-2 flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-[11px]"
-              >
-                <span class="text-danger font-medium">حذف شود؟</span>
-                <div class="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    class="text-secondary cursor-pointer rounded px-2 py-0.5 font-medium"
-                    @click="cancelRemove"
-                  >
-                    انصراف
-                  </button>
-                  <button
-                    type="button"
-                    :disabled="removingDeviceId === device.deviceId"
-                    class="bg-danger text-white cursor-pointer rounded px-2 py-0.5 font-bold disabled:opacity-50"
-                    @click="confirmRemove(device)"
-                  >
-                    حذف
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <!-- Keep picker minimal like Spotify Connect: only online connected devices are listed. -->
       </template>
 
       <!-- Transfer status -->
