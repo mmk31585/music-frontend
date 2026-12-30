@@ -166,8 +166,8 @@
                 :is-loading-track="isRemoteMode ? false : isLoadingTrack"
                 :has-next="isRemoteMode ? true : hasNext"
                 :has-previous="isRemoteMode ? true : hasPrevious"
-                :shuffle-mode="shuffleMode"
-                :repeat-mode="repeatMode"
+                :shuffle-mode="displayShuffleMode"
+                :repeat-mode="displayRepeatMode"
                 :progress-color="progressColor"
                 :current-time="displayCurrentTime"
                 :duration="displayDuration"
@@ -175,8 +175,8 @@
                 :toggle-play-pause="handleTogglePlayPause"
                 :play-next="handlePlayNext"
                 :play-previous="handlePlayPrevious"
-                :set-shuffle-mode="setShuffleMode"
-                :set-repeat-mode="setRepeatMode"
+                :set-shuffle-mode="handleSetShuffleMode"
+                :set-repeat-mode="handleSetRepeatMode"
                 @seek="handleSeekPercent"
               />
             </div>
@@ -208,11 +208,11 @@
 
               <div class="hidden lg:flex">
                 <VolumeControl
-                  :volume="volume"
-                  :muted="muted"
+                  :volume="displayVolume"
+                  :muted="displayMuted"
                   :progress-color="progressColor"
                   @volume="onVolume"
-                  @mute="toggleMute"
+                  @mute="handleToggleMute"
                 />
               </div>
 
@@ -522,6 +522,75 @@ function handlePlayPrevious() {
   void playPrevious()
 }
 
+const remoteVolumeFallback = ref(0.8)
+const remoteMuted = ref(false)
+const lastNonZeroRemoteVolume = ref(0.8)
+
+const displayVolume = computed(() => {
+  if (isRemoteMode.value) {
+    if (remoteMuted.value) return 0
+    const rv = remoteSnap.value?.volume
+    return typeof rv === 'number' && Number.isFinite(rv)
+      ? Math.min(1, Math.max(0, rv))
+      : remoteVolumeFallback.value
+  }
+  return volume.value
+})
+const displayMuted = computed(() => (isRemoteMode.value ? remoteMuted.value || displayVolume.value <= 0 : muted.value))
+const displayShuffleMode = computed(() =>
+  isRemoteMode.value && remoteSnap.value?.shuffleMode ? remoteSnap.value.shuffleMode : shuffleMode.value,
+)
+const displayRepeatMode = computed(() => {
+  if (isRemoteMode.value) {
+    const rm = remoteSnap.value?.repeatMode
+    if (rm === 'off' || rm === 'all' || rm === 'one') return rm
+  }
+  return repeatMode.value
+})
+
+function handleSetShuffleMode(mode: typeof shuffleMode.value) {
+  if (isRemoteMode.value && remoteSnap.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (!targetId) return
+    deviceStore.sendRemoteCommand('SET_SHUFFLE', { shuffle: mode !== 'off', shuffleMode: mode }, targetId)
+    deviceStore.remotePlaybackState = { ...remoteSnap.value, shuffle: mode !== 'off', shuffleMode: mode }
+    return
+  }
+  setShuffleMode(mode)
+}
+
+function handleSetRepeatMode(mode: typeof repeatMode.value) {
+  if (isRemoteMode.value && remoteSnap.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (!targetId) return
+    deviceStore.sendRemoteCommand('SET_REPEAT', { repeatMode: mode }, targetId)
+    deviceStore.remotePlaybackState = { ...remoteSnap.value, repeatMode: mode }
+    return
+  }
+  setRepeatMode(mode)
+}
+
+function handleToggleMute() {
+  if (isRemoteMode.value && remoteSnap.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (!targetId) return
+    if (displayMuted.value) {
+      const restore = lastNonZeroRemoteVolume.value > 0 ? lastNonZeroRemoteVolume.value : 0.8
+      remoteMuted.value = false
+      remoteVolumeFallback.value = restore
+      deviceStore.sendRemoteCommand('SET_VOLUME', { volume: restore }, targetId)
+      deviceStore.remotePlaybackState = { ...remoteSnap.value, volume: restore }
+    } else {
+      lastNonZeroRemoteVolume.value = displayVolume.value > 0 ? displayVolume.value : 0.8
+      remoteMuted.value = true
+      deviceStore.sendRemoteCommand('SET_VOLUME', { volume: 0 }, targetId)
+      deviceStore.remotePlaybackState = { ...remoteSnap.value, volume: 0 }
+    }
+    return
+  }
+  toggleMute()
+}
+
 function handleSeekPercent(percent: number) {
   if (isRemoteMode.value && remoteSnap.value) {
     const targetId = deviceStore.remoteActiveDevice?.deviceId
@@ -585,12 +654,24 @@ function onNativeMediaLike() {
   void toggleLike()
 }
 
+let initialSyncTimer: null | ReturnType<typeof setInterval> = null
+
 onMounted(() => {
   window.addEventListener('muse:media-like', onNativeMediaLike)
+  if (deviceStore.isAuthenticated) {
+    void deviceStore.ensureRegistered().then(() => deviceStore.syncNow())
+  }
+  initialSyncTimer = setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return
+    if (deviceStore.isAuthenticated && !deviceStore.wsConnected) {
+      void deviceStore.syncNow()
+    }
+  }, 8000)
 })
 
 onUnmounted(() => {
   window.removeEventListener('muse:media-like', onNativeMediaLike)
+  if (initialSyncTimer) clearInterval(initialSyncTimer)
 })
 
 // Queue next-up preview
@@ -900,6 +981,22 @@ const overflowHeader = computed<ContextMenuHeader | undefined>(() => {
 })
 
 function onVolume(val: number) {
+  if (isRemoteMode.value && remoteSnap.value) {
+    const clamped = Math.min(1, Math.max(0, val))
+    remoteVolumeFallback.value = clamped
+    if (clamped > 0) {
+      remoteMuted.value = false
+      lastNonZeroRemoteVolume.value = clamped
+    } else {
+      remoteMuted.value = true
+    }
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (targetId) {
+      deviceStore.sendRemoteCommand('SET_VOLUME', { volume: clamped }, targetId)
+    }
+    deviceStore.remotePlaybackState = { ...remoteSnap.value, volume: clamped }
+    return
+  }
   pc.setVolume(val)
 }
 </script>

@@ -3,19 +3,13 @@ import {
   Check,
   Laptop,
   Monitor,
-  Music,
-  Pause,
   Pencil,
-  Play,
   RefreshCw,
-  SkipBack,
-  SkipForward,
   Smartphone,
   Speaker,
   Tablet,
   Trash2,
   Tv,
-  Volume2,
   Wifi,
   WifiOff,
   X,
@@ -25,7 +19,6 @@ import { computed, nextTick, ref, toRef, watch } from 'vue'
 
 import type { DeviceState } from '@/stores/device'
 
-import MarqueeText from '@/components/common/MarqueeText.vue'
 import { buildPlaybackSnapshot } from '@/composables/player/useDevicePlaybackSync'
 import { useAppToast } from '@/composables/useAppToast'
 import { useDeviceStore, usePlayerStore, useUserAuthStore } from '@/stores'
@@ -47,7 +40,6 @@ const remoteActiveDevice = computed(() => store.remoteActiveDevice)
 
 const loading = ref(false)
 const pullingHere = ref(false)
-const remoteVolume = ref(0.8)
 
 // Inline rename state
 const editingDeviceId = ref<null | string>(null)
@@ -63,44 +55,7 @@ const currentDevice = computed(() => devices.value.find((d) => d.isCurrent) ?? n
 const onlineOtherDevices = computed(() => store.onlineOtherDevices)
 
 const hasRemoteTrack = computed(() => Boolean(remotePlayback.value?.trackId))
-const isRemotePlaying = computed(
-  () => Boolean(remotePlayback.value?.trackId && remotePlayback.value?.isPlaying),
-)
 const isLocalPlaying = computed(() => Boolean(playerStore.currentTrack && playerStore.isPlaying))
-
-const activeTrackBanner = computed(() => {
-  if (isRemotePlaying.value && remotePlayback.value?.trackId) {
-    return {
-      artist: remotePlayback.value.artist || 'هنرمند ناشناس',
-      coverUrl: remotePlayback.value.coverUrl || null,
-      deviceLabel: remoteActiveDevice.value?.deviceName || 'دستگاه دیگر',
-      isPlaying: true,
-      isRemote: true,
-      title: remotePlayback.value.title || 'آهنگ در حال پخش',
-    }
-  }
-  if (playerStore.currentTrack) {
-    return {
-      artist: playerStore.currentTrack.artistName || 'هنرمند ناشناس',
-      coverUrl: playerStore.currentTrack.coverUrl || null,
-      deviceLabel: currentDevice.value?.deviceName || 'این دستگاه',
-      isPlaying: playerStore.isPlaying,
-      isRemote: false,
-      title: playerStore.currentTrack.title || 'آهنگ انتخاب‌شده',
-    }
-  }
-  if (remotePlayback.value?.trackId) {
-    return {
-      artist: remotePlayback.value.artist || 'هنرمند ناشناس',
-      coverUrl: remotePlayback.value.coverUrl || null,
-      deviceLabel: remoteActiveDevice.value?.deviceName || 'دستگاه دیگر',
-      isPlaying: false,
-      isRemote: true,
-      title: remotePlayback.value.title || 'آهنگ متوقف‌شده',
-    }
-  }
-  return null
-})
 
 const canSync = computed(() => wsConnected.value || wsPolling.value)
 
@@ -205,27 +160,6 @@ async function handlePullToCurrentDevice() {
   } finally {
     pullingHere.value = false
   }
-}
-
-function sendRemote(command: 'NEXT' | 'PAUSE' | 'PLAY' | 'PREVIOUS' | 'RESUME') {
-  const targetId = remoteActiveDevice.value?.deviceId
-  if (!targetId) return
-  store.sendRemoteCommand(command, {}, targetId)
-  if (command === 'PAUSE' && remotePlayback.value) {
-    store.remotePlaybackState = { ...remotePlayback.value, isPlaying: false }
-  } else if (command === 'RESUME' && remotePlayback.value) {
-    store.remotePlaybackState = { ...remotePlayback.value, isPlaying: true }
-  }
-}
-
-function onRemoteVolumeInput(e: Event) {
-  const target = e.target as HTMLInputElement
-  const val = Number(target.value)
-  if (!Number.isFinite(val)) return
-  remoteVolume.value = Math.min(1, Math.max(0, val))
-  const targetId = remoteActiveDevice.value?.deviceId
-  if (!targetId) return
-  store.sendRemoteCommand('SET_VOLUME', { volume: remoteVolume.value }, targetId)
 }
 
 async function startRename(device: DeviceState) {
@@ -388,122 +322,7 @@ async function confirmRemove(device: DeviceState) {
       </div>
 
       <template v-else>
-        <!-- Active track indicator -->
-        <div
-          v-if="activeTrackBanner"
-          class="border-border-default bg-surface-2/90 space-y-3 rounded-2xl border p-3.5"
-        >
-          <div class="flex items-center gap-3">
-            <div
-              class="border-border-default relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border"
-            >
-              <img
-                v-if="activeTrackBanner.coverUrl"
-                :src="activeTrackBanner.coverUrl"
-                :alt="activeTrackBanner.title"
-                class="h-full w-full object-cover"
-              />
-              <div
-                v-else
-                class="bg-surface-3 flex h-full w-full items-center justify-center"
-              >
-                <Music class="text-tertiary h-4.5 w-4.5" aria-hidden="true" />
-              </div>
-              <div
-                v-if="activeTrackBanner.isPlaying"
-                class="pointer-events-none absolute inset-x-0 bottom-0 flex h-4 items-end justify-center gap-0.5 bg-linear-to-t from-black/80 to-transparent pb-0.5"
-                aria-hidden="true"
-              >
-                <span class="bg-accent h-2 w-0.5 animate-pulse rounded-full" />
-                <span class="bg-accent h-2.5 w-0.5 animate-pulse rounded-full [animation-delay:120ms]" />
-                <span class="bg-accent h-1.5 w-0.5 animate-pulse rounded-full [animation-delay:240ms]" />
-              </div>
-            </div>
-
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2">
-                <span
-                  class="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
-                  :class="
-                    activeTrackBanner.isPlaying
-                      ? 'bg-accent/18 text-accent'
-                      : 'bg-surface-3 text-secondary'
-                  "
-                >
-                  {{ activeTrackBanner.isPlaying ? 'در حال پخش' : 'متوقف' }}
-                </span>
-                <span class="text-tertiary truncate text-[10px] font-medium">
-                  روی {{ activeTrackBanner.deviceLabel }}
-                </span>
-              </div>
-              <p class="text-primary mt-1 text-xs font-semibold">
-                <MarqueeText :text="activeTrackBanner.title" :speed="32" />
-              </p>
-              <p class="text-secondary text-[11px]">
-                <MarqueeText :text="activeTrackBanner.artist" :speed="28" />
-              </p>
-            </div>
-          </div>
-
-          <!-- Remote playback controls when active playback is on another device -->
-          <div
-            v-if="activeTrackBanner.isRemote && remoteActiveDevice"
-            class="border-border-subtle space-y-2.5 border-t pt-2.5"
-          >
-            <div dir="ltr" class="flex items-center justify-center gap-3">
-              <button
-                type="button"
-                class="text-secondary hover:bg-surface-active hover:text-primary flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors"
-                aria-label="آهنگ قبلی در دستگاه دیگر"
-                @click="sendRemote('PREVIOUS')"
-              >
-                <SkipBack class="h-4 w-4" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                class="bg-accent text-slate-950 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95"
-                :aria-label="activeTrackBanner.isPlaying ? 'مکث پخش' : 'ادامه پخش'"
-                @click="sendRemote(activeTrackBanner.isPlaying ? 'PAUSE' : 'RESUME')"
-              >
-                <Pause v-if="activeTrackBanner.isPlaying" class="h-4 w-4" aria-hidden="true" />
-                <Play v-else class="h-4 w-4 translate-x-px" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                class="text-secondary hover:bg-surface-active hover:text-primary flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-colors"
-                aria-label="آهنگ بعدی در دستگاه دیگر"
-                @click="sendRemote('NEXT')"
-              >
-                <SkipForward class="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div dir="ltr" class="flex items-center gap-2 px-1">
-              <Volume2 class="text-secondary h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.05"
-                :value="remoteVolume"
-                aria-label="تنظیم صدا در دستگاه دیگر"
-                class="accent-teal-400 h-1.5 w-full cursor-pointer"
-                @input="onRemoteVolumeInput"
-              />
-            </div>
-
-            <button
-              type="button"
-              :disabled="pullingHere"
-              class="bg-accent/18 text-accent border-accent/35 hover:bg-accent/25 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border py-2 text-xs font-bold transition-colors disabled:opacity-50"
-              @click="handlePullToCurrentDevice"
-            >
-              <span>{{ pullingHere ? 'در حال انتقال...' : 'انتقال پخش به این دستگاه' }}</span>
-            </button>
-          </div>
-        </div>
+        <!-- Minimal Spotify Connect picker: playback controls stay in the Now Playing bar. -->
 
         <!-- Fetch error notice -->
         <div

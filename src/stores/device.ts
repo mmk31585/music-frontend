@@ -30,6 +30,7 @@ export interface PlaybackSnapshot {
   trackId: null | string
   updatedAt?: number
   version?: number
+  volume?: number
 }
 
 export type RemotePlaybackCommand =
