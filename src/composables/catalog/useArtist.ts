@@ -24,6 +24,7 @@ export function useArtist(id: MaybeRefOrGetter<number | string>) {
   const singles = ref<Album[]>([])
   const appearsOn = ref<Track[]>([])
   const related = ref<RelatedArtist[]>([])
+  const followerCount = ref(0)
   const isFollowing = ref(false)
   const loading = ref(false)
   const error = ref<unknown>(null)
@@ -43,6 +44,7 @@ export function useArtist(id: MaybeRefOrGetter<number | string>) {
       singles.value = []
       appearsOn.value = []
       related.value = []
+      followerCount.value = 0
       isFollowing.value = false
       error.value = new Error('Artist not found')
       loading.value = false
@@ -53,12 +55,15 @@ export function useArtist(id: MaybeRefOrGetter<number | string>) {
     error.value = null
 
     try {
-      const [artistData, overviewData, relatedData, followed] = await Promise.all([
-        artistsApi.getArtist(currentId),
+      const [overviewData, followed] = await Promise.all([
         artistsApi.getArtistOverview(currentId).catch(() => null),
-        artistsApi.getArtistRelated(currentId).catch(() => [] as RelatedArtist[]),
         libraryApi.getFollowedArtists().catch(() => []),
       ])
+
+      if (seq !== requestSeq) return
+
+      const artistData =
+        overviewData?.artist ?? (await artistsApi.getArtist(currentId))
 
       if (seq !== requestSeq) return
 
@@ -67,6 +72,7 @@ export function useArtist(id: MaybeRefOrGetter<number | string>) {
       }
 
       artist.value = artistData
+      followerCount.value = overviewData?.follower_count ?? 0
 
       const overviewTopTracks = overviewData?.top_tracks ?? []
       if (overviewTopTracks.length > 0) {
@@ -82,7 +88,17 @@ export function useArtist(id: MaybeRefOrGetter<number | string>) {
       albums.value = (overviewData?.albums ?? []).map((a) => toAlbumCard(a, artistData))
       singles.value = (overviewData?.singles ?? []).map((a) => toAlbumCard(a, artistData))
       appearsOn.value = (overviewData?.appears_on ?? []).map((t) => toTrackItem(t))
-      related.value = Array.isArray(relatedData) ? relatedData : []
+
+      const embeddedRelated = overviewData?.related_artists
+      if (Array.isArray(embeddedRelated) && embeddedRelated.length > 0) {
+        related.value = embeddedRelated
+      } else {
+        const fallbackRelated = await artistsApi
+          .getArtistRelated(currentId)
+          .catch(() => [] as RelatedArtist[])
+        if (seq !== requestSeq) return
+        related.value = Array.isArray(fallbackRelated) ? fallbackRelated : []
+      }
 
       isFollowing.value = Array.isArray(followed)
         ? followed.some((f) => String(f.artist_id) === currentId)
@@ -95,6 +111,7 @@ export function useArtist(id: MaybeRefOrGetter<number | string>) {
       singles.value = []
       appearsOn.value = []
       related.value = []
+      followerCount.value = 0
       isFollowing.value = false
       error.value = err
     } finally {
@@ -104,23 +121,33 @@ export function useArtist(id: MaybeRefOrGetter<number | string>) {
     }
   }
 
+  let togglingFollow = false
   async function toggleFollow() {
     const currentId = artistId.value
-    if (!currentId) return
+    if (!currentId || togglingFollow) return
+
+    const prevFollowing = isFollowing.value
+    const prevCount = followerCount.value
+    const nextFollowing = !prevFollowing
+
+    togglingFollow = true
+    isFollowing.value = nextFollowing
+    followerCount.value = Math.max(0, prevCount + (nextFollowing ? 1 : -1))
 
     try {
-      if (isFollowing.value) {
+      if (prevFollowing) {
         await libraryApi.unfollowArtist(currentId)
-        isFollowing.value = false
       } else {
         await libraryApi.followArtist({ artist_id: currentId })
-        isFollowing.value = true
       }
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('library-updated'))
       }
     } catch {
-      // silent
+      isFollowing.value = prevFollowing
+      followerCount.value = prevCount
+    } finally {
+      togglingFollow = false
     }
   }
 
@@ -130,6 +157,7 @@ export function useArtist(id: MaybeRefOrGetter<number | string>) {
     artist,
     error,
     fetchArtist,
+    followerCount,
     isFollowing,
     loading,
     monthlyListeners,

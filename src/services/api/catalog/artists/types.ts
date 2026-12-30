@@ -63,6 +63,12 @@ export const ArtistTrackSchema = z.object({
 
 export type ArtistTrack = z.infer<typeof ArtistTrackSchema>
 
+export const RelatedArtistSchema = ArtistSchema.extend({
+  related_at: z.string().optional().nullable().default(null),
+  related_score: z.number().optional().default(0),
+  related_source: z.string().optional().nullable().default(null),
+})
+
 export const ArtistOverviewSchema = z.object({
   albums: z
     .array(ArtistAlbumSchema)
@@ -75,6 +81,16 @@ export const ArtistOverviewSchema = z.object({
     .optional()
     .transform((v) => v ?? []),
   artist: ArtistSchema.nullable().optional().default(null),
+  follower_count: z
+    .number()
+    .nullable()
+    .optional()
+    .transform((v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0)),
+  related_artists: z
+    .array(RelatedArtistSchema)
+    .nullable()
+    .optional()
+    .transform((v) => v ?? []),
   singles: z
     .array(ArtistAlbumSchema)
     .nullable()
@@ -88,12 +104,6 @@ export const ArtistOverviewSchema = z.object({
 })
 
 export type ArtistOverview = z.infer<typeof ArtistOverviewSchema>
-
-export const RelatedArtistSchema = ArtistSchema.extend({
-  related_at: z.string().optional().nullable().default(null),
-  related_score: z.number().optional().default(0),
-  related_source: z.string().optional().nullable().default(null),
-})
 
 export interface ArtistCreatePayload {
   avatar_media_id?: null | string

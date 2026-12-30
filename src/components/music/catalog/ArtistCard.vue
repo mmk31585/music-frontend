@@ -12,20 +12,25 @@
         @error="onImgError"
       />
       <div v-else class="flex h-full items-center justify-center">
-        <User aria-hidden="true" class="text-tertiary text-3xl" />
+        <User aria-hidden="true" class="text-tertiary h-10 w-10" />
       </div>
     </div>
     <div class="space-y-0.5 text-center">
-      <p class="text-primary truncate text-sm font-bold">
-        {{ artist.name }}
+      <p class="text-primary flex items-center justify-center gap-1 truncate text-sm font-bold">
+        <bdi class="truncate">{{ artist.name }}</bdi>
+        <BadgeCheck
+          v-if="artist.is_verified"
+          aria-label="هنرمند تأییدشده"
+          class="text-accent h-3.5 w-3.5 shrink-0"
+        />
       </p>
-      <p class="text-tertiary text-xs">Artist</p>
+      <p class="text-tertiary text-xs">هنرمند</p>
     </div>
   </RouterLink>
 </template>
 
 <script setup lang="ts">
-import { User } from 'lucide-vue-next'
+import { BadgeCheck, User } from 'lucide-vue-next'
 
 import type { Artist } from '@/services/api/catalog/artists'
 

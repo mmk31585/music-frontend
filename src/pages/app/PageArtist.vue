@@ -59,6 +59,7 @@
         <div class="relative z-10">
           <ArtistHero
             :artist="artist"
+            :follower-count="followerCount"
             :has-tracks="tracks.length > 0"
             :monthly-listeners="monthlyListeners"
             :is-following="isFollowing"
@@ -342,6 +343,7 @@ const {
   artist,
   error,
   fetchArtist,
+  followerCount,
   isFollowing,
   loading,
   monthlyListeners,

@@ -63,13 +63,28 @@
         </h1>
 
         <p
-          v-if="monthlyListeners > 0"
-          class="text-secondary mt-3 flex flex-wrap items-center justify-center gap-1.5 text-sm md:justify-start"
+          v-if="monthlyListeners > 0 || followerCount > 0"
+          class="text-secondary mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm md:justify-start"
         >
-          <span class="text-primary font-bold tabular-nums">
-            {{ formatListeners(monthlyListeners) }}
+          <span v-if="monthlyListeners > 0" class="inline-flex items-center gap-1.5">
+            <span class="text-primary font-bold tabular-nums">
+              {{ formatListeners(monthlyListeners) }}
+            </span>
+            <span>شنونده ماهانه</span>
           </span>
-          <span>شنونده ماهانه</span>
+          <span
+            v-if="monthlyListeners > 0 && followerCount > 0"
+            aria-hidden="true"
+            class="text-tertiary"
+          >
+            •
+          </span>
+          <span v-if="followerCount > 0" class="inline-flex items-center gap-1.5">
+            <span class="text-primary font-bold tabular-nums">
+              {{ formatListeners(followerCount) }}
+            </span>
+            <span>دنبال‌کننده</span>
+          </span>
         </p>
 
         <div
@@ -157,11 +172,13 @@ import { toPersianDigits } from '@/utils/persian'
 const props = withDefaults(
   defineProps<{
     artist: Artist | null
+    followerCount?: number
     hasTracks?: boolean
     isFollowing: boolean
     monthlyListeners: number
   }>(),
   {
+    followerCount: 0,
     hasTracks: true,
   },
 )
