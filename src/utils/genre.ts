@@ -34,8 +34,16 @@ const GENRE_PERSIAN_NAMES: Record<string, string> = {
 
 /**
  * Translate a genre slug (or English fallback name) to its Persian display label.
+ * Prefers server-supplied `nameFa` when present.
  */
-export function translateGenreName(slug?: null | string, fallbackName?: null | string): string {
+export function translateGenreName(
+  slug?: null | string,
+  fallbackName?: null | string,
+  nameFa?: null | string,
+): string {
+  const explicitFa = nameFa?.trim()
+  if (explicitFa) return explicitFa
+
   if (slug) {
     const bySlug = GENRE_PERSIAN_NAMES[normalizeGenreKey(slug)]
     if (bySlug) return bySlug
