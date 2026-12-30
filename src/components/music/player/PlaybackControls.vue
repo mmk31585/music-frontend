@@ -34,48 +34,51 @@
           <ShuffleModeIcon :mode="props.shuffleMode" icon-class="h-4 w-4" />
         </button>
 
-        <!-- Shuffle mode selector popup -->
-        <Transition name="fade-scale">
-          <div
-            v-if="showShuffleMenu"
-            ref="shuffleMenuRef"
-            dir="rtl"
-            role="menu"
-            tabindex="-1"
-            aria-label="انتخاب حالت پخش تصادفی"
-            class="border-border-default bg-surface-popover pointer-events-auto absolute bottom-full left-1/2 z-60 mb-2 min-w-40 -translate-x-1/2 rounded-xl border p-1.5 shadow-xl"
-            @keydown="onMenuKeydown($event, 'shuffle')"
-          >
-            <button
-              v-for="(mode, idx) in shuffleModes"
-              :key="mode.value"
-              :ref="
-                (el) => {
-                  if (el) shuffleItemRefs[idx] = el as HTMLElement
-                }
-              "
-              type="button"
-              role="menuitemradio"
-              :aria-checked="props.shuffleMode === mode.value"
-              :tabindex="idx === 0 ? 0 : -1"
-              class="hover:bg-surface-hover hover:text-primary focus-visible:bg-surface-active flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start text-xs font-medium transition-colors focus-visible:outline-none"
-              :class="
-                props.shuffleMode === mode.value
-                  ? 'bg-accent-subtle text-accent'
-                  : 'text-secondary'
-              "
-              @click="handleShuffleMode(mode.value)"
+        <!-- Shuffle mode selector popup (teleported to body so it never clips off the player bar) -->
+        <Teleport to="body">
+          <Transition name="fade-scale">
+            <div
+              v-if="showShuffleMenu"
+              ref="shuffleMenuRef"
+              dir="rtl"
+              role="menu"
+              tabindex="-1"
+              aria-label="انتخاب حالت پخش تصادفی"
+              class="border-border-default bg-surface-popover pointer-events-auto fixed z-[9999] max-h-[calc(100dvh-24px)] w-48 max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border p-1.5 shadow-2xl"
+              :style="shuffleMenuStyle"
+              @keydown="onMenuKeydown($event, 'shuffle')"
             >
-              <component :is="mode.icon" class="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span class="flex-1">{{ mode.label }}</span>
-              <span
-                v-if="props.shuffleMode === mode.value"
-                class="bg-accent h-2 w-2 shrink-0 rounded-full"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-        </Transition>
+              <button
+                v-for="(mode, idx) in shuffleModes"
+                :key="mode.value"
+                :ref="
+                  (el) => {
+                    if (el) shuffleItemRefs[idx] = el as HTMLElement
+                  }
+                "
+                type="button"
+                role="menuitemradio"
+                :aria-checked="props.shuffleMode === mode.value"
+                :tabindex="idx === 0 ? 0 : -1"
+                class="hover:bg-surface-hover hover:text-primary focus-visible:bg-surface-active flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start text-xs font-medium transition-colors focus-visible:outline-none"
+                :class="
+                  props.shuffleMode === mode.value
+                    ? 'bg-accent-subtle text-accent'
+                    : 'text-secondary'
+                "
+                @click="handleShuffleMode(mode.value)"
+              >
+                <component :is="mode.icon" class="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span class="flex-1">{{ mode.label }}</span>
+                <span
+                  v-if="props.shuffleMode === mode.value"
+                  class="bg-accent h-2 w-2 shrink-0 rounded-full"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          </Transition>
+        </Teleport>
       </div>
 
       <!-- Previous -->
@@ -147,48 +150,51 @@
           <Repeat v-else class="h-4 w-4" aria-hidden="true" />
         </button>
 
-        <!-- Repeat mode selector popup -->
-        <Transition name="fade-scale">
-          <div
-            v-if="showRepeatMenu"
-            ref="repeatMenuRef"
-            dir="rtl"
-            role="menu"
-            tabindex="-1"
-            aria-label="انتخاب حالت تکرار"
-            class="border-border-default bg-surface-popover absolute bottom-full left-1/2 z-60 mb-2 min-w-36 -translate-x-1/2 rounded-xl border p-1.5 shadow-xl"
-            @keydown="onMenuKeydown($event, 'repeat')"
-          >
-            <button
-              v-for="(mode, idx) in repeatModes"
-              :key="mode.value"
-              :ref="
-                (el) => {
-                  if (el) repeatItemRefs[idx] = el as HTMLElement
-                }
-              "
-              type="button"
-              role="menuitemradio"
-              :aria-checked="props.repeatMode === mode.value"
-              :tabindex="idx === 0 ? 0 : -1"
-              class="hover:bg-surface-hover hover:text-primary focus-visible:bg-surface-active flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start text-xs font-medium transition-colors focus-visible:outline-none"
-              :class="
-                props.repeatMode === mode.value
-                  ? 'bg-accent-subtle text-accent'
-                  : 'text-secondary'
-              "
-              @click="selectRepeatMode(mode.value)"
+        <!-- Repeat mode selector popup (teleported to body so it never clips off the player bar) -->
+        <Teleport to="body">
+          <Transition name="fade-scale">
+            <div
+              v-if="showRepeatMenu"
+              ref="repeatMenuRef"
+              dir="rtl"
+              role="menu"
+              tabindex="-1"
+              aria-label="انتخاب حالت تکرار"
+              class="border-border-default bg-surface-popover pointer-events-auto fixed z-[9999] max-h-[calc(100dvh-24px)] w-44 max-w-[calc(100vw-24px)] overflow-y-auto rounded-xl border p-1.5 shadow-2xl"
+              :style="repeatMenuStyle"
+              @keydown="onMenuKeydown($event, 'repeat')"
             >
-              <component :is="mode.icon" class="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span class="flex-1">{{ mode.label }}</span>
-              <span
-                v-if="props.repeatMode === mode.value"
-                class="bg-accent h-2 w-2 shrink-0 rounded-full"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-        </Transition>
+              <button
+                v-for="(mode, idx) in repeatModes"
+                :key="mode.value"
+                :ref="
+                  (el) => {
+                    if (el) repeatItemRefs[idx] = el as HTMLElement
+                  }
+                "
+                type="button"
+                role="menuitemradio"
+                :aria-checked="props.repeatMode === mode.value"
+                :tabindex="idx === 0 ? 0 : -1"
+                class="hover:bg-surface-hover hover:text-primary focus-visible:bg-surface-active flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-start text-xs font-medium transition-colors focus-visible:outline-none"
+                :class="
+                  props.repeatMode === mode.value
+                    ? 'bg-accent-subtle text-accent'
+                    : 'text-secondary'
+                "
+                @click="selectRepeatMode(mode.value)"
+              >
+                <component :is="mode.icon" class="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span class="flex-1">{{ mode.label }}</span>
+                <span
+                  v-if="props.repeatMode === mode.value"
+                  class="bg-accent h-2 w-2 shrink-0 rounded-full"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          </Transition>
+        </Teleport>
       </div>
     </div>
 
@@ -343,14 +349,43 @@ function onMenuKeydown(e: KeyboardEvent, type: 'repeat' | 'shuffle') {
   }
 }
 
+const shuffleMenuStyle = ref<Record<string, string>>({})
+const repeatMenuStyle = ref<Record<string, string>>({})
+
+function computePopupStyle(anchor: HTMLElement | null, widthPx: number): Record<string, string> {
+  if (!anchor || typeof window === 'undefined') {
+    return {}
+  }
+  const rect = anchor.getBoundingClientRect()
+  const margin = 12
+  const centerX = rect.left + rect.width / 2
+  const clampedLeft = Math.min(
+    Math.max(margin, centerX - widthPx / 2),
+    Math.max(margin, window.innerWidth - widthPx - margin),
+  )
+  const bottomPx = Math.max(margin, window.innerHeight - rect.top + 8)
+  return {
+    bottom: `${Math.round(bottomPx)}px`,
+    left: `${Math.round(clampedLeft)}px`,
+  }
+}
+
 function toggleRepeatMenu() {
   showShuffleMenu.value = false
-  showRepeatMenu.value = !showRepeatMenu.value
+  const next = !showRepeatMenu.value
+  if (next) {
+    repeatMenuStyle.value = computePopupStyle(repeatBtnRef.value, 176)
+  }
+  showRepeatMenu.value = next
 }
 
 function toggleShuffleMenu() {
   showRepeatMenu.value = false
-  showShuffleMenu.value = !showShuffleMenu.value
+  const next = !showShuffleMenu.value
+  if (next) {
+    shuffleMenuStyle.value = computePopupStyle(shuffleBtnRef.value, 192)
+  }
+  showShuffleMenu.value = next
 }
 
 const shuffleModes = [
@@ -451,10 +486,18 @@ onUnmounted(() => {
 function handleOutsideClick(e: MouseEvent) {
   const target = e.target as Node | null
   if (!target) return
-  if (showShuffleMenu.value && shuffleWrapRef.value && !shuffleWrapRef.value.contains(target)) {
+  if (
+    showShuffleMenu.value &&
+    !shuffleWrapRef.value?.contains(target) &&
+    !shuffleMenuRef.value?.contains(target)
+  ) {
     showShuffleMenu.value = false
   }
-  if (showRepeatMenu.value && repeatWrapRef.value && !repeatWrapRef.value.contains(target)) {
+  if (
+    showRepeatMenu.value &&
+    !repeatWrapRef.value?.contains(target) &&
+    !repeatMenuRef.value?.contains(target)
+  ) {
     showRepeatMenu.value = false
   }
 }
