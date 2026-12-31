@@ -35,7 +35,7 @@
             dir="rtl"
           >
             <option value="" disabled selected>دسته‌بندی</option>
-            <option v-for="g in genres" :key="g.value" :value="g.value">
+            <option v-for="g in genres" :key="g.label" :value="g.value">
               {{ g.label }}
             </option>
           </select>
@@ -91,14 +91,14 @@ const creating = ref(false)
 
 const genres = [
   { label: 'پاپ', value: 'pop' },
-  { label: 'رپ', value: 'rap' },
+  { label: 'رپ', value: 'hip-hop' },
   { label: 'سنتی', value: 'traditional' },
   { label: 'راک', value: 'rock' },
   { label: 'الکترونیک', value: 'electronic' },
   { label: 'جز', value: 'jazz' },
-  { label: 'کلاسیک', value: 'classical' },
+  { label: 'کلاسیک', value: 'instrumental' },
   { label: 'فولک', value: 'folk' },
-  { label: 'متال', value: 'metal' },
+  { label: 'متال', value: 'rock' },
   { label: 'R&B', value: 'rnb' },
   { label: 'سایر', value: 'other' },
 ]

@@ -69,8 +69,30 @@ const isLoadingTrack = ref(false)
 const currentTime = ref(0)
 const duration = ref(0)
 
-const volume = ref(0.85)
-const muted = ref(false)
+function readStoredVolume(): number {
+  if (typeof localStorage === 'undefined') return 0.85
+  try {
+    const raw = localStorage.getItem('player-volume')
+    if (raw === null) return 0.85
+    const parsed = Number.parseFloat(raw)
+    if (!Number.isFinite(parsed)) return 0.85
+    return Math.min(1, Math.max(0, parsed))
+  } catch {
+    return 0.85
+  }
+}
+
+function readStoredMuted(): boolean {
+  if (typeof localStorage === 'undefined') return false
+  try {
+    return localStorage.getItem('player-muted') === 'true'
+  } catch {
+    return false
+  }
+}
+
+const volume = ref(readStoredVolume())
+const muted = ref(readStoredMuted())
 
 const shuffleMode = ref<ShuffleMode>('off')
 const repeatMode = ref<RepeatMode>('off')
@@ -788,6 +810,7 @@ const autoplayTrackIds = ref<Set<string>>(new Set())
     unsubs.length = 0
     initialized = false
     userInitiatedPlayback = false
+    engine?.destroy()
     engine = null
 
     currentTrack.value = null

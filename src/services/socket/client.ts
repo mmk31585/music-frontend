@@ -269,7 +269,7 @@ function startPolling() {
   if (pollTimer || isConnected.value) return
   isPolling.value = true
   const runTick = () => {
-    if (typeof document !== 'undefined' && document.hidden) return
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
     if (pollHandlers.size > 0) {
       pollHandlers.forEach((fn) => {
         try {

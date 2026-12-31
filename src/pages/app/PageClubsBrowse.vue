@@ -18,7 +18,7 @@
     <div class="flex flex-wrap gap-2">
       <button
         v-for="g in genres"
-        :key="g.value"
+        :key="g.label"
         class="rounded-full px-4 py-1.5 text-xs font-medium transition"
         :class="
           selectedGenre === g.value
@@ -86,14 +86,14 @@ const showCreateDialog = ref(false)
 const genres = [
   { label: 'همه', value: '' },
   { label: 'پاپ', value: 'pop' },
-  { label: 'رپ', value: 'rap' },
+  { label: 'رپ', value: 'hip-hop' },
   { label: 'سنتی', value: 'traditional' },
   { label: 'راک', value: 'rock' },
   { label: 'الکترونیک', value: 'electronic' },
   { label: 'جز', value: 'jazz' },
-  { label: 'کلاسیک', value: 'classical' },
+  { label: 'کلاسیک', value: 'instrumental' },
   { label: 'فولک', value: 'folk' },
-  { label: 'متال', value: 'metal' },
+  { label: 'متال', value: 'rock' },
   { label: 'R&B', value: 'rnb' },
   { label: 'سایر', value: 'other' },
 ]

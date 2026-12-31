@@ -332,6 +332,8 @@ export const useDeviceStore = defineStore('device', () => {
 
   async function ensureRegistered(): Promise<void> {
     if (!auth.isAuthenticated) return
+    initLeadershipChannel()
+    bindWsListeners()
     if (registerInFlight) return registerInFlight
     registerInFlight = (async () => {
       try {
