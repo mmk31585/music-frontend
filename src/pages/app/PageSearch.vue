@@ -1012,21 +1012,23 @@ const moods = MOOD_OPTIONS.slice(0, 8).map((m) => {
   }
 })
 
-// ── Genre Worlds ──
+// ── Genre Worlds (aligned with backend canonical slugs + Persian Pop filter) ──
 const genreWorlds = [
-  { gradient: 'linear-gradient(135deg, #831843, #9d174d)', icon: '\u{1F31F}', name: 'Pop', slug: 'pop' },
-  { gradient: 'linear-gradient(135deg, #7f1d1d, #991b1b)', icon: '\u{1F3B8}', name: 'Rock', slug: 'rock' },
-  { gradient: 'linear-gradient(135deg, #713f12, #854d0e)', icon: '\u{1F3A4}', name: 'Hip-Hop', slug: 'hip-hop' },
-  { gradient: 'linear-gradient(135deg, #0c4a6e, #075985)', icon: '\u{1F3B9}', name: 'Electronic', slug: 'electronic' },
-  { gradient: 'linear-gradient(135deg, #1e1b4b, #312e81)', icon: '\u{1F3B7}', name: 'Jazz', slug: 'jazz' },
-  { gradient: 'linear-gradient(135deg, #3b0764, #581c87)', icon: '\u{1F3BB}', name: 'Classical', slug: 'classical' },
-  { gradient: 'linear-gradient(135deg, #831843, #9d174d)', icon: '\u{1F399}\uFE0F', name: 'R&B', slug: 'r&b' },
-  { gradient: 'linear-gradient(135deg, #422006, #713f12)', icon: '\u{1FA95}', name: 'Folk', slug: 'folk' },
-  { gradient: 'linear-gradient(135deg, #0f172a, #1e293b)', icon: '\u{1F30C}', name: 'Ambient', slug: 'ambient' },
+  { gradient: 'linear-gradient(135deg, #0f766e, #115e59)', icon: '\u{1F31F}', name: 'پاپ فارسی', slug: 'persian-pop' },
   { gradient: 'linear-gradient(135deg, #78350f, #92400e)', icon: '\u{1F3EE}', name: 'Traditional', slug: 'traditional' },
+  { gradient: 'linear-gradient(135deg, #713f12, #854d0e)', icon: '\u{1F3A4}', name: 'Hip-Hop', slug: 'hip-hop' },
+  { gradient: 'linear-gradient(135deg, #1e293b, #0f172a)', icon: '\u{1F30C}', name: 'Lo-Fi & Chill', slug: 'lofi' },
+  { gradient: 'linear-gradient(135deg, #7f1d1d, #991b1b)', icon: '\u{1F3B8}', name: 'Rock', slug: 'rock' },
+  { gradient: 'linear-gradient(135deg, #6b21a8, #581c87)', icon: '\u{1F3B6}', name: 'Alternative & Indie', slug: 'indie' },
+  { gradient: 'linear-gradient(135deg, #0c4a6e, #075985)', icon: '\u{1F3B9}', name: 'Electronic', slug: 'electronic' },
+  { gradient: 'linear-gradient(135deg, #3b0764, #4c1d95)', icon: '\u{1F3BB}', name: 'Instrumental', slug: 'instrumental' },
+  { gradient: 'linear-gradient(135deg, #422006, #713f12)', icon: '\u{1FA95}', name: 'Folk', slug: 'folk' },
+  { gradient: 'linear-gradient(135deg, #1e1b4b, #312e81)', icon: '\u{1F3B7}', name: 'Jazz', slug: 'jazz' },
+  { gradient: 'linear-gradient(135deg, #831843, #9d174d)', icon: '\u{1F399}\uFE0F', name: 'R&B', slug: 'rnb' },
+  { gradient: 'linear-gradient(135deg, #0e7490, #155e75)', icon: '\u{1F30D}', name: 'پاپ بین‌المللی', slug: 'pop' },
 ].map((genre) => ({
   ...genre,
-  label: translateGenreName(genre.slug, genre.name),
+  label: genre.slug === 'persian-pop' || genre.slug === 'pop' ? genre.name : translateGenreName(genre.slug, genre.name),
 }))
 
 // ── Search Actions ──
