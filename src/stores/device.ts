@@ -145,6 +145,7 @@ export const useDeviceStore = defineStore('device', () => {
   let remoteQueueHydrateSeq = 0
   const leadershipTimer = ref<null | ReturnType<typeof setInterval>>(null)
   let transferAckTimer: null | ReturnType<typeof setTimeout> = null
+  let pendingTransferTrackId: null | string = null
   let pendingTransferResolve: (() => void) | null = null
   let pendingTransferReject: ((err: Error) => void) | null = null
   const wsUnsubs: Array<() => void> = []
@@ -560,6 +561,7 @@ export const useDeviceStore = defineStore('device', () => {
 
   function settlePendingTransfer(error?: Error) {
     clearTransferTimer()
+    pendingTransferTrackId = null
     const resolve = pendingTransferResolve
     const reject = pendingTransferReject
     pendingTransferResolve = null
@@ -658,6 +660,25 @@ export const useDeviceStore = defineStore('device', () => {
     }
     if (Array.isArray(payload.queueTrackIds)) {
       void hydrateRemoteQueue(payload.queueTrackIds)
+    }
+
+    // If a transfer to this device is in flight and we already see it playing the
+    // requested track (or any track when no specific trackId was requested), treat
+    // that live state as confirmation even if the separate TRANSFER_ACK was delayed/lost.
+    if (
+      transfer.value.inProgress &&
+      transfer.value.targetDeviceId &&
+      payload.activeDeviceId === transfer.value.targetDeviceId
+    ) {
+      const matchesTrack =
+        !pendingTransferTrackId || payload.trackId === pendingTransferTrackId
+      if (matchesTrack && (payload.isPlaying || Boolean(pendingTransferTrackId))) {
+        handleIncomingTransferAck({
+          activeDeviceId: payload.activeDeviceId,
+          ok: true,
+          transferId: transfer.value.transferId,
+        })
+      }
     }
   }
 
@@ -829,6 +850,7 @@ export const useDeviceStore = defineStore('device', () => {
     transfer.value.transferId = transferId
     transfer.value.version = Date.now()
     transfer.value.error = null
+    pendingTransferTrackId = snapshot?.trackId ?? null
 
     broadcast('device.transfer-initiated', {
       targetDeviceId,
@@ -852,7 +874,7 @@ export const useDeviceStore = defineStore('device', () => {
             transfer.value.error = message
             settlePendingTransfer(new Error(message))
           }
-        }, 15000)
+        }, 20000)
 
         useAuthApi()
           .postDeviceCommand({
@@ -866,17 +888,15 @@ export const useDeviceStore = defineStore('device', () => {
             transferId,
           })
           .then(() => {
-            // Proactively poll soon so REST-relayed TRANSFER_ACK returns promptly on Vercel.
-            setTimeout(() => {
-              if (transfer.value.inProgress && transfer.value.transferId === transferId) {
-                void runPollTick()
-              }
-            }, 800)
-            setTimeout(() => {
-              if (transfer.value.inProgress && transfer.value.transferId === transferId) {
-                void runPollTick()
-              }
-            }, 2200)
+            // Proactively poll across both fast (650ms) and idle (4.5s) remote poll windows
+            // so REST-relayed TRANSFER_ACK or live playback.state resolves promptly on Vercel.
+            for (const delayMs of [800, 2200, 4200, 7000, 10500]) {
+              setTimeout(() => {
+                if (transfer.value.inProgress && transfer.value.transferId === transferId) {
+                  void runPollTick()
+                }
+              }, delayMs)
+            }
           })
           .catch((err: unknown) => {
             const message =
