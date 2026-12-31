@@ -2,12 +2,32 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 
 import type { DeviceRegisterRequest } from '@/services/api/auth/types'
+import type { PlaybackTrack } from '@/services/api/player'
 
 import { useAuthApi } from '@/services/api/auth'
+import { usePlayerApi } from '@/services/api/player'
 import { wsClient } from '@/services/socket'
 import { safeLocalStorage } from '@/services/storage'
 
 import { useUserAuthStore } from './user-auth'
+
+/**
+ * Safely compensate short network lag for a remote playback snapshot without
+ * letting stale snapshots or cross-device clock skew jump a newly started track
+ * forward by 15-30 seconds.
+ */
+export function computeSafeRemoteLagMs(
+  positionMs: number,
+  updatedAt: number | undefined,
+  isPlaying: boolean,
+  isNewTrack = false,
+): number {
+  if (!isPlaying || isNewTrack || positionMs <= 1500) return 0
+  if (typeof updatedAt !== 'number' || updatedAt <= 0) return 0
+  const rawLag = Date.now() - updatedAt
+  if (rawLag <= 0 || rawLag > 5000) return 0
+  return Math.min(2500, rawLag)
+}
 
 const CHANNEL_NAME = 'muse-device-channel'
 const LOCAL_DEVICE_ID_KEY = 'device_id'
@@ -118,6 +138,11 @@ export const useDeviceStore = defineStore('device', () => {
   })
   const remoteActiveDevice = ref<DeviceState | null>(null)
   const remotePlaybackState = ref<null | PlaybackSnapshot>(null)
+  const remoteQueue = ref<PlaybackTrack[]>([])
+  const remoteQueueLoading = ref(false)
+  const remoteTrackCache = new Map<string, PlaybackTrack>()
+  let lastRemoteQueueKey = ''
+  let remoteQueueHydrateSeq = 0
   const leadershipTimer = ref<null | ReturnType<typeof setInterval>>(null)
   let transferAckTimer: null | ReturnType<typeof setTimeout> = null
   let pendingTransferResolve: (() => void) | null = null
@@ -570,6 +595,59 @@ export const useDeviceStore = defineStore('device', () => {
     settlePendingTransfer(new Error(message))
   }
 
+  async function hydrateRemoteQueue(trackIds?: string[]) {
+    const cleanIds = Array.isArray(trackIds)
+      ? Array.from(new Set(trackIds.map((id) => String(id).trim()).filter(Boolean))).slice(0, 50)
+      : []
+    const key = cleanIds.join(',')
+    if (key === lastRemoteQueueKey) return
+    lastRemoteQueueKey = key
+
+    if (cleanIds.length === 0) {
+      remoteQueue.value = []
+      remoteQueueLoading.value = false
+      return
+    }
+
+    const seq = ++remoteQueueHydrateSeq
+    const missingIds = cleanIds.filter((id) => !remoteTrackCache.has(id))
+    if (missingIds.length === 0) {
+      remoteQueue.value = cleanIds
+        .map((id) => remoteTrackCache.get(id))
+        .filter((t): t is PlaybackTrack => Boolean(t))
+      return
+    }
+
+    remoteQueueLoading.value = true
+    try {
+      const playerApi = usePlayerApi()
+      const fetched = await Promise.allSettled(
+        missingIds.map((id) => playerApi.getPlaybackTrack(id)),
+      )
+      for (let i = 0; i < missingIds.length; i++) {
+        const res = fetched[i]
+        if (res && res.status === 'fulfilled' && res.value) {
+          remoteTrackCache.set(missingIds[i]!, res.value)
+        }
+      }
+      if (seq !== remoteQueueHydrateSeq) return
+      remoteQueue.value = cleanIds
+        .map((id) => remoteTrackCache.get(id))
+        .filter((t): t is PlaybackTrack => Boolean(t))
+    } finally {
+      if (seq === remoteQueueHydrateSeq) {
+        remoteQueueLoading.value = false
+      }
+    }
+  }
+
+  function clearRemoteQueue() {
+    remoteQueueHydrateSeq += 1
+    lastRemoteQueueKey = ''
+    remoteQueue.value = []
+    remoteQueueLoading.value = false
+  }
+
   function handleIncomingPlaybackState(payload: unknown) {
     if (!isPlaybackSnapshot(payload)) return
     if (payload.activeDeviceId && payload.activeDeviceId === currentDeviceId.value) return
@@ -577,6 +655,9 @@ export const useDeviceStore = defineStore('device', () => {
     if (payload.activeDeviceId) {
       const dev = devices.value.find((d) => d.deviceId === payload.activeDeviceId)
       if (dev) remoteActiveDevice.value = dev
+    }
+    if (Array.isArray(payload.queueTrackIds)) {
+      void hydrateRemoteQueue(payload.queueTrackIds)
     }
   }
 
@@ -851,11 +932,13 @@ export const useDeviceStore = defineStore('device', () => {
     if (!snap?.trackId) return false
     const sourceDeviceId = remoteActiveDevice.value?.deviceId ?? snap.activeDeviceId ?? undefined
 
-    // Compensate position for network/polling lag while remote was actively playing.
-    const elapsedMs =
-      snap.isPlaying && typeof snap.updatedAt === 'number'
-        ? Math.max(0, Math.min(30000, Date.now() - snap.updatedAt))
-        : 0
+    // Safely compensate only small network jitter (never stale clocks or fresh track starts).
+    const elapsedMs = computeSafeRemoteLagMs(
+      snap.positionMs || 0,
+      snap.updatedAt,
+      Boolean(snap.isPlaying),
+      false,
+    )
     const adjustedSnapshot: PlaybackSnapshot = {
       ...snap,
       isPlaying: true,
@@ -874,6 +957,7 @@ export const useDeviceStore = defineStore('device', () => {
 
     if (currentDeviceId.value) {
       remotePlaybackState.value = null
+      clearRemoteQueue()
     }
     return true
   }
@@ -1111,6 +1195,8 @@ export const useDeviceStore = defineStore('device', () => {
     releaseLeadership,
     remoteActiveDevice,
     remotePlaybackState,
+    remoteQueue,
+    remoteQueueLoading,
     renameDevice,
     revokeAllDevices,
     revokeDevice,

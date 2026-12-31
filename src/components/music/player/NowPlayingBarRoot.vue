@@ -356,6 +356,7 @@ import { useAppToast } from '@/composables/useAppToast'
 import { usePlayerPiPController } from '@/composables/usePlayerPiPController'
 import { setMediaSessionLiked } from '@/services/player/media-session'
 import { useDeviceStore, usePlayerStore } from '@/stores'
+import { computeSafeRemoteLagMs } from '@/stores/device'
 import { getTextColor } from '@/utils/helpers'
 
 import AddToPlaylistDialog from './AddToPlaylistDialog.vue'
@@ -451,6 +452,7 @@ const remoteElapsedSec = ref(0)
 let remoteAnchorPosMs = 0
 let remoteAnchorAtMs = 0
 let remoteSeekLockUntilMs = 0
+let lastRemoteTrackId: null | string = null
 let remoteTickTimer: null | ReturnType<typeof setInterval> = null
 
 function stopRemoteTicker() {
@@ -474,18 +476,25 @@ watch(
     () => remoteSnap.value?.trackId,
     isRemoteMode,
   ],
-  ([posMs, updatedAt, playing, _id, remoteActive]) => {
+  ([posMs, updatedAt, playing, id, remoteActive]) => {
     stopRemoteTicker()
-    if (!remoteActive) return
+    if (!remoteActive) {
+      lastRemoteTrackId = null
+      return
+    }
 
     const durSec = (remoteSnap.value?.durationMs || 0) / 1000
     const now = Date.now()
+    const isNewTrack = Boolean(id && id !== lastRemoteTrackId)
+    lastRemoteTrackId = id ?? null
     // Respect recent local seek so a stale in-flight poll doesn't snap the bar backward.
     if (now >= remoteSeekLockUntilMs) {
-      const serverLagMs =
-        playing && typeof updatedAt === 'number' && updatedAt > 0
-          ? Math.max(0, Math.min(15000, now - updatedAt))
-          : 0
+      const serverLagMs = computeSafeRemoteLagMs(
+        posMs || 0,
+        updatedAt,
+        Boolean(playing),
+        isNewTrack,
+      )
       remoteAnchorPosMs = Math.max(0, (posMs || 0) + serverLagMs)
       remoteAnchorAtMs = now
     }

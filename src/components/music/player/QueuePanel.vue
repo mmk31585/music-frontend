@@ -33,8 +33,14 @@
           </button>
         </div>
         <div class="flex shrink-0 items-center gap-1">
+          <span
+            v-if="isRemoteMode && remoteDeviceName"
+            class="border-accent/30 bg-accent/10 text-accent flex h-7 items-center rounded-full border px-2.5 text-[11px] font-medium"
+          >
+            {{ remoteDeviceName }}
+          </span>
           <button
-            v-if="queue.length > 0"
+            v-if="!isRemoteMode && queue.length > 0"
             type="button"
             class="bg-surface-active flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-medium text-red-400/70 transition hover:text-red-400 active:scale-90 motion-reduce:transform-none motion-reduce:transition-none"
             aria-label="پاک کردن صف پخش"
@@ -117,7 +123,7 @@
                 class="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start transition-transform duration-200 motion-reduce:transition-none"
                 :class="canReorder ? 'cursor-pointer' : ''"
                 :aria-label="`${track.title} اثر ${track.artistName}. برای پخش اینتر بزنید، برای جابه‌جایی کلیدهای جهت بالا یا پایین را بزنید.`"
-                @click="$emit('playFromQueue', index)"
+                @click="onClickQueueItem(index, track)"
                 @contextmenu.prevent="openContextMenu($event, track)"
                 @keydown.up.prevent="moveItem(index, -1)"
                 @keydown.down.prevent="moveItem(index, 1)"
@@ -231,28 +237,58 @@ import { useRTL } from '@/composables'
 import { usePlayer } from '@/composables/player'
 import { useTrackContextMenu } from '@/composables/useTrackContextMenu'
 import { queueManager } from '@/services/player/queue-manager'
+import { useDeviceStore } from '@/stores/device'
 import { usePlayerStore } from '@/stores/player'
 import { onImgError } from '@/utils/helpers'
 
 const visible = defineModel<boolean>('visible', { default: false })
 
-defineEmits<{
+const emit = defineEmits<{
   playFromQueue: [index: number]
 }>()
 
 const { dir } = useRTL()
 const player = usePlayer()
 const playerStore = usePlayerStore()
+const deviceStore = useDeviceStore()
+
+const remoteSnap = computed(() => deviceStore.remotePlaybackState)
+const isRemoteMode = computed(
+  () =>
+    Boolean(remoteSnap.value?.trackId) &&
+    Boolean(deviceStore.remoteActiveDevice) &&
+    remoteSnap.value?.activeDeviceId !== deviceStore.currentDeviceId &&
+    (Boolean(remoteSnap.value?.isPlaying) || !player.currentTrack.value) &&
+    !player.isPlaying.value,
+)
+const remoteDeviceName = computed(
+  () => deviceStore.remoteActiveDevice?.name || deviceStore.remoteActiveDevice?.deviceName || '',
+)
 
 const toast = useToast()
 
 function clearQueue() {
+  if (isRemoteMode.value) return
   queueManager.clear()
   player.queue.value = []
   toast.add({ life: 2000, severity: 'info', summary: 'صف پخش پاک شد' })
 }
-const currentTrack = player.currentTrack
-const queue = player.queue
+const currentTrack = computed<null | PlaybackTrack>(() => {
+  if (isRemoteMode.value && remoteSnap.value?.trackId) {
+    return {
+      artistName: remoteSnap.value.artist || 'هنرمند ناشناس',
+      coverUrl: remoteSnap.value.coverUrl || undefined,
+      durationSeconds: Math.round((remoteSnap.value.durationMs || 0) / 1000),
+      id: remoteSnap.value.trackId,
+      streamUrl: '',
+      title: remoteSnap.value.title || 'در حال پخش',
+    }
+  }
+  return player.currentTrack.value
+})
+const queue = computed<PlaybackTrack[]>(() =>
+  isRemoteMode.value ? deviceStore.remoteQueue : player.queue.value,
+)
 const shuffleMode = player.shuffleMode
 
 const localQueue = ref<PlaybackTrack[]>([])
@@ -262,6 +298,9 @@ const localQueue = ref<PlaybackTrack[]>([])
  * For other shuffle modes or when shuffle is off, show the raw queue order.
  */
 const displayQueue = computed<PlaybackTrack[]>(() => {
+  if (isRemoteMode.value) {
+    return deviceStore.remoteQueue
+  }
   if (shuffleMode.value === 'queue') {
     return player.remainingShuffledQueue.length > 0
       ? player.remainingShuffledQueue
@@ -270,8 +309,19 @@ const displayQueue = computed<PlaybackTrack[]>(() => {
   return localQueue.value
 })
 
-/** Is drag-to-reorder possible? Disabled when shuffle or catalog/similar modes are active. */
-const canReorder = computed(() => shuffleMode.value === 'off')
+/** Is drag-to-reorder possible? Disabled in remote mode or when shuffle/catalog/similar modes are active. */
+const canReorder = computed(() => !isRemoteMode.value && shuffleMode.value === 'off')
+
+function onClickQueueItem(index: number, track: PlaybackTrack) {
+  if (isRemoteMode.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (targetId && track?.id) {
+      deviceStore.sendRemoteCommand('PLAY', { trackId: track.id }, targetId)
+    }
+    return
+  }
+  emit('playFromQueue', index)
+}
 
 /**
  * B2: Watch the full queue array reference (not just length) so that

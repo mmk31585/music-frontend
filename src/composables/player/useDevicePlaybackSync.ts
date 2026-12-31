@@ -1,7 +1,9 @@
 import { onUnmounted, watch } from 'vue'
 
+import type { PlaybackTrack } from '@/services/api/player'
 import type { PlaybackSnapshot, RemotePlaybackCommand } from '@/stores/device'
 
+import { usePlayerApi } from '@/services/api/player'
 import { useUserAuthStore } from '@/stores'
 import { useDeviceStore } from '@/stores/device'
 import { usePlayerStore } from '@/stores/player'
@@ -35,7 +37,34 @@ export function useDevicePlaybackSync() {
     try {
       const snap = req.snapshot
       if (snap?.trackId) {
-        if (playerStore.currentTrack?.id !== snap.trackId) {
+        const isSwitchingTrack = playerStore.currentTrack?.id !== snap.trackId
+        if (Array.isArray(snap.queueTrackIds) && snap.queueTrackIds.length > 0) {
+          const playerApi = usePlayerApi()
+          const uniqueIds = Array.from(
+            new Set(snap.queueTrackIds.map((id) => String(id).trim()).filter(Boolean)),
+          ).slice(0, 50)
+          if (!uniqueIds.includes(snap.trackId)) {
+            uniqueIds.unshift(snap.trackId)
+          }
+          const resolved = await Promise.allSettled(
+            uniqueIds.map((id) => playerApi.getPlaybackTrack(id)),
+          )
+          const fullQueue: PlaybackTrack[] = []
+          for (const res of resolved) {
+            if (res.status === 'fulfilled' && res.value) {
+              fullQueue.push(res.value)
+            }
+          }
+          if (fullQueue.length > 0) {
+            const startIndex = Math.max(
+              0,
+              fullQueue.findIndex((t) => t.id === snap.trackId),
+            )
+            await playerStore.setQueueAndPlay(fullQueue, startIndex)
+          } else if (isSwitchingTrack) {
+            await playerStore.playTrackById(snap.trackId)
+          }
+        } else if (isSwitchingTrack) {
           await playerStore.playTrackById(snap.trackId)
         }
         if (snap.shuffleMode) {
@@ -46,7 +75,7 @@ export function useDevicePlaybackSync() {
         if (snap.repeatMode === 'off' || snap.repeatMode === 'all' || snap.repeatMode === 'one') {
           playerStore.setRepeatMode(snap.repeatMode)
         }
-        if (typeof snap.positionMs === 'number' && snap.positionMs > 0) {
+        if (typeof snap.positionMs === 'number' && snap.positionMs > 1500) {
           playerStore.seek(snap.positionMs / 1000)
         }
         if (snap.isPlaying === false) {

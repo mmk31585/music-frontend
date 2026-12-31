@@ -1133,7 +1133,7 @@ import { useAlbumColors } from '@/composables/useAlbumColors'
 import { usePlayerPiPController } from '@/composables/usePlayerPiPController'
 import { useLyricsApi } from '@/services/api/lyrics'
 import { queueManager } from '@/services/player/queue-manager'
-import { useDeviceStore } from '@/stores/device'
+import { computeSafeRemoteLagMs, useDeviceStore } from '@/stores/device'
 import { usePlayerStore } from '@/stores/player'
 import { getTextColor, onImgError } from '@/utils/helpers'
 import { isPersianText as checkPersianText } from '@/utils/persian'
@@ -1287,6 +1287,7 @@ const remoteElapsedSec = ref(0)
 let remoteAnchorPosMs = 0
 let remoteAnchorAtMs = 0
 let remoteSeekLockUntilMs = 0
+let lastRemoteTrackId: null | string = null
 let remoteTickTimer: null | ReturnType<typeof setInterval> = null
 
 function stopRemoteTicker() {
@@ -1310,16 +1311,23 @@ watch(
     () => remoteSnap.value?.trackId,
     isRemoteMode,
   ],
-  ([posMs, updatedAt, playing, _id, remoteActive]) => {
+  ([posMs, updatedAt, playing, id, remoteActive]) => {
     stopRemoteTicker()
-    if (!remoteActive) return
+    if (!remoteActive) {
+      lastRemoteTrackId = null
+      return
+    }
     const durSec = (remoteSnap.value?.durationMs || 0) / 1000
     const now = Date.now()
+    const isNewTrack = Boolean(id && id !== lastRemoteTrackId)
+    lastRemoteTrackId = id ?? null
     if (now >= remoteSeekLockUntilMs) {
-      const serverLagMs =
-        playing && typeof updatedAt === 'number' && updatedAt > 0
-          ? Math.max(0, Math.min(15000, now - updatedAt))
-          : 0
+      const serverLagMs = computeSafeRemoteLagMs(
+        posMs || 0,
+        updatedAt,
+        Boolean(playing),
+        isNewTrack,
+      )
       remoteAnchorPosMs = Math.max(0, (posMs || 0) + serverLagMs)
       remoteAnchorAtMs = now
     }
@@ -1807,9 +1815,10 @@ const playerStore = usePlayerStore()
 const localQueue = ref<{ key: string; track: PlaybackTrack }[]>([])
 
 watch(
-  () => [...playerStore.queue],
-  (synced) => {
-    localQueue.value = synced.map((track, index) => ({
+  [isRemoteMode, () => [...deviceStore.remoteQueue], () => [...playerStore.queue]],
+  ([remoteActive, remoteQ, localQ]) => {
+    const source = remoteActive ? remoteQ : localQ
+    localQueue.value = source.map((track, index) => ({
       key: `${track.id}-${index}`,
       track,
     }))
@@ -1818,18 +1827,26 @@ watch(
 )
 
 function onReorder(event: { newIndex: number; oldIndex: number }) {
+  if (isRemoteMode.value) return
   queueManager.reorderQueue(event.oldIndex, event.newIndex)
   playerStore.updateQueue(queueManager.all())
 }
 
 function playQueueItem(index: number) {
   const target = localQueue.value[index]
-  if (target) {
-    void playerStore.playTrack(target.track)
+  if (!target) return
+  if (isRemoteMode.value) {
+    const targetId = deviceStore.remoteActiveDevice?.deviceId
+    if (targetId) {
+      deviceStore.sendRemoteCommand('PLAY', { trackId: target.track.id }, targetId)
+    }
+    return
   }
+  void playerStore.playTrack(target.track)
 }
 
 function removeFromQueue(index: number) {
+  if (isRemoteMode.value) return
   const q = [...playerStore.queue]
   q.splice(index, 1)
   playerStore.updateQueue(q)
