@@ -695,6 +695,12 @@ function localizeRecommendationSection(section: HomeFeedSection): LocalizedHomeF
   } else if (id === 'discover_weekly') {
     title = 'کشف هفتگی'
     subtitle = 'آثار تازه متناسب با سلیقه شما'
+  } else if (id === 'hidden_gems') {
+    title = 'کشف‌های کمتر شنیده‌شده'
+    subtitle = 'آهنگ‌هایی که هنوز امتحان نکرده‌اید'
+  } else if (id === 'taste_breaker') {
+    title = 'کشف تازه بیرون از عادت'
+    subtitle = 'انتخاب‌های تازه خارج از سبک همیشگی شما'
   } else if (id === 'trending') {
     title = 'ترند این روزها'
     subtitle = 'داغ‌ترین آثار همین لحظه'

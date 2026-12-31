@@ -52,6 +52,8 @@ export function useHomeFeed() {
     sections.value.filter((s) => s.id.startsWith('because_of_')),
   )
   const yourGenres = computed(() => sectionMap.value.your_genres?.items ?? [])
+  const hiddenGems = computed(() => sectionMap.value.hidden_gems?.items ?? [])
+  const tasteBreaker = computed(() => sectionMap.value.taste_breaker?.items ?? [])
 
   async function fetchHomeFeed() {
     loading.value = true
@@ -120,6 +122,7 @@ export function useHomeFeed() {
     forYou,
     fromYourArtists,
     hasData,
+    hiddenGems,
     loading,
     personalized,
     popular,
@@ -129,6 +132,7 @@ export function useHomeFeed() {
     sections,
     startPeriodicRefresh,
     stopPeriodicRefresh,
+    tasteBreaker,
     yourGenres,
   }
 }
