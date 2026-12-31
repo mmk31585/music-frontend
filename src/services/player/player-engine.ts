@@ -17,8 +17,8 @@ import { PreloadManager, preloadManager } from './preload-manager'
 import { QueueManager, queueManager } from './queue-manager'
 
 export interface PlayerEngineProviders {
-  fetchRandomTracks?: (limit: number) => Promise<PlaybackTrack[]>
-  fetchSimilarTracks?: (trackId: string, limit: number) => Promise<PlaybackTrack[]>
+  fetchRandomTracks?: (limit: number, exclude?: string[]) => Promise<PlaybackTrack[]>
+  fetchSimilarTracks?: (trackId: string, limit: number, exclude?: string[]) => Promise<PlaybackTrack[]>
   fetchTrack?: (id: string) => Promise<PlaybackTrack>
   onPlayHistory?: (trackId: string, duration: number) => void
 }
@@ -95,7 +95,11 @@ export class PlayerEngine {
 
   private queue: QueueManager
 
-  private recentlyPlayedIds: string[] = []
+  private catalogBuffer: PlaybackTrack[] = []
+
+  private playHistory: PlaybackTrack[] = []
+
+  private recentlyPlayedIds: string[] = this.loadPlayedBag()
 
   private repeatMode: RepeatMode = 'off'
 
@@ -136,7 +140,19 @@ export class PlayerEngine {
     this.emit('queuechange', this.queue.all())
 
     if (this.shuffleMode === 'queue') {
-      this.buildShuffleOrder()
+      if (this.shuffleOrder.length === 0) {
+        this.buildShuffleOrder()
+      } else {
+        const startIdx = this.queue.all().length - tracks.length
+        const newIndices = tracks.map((_, i) => startIdx + i)
+        for (let i = newIndices.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1))
+          ;[newIndices[i], newIndices[j]] = [newIndices[j]!, newIndices[i]!]
+        }
+        const before = this.shuffleOrder.slice(0, this.shufflePosition + 1)
+        const after = [...this.shuffleOrder.slice(this.shufflePosition + 1), ...newIndices]
+        this.shuffleOrder = [...before, ...after]
+      }
     }
 
     // If nothing is playing, start from the first appended track
@@ -606,9 +622,32 @@ export class PlayerEngine {
 
   private async nextCatalog() {
     if (!this.providers.fetchRandomTracks) return
+    const currentId = this._currentTrack?.id
+    if (this._currentTrack) this.pushPlayHistory(this._currentTrack)
+
     try {
-      const randomTracks = await this.providers.fetchRandomTracks(20)
-      const pick = this.pickUnplayedTrack(randomTracks || [])
+      // Remove any already-played/current track from the buffered bag.
+      const recentSet = new Set(this.recentlyPlayedIds)
+      this.catalogBuffer = this.catalogBuffer.filter(
+        (t) => t.id !== currentId && !recentSet.has(t.id),
+      )
+
+      // Refill buffer with a full 30-track uniform batch when running low.
+      if (this.catalogBuffer.length < 5) {
+        const exclude = currentId
+          ? [currentId, ...this.recentlyPlayedIds.filter((id) => id !== currentId)].slice(0, 250)
+          : this.recentlyPlayedIds.slice(0, 250)
+        const batch = (await this.providers.fetchRandomTracks(30, exclude)) || []
+        const seen = new Set(this.catalogBuffer.map((t) => t.id))
+        for (const t of batch) {
+          if (t.id !== currentId && !seen.has(t.id)) {
+            seen.add(t.id)
+            this.catalogBuffer.push(t)
+          }
+        }
+      }
+
+      const pick = this.catalogBuffer.shift() ?? null
       if (pick) {
         this.queue.playNext(pick)
         await this.doPlay(pick)
@@ -685,8 +724,13 @@ export class PlayerEngine {
       this.audio.stop()
       return
     }
+    if (!fromAutoplay) this.pushPlayHistory(this._currentTrack)
     try {
-      const similar = await this.providers.fetchSimilarTracks(this._currentTrack.id, 10)
+      const exclude = [
+        this._currentTrack.id,
+        ...this.recentlyPlayedIds.filter((id) => id !== this._currentTrack!.id),
+      ].slice(0, 200)
+      const similar = await this.providers.fetchSimilarTracks(this._currentTrack.id, 20, exclude)
       const pick = this.pickUnplayedTrack(similar || [])
       if (pick) {
         if (fromAutoplay) {
@@ -749,17 +793,17 @@ export class PlayerEngine {
     return finalPool[Math.floor(Math.random() * finalPool.length)] ?? null
   }
 
+  private pushPlayHistory(track: PlaybackTrack) {
+    if (!track.id) return
+    this.playHistory = [...this.playHistory.filter((t) => t.id !== track.id), track].slice(-50)
+  }
+
   private async prevCatalog() {
-    if (!this.providers.fetchRandomTracks) return
-    try {
-      const randomTracks = await this.providers.fetchRandomTracks(20)
-      if (randomTracks && randomTracks.length > 0) {
-        const pick = randomTracks[Math.floor(Math.random() * randomTracks.length)]!
-        await this.playById(pick.id)
-        return
-      }
-    } catch {
-      /* fall through */
+    const prev = this.playHistory.pop()
+    if (prev) {
+      this.queue.setCurrent(prev)
+      await this.doPlay(prev)
+      return
     }
     this.audio.seek(0)
   }
@@ -792,25 +836,39 @@ export class PlayerEngine {
   }
 
   private async prevSimilar() {
-    if (!this.providers.fetchSimilarTracks || !this._currentTrack) return
-    try {
-      const similar = await this.providers.fetchSimilarTracks(this._currentTrack.id, 10)
-      if (similar && similar.length > 0) {
-        const pick = similar[Math.floor(Math.random() * similar.length)]!
-        await this.playById(pick.id)
-        return
-      }
-    } catch {
-      /* fall through */
+    const prev = this.playHistory.pop()
+    if (prev) {
+      this.queue.setCurrent(prev)
+      await this.doPlay(prev)
+      return
     }
     this.audio.seek(0)
+  }
+
+  private loadPlayedBag(): string[] {
+    if (typeof localStorage === 'undefined') return []
+    try {
+      const raw = localStorage.getItem('muse-played-bag')
+      if (!raw) return []
+      const parsed = JSON.parse(raw)
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string').slice(0, 250) : []
+    } catch {
+      return []
+    }
   }
 
   private recordPlayed(trackId: string) {
     this.recentlyPlayedIds = [
       trackId,
       ...this.recentlyPlayedIds.filter((id) => id !== trackId),
-    ].slice(0, 30)
+    ].slice(0, 250)
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem('muse-played-bag', JSON.stringify(this.recentlyPlayedIds))
+      } catch {
+        /* ignore quota errors */
+      }
+    }
   }
 
   private scheduleNextTrackPreload(gen: number) {

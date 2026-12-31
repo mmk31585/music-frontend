@@ -342,14 +342,20 @@ const autoplayTrackIds = ref<Set<string>>(new Set())
     initialized = true
 
     engine = new PlayerEngine(undefined, undefined, undefined, {
-      fetchRandomTracks: (limit: number) =>
-        tracksApi.getRandomTracks({ limit }).then((tracks) =>
-          mapToPlaybackTracks(tracks),
-        ),
-      fetchSimilarTracks: (trackId: string, limit: number) =>
-        recsApi.getSimilar(trackId, { limit }).then((res) =>
-          mapToPlaybackTracks(res.items || []),
-        ),
+      fetchRandomTracks: (limit: number, exclude?: string[]) =>
+        tracksApi
+          .getRandomTracks({
+            exclude: exclude && exclude.length > 0 ? exclude.join(',') : undefined,
+            limit,
+          })
+          .then((tracks) => mapToPlaybackTracks(tracks)),
+      fetchSimilarTracks: (trackId: string, limit: number, exclude?: string[]) =>
+        recsApi
+          .getSimilar(trackId, {
+            exclude: exclude && exclude.length > 0 ? exclude.join(',') : undefined,
+            limit,
+          })
+          .then((res) => mapToPlaybackTracks(res.items || [])),
       fetchTrack: (id: string) => playerApi.getPlaybackTrack(id),
       onPlayHistory: (trackId: string, dur: number) => {
         const auth = useUserAuthStore()

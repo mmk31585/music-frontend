@@ -165,7 +165,7 @@ export const useTracksApi = () => {
   }
 
   const getRandomTracks = async (
-    params?: { limit?: number },
+    params?: { exclude?: string; limit?: number },
     config?: UseRequestConfig<Track[]>,
   ) => {
     return useRequest<Track, true>(

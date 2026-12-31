@@ -127,7 +127,7 @@ export const useRecommendationsApi = () => {
 
   const getSimilar = async (
     trackId: string,
-    params?: { hour?: number; limit?: number; refresh?: string },
+    params?: { exclude?: string; hour?: number; limit?: number; refresh?: string },
     config?: UseRequestConfig<RecommendationResponse>,
   ) => {
     return useRequest<RecommendationResponse>(
